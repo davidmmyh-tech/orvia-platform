@@ -1,0 +1,93 @@
+/*
+ * Shared shadcn/ui theme for every Orvia app.
+ * The shadcn variables below are mapped to the brand tokens in @orvia/brand,
+ * so components pick up the Orvia palette without any per-component styling.
+ */
+@import "@orvia/brand/tokens.css";
+
+@custom-variant dark (&:is(.dark, [data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--orvia-blue);
+  --color-brand-deep: var(--orvia-blue-deep);
+  --color-brand-yellow: var(--orvia-yellow);
+  --color-chip-bg: var(--orvia-chip-bg);
+  --color-chip-fg: var(--orvia-chip-fg);
+  --color-status-working-bg: var(--orvia-status-working-bg);
+  --color-status-working-fg: var(--orvia-status-working-fg);
+  --color-status-review-bg: var(--orvia-status-review-bg);
+  --color-status-review-fg: var(--orvia-status-review-fg);
+  --color-status-approved-bg: var(--orvia-status-approved-bg);
+  --color-status-approved-fg: var(--orvia-status-approved-fg);
+
+  --font-sans: var(--font-body-face);
+  --font-display: var(--font-display-face);
+  --font-arabic: var(--font-arabic-face);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}
+
+:root {
+  --radius: 0.875rem;
+
+  --background: var(--orvia-ground);
+  --foreground: var(--orvia-ink);
+  --card: var(--orvia-surface);
+  --card-foreground: var(--orvia-ink);
+  --popover: var(--orvia-surface);
+  --popover-foreground: var(--orvia-ink);
+  --primary: var(--orvia-blue-deep);
+  --primary-foreground: #ffffff;
+  --secondary: #f1f0f8;
+  --secondary-foreground: var(--orvia-ink);
+  --muted: #f1f0f8;
+  --muted-foreground: var(--orvia-muted);
+  --accent: #e6ecff;
+  --accent-foreground: var(--orvia-blue-deep);
+  --destructive: #c0392b;
+  --border: var(--orvia-border);
+  --input: var(--orvia-border);
+  --ring: var(--orvia-blue);
+}
+
+[data-theme="dark"] {
+  --primary: var(--orvia-blue);
+  --primary-foreground: #ffffff;
+  --secondary: #1b1f33;
+  --secondary-foreground: var(--orvia-ink);
+  --muted: #1b1f33;
+  --muted-foreground: var(--orvia-muted);
+  --accent: #1b1f33;
+  --accent-foreground: var(--orvia-ink);
+  --destructive: #ff6b5e;
+  --input: var(--orvia-border);
+  --ring: var(--orvia-blue);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}

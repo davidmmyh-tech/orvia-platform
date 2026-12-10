@@ -1,0 +1,55 @@
+/*
+ * Orvia brand tokens. Source: design/Identity.dc.html.
+ * Change a value here and every app that imports this file picks it up.
+ */
+
+:root {
+  /* Ground and surfaces */
+  --orvia-ground: #f8f7fc;
+  --orvia-surface: #ffffff;
+  --orvia-border: #e7e5f0;
+
+  /* Text */
+  --orvia-ink: #0f1222;
+  --orvia-muted: #4a4f66;
+  --orvia-body: #3a3f55;
+
+  /* Brand */
+  --orvia-blue: #2f5bff;
+  --orvia-blue-deep: #1e40d6;
+  --orvia-yellow: #ffc83d;
+  --orvia-yellow-ink: #e0a400;
+
+  /* Status */
+  --orvia-status-working-bg: #e6ecff;
+  --orvia-status-working-fg: #1e40d6;
+  --orvia-status-review-bg: #fff1c2;
+  --orvia-status-review-fg: #6b4a00;
+  --orvia-status-approved-bg: #ddf3e7;
+  --orvia-status-approved-fg: #17603c;
+
+  /* Chip (eyebrow labels) */
+  --orvia-chip-bg: #fff1c2;
+  --orvia-chip-fg: #6b4a00;
+
+  /* Type */
+  --orvia-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --orvia-font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --orvia-font-arabic: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+
+  /* Shape */
+  --orvia-radius-card: 28px;
+  --orvia-radius-chip: 999px;
+}
+
+[data-theme="dark"] {
+  --orvia-ground: #0b0d19;
+  --orvia-surface: #121527;
+  --orvia-border: #262a40;
+  --orvia-ink: #f4f3fa;
+  --orvia-muted: #a9adc4;
+  --orvia-body: #c9cce0;
+  --orvia-blue: #3d66ff;
+  --orvia-chip-bg: #3d3208;
+  --orvia-chip-fg: #ffd866;
+}

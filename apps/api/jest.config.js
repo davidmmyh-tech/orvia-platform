@@ -1,0 +1,25 @@
+/**
+ * One Jest project per test type (SETUP.md step 3, testing skill).
+ * Plain JS so Jest needs no TypeScript loader for its own config.
+ *
+ * NestJS 12 packages are ESM only. The scripts run Jest with
+ * `--experimental-vm-modules` so Jest can require them.
+ * @type {import('jest').Config}
+ */
+const shared = {
+  rootDir: ".",
+  testEnvironment: "node",
+  moduleFileExtensions: ["ts", "js", "json"],
+  // Relative ".js" imports (the generated Prisma client) point at .ts sources in tests.
+  moduleNameMapper: { "^(\\.{1,2}/.*)\\.js$": "$1" },
+  transform: { "^.+\\.ts$": ["ts-jest", { tsconfig: "tsconfig.spec.json" }] },
+  setupFiles: ["<rootDir>/test/setup-env.ts"],
+};
+
+module.exports = {
+  projects: [
+    { ...shared, displayName: "unit", testMatch: ["<rootDir>/src/**/*.spec.ts"] },
+    { ...shared, displayName: "integration", testMatch: ["<rootDir>/test/integration/**/*.int-spec.ts"] },
+    { ...shared, displayName: "e2e", testMatch: ["<rootDir>/test/e2e/**/*.e2e-spec.ts"] },
+  ],
+};

@@ -1,0 +1,37 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# build output
+.next/
+out/
+dist/
+.turbo/
+*.tsbuildinfo
+
+# generated code (rebuilt by scripts)
+apps/api/src/generated/
+
+# test output
+coverage/
+test-results/
+playwright-report/
+
+# env and secrets (never commit)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# logs
+npm-debug.log*
+pnpm-debug.log*

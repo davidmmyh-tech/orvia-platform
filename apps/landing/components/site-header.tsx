@@ -1,0 +1,114 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { Moon, Sun } from "lucide-react";
+import { LogoMark } from "@orvia/brand";
+import { Button } from "@orvia/ui/ui/button";
+import {
+  localizeHref,
+  LOCALE_COOKIE,
+  pathFor,
+  t,
+  type LandingContent,
+  type Locale,
+} from "@orvia/content";
+
+type SiteHeaderProps = {
+  content: LandingContent;
+  locale: Locale;
+};
+
+const THEME_KEY = "orvia-theme";
+const THEME_EVENT = "orvia-theme-change";
+
+function subscribeTheme(onChange: () => void) {
+  window.addEventListener(THEME_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(THEME_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function readTheme() {
+  return localStorage.getItem(THEME_KEY) === "dark";
+}
+
+export function SiteHeader({ content, locale }: SiteHeaderProps) {
+  const other: Locale = locale === "en" ? "ar" : "en";
+  const pathname = usePathname();
+  // Same page in the other language: strip the /ar prefix to get the slug.
+  const slug = pathname.replace(/^\/ar(?=\/|$)/, "").replace(/^\/+|\/+$/g, "");
+  const alternateHref = pathFor(other, slug);
+
+  // Saved theme, read from localStorage in the browser (light during the static build).
+  const dark = useSyncExternalStore(subscribeTheme, readTheme, () => false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }, [dark]);
+
+  function toggleTheme() {
+    localStorage.setItem(THEME_KEY, dark ? "light" : "dark");
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }
+
+  /** Remember the choice, so the next visit opens in this language. */
+  function rememberLocale() {
+    const oneYear = 60 * 60 * 24 * 365;
+    document.cookie = `${LOCALE_COOKIE}=${other}; path=/; max-age=${oneYear}; SameSite=Lax`;
+  }
+
+  const themeLabel = t(dark ? content.themeSwitch.toLight : content.themeSwitch.toDark, locale);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-5">
+        <Link
+          href={localizeHref("/", locale)}
+          className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-foreground no-underline"
+        >
+          <span className="grid size-[34px] place-items-center rounded-[10px] bg-brand-deep">
+            <LogoMark ring="#FFFFFF" dot="#FFC83D" className="size-[18px]" />
+          </span>
+          {t(content.siteName, locale)}
+        </Link>
+
+        <nav className="flex flex-wrap gap-7 text-[15px] font-medium text-muted-foreground">
+          {content.nav.map((item) => (
+            <Link
+              key={item.href}
+              href={localizeHref(item.href, locale)}
+              className="no-underline hover:text-foreground"
+            >
+              {t(item.label, locale)}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline" className="h-11 rounded-[10px] px-3.5 font-semibold">
+            <Link href={alternateHref} hrefLang={other} lang={other} onClick={rememberLocale}>
+              {t(content.languageSwitch, locale)}
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-11 rounded-[10px]"
+            onClick={toggleTheme}
+            aria-label={themeLabel}
+            title={themeLabel}
+          >
+            {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+          </Button>
+          <Button asChild className="h-11 rounded-[10px] px-[18px] text-[15px] font-semibold">
+            <Link href={localizeHref("#start", locale)}>{t(content.cta, locale)}</Link>
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}

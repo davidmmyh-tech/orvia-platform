@@ -1,0 +1,52 @@
+---
+name: api-documentation
+description: API documentation rules for apps/api (NestJS). Use when adding or changing an endpoint, controller or DTO, documenting errors, reviewing an API change for breaking changes, or regenerating the OpenAPI spec and client.
+---
+
+# API documentation (apps/api)
+
+API docs use Swagger, generated from the code. Swagger UI (`/docs`) is served in staging and locally, never in production. Controllers and DTOs, documented with `@nestjs/swagger`, produce `apps/api/openapi.json`. `@orvia/api-client` is generated from that spec. One-time setup is in `SETUP.md` (step 6c).
+
+## Rules
+
+1. **Code is the only source.** Document endpoints with decorators on the controller and DTO. Never write API docs by hand in Markdown, a wiki or a separate spec file.
+2. **Regenerate and commit.** After any controller or DTO change, run `pnpm api:generate` and commit `openapi.json` and the client together with the code. CI fails if they are out of date.
+3. **Every endpoint has:**
+   - `@ApiTags` with the module name (`approvals`, `teams`); admin-only endpoints also get the `admin` tag;
+   - `@ApiOperation` with a short `summary`, and a `description` only when the behaviour is not obvious;
+   - a stable `operationId` in `module_action` form (`approvals_submit`). Renaming it renames the generated client function, so treat it as an API;
+   - the auth requirement (`@ApiBearerAuth`), or a note that it is public;
+   - every response it can return, success and errors.
+4. **Every DTO field has** a description, an example and its constraints (required, format, min and max, enum). Use the DTO class for the body, not an inline type.
+5. **One error shape.** All errors use the shared `ErrorResponse` schema: `statusCode`, `errorCode`, `message`, `requestId`. Document each endpoint's error codes. The `errorCode` values are the same codes used in logs.
+6. **The backend returns keys, not display text.** Everything in the API is English. Anything shown to a user is a key or enum (`errorCode`, status enums, message keys), documented as an enum in Swagger. `message` is for developers only. The dashboard and admin own all display text, in English and Arabic.
+7. **Examples are fake.** No real customer names, emails, prices or claims. Use obvious placeholders such as `test-team-1`.
+8. **Shared shapes are defined once:** pagination, `ErrorResponse`, money and dates. Reuse them instead of redefining them per endpoint.
+
+## Conventions
+
+- Paths: plural nouns in kebab-case (`/teams/{teamId}/approvals`).
+- Fields: camelCase.
+- Dates: ISO 8601 strings in UTC.
+- Ids: strings.
+
+## Breaking changes
+
+A change is breaking if it:
+
+- removes or renames an endpoint, field or `operationId`;
+- changes a field's type or format;
+- makes an optional request field required, or a response field optional;
+- removes an enum value from a response, or adds one to a request;
+- changes the error codes an existing client may rely on.
+
+Do not make a breaking change in place. Add the new field or endpoint, mark the old one `deprecated: true` with a description naming its replacement, and remove it only after the dashboard and admin have moved off it.
+
+## Review checklist
+
+1. Did `pnpm api:generate` run, with `openapi.json` and the client committed?
+2. Does every endpoint have tags, summary, `operationId`, auth and all responses?
+3. Does every DTO field have a description, an example and its constraints?
+4. Are errors documented with `ErrorResponse` and their `errorCode` values?
+5. Is the change free of breaking changes, or deprecated instead?
+6. Are all examples fake?

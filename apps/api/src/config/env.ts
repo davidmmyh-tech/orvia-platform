@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+const csv = z
+  .string()
+  .default("")
+  .transform((value) =>
+    value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
+
+/**
+ * Every env var the API and worker read. The process refuses to start when one
+ * is missing or invalid. Code reads config through AppConfig, never process.env.
+ */
+export const envSchema = z
+  .object({
+    /** Behaviour depends on APP_ENV or explicit flags, never on NODE_ENV. */
+    APP_ENV: z.enum(["local", "staging", "production"]),
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    PORT: z.coerce.number().int().positive().default(4000),
+    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
+    DATABASE_URL: z.url(),
+    REDIS_URL: z.url(),
+    /** Origins allowed to call the API with cookies: the dashboard and admin of this environment. */
+    CORS_ORIGINS: csv,
+    /** Parent domain for cookies shared with app.<domain> and admin.<domain>. Unset locally. */
+    COOKIE_DOMAIN: z.string().optional(),
+    /** Proxy hops in front of the API (Caddy = 1). 0 locally. */
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    SWAGGER_ENABLED: z.stringbool().default(false),
+  })
+  .superRefine((env, ctx) => {
+    if (env.APP_ENV === "local") return;
+    if (env.CORS_ORIGINS.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "required outside local" });
+    }
+    for (const origin of env.CORS_ORIGINS) {
+      if (!origin.startsWith("https://")) {
+        ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "must be https:// outside local" });
+      }
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Used by ConfigModule. Names the bad keys, never their values. */
+export function validateEnv(raw: Record<string, unknown>): Env {
+  const result = envSchema.safeParse(raw);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map((issue) => `  ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+  throw new Error(`Invalid environment configuration:\n${problems.join("\n")}`);
+}

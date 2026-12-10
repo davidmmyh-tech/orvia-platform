@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super admin dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="{{ dir }}" lang="{{ lang }}" style="font-family: {{ f.body }}; background: {{ t.bg }}; color: {{ t.fg }}; min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<aside style="flex: 1 1 240px; max-width: 100%; background: {{ t.surface }}; border-inline-end: 1px solid {{ t.line }}; padding: 24px 16px; display: flex; flex-direction: column; gap: 28px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<span style="width: 32px; height: 32px; border-radius: 10px; background: #1E40D6; display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.05 9.43A7.5 7.5 0 1 1 14.57 4.95"></path><circle cx="17.3" cy="6.7" r="1.6" fill="#FFC83D" stroke="none"></circle></svg></span>
+<div style="display: flex; flex-direction: column"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.02em">Orvia</span><span style="font-size: 12px; font-weight: 600; color: {{ t.accentText }}">{{ c.admin }}</span></div>
+</div>
+<nav aria-label="{{ c.admin }}" style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="7">
+<a href="#" style="{{ n.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ n.icon }}"></path></svg><span style="flex: 1">{{ n.label }}</span><sc-if value="{{ n.badge }}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 999px; background: {{ t.accent }}; color: #FFFFFF; font-size: 12px; font-weight: 700">{{ n.badge }}</span></sc-if></a>
+</sc-for>
+</nav>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: {{ f.head }}; font-size: 30px; letter-spacing: {{ f.ls }}">{{ c.title }}</h1>
+<p style="margin: 0; color: {{ t.muted }}; font-size: 15px">{{ c.sub }}</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button type="button" onClick="{{ toggleLang }}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; font: 600 14px {{ f.body }}">{{ c.otherLang }}</button>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{ c.themeLabel }}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeIcon }}"></path></svg></button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; font: 600 14px {{ f.body }}">{{ c.export }}</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{ kpis }}" as="k" hint-placeholder-count="5">
+<div style="padding: 20px; border-radius: 16px; background: {{ t.surface }}; border: 1px solid {{ t.line }}; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: {{ t.muted }}; font-weight: 500">{{ k.label }}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">{{ k.value }}</span>
+<span style="{{ k.ds }}">{{ k.delta }}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 20px; align-items: start">
+<section style="padding: 24px; border-radius: 18px; background: {{ t.surface }}; border: 1px solid {{ t.line }}; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 19px">{{ c.hiredTitle }}</h2>
+<sc-for list="{{ roles }}" as="r" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="{{ r.av }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ r.shape }}"></path></svg></span>
+<span style="width: 150px; flex: none; font-size: 14px; font-weight: 500">{{ r.role }}</span>
+<div style="flex: 1; height: 10px; border-radius: 5px; background: {{ t.sub }}"><div style="{{ r.bar }}"></div></div>
+<span style="width: 52px; flex: none; text-align: end; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px">{{ r.n }}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="padding: 24px; border-radius: 18px; background: {{ t.surface }}; border: 1px solid {{ t.line }}; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 19px">{{ c.modTitle }}</h2>
+<span style="{{ openPill }}">{{ c.open }}</span>
+</div>
+<sc-for list="{{ flags }}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; background: {{ t.sub }}">
+<span style="{{ m.av }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ m.shape }}"></path></svg></span>
+<div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 600; font-size: 15px">{{ m.reason }}</span><span style="font-size: 13px; color: {{ t.muted }}">{{ m.where }}</span></div>
+<div style="display: flex; gap: 8px">
+<button type="button" style="min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid {{ t.line }}; background: {{ t.surface }}; color: {{ t.fg }}; font: 600 13px {{ f.body }}">{{ c.inspect }}</button>
+<button type="button" style="min-height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: {{ t.fg }}; color: {{ t.bg }}; font: 600 13px {{ f.body }}">{{ c.takedown }}</button>
+</div>
+</div>
+</sc-for>
+</section>
+</div>
+
+<section style="padding: 24px; border-radius: 18px; background: {{ t.surface }}; border: 1px solid {{ t.line }}; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 19px">{{ c.wsTitle }}</h2>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px">
+<thead><tr style="color: {{ t.muted }}; font-size: 12px">
+<sc-for list="{{ c.cols }}" as="h" hint-placeholder-count="5"><th style="padding: 10px 12px; font-weight: 600; text-align: start">{{ h }}</th></sc-for>
+</tr></thead>
+<tbody>
+<sc-for list="{{ ws }}" as="w" hint-placeholder-count="4">
+<tr style="border-top: 1px solid {{ t.line }}">
+<td style="padding: 14px 12px"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ w.name }}</span><span style="color: {{ t.muted }}; font-size: 13px">{{ w.owner }}</span></div></td>
+<td style="padding: 14px 12px"><div style="display: flex"><sc-for list="{{ w.team }}" as="a" hint-placeholder-count="3"><span style="{{ a.av }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ a.shape }}"></path></svg></span></sc-for></div></td>
+<td style="padding: 14px 12px">{{ w.plan }}</td>
+<td style="padding: 14px 12px">{{ w.mrr }}</td>
+<td style="padding: 14px 12px"><span style="{{ w.pill }}">{{ w.status }}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"language":{"editor":"enum","options":["en","ar"],"default":"en"},"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = {}; }
+  renderVals() {
+    const dark = (this.state.theme ?? this.props.theme ?? 'light') === 'dark';
+    const ar = (this.state.lang ?? this.props.language ?? 'en') === 'ar';
+    const t = dark
+      ? { bg: '#0B0D19', surface: '#121527', sub: '#181B2F', fg: '#F4F3FA', muted: '#A9ADC4', line: '#262A40', accent: '#3D66FF', accentText: '#8FA8FF', active: '#172453', activeFg: '#FFFFFF', up: '#7FD9A6', down: '#FF9C8A' }
+      : { bg: '#F8F7FC', surface: '#FFFFFF', sub: '#F2F1F8', fg: '#0F1222', muted: '#4A4F66', line: '#E7E5F0', accent: '#2F5BFF', accentText: '#2F5BFF', active: '#E6ECFF', activeFg: '#1A36B8', up: '#1F7A4D', down: '#B4331A' };
+    const f = ar ? { body: "'IBM Plex Sans Arabic', sans-serif", head: "'IBM Plex Sans Arabic', sans-serif", ls: '0' } : { body: 'Inter, system-ui, sans-serif', head: "'Space Grotesk', sans-serif", ls: '-0.02em' };
+    const pal = dark ? { ok: ['#1F4D37', '#9BE8BE'], warn: ['#3D3208', '#FFD866'], bad: ['#4A1A14', '#FFB4A6'] } : { ok: ['#DDF3E7', '#17603C'], warn: ['#FFF1C2', '#6B4A00'], bad: ['#FBE3DE', '#8F2410'] };
+    const pill = k => `padding: 4px 10px; border-radius: 999px; background: ${pal[k][0]}; color: ${pal[k][1]}; font-size: 12px; font-weight: 600; white-space: nowrap`;
+    const colors = ['#2F5BFF', '#A87300', '#0E8A75', '#C7366B', '#2563C9', '#7A4FD6'];
+    const shapes = ['M12 3l9 16H3z', 'M5 5h14v14H5z', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z', 'M4 12a8 8 0 0 1 16 0v8H4z', 'M3 20V10l5-6 5 6 5-6 3 4v12z'];
+    const av = (i, s, r, extra) => `width: ${s}px; height: ${s}px; flex: none; border-radius: ${r}px; background: ${colors[i]}; display: flex; align-items: center; justify-content: center; ${extra || ''}`;
+    const E = {
+      admin: 'Super admin', otherLang: 'عربي', themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      nav: ['Overview', 'Workspaces', 'Agent catalog', 'Moderation', 'Billing & payouts', 'AI usage & costs', 'Audit log'],
+      title: 'Platform overview', sub: 'All workspaces · last 30 days · sample data', export: 'Export report',
+      kpis: [['MRR', '$48.2k', '+6.4%', 1], ['Active workspaces', '1,284', '+112', 1], ['Agents hired', '4,960', '+390', 1], ['Tasks completed', '94.1k', '+19%', 1], ['First-draft approval', '71%', '−2 pts', 0]],
+      hiredTitle: 'Agents hired by role', modTitle: 'Flagged for moderation', open: '7 open', inspect: 'Inspect', takedown: 'Take down',
+      roles: ['Strategist', 'Copywriter', 'Designer', 'Web builder', 'Social manager', 'Analyst'],
+      flags: [[1, 'Unverified health claim', 'Glow Naturals · Product page'], [2, 'Possible trademark in banner', 'Kicks Corner · Instagram'], [3, 'Checkout edited outside review', 'Bloom Florals · Store']],
+      wsTitle: 'Workspaces', cols: ['Workspace', 'Team', 'Plan', 'MRR', 'Status'],
+      plans: ['Growth team', 'Agency', 'Starter'], status: ['Active', 'Under review', 'Suspended']
+    };
+    const A = {
+      admin: 'المشرف العام', otherLang: 'English', themeLabel: dark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن',
+      nav: ['نظرة عامة', 'مساحات العمل', 'كتالوج الوكلاء', 'المراجعة والإشراف', 'الفوترة والمدفوعات', 'استخدام الذكاء الاصطناعي وتكلفته', 'سجل التدقيق'],
+      title: 'نظرة عامة على المنصة', sub: 'كل مساحات العمل · آخر 30 يومًا · بيانات تجريبية', export: 'تصدير التقرير',
+      kpis: [['الإيراد الشهري المتكرر', '$48.2k', '+6.4%', 1], ['مساحات العمل النشطة', '1,284', '+112', 1], ['الوكلاء الموظّفون', '4,960', '+390', 1], ['المهام المنجزة', '94.1k', '+19%', 1], ['الموافقة على المسودة الأولى', '71%', '−2 نقطة', 0]],
+      hiredTitle: 'الوكلاء الموظّفون حسب الدور', modTitle: 'محتوى بحاجة إلى مراجعة', open: '7 مفتوحة', inspect: 'فحص', takedown: 'إزالة',
+      roles: ['المخطط الاستراتيجي', 'كاتب المحتوى', 'المصمم', 'مطوّر المواقع', 'مدير السوشيال ميديا', 'المحلل'],
+      flags: [[1, 'ادعاء صحي غير موثّق', 'Glow Naturals · صفحة منتج'], [2, 'علامة تجارية محتملة في لافتة', 'Kicks Corner · إنستغرام'], [3, 'تعديل الدفع خارج المراجعة', 'Bloom Florals · المتجر']],
+      wsTitle: 'مساحات العمل', cols: ['مساحة العمل', 'الفريق', 'الخطة', 'الإيراد الشهري', 'الحالة'],
+      plans: ['فريق النمو', 'الوكالة', 'البداية'], status: ['نشطة', 'قيد المراجعة', 'موقوفة']
+    };
+    const c = ar ? A : E;
+    const icons = ['M3 12 12 3l9 9M5 10v10h14V10', 'M3 7h18v13H3zM8 7V4h8v3', 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2-2.8M17 5.2a3 3 0 0 1 0 5.6', 'M9 12l2 2 4-4M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z', 'M3 6h18v12H3zM3 10h18', 'M12 3v4M12 17v4M3 12h4M17 12h4', 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'];
+    const nb = 'display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 14px; font-weight: 500; ';
+    const counts = [1120, 1410, 930, 610, 720, 170];
+    const ws = [
+      ['Clay & Co Studio', 'sara@clayandco.shop', [0, 1, 2, 4, 5], 0, '$149', 0, 'ok'],
+      ['Northwind Agency', 'ops@northwind.io', [0, 1, 2, 3, 4, 5], 1, '$1,240', 0, 'ok'],
+      ['Glow Naturals', 'hello@glownat.co', [1, 4], 0, '$79', 1, 'warn'],
+      ['Kicks Corner', 'k@kickscorner.store', [1, 2, 4], 2, '$49', 2, 'bad']
+    ];
+    return {
+      t, f, c, lang: ar ? 'ar' : 'en', dir: ar ? 'rtl' : 'ltr',
+      themeIcon: dark ? 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2' : 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      toggleLang: () => this.setState({ lang: ar ? 'en' : 'ar' }),
+      nav: c.nav.map((label, i) => ({ label, icon: icons[i], badge: i === 3 ? '7' : '', style: nb + (i === 0 ? `background: ${t.active}; color: ${t.activeFg}` : `color: ${t.muted}`) })),
+      kpis: c.kpis.map(([label, value, delta, up]) => ({ label, value, delta, ds: `font-size: 13px; font-weight: 600; color: ${up ? t.up : t.down}` })),
+      roles: c.roles.map((role, i) => ({ role, n: counts[i].toLocaleString('en-US'), shape: shapes[i], av: av(i, 28, 8), bar: `height: 10px; border-radius: 5px; background: ${colors[i]}; width: ${Math.round(counts[i] / 1410 * 100)}%` })),
+      openPill: pill('warn'),
+      flags: c.flags.map(([i, reason, where]) => ({ reason, where, shape: shapes[i], av: av(i, 36, 10) })),
+      ws: ws.map(([name, owner, team, p, mrr, s, k]) => ({ name, owner, plan: c.plans[p], mrr, status: c.status[s], pill: pill(k),
+        team: team.map((i, j) => ({ shape: shapes[i], av: av(i, 24, 12, `border: 2px solid ${t.surface};` + (j ? ' margin-inline-start: -7px' : '')) })) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inbox: review your team's work</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="{{ dir }}" lang="{{ lang }}" style="font-family: {{ f.body }}; background: {{ t.bg }}; color: {{ t.fg }}; min-height: 100vh; display: flex; flex-direction: column">
+
+<header style="background: {{ t.surface }}; border-bottom: 1px solid {{ t.line }}; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; align-items: center; gap: 14px">
+<a href="UserDashboard.dc.html" aria-label="{{ c.back }}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid {{ t.line }}; display: flex; align-items: center; justify-content: center; color: {{ t.fg }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ backIcon }}"></path></svg></a>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-family: {{ f.head }}; font-size: 22px; letter-spacing: {{ f.ls }}">{{ c.title }}</h1>
+<span style="font-size: 13px; color: {{ t.muted }}">{{ c.sub }}</span>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 170px">
+<span style="font-size: 13px; color: {{ t.muted }}; font-weight: 500">{{ progressLabel }}</span>
+<div style="height: 6px; border-radius: 3px; background: {{ t.line }}"><div style="{{ progressStyle }}"></div></div>
+</div>
+<button type="button" onClick="{{ toggleLang }}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; font: 600 14px {{ f.body }}">{{ c.otherLang }}</button>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{ c.themeLabel }}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeIcon }}"></path></svg></button>
+<button type="button" onClick="{{ approveAll }}" style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; font: 600 14px {{ f.body }}">{{ c.approveAll }}</button>
+<button type="button" disabled="{{ cantPublish }}" style="{{ publishStyle }}">{{ c.publish }}</button>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 24px; box-sizing: border-box; align-items: flex-start">
+<nav aria-label="{{ c.title }}" style="flex: 1 1 300px; max-width: 100%; background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<sc-for list="{{ items }}" as="b" hint-placeholder-count="4">
+<button type="button" onClick="{{ b.select }}" style="{{ b.rowStyle }}">
+<span style="{{ b.av }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ b.shape }}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: start"><span style="font-size: 12px; color: {{ t.muted }}; font-weight: 600">{{ b.role }}</span><span style="font-size: 14px; font-weight: 600">{{ b.name }}</span></span>
+<span style="{{ b.pill }}">{{ b.statusLabel }}</span>
+</button>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<section style="background: {{ t.surface }}; border: 1px solid {{ t.line }}; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="{{ cur.avLg }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ cur.shape }}"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: {{ t.muted }}">{{ cur.from }}</span><h2 style="margin: 0; font-family: {{ f.head }}; font-size: 20px">{{ cur.name }}</h2></div>
+</div>
+<span style="{{ cur.pill }}">{{ cur.statusLabel }}</span>
+</div>
+
+<sc-if value="{{ isView }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px">
+<div style="padding: 20px; border-radius: 14px; background: {{ t.sub }}; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: {{ t.muted }}">{{ c.brief }}</span>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: {{ t.muted }}">{{ cur.brief }}</p>
+</div>
+<div style="padding: 20px; border-radius: 14px; border: 2px solid {{ t.chipLine }}; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: {{ t.accentText }}">{{ c.draft }}</span>
+<p style="margin: 0; font-family: {{ f.head }}; font-size: 22px; line-height: 1.3; font-weight: 600">{{ cur.title }}</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: {{ t.muted }}">{{ cur.text }}</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isEdit }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">{{ c.heading }}<input type="text" value="{{ cur.title }}" style="{{ inputStyle }}"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">{{ c.body }}<textarea rows="4" style="{{ areaStyle }}">{{ cur.text }}</textarea></label>
+</div>
+</sc-if>
+
+<sc-if value="{{ isNote }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">{{ cur.noteLabel }}<textarea rows="3" placeholder="{{ c.notePh }}" style="{{ areaStyle }}"></textarea></label>
+</sc-if>
+
+<sc-if value="{{ cur.hasFlag }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 10px; padding: 14px 16px; border-radius: 12px; background: {{ t.warnBg }}; color: {{ t.warnFg }}; font-size: 14px; line-height: 1.5">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+<span>{{ cur.flag }}</span>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; border-top: 1px solid {{ t.line }}; padding-top: 20px">
+<button type="button" onClick="{{ primary }}" style="min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: {{ t.accent }}; color: #FFFFFF; font: 600 15px {{ f.body }}">{{ primaryLabel }}</button>
+<sc-if value="{{ isView }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ toEdit }}" style="{{ ghostBtn }}">{{ c.edit }}</button>
+<button type="button" onClick="{{ toNote }}" style="{{ ghostBtn }}">{{ c.changes }}</button>
+<button type="button" onClick="{{ reject }}" style="min-height: 48px; padding: 0 20px; border-radius: 12px; border: 0; background: transparent; color: {{ t.badFg }}; font: 600 15px {{ f.body }}; margin-inline-start: auto">{{ c.reject }}</button>
+</sc-if>
+<sc-if value="{{ notView }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ cancel }}" style="{{ ghostBtn }}">{{ c.cancel }}</button>
+</sc-if>
+</div>
+</section>
+<p style="margin: 0; font-size: 13px; color: {{ t.muted }}">{{ c.foot }}</p>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"language":{"editor":"enum","options":["en","ar"],"default":"en"},"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { sel: 1, mode: 'view', st: ['approved', 'pending', 'pending', 'pending'] }; }
+  set(s){ const st = this.state.st.slice(); st[this.state.sel] = s; this.setState({ st, mode: 'view' }); }
+  renderVals() {
+    const dark = (this.state.theme ?? this.props.theme ?? 'light') === 'dark';
+    const ar = (this.state.lang ?? this.props.language ?? 'en') === 'ar';
+    const t = dark
+      ? { bg: '#0B0D19', surface: '#121527', sub: '#181B2F', fg: '#F4F3FA', muted: '#A9ADC4', line: '#262A40', accent: '#3D66FF', accentText: '#8FA8FF', chipLine: '#2A3F8F', active: '#172453', warnBg: '#332A08', warnFg: '#FFD866', badFg: '#FF9C8A' }
+      : { bg: '#F8F7FC', surface: '#FFFFFF', sub: '#F2F1F8', fg: '#0F1222', muted: '#4A4F66', line: '#E7E5F0', accent: '#2F5BFF', accentText: '#2F5BFF', chipLine: '#BFD0FF', active: '#E6ECFF', warnBg: '#FFF7DB', warnFg: '#6B4A00', badFg: '#B4331A' };
+    const f = ar ? { body: "'IBM Plex Sans Arabic', sans-serif", head: "'IBM Plex Sans Arabic', sans-serif", ls: '0' } : { body: 'Inter, system-ui, sans-serif', head: "'Space Grotesk', sans-serif", ls: '-0.02em' };
+    const pal = dark
+      ? { approved: ['#1F4D37', '#9BE8BE'], pending: ['#3D3208', '#FFD866'], edited: ['#1C2C66', '#BFD0FF'], changes: ['#2A2E45', '#C9CCE0'], rejected: ['#4A1A14', '#FFB4A6'] }
+      : { approved: ['#DDF3E7', '#17603C'], pending: ['#FFF1C2', '#6B4A00'], edited: ['#E6ECFF', '#1E40D6'], changes: ['#F2F1F7', '#3A3F55'], rejected: ['#FBE3DE', '#8F2410'] };
+    const pill = k => `padding: 4px 10px; border-radius: 999px; background: ${pal[k][0]}; color: ${pal[k][1]}; font-size: 12px; font-weight: 600; white-space: nowrap`;
+    const colors = ['#2F5BFF', '#A87300', '#0E8A75', '#C7366B', '#2563C9', '#7A4FD6'];
+    const shapes = ['M12 3l9 16H3z', 'M5 5h14v14H5z', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z', 'M4 12a8 8 0 0 1 16 0v8H4z', 'M3 20V10l5-6 5 6 5-6 3 4v12z'];
+    const av = (i, s, r) => `width: ${s}px; height: ${s}px; flex: none; border-radius: ${r}px; background: ${colors[i]}; display: flex; align-items: center; justify-content: center`;
+    const agent = [1, 1, 2, 4];
+    const E = {
+      title: 'Inbox', sub: 'Work your team sent for approval', back: 'Back to home', otherLang: 'عربي', themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      prog: n => `${n} of 4 approved`, approveAll: 'Approve remaining', publish: 'Publish approved',
+      brief: 'Your brief', draft: 'Draft', heading: 'Heading', body: 'Body', approve: 'Approve', save: 'Save and approve', send: 'Send back',
+      edit: 'Edit', changes: 'Request changes', reject: 'Reject', cancel: 'Cancel', notePh: 'e.g. Shorter, warmer, mention free shipping',
+      note: r => `Tell the ${r.toLowerCase()} what to change`, sent: r => `${r} sent you`,
+      foot: 'Nothing is visible to customers until you publish.',
+      roles: ['Strategist', 'Copywriter', 'Designer', 'Web builder', 'Social manager', 'Analyst'],
+      labels: { approved: 'Approved', pending: 'Needs review', edited: 'Edited', changes: 'Changes requested', rejected: 'Rejected' },
+      data: [
+        { name: 'Gift guide · Hero', brief: 'Warm, short, mention handmade and the price range.', title: 'Gifts made slowly, for people you love', text: 'Twelve handmade pieces under $60, each thrown and glazed in our studio.' },
+        { name: 'Gift guide · Top picks', brief: 'Highlight bestsellers and add the order-by date.', title: 'Our five most-gifted pieces', text: 'The speckled mug, the nesting bowls and three more that sell out every December. Order by Dec 15 for delivery before the holidays.', flag: 'Check the order-by date. Your shipping settings say Dec 12.' },
+        { name: 'Instagram banner · Winter launch', brief: 'Square banner, product on one side, one short line.', title: 'Winter is better with a warm mug', text: '1080 × 1080 · 3 variations' },
+        { name: 'Posting plan · Next week', brief: 'At least one post a day, with reels.', title: '9 posts, Monday to Sunday', text: "3 product posts, 2 behind the scenes, 2 reviews and 2 reels. Posting times are picked from last month's data.", flag: "One post mentions a discount that isn't set up in your store." }
+      ]
+    };
+    const A = {
+      title: 'الوارد', sub: 'أعمال أرسلها فريقك للموافقة', back: 'العودة إلى الرئيسية', otherLang: 'English', themeLabel: dark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن',
+      prog: n => `تمت الموافقة على ${n} من 4`, approveAll: 'وافق على الباقي', publish: 'انشر ما تمت الموافقة عليه',
+      brief: 'موجزك', draft: 'المسودة', heading: 'العنوان', body: 'النص', approve: 'موافقة', save: 'احفظ ووافق', send: 'أعِد للفريق',
+      edit: 'تعديل', changes: 'اطلب تعديلات', reject: 'رفض', cancel: 'إلغاء', notePh: 'مثلًا: أقصر وأدفأ، واذكر الشحن المجاني',
+      note: r => `اكتب لـ${r} ما تريد تغييره`, sent: r => `أرسل لك ${r}`,
+      foot: 'لا يظهر شيء لعملائك قبل أن تنشر.',
+      roles: ['المخطط الاستراتيجي', 'كاتب المحتوى', 'المصمم', 'مطوّر المواقع', 'مدير السوشيال ميديا', 'المحلل'],
+      labels: { approved: 'تمت الموافقة', pending: 'بحاجة لمراجعة', edited: 'معدّل', changes: 'طُلبت تعديلات', rejected: 'مرفوض' },
+      data: [
+        { name: 'دليل الهدايا · القسم الرئيسي', brief: 'دافئ وقصير، واذكر أنها مصنوعة يدويًا ونطاق الأسعار.', title: 'هدايا مصنوعة بتأنٍّ لمن تحب', text: 'اثنتا عشرة قطعة مصنوعة يدويًا بأقل من 60$، كل قطعة مشكّلة ومزجّجة في الاستوديو الخاص بنا.' },
+        { name: 'دليل الهدايا · الأكثر طلبًا', brief: 'أبرز الأكثر مبيعًا وأضف آخر موعد للطلب.', title: 'أكثر خمس قطع يُهديها عملاؤنا', text: 'الكوب المرقّط وأوعية التداخل وثلاث قطع أخرى تنفد كل ديسمبر. اطلب قبل 15 ديسمبر ليصلك قبل الأعياد.', flag: 'تحقّق من آخر موعد للطلب. إعدادات الشحن لديك تقول 12 ديسمبر.' },
+        { name: 'لافتة إنستغرام · إطلاق الشتاء', brief: 'لافتة مربعة، المنتج في جانب، وسطر قصير واحد.', title: 'الشتاء أجمل مع كوب دافئ', text: '1080 × 1080 · 3 نسخ' },
+        { name: 'خطة النشر · الأسبوع القادم', brief: 'منشور يوميًا على الأقل، مع ريلز.', title: '9 منشورات من الاثنين إلى الأحد', text: '3 منشورات للمنتجات، و2 من الكواليس، و2 مراجعات، و2 ريلز. أوقات النشر مختارة من بيانات الشهر الماضي.', flag: 'أحد المنشورات يذكر خصمًا غير مفعّل في متجرك.' }
+      ]
+    };
+    const c = ar ? A : E;
+    const { sel, mode, st } = this.state;
+    const done = st.filter(x => x === 'approved' || x === 'edited').length;
+    const can = done > 0;
+    const d = c.data[sel], ai = agent[sel], role = c.roles[ai];
+    const ghostBtn = `min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid ${t.line}; background: transparent; color: ${t.fg}; font: 600 15px ${f.body}`;
+    const field = `border-radius: 10px; border: 1px solid ${t.line}; background: ${t.bg}; color: ${t.fg}; font: 15px/1.55 ${f.body}`;
+    return {
+      t, f, c, lang: ar ? 'ar' : 'en', dir: ar ? 'rtl' : 'ltr',
+      backIcon: ar ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6',
+      themeIcon: dark ? 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2' : 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      toggleLang: () => this.setState({ lang: ar ? 'en' : 'ar' }),
+      items: c.data.map((x, i) => ({ name: x.name, role: c.roles[agent[i]], statusLabel: c.labels[st[i]], pill: pill(st[i]), shape: shapes[agent[i]], av: av(agent[i], 36, 10),
+        rowStyle: `display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; border: 0; color: ${t.fg}; font-family: ${f.body}; background: ${i === sel ? t.active : 'transparent'}`,
+        select: () => this.setState({ sel: i, mode: 'view' }) })),
+      cur: { ...d, hasFlag: !!d.flag, from: c.sent(role), noteLabel: c.note(role), statusLabel: c.labels[st[sel]], pill: pill(st[sel]), shape: shapes[ai], avLg: av(ai, 44, 12) },
+      isView: mode === 'view', notView: mode !== 'view', isEdit: mode === 'edit', isNote: mode === 'note',
+      primaryLabel: mode === 'edit' ? c.save : mode === 'note' ? c.send : c.approve,
+      primary: () => this.set(mode === 'edit' ? 'edited' : mode === 'note' ? 'changes' : 'approved'),
+      toEdit: () => this.setState({ mode: 'edit' }), toNote: () => this.setState({ mode: 'note' }), cancel: () => this.setState({ mode: 'view' }),
+      reject: () => this.set('rejected'),
+      approveAll: () => this.setState({ st: st.map(x => x === 'pending' ? 'approved' : x) }),
+      progressLabel: c.prog(done),
+      progressStyle: `height: 6px; border-radius: 3px; background: ${t.accent}; width: ${done * 25}%`,
+      cantPublish: !can,
+      publishStyle: `min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; font: 600 14px ${f.body}; ${can ? `background: ${t.fg}; color: ${t.bg}` : `background: ${t.line}; color: ${t.muted}`}`,
+      ghostBtn, inputStyle: 'min-height: 44px; padding: 0 14px; ' + field, areaStyle: 'padding: 12px 14px; resize: vertical; ' + field
+    };
+  }
+}
+</script>
+</body>
+</html>

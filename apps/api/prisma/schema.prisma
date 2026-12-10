@@ -1,0 +1,14 @@
+// Models are added per feature, each with a migration (`pnpm --filter @orvia/api db:migrate`).
+// The database URL is set in prisma.config.ts, not here.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  // Compiled output is plain JS, so generated imports must point at .js files.
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

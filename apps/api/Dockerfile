@@ -1,0 +1,27 @@
+# One image for the API and the worker (different commands). Build from the repo root:
+#   docker build -f apps/api/Dockerfile -t orvia-api .
+
+FROM node:24-alpine AS base
+RUN corepack enable
+WORKDIR /repo
+
+FROM base AS build
+# Manifests first, so dependency layers are cached until they change.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/config ./packages/config
+COPY packages/testing ./packages/testing
+COPY apps/api/package.json apps/api/prisma.config.ts ./apps/api/
+COPY apps/api/prisma ./apps/api/prisma
+RUN pnpm install --frozen-lockfile --filter "@orvia/api..."
+COPY apps/api ./apps/api
+RUN pnpm --filter @orvia/api build \
+ && pnpm --filter @orvia/api deploy --prod --legacy /out
+
+FROM node:24-alpine AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /out ./
+USER node
+EXPOSE 4000
+# API by default. The worker runs: node dist/worker.js. Migrations: npx prisma migrate deploy.
+CMD ["node", "dist/main.js"]

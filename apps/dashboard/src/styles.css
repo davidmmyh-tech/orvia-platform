@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "@orvia/ui/globals.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+
+/* Scan the shared UI package so its shadcn classes are generated here. */
+@source "../../../packages/ui/src";
+
+/* Brand fonts, self-hosted (no third-party font requests, so the CSP stays strict). */
+:root {
+  --font-body-face: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display-face: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic-face: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  :lang(ar) {
+    font-family: var(--font-arabic-face);
+  }
+}

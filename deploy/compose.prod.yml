@@ -1,0 +1,102 @@
+# Production on the VPS (SETUP.md step 0.10). Run from deploy/ on the server:
+#   API_IMAGE=<registry>/orvia-api:<sha> docker compose -f compose.prod.yml up -d --wait
+# Secrets live in /etc/orvia/production/*.env (root-only), never in this repo.
+name: orvia-production
+
+x-app: &app
+  image: ${API_IMAGE:?Set API_IMAGE to the image tag to deploy}
+  env_file: /etc/orvia/production/api.env
+  restart: unless-stopped
+  networks: [internal]
+
+services:
+  # The only service with open ports. Also routes staging (compose.staging.yml).
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      ORVIA_DOMAIN: ${ORVIA_DOMAIN:?Set ORVIA_DOMAIN, for example example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /etc/orvia/certs:/etc/caddy/certs:ro
+      - caddy-data:/data
+    networks: [edge]
+    deploy: { resources: { limits: { memory: 128m } } }
+
+  migrate:
+    <<: *app
+    command: ["npx", "prisma", "migrate", "deploy"]
+    restart: "no"
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    <<: *app
+    command: ["node", "dist/main.js"]
+    networks:
+      internal: {}
+      edge: { aliases: [api-production] }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy: { resources: { limits: { memory: 768m } } }
+
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    env_file: /etc/orvia/production/postgres.env
+    volumes: [postgres-data:/var/lib/postgresql]
+    networks: [internal]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # noeviction: BullMQ jobs must never be evicted under memory pressure.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes: [redis-data:/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  backup:
+    build: ./backup
+    restart: unless-stopped
+    env_file: /etc/orvia/production/backup.env
+    environment: { BACKUP_NAME: production }
+    networks: [internal]
+    depends_on: { postgres: { condition: service_healthy } }
+    deploy: { resources: { limits: { memory: 256m } } }
+
+networks:
+  internal: {}
+  # Shared with staging so one Caddy serves both. Create once: docker network create orvia-edge
+  edge: { external: true, name: orvia-edge }
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:

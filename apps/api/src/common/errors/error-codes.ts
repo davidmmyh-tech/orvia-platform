@@ -1,0 +1,19 @@
+/**
+ * Machine-readable error codes. The apps translate them (@orvia/i18n, `error.<code>`),
+ * so every new code needs English and Arabic text in the frontend in the same PR.
+ */
+export const ErrorCode = {
+  internal_error: "internal_error",
+  service_unavailable: "service_unavailable",
+  bad_request: "bad_request",
+  validation_failed: "validation_failed",
+  unauthorized: "unauthorized",
+  forbidden: "forbidden",
+  not_found: "not_found",
+  conflict: "conflict",
+  payload_too_large: "payload_too_large",
+  rate_limited: "rate_limited",
+  csrf_invalid: "csrf_invalid",
+} as const;
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

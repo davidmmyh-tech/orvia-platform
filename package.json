@@ -1,0 +1,27 @@
+{
+  "name": "orvia-marketing",
+  "private": true,
+  "packageManager": "pnpm@11.3.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:landing": "turbo run dev --filter=@orvia/landing",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:int": "turbo run test:int",
+    "test:e2e": "turbo run test:e2e",
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose down",
+    "api:generate": "pnpm --filter @orvia/api openapi:generate && pnpm --filter @orvia/api-client generate",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css}\" --ignore-path .gitignore"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.11.14",
+    "typescript": "~5.9.3"
+  }
+}

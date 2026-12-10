@@ -1,0 +1,75 @@
+# Staging on the same VPS, with its own database, Redis and secrets, and lower limits.
+# The production Caddy routes staging-api.<domain> here. Run from deploy/:
+#   API_IMAGE=<registry>/orvia-api:<sha> docker compose -f compose.staging.yml up -d --wait
+name: orvia-staging
+
+x-app: &app
+  image: ${API_IMAGE:?Set API_IMAGE to the image tag to deploy}
+  env_file: /etc/orvia/staging/api.env
+  restart: unless-stopped
+  networks: [internal]
+
+services:
+  migrate:
+    <<: *app
+    command: ["npx", "prisma", "migrate", "deploy"]
+    restart: "no"
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    <<: *app
+    command: ["node", "dist/main.js"]
+    networks:
+      internal: {}
+      edge: { aliases: [api-staging] }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    env_file: /etc/orvia/staging/postgres.env
+    volumes: [postgres-data:/var/lib/postgresql]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
+    volumes: [redis-data:/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy: { resources: { limits: { memory: 128m } } }
+
+networks:
+  internal: {}
+  edge: { external: true, name: orvia-edge }
+
+volumes:
+  postgres-data:
+  redis-data:

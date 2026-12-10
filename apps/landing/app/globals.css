@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "@orvia/ui/globals.css";
+
+/* Scan the shared UI package so its shadcn classes are generated here. */
+@source "../../../packages/ui/src";
+
+/* next/font sets these variables in the layout. Map them to the font stacks. */
+:root {
+  --font-body-face: var(--next-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display-face: var(--next-display), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic-face: var(--next-arabic), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Arabic text uses its own face in either direction. */
+  :lang(ar) {
+    font-family: var(--font-arabic-face);
+  }
+}
+
+/* Arabic headings: the design uses the Arabic face with no letter-spacing. */
+:lang(ar) .font-display {
+  font-family: var(--font-arabic-face);
+  letter-spacing: 0;
+}

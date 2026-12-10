@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orvia — hire your marketing team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+</style>
+</helmet>
+<div dir="{{ dir }}" lang="{{ lang }}" style="font-family: {{ f.body }}; background: {{ t.bg }}; color: {{ t.fg }}; min-height: 100vh">
+
+<header style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: {{ t.fg }}">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: #1E40D6; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.05 9.43A7.5 7.5 0 1 1 14.57 4.95"></path><circle cx="17.3" cy="6.7" r="1.6" fill="#FFC83D" stroke="none"></circle></svg></span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">Orvia</span>
+</a>
+<nav aria-label="{{ c.navLabel }}" style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px; font-weight: 500">
+<a href="#how" style="color: {{ t.muted }}; text-decoration: none">{{ c.navHow }}</a>
+<a href="#team" style="color: {{ t.muted }}; text-decoration: none">{{ c.navTeam }}</a>
+</nav>
+<div style="display: flex; gap: 8px; align-items: center">
+<button type="button" onClick="{{ toggleLang }}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; font: 600 14px {{ f.body }}">{{ c.otherLang }}</button>
+<button type="button" onClick="{{ toggleTheme }}" aria-label="{{ c.themeLabel }}" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid {{ t.line }}; background: transparent; color: {{ t.fg }}; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{ isDark }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"></path></svg></sc-if>
+<sc-if value="{{ isLight }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path></svg></sc-if>
+</button>
+<a href="#start" style="min-height: 44px; padding: 0 18px; border-radius: 10px; background: {{ t.fg }}; color: {{ t.bg }}; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center">{{ c.cta }}</a>
+</div>
+</header>
+
+<section id="top" style="max-width: 1200px; margin: 0 auto; padding: 80px 24px 112px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 64px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<span style="align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: {{ t.chipBg }}; color: {{ t.chipFg }}; font-size: 13px; font-weight: 600">{{ c.eyebrow }}</span>
+<h1 style="margin: 0; font-family: {{ f.head }}; font-size: 64px; line-height: {{ f.lh }}; letter-spacing: {{ f.ls }}; font-weight: 700">{{ c.h1 }}</h1>
+<p style="margin: 0; font-size: 19px; line-height: 1.6; color: {{ t.muted }}; max-width: 520px">{{ c.sub }}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#start" style="padding: 16px 26px; border-radius: 12px; background: {{ t.accent }}; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">{{ c.cta }}</a>
+<a href="#team" style="padding: 16px 24px; border-radius: 12px; border: 1px solid {{ t.line }}; color: {{ t.fg }}; font-size: 16px; font-weight: 600; text-decoration: none">{{ c.cta2 }}</a>
+</div>
+</div>
+
+<div style="border-radius: 24px; background: {{ t.panel }}; border: 1px solid {{ t.panelLine }}; padding: 24px; display: flex; flex-direction: column; gap: 16px; color: #F4F3FA">
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #A9ADC4"><span>{{ c.room }}</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3DD68C"></span>{{ c.live }}</span></div>
+<sc-for list="{{ room }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: #1C2036">
+<span style="{{ r.av }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ r.shape }}"></path></svg></span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 15px">{{ r.role }}</span><span style="font-size: 13px; color: #A9ADC4">{{ r.task }}</span></div>
+<span style="{{ r.pill }}">{{ r.status }}</span>
+</div>
+</sc-for>
+<div style="padding: 18px; border-radius: 16px; background: #FFFFFF; color: #0F1222; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 13px; color: #4A4F66; font-weight: 500">{{ c.approvalFrom }}</span>
+<p style="margin: 0; font-family: {{ f.head }}; font-size: 21px; line-height: 1.3; font-weight: 600">{{ c.draft }}</p>
+<div style="display: flex; gap: 8px">
+<button type="button" style="flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: #2F5BFF; color: #FFFFFF; font: 600 14px {{ f.body }}">{{ c.approve }}</button>
+<button type="button" style="flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #DCDAE8; background: #FFFFFF; color: #0F1222; font: 600 14px {{ f.body }}">{{ c.changes }}</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="how" style="border-top: 1px solid {{ t.line }}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 104px 24px; display: flex; flex-direction: column; gap: 56px">
+<h2 style="margin: 0; max-width: 680px; font-family: {{ f.head }}; font-size: 44px; line-height: 1.15; letter-spacing: {{ f.ls }}">{{ c.howTitle }}</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 40px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 2px solid {{ t.accent }}">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; color: {{ t.accentText }}">{{ s.n }}</span>
+<h3 style="margin: 0; font-family: {{ f.head }}; font-size: 24px">{{ s.t }}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: {{ t.muted }}">{{ s.d }}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section id="team" style="background: {{ t.surface }}; border-top: 1px solid {{ t.line }}; border-bottom: 1px solid {{ t.line }}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 104px 24px; display: flex; flex-direction: column; gap: 56px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 640px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 44px; line-height: 1.15; letter-spacing: {{ f.ls }}">{{ c.teamTitle }}</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: {{ t.muted }}">{{ c.teamSub }}</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{ agents }}" as="a" hint-placeholder-count="6">
+<div style="padding: 24px; border-radius: 20px; background: {{ t.bg }}; border: 1px solid {{ t.line }}; display: flex; gap: 18px; align-items: flex-start">
+<span style="{{ a.avLg }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ a.shape }}"></path></svg></span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-family: {{ f.head }}; font-size: 19px">{{ a.role }}</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: {{ t.muted }}">{{ a.d }}</p>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section id="start" style="max-width: 1200px; margin: 0 auto; padding: 104px 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center">
+<h2 style="margin: 0; max-width: 720px; font-family: {{ f.head }}; font-size: 48px; line-height: 1.12; letter-spacing: {{ f.ls }}">{{ c.endTitle }}</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: {{ t.muted }}">{{ c.endSub }}</p>
+<a href="#start" style="margin-top: 8px; padding: 18px 30px; border-radius: 12px; background: {{ t.accent }}; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">{{ c.cta }}</a>
+</section>
+
+<footer style="border-top: 1px solid {{ t.line }}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px; color: {{ t.muted }}">
+<span>© 2026 Orvia</span>
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<a href="#privacy" style="color: {{ t.muted }}">{{ c.privacy }}</a>
+<a href="#terms" style="color: {{ t.muted }}">{{ c.terms }}</a>
+<a href="#contact" style="color: {{ t.muted }}">{{ c.contact }}</a>
+</div>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"language":{"editor":"enum","options":["en","ar"],"default":"en"},"$preview":{"width":1440,"height":2600}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = {}; }
+  renderVals() {
+    const theme = this.state.theme ?? this.props.theme ?? 'light';
+    const lang = this.state.lang ?? this.props.language ?? 'en';
+    const dark = theme === 'dark', ar = lang === 'ar';
+    const t = dark
+      ? { bg: '#0B0D19', surface: '#121527', fg: '#F4F3FA', muted: '#A9ADC4', line: '#262A40', chipBg: '#3D3208', chipFg: '#FFD866', accent: '#3D66FF', accentText: '#8FA8FF', panel: '#151829', panelLine: '#262A40' }
+      : { bg: '#F8F7FC', surface: '#FFFFFF', fg: '#0F1222', muted: '#4A4F66', line: '#E7E5F0', chipBg: '#FFF1C2', chipFg: '#6B4A00', accent: '#2F5BFF', accentText: '#2F5BFF', panel: '#0F1222', panelLine: '#0F1222' };
+    const f = ar
+      ? { body: "'IBM Plex Sans Arabic', sans-serif", head: "'IBM Plex Sans Arabic', sans-serif", ls: '0', lh: '1.25' }
+      : { body: 'Inter, system-ui, sans-serif', head: "'Space Grotesk', sans-serif", ls: '-0.03em', lh: '1.04' };
+    const E = {
+      navLabel: 'Main', navHow: 'How it works', navTeam: 'The team', otherLang: 'عربي', themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      cta: 'Build your team', cta2: 'Meet the team', eyebrow: 'Your AI marketing team',
+      h1: 'Hire your marketing team in minutes.',
+      sub: 'Pick the specialists you need. They plan, write, design and launch your campaigns together, and nothing goes live until you approve it.',
+      room: 'Team room · Winter launch', live: 'Working now', approvalFrom: 'Copywriter sent you a draft', draft: 'Gifts made slowly, for people you love', approve: 'Approve', changes: 'Request changes',
+      howTitle: 'Work with your team the way you would with people.',
+      teamTitle: 'Meet the team', teamSub: 'Hire one specialist or the whole team. Add roles as your business grows.',
+      endTitle: 'Your team is ready when you are.', endSub: 'Brief them today. Review their first work in your inbox.',
+      privacy: 'Privacy', terms: 'Terms', contact: 'Contact',
+      steps: [['Brief them once', 'Share your brand, products and goals. Every agent works from the same brief.'], ['Hire the roles you need', 'Start with a copywriter. Add a designer or an analyst when you grow.'], ['Approve and launch', 'Your team sends work to your inbox. Approve it, or send it back with a note.']],
+      roles: [['Strategist', 'Turns your goals into campaign plans and assigns the work.'], ['Copywriter', 'Pages, product copy, emails and ads in your voice.'], ['Designer', 'Layouts, banners and social visuals that stay on brand.'], ['Web builder', 'Builds and publishes your site and store pages.'], ['Social manager', 'Plans, writes and schedules your posts.'], ['Analyst', 'Tracks what sells and suggests the next test.']],
+      tasks: ['Planned 4 tasks', 'Writing 3 headlines', 'Waiting on copy'], status: ['Done', 'Working', 'Queued']
+    };
+    const A = {
+      navLabel: 'الرئيسية', navHow: 'كيف يعمل', navTeam: 'الفريق', otherLang: 'English', themeLabel: dark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن',
+      cta: 'ابنِ فريقك', cta2: 'تعرّف على الفريق', eyebrow: 'فريق التسويق الذكي الخاص بك',
+      h1: 'وظّف فريق التسويق الخاص بك في دقائق.',
+      sub: 'اختر المتخصصين الذين تحتاجهم. يخططون ويكتبون ويصممون ويطلقون حملاتك معًا، ولا يُنشر شيء قبل موافقتك.',
+      room: 'غرفة الفريق · إطلاق الشتاء', live: 'يعمل الآن', approvalFrom: 'أرسل لك كاتب المحتوى مسودة', draft: 'هدايا مصنوعة بتأنٍّ لمن تحب', approve: 'موافقة', changes: 'اطلب تعديلات',
+      howTitle: 'اعمل مع فريقك كما تعمل مع أي فريق حقيقي.',
+      teamTitle: 'تعرّف على الفريق', teamSub: 'وظّف متخصصًا واحدًا أو الفريق كاملًا، وأضف أدوارًا مع نمو عملك.',
+      endTitle: 'فريقك جاهز متى كنت جاهزًا.', endSub: 'أعطهم الموجز اليوم، وراجع أول أعمالهم في صندوقك.',
+      privacy: 'الخصوصية', terms: 'الشروط', contact: 'تواصل معنا',
+      steps: [['أعطهم الموجز مرة واحدة', 'شارك علامتك التجارية ومنتجاتك وأهدافك. يعمل كل وكيل من الموجز نفسه.'], ['وظّف الأدوار التي تحتاجها', 'ابدأ بكاتب محتوى، وأضف مصممًا أو محللًا عندما يكبر عملك.'], ['وافق وأطلق', 'يرسل فريقك العمل إلى صندوقك. وافق عليه أو أعده مع ملاحظة.']],
+      roles: [['المخطط الاستراتيجي', 'يحوّل أهدافك إلى خطط حملات ويوزّع المهام.'], ['كاتب المحتوى', 'صفحات ووصف منتجات ورسائل بريد وإعلانات بأسلوبك.'], ['المصمم', 'تخطيطات ولافتات وتصاميم للسوشيال متوافقة مع هويتك.'], ['مطوّر المواقع', 'يبني صفحات موقعك ومتجرك وينشرها.'], ['مدير السوشيال ميديا', 'يخطط منشوراتك ويكتبها ويجدولها.'], ['المحلل', 'يتابع ما يبيع ويقترح التجربة التالية.']],
+      tasks: ['خطّط ٤ مهام', 'يكتب ٣ عناوين', 'بانتظار النص'], status: ['تم', 'يعمل', 'في الانتظار']
+    };
+    const c = ar ? A : E;
+    const colors = ['#2F5BFF', '#A87300', '#0E8A75', '#C7366B', '#2563C9', '#7A4FD6'];
+    const shapes = ['M12 3l9 16H3z', 'M5 5h14v14H5z', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z', 'M4 12a8 8 0 0 1 16 0v8H4z', 'M3 20V10l5-6 5 6 5-6 3 4v12z'];
+    const av = (i, s, r) => `width: ${s}px; height: ${s}px; flex: none; border-radius: ${r}px; background: ${colors[i]}; display: flex; align-items: center; justify-content: center`;
+    const pill = (bg, fg) => `padding: 4px 10px; border-radius: 999px; background: ${bg}; color: ${fg}; font-size: 12px; font-weight: 600`;
+    const pills = [pill('#1F4D37', '#9BE8BE'), pill('#1C2C66', '#BFD0FF'), pill('#2A2E45', '#C9CCE0')];
+    return {
+      t, f, c, lang, dir: ar ? 'rtl' : 'ltr', isDark: dark, isLight: !dark,
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      toggleLang: () => this.setState({ lang: ar ? 'en' : 'ar' }),
+      steps: c.steps.map(([tt, d], i) => ({ n: '0' + (i + 1), t: tt, d })),
+      agents: c.roles.map(([role, d], i) => ({ role, d, shape: shapes[i], avLg: av(i, 52, 16) })),
+      room: [0, 1, 2].map(i => ({ role: c.roles[i][0], task: c.tasks[i], status: c.status[i], pill: pills[i], shape: shapes[i], av: av(i, 40, 12) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

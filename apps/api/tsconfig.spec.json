@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // ts-jest transpiles each file on its own; `pnpm typecheck` does the type checking.
+    "isolatedModules": true
+  }
+}

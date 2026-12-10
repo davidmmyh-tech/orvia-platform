@@ -1,0 +1,33 @@
+import { validateEnv } from "./env";
+
+const base = {
+  APP_ENV: "local",
+  DATABASE_URL: "postgresql://orvia:orvia@localhost:5432/orvia",
+  REDIS_URL: "redis://localhost:6379",
+};
+
+describe("validateEnv", () => {
+  it("accepts a minimal local config and applies defaults", () => {
+    const env = validateEnv(base);
+    expect(env.PORT).toBe(4000);
+    expect(env.SWAGGER_ENABLED).toBe(false);
+    expect(env.CORS_ORIGINS).toEqual([]);
+  });
+
+  it("names the missing key without echoing values", () => {
+    expect(() => validateEnv({ ...base, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
+  });
+
+  it("requires https CORS origins outside local", () => {
+    expect(() => validateEnv({ ...base, APP_ENV: "production", CORS_ORIGINS: "http://app.example.com" })).toThrow(
+      /CORS_ORIGINS: must be https/,
+    );
+    expect(validateEnv({ ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com" }).CORS_ORIGINS).toEqual([
+      "https://app.example.com",
+    ]);
+  });
+
+  it("reads SWAGGER_ENABLED as a boolean string", () => {
+    expect(validateEnv({ ...base, SWAGGER_ENABLED: "true" }).SWAGGER_ENABLED).toBe(true);
+  });
+});

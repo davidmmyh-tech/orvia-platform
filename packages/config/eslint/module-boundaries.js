@@ -1,0 +1,94 @@
+import path from "node:path";
+
+/**
+ * Enforces the module and feature rules in SETUP.md (step 0.3):
+ * 1. A feature never imports from another feature.
+ * 2. Code outside a module reaches it only through its public entry.
+ *
+ * Only relative imports and the "@/" alias (= src/) are checked; packages are free.
+ */
+
+const MODULE_PATH = /[\\/]src[\\/]modules[\\/]([^\\/]+)(?:[\\/](.+))?$/;
+const SOURCE_EXT = /\.(?:[cm]?[jt]sx?)$/;
+
+/** Where a file sits: its src root, module, path inside the module and feature. */
+export function locate(file) {
+  const normalized = path.resolve(file);
+  const match = MODULE_PATH.exec(normalized);
+  if (!match) return null;
+  const [, moduleName, rest = ""] = match;
+  const inner = rest.replace(SOURCE_EXT, "").split(/[\\/]/).filter(Boolean);
+  return {
+    module: moduleName,
+    inner: inner.join("/"),
+    feature: inner[0] === "features" ? (inner[1] ?? null) : null,
+  };
+}
+
+function srcRootOf(file) {
+  const normalized = path.resolve(file);
+  const index = normalized.search(/[\\/]src[\\/]/);
+  return index === -1 ? null : normalized.slice(0, index + 4);
+}
+
+/** Absolute target of an import, or null for package imports. */
+export function resolveImport(fromFile, specifier) {
+  if (specifier.startsWith(".")) return path.resolve(path.dirname(fromFile), specifier);
+  if (specifier.startsWith("@/")) {
+    const root = srcRootOf(fromFile);
+    return root ? path.join(root, specifier.slice(2)) : null;
+  }
+  return null;
+}
+
+/** Problem with one import, or null when it is allowed. */
+export function checkImport(fromFile, specifier, publicEntries) {
+  const target = resolveImport(fromFile, specifier);
+  if (!target) return null;
+  const to = locate(target);
+  if (!to) return null;
+  const from = locate(fromFile);
+
+  if (from && from.module === to.module) {
+    if (from.feature && to.feature && from.feature !== to.feature) {
+      return { messageId: "crossFeature", data: { from: from.feature, to: to.feature, module: to.module } };
+    }
+    return null;
+  }
+
+  const allowed = publicEntries.map((entry) => entry.replaceAll("{module}", to.module));
+  if (allowed.includes(to.inner)) return null;
+  const names = [...new Set(allowed.map((entry) => entry || "index"))];
+  return { messageId: "privateModule", data: { module: to.module, entries: names.join(", ") } };
+}
+
+/** @param {{ publicEntries: string[] }} options "" and "index" mean the module folder's index file. */
+export function moduleBoundaries({ publicEntries }) {
+  const rule = {
+    meta: {
+      type: "problem",
+      messages: {
+        crossFeature:
+          "Feature '{{from}}' must not import from feature '{{to}}'. Move shared code to the '{{module}}' module's shared folder.",
+        privateModule: "Import module '{{module}}' only through its public entry ({{entries}}).",
+      },
+      schema: [],
+    },
+    create(context) {
+      const file = context.filename;
+      const check = (node) => {
+        const source = node.source;
+        if (!source || source.type !== "Literal" || typeof source.value !== "string") return;
+        const problem = checkImport(file, source.value, publicEntries);
+        if (problem) context.report({ node: source, ...problem });
+      };
+      return {
+        ImportDeclaration: check,
+        ExportNamedDeclaration: check,
+        ExportAllDeclaration: check,
+        ImportExpression: check,
+      };
+    },
+  };
+  return { rules: { "module-boundaries": rule } };
+}

@@ -1,0 +1,102 @@
+---
+name: testing
+description: Testing rules for the Orvia monorepo: unit, integration and e2e tests for apps/api (NestJS) and the React apps (dashboard, admin). The landing app is excluded. Use when writing, reviewing or running tests, choosing which test type to write, handling third-party services in tests, or creating test data.
+---
+
+# Testing
+
+## Tools (decided)
+
+| App | Unit | Integration | E2E |
+| --- | --- | --- | --- |
+| `apps/api` (NestJS) | Jest + `@nestjs/testing` | Jest + `@nestjs/testing` + supertest, real database | Jest + supertest against the full app |
+| `apps/dashboard`, `apps/admin` (React) | Vitest + Testing Library | Vitest with mocked API responses | Playwright against the running app with the API |
+
+Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
+
+## Test types
+
+- **Unit:** one class or pure function. Dependencies are fakes (in-memory implementations of the ports), not mocks of every method. Fast, no I/O, no timers.
+- **Integration:** an API module with its real database, HTTP through supertest, and the real guards, pipes and filters. Test the use cases that matter: approval flow, permissions, audit event written with each change, state transitions.
+- **E2E:** a user journey through the real UI and API. Keep it to the critical paths (sign up and hire a team, review and approve work, admin edits CMS content). Do not repeat unit cases here.
+
+## Rules
+
+1. **Real database for integration.** Never mock the repository in an integration test. A mock passes when the SQL is wrong.
+2. **Third-party services are never called from tests.** Payments, email, AI providers and storage go through an adapter. Tests use a fake adapter. Contract tests against vendor sandboxes live in a separate suite, run on demand, with keys from environment variables.
+3. **Each test owns its data.** Create data with factories in the test, and clean up with a transaction rollback or truncate. No test depends on another test's data or run order.
+4. **Deterministic.** Inject the clock and ids. No real `Date.now()` or random values in assertions. No sleeps; wait for a condition.
+5. **Both languages.** Dashboard UI tests run in English and in Arabic (RTL). Check `lang` and `dir` on the page, and that the Arabic text is present.
+6. **Tests check the audit trail.** A test that changes an approval, a price, CMS content or a role also asserts the audit event exists.
+7. **Logs stay clean.** Auth and payment tests assert that no secret appears in the logs (see the `backend-logging` skill).
+8. **Test data is fake.** No real customer names, emails, prices or claims, even in fixtures. Use obvious placeholders such as `test-team-1`.
+9. **Test environment config** is in `.env.test.example` (committed). Real values never go in the repo.
+10. **Parallel-safe.** Tests run in parallel. Each worker uses its own database or schema, and each test uses unique ids. No shared global state between tests.
+11. **Shared helpers live in `@orvia/testing`** (`packages/testing`): factories, fakes for third-party adapters, and test-app builders. Never copy a factory or fake between apps.
+12. **The API code is the contract.** The API's controllers and DTOs produce the OpenAPI spec, and `@orvia/api-client` types are generated from it. Never write API types by hand, and never import `apps/api` into a frontend.
+    - Dashboard and admin unit and component tests mock the API with responses typed from `@orvia/api-client`, so an API change breaks the mock at compile time.
+    - E2E tests use the real API, with no mocks.
+    - After changing a controller or DTO, regenerate the spec and client (`pnpm api:generate`) and commit both.
+13. **Flaky tests are fixed or quarantined the same day.** Do not add retries to make a test pass. In Playwright, retries only in CI, and traces are kept on failure.
+
+## Must-have coverage
+
+Write these tests before the feature is called done:
+
+- authentication and token refresh;
+- permissions: a customer sees only their own team's work, and an admin action is refused for a normal user;
+- every state change in an approval or task flow;
+- payment and webhook handling: signature check, and idempotency (the same event twice is applied once);
+- audit events for every staff change;
+- redaction: no secret or personal data in the logs.
+
+Do not set a global coverage percentage yet. Review coverage on these areas instead.
+
+## Naming and location
+
+- Unit tests sit next to the code: `approvals.service.spec.ts`, `Button.test.tsx`.
+- API integration tests: `apps/api/test/integration/*.int-spec.ts`.
+- API e2e tests: `apps/api/test/e2e/*.e2e-spec.ts`.
+- Playwright tests: `apps/<app>/e2e/*.spec.ts`.
+
+## Commands
+
+Run from the repo root. Test tools must be set up first (see `SETUP.md` in the project root).
+
+| Command | What it runs |
+| --- | --- |
+| `pnpm test` | Unit tests in all apps |
+| `pnpm test:int` | API integration tests (needs the test database) |
+| `pnpm test:e2e` | E2E tests in all apps that have them |
+| `pnpm api:generate` | Regenerate the OpenAPI spec and `@orvia/api-client` from the API code |
+| `pnpm --filter @orvia/api test` | API unit tests |
+| `pnpm --filter @orvia/api test:watch` | API unit tests, watch mode |
+| `pnpm --filter @orvia/api test:int` | API integration tests |
+| `pnpm --filter @orvia/api test:e2e` | API e2e tests |
+| `pnpm --filter @orvia/dashboard test` | Dashboard unit tests |
+| `pnpm --filter @orvia/dashboard test:e2e` | Dashboard e2e tests |
+| `pnpm --filter @orvia/admin test` | Admin unit tests |
+| `pnpm --filter @orvia/admin test:e2e` | Admin e2e tests |
+
+Run only what changed since `main` (use this before pushing):
+
+- `pnpm turbo run test --filter=...[origin/main]`
+- `pnpm turbo run test:int --filter=...[origin/main]`
+
+Run one file or one test:
+
+- `pnpm --filter @orvia/api test -- approvals.service.spec.ts`
+- `pnpm --filter @orvia/api test -- -t "rejects a second approval"`
+- `pnpm --filter @orvia/dashboard test:e2e -- review.spec.ts`
+- `pnpm --filter @orvia/dashboard test:e2e -- --grep "Arabic"`
+
+Do not set `LOG_LEVEL` by hand. The test setup sets it to `silent`.
+
+## Review checklist
+
+1. Is the test the lowest level that proves the behaviour?
+2. Are third-party services faked, not called?
+3. Does the test create and clean its own data?
+4. Are time and random values controlled?
+5. For dashboard UI: is it covered in English and Arabic?
+6. For changes that touch state, permissions or money: is there an audit or permission assertion?
