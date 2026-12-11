@@ -23,6 +23,9 @@ export const errorMessages = defineMessages("error", {
     setup_done: "Setup is already done. Sign in instead.",
     setup_closed: "Setup isn't open on this server. Ask whoever runs it to create the first admin.",
     setup_token_invalid: "That setup token doesn't match. Check it and try again.",
+    content_draft_conflict: "Someone saved this page while you were editing. Reload to see their changes, then make yours again.",
+    content_no_changes: "That's already live. There's nothing new to publish.",
+    content_deploy_not_failed: "Only a failed rebuild can be retried.",
     unknown: "Something went wrong. Try again.",
   },
   ar: {
@@ -43,6 +46,9 @@ export const errorMessages = defineMessages("error", {
     setup_done: "تم الإعداد بالفعل. سجّل الدخول بدلًا من ذلك.",
     setup_closed: "الإعداد غير متاح على هذا الخادم. اطلب من المسؤول عن تشغيله إنشاء أول مسؤول.",
     setup_token_invalid: "رمز الإعداد غير مطابق. تحقق منه وحاول مرة أخرى.",
+    content_draft_conflict: "حفظ شخص آخر هذه الصفحة أثناء تحريرك لها. أعد التحميل لرؤية تغييراته، ثم أجرِ تغييراتك مجددًا.",
+    content_no_changes: "هذا منشور بالفعل. لا يوجد جديد للنشر.",
+    content_deploy_not_failed: "يمكن إعادة محاولة عمليات البناء الفاشلة فقط.",
     unknown: "حدث خطأ. حاول مرة أخرى.",
   },
 });

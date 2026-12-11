@@ -1,9 +1,9 @@
-import type { LandingContent } from "./types";
+import type { LandingContent } from "./types.ts";
 
 /**
  * Landing copy, taken from design/Main.dc.html (the design's English and Arabic
- * strings). Replace it with CMS content later. Arabic needs native review
- * before launch.
+ * strings). It seeds the CMS (`content:seed`), and the landing build uses it when
+ * CMS_API_URL is not set. Arabic needs native review before launch.
  *
  * Voice (from the brand): calm, clear, in control. Short sentences, no hype.
  * Say "your team" and "you approve", never "AI-generated".

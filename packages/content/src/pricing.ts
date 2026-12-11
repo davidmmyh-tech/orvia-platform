@@ -1,32 +1,20 @@
-import type { LocalizedText } from "./types";
+import type { z } from "zod";
+import type { pricingPlanSchema, pricingSchema } from "./schemas.ts";
+import type { LocalizedText } from "./types.ts";
 
 /**
  * PLACEHOLDER pricing. Prices and plan contents are not real; they exist to
- * build and test the pricing section. Replace with the NestJS API later.
+ * build and test the pricing section. It seeds the CMS (`content:seed`), and the
+ * landing build uses it when CMS_API_URL is not set.
  */
 
-export type PricingPlan = {
-  id: string;
-  name: LocalizedText;
-  price: number;
-  currency: "USD";
-  period: LocalizedText;
-  description: LocalizedText;
-  features: LocalizedText[];
-  cta: LocalizedText;
-  highlighted?: boolean;
-};
+export type PricingPlan = z.infer<typeof pricingPlanSchema>;
 
-export type Pricing = {
-  title: LocalizedText;
-  subtitle: LocalizedText;
-  badge: LocalizedText;
-  plans: PricingPlan[];
-};
+export type Pricing = z.infer<typeof pricingSchema>;
 
 const month: LocalizedText = { en: "/ month", ar: "/ شهريًا" };
 
-const pricing: Pricing = {
+export const pricing: Pricing = {
   title: { en: "Simple pricing", ar: "أسعار واضحة" },
   subtitle: {
     en: "Start with one specialist. Add roles as you grow. Cancel any time.",
@@ -79,13 +67,3 @@ const pricing: Pricing = {
     },
   ],
 };
-
-/**
- * Simulates a server-side API call. In the static build it runs on the server
- * during `next build`, and its result is baked into the HTML.
- * Later: replace the body with `fetch(`${API_URL}/pricing`)` to the NestJS API.
- */
-export async function getPricing(): Promise<Pricing> {
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  return structuredClone(pricing);
-}

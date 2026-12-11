@@ -200,6 +200,186 @@ export interface paths {
         patch: operations["staff_update"];
         trace?: never;
     };
+    "/v1/content/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The published landing content
+         * @description Public: it is what the public site shows. The latest published version of every entry, read by the landing build. Cached for a minute; a publish clears the cache.
+         */
+        get: operations["content_published"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/deploys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent landing refreshs
+         * @description Any signed-in staff member. Newest first, the latest 20.
+         */
+        get: operations["content_listDeploys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/deploys/{deployId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed landing refresh
+         * @description Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.
+         */
+        post: operations["content_retryDeploy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the CMS entries
+         * @description Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.
+         */
+        get: operations["content_listEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/entries/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an entry with its draft
+         * @description Any signed-in staff member.
+         */
+        get: operations["content_getEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/entries/{key}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save an entry's draft
+         * @description Any signed-in staff member. The landing does not change until the draft is published.
+         */
+        put: operations["content_saveDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/entries/{key}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an entry's draft
+         * @description Any signed-in staff member. Stores the draft as a new published version and queues a landing refresh.
+         */
+        post: operations["content_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/entries/{key}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an entry's published versions
+         * @description Any signed-in staff member. Newest first, the latest 50.
+         */
+        get: operations["content_listVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content/entries/{key}/versions/{version}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an older version again
+         * @description Any signed-in staff member. Publishes a copy of the version as a new version and queues a landing refresh. The draft is reset to it too, so unpublished draft changes are discarded.
+         */
+        post: operations["content_rollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -418,6 +598,191 @@ export interface components {
              * @example false
              */
             active?: boolean;
+        };
+        PublishedContentDto: {
+            /** @description LandingContent. */
+            landing: {
+                [key: string]: unknown;
+            };
+            /** @description Pricing. */
+            pricing: {
+                [key: string]: unknown;
+            };
+            /** @description ContactPage. */
+            contact: {
+                [key: string]: unknown;
+            };
+            /** @description LegalDocument. */
+            "legal.privacy": {
+                [key: string]: unknown;
+            };
+            /** @description LegalDocument. */
+            "legal.terms": {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description `skipped`: no landing revalidate URL is configured on this server.
+         * @enum {string}
+         */
+        LandingDeployStatus: "queued" | "running" | "succeeded" | "failed" | "skipped";
+        LandingDeployDto: {
+            /**
+             * Format: uuid
+             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
+             */
+            id: string;
+            /**
+             * @description `skipped`: no landing revalidate URL is configured on this server.
+             * @example succeeded
+             */
+            status: components["schemas"]["LandingDeployStatus"];
+            /**
+             * @description Calls to the landing revalidate endpoint so far.
+             * @example 1
+             */
+            attempts: number;
+            /**
+             * @description Why the last call failed: `hook_timeout`, `hook_unreachable` or `hook_status_<http status>`.
+             * @example null
+             */
+            errorCode: string | null;
+            /**
+             * @description ISO 8601 UTC.
+             * @example 2026-12-10T09:31:00.000Z
+             */
+            requestedAt: string;
+            /**
+             * @description Who published. Null when requested on the server.
+             * @example Test Editor
+             */
+            requestedByName: string | null;
+            /**
+             * @description ISO 8601 UTC; null while queued or running.
+             * @example 2026-12-10T09:31:05.000Z
+             */
+            finishedAt: string | null;
+        };
+        /** @enum {string} */
+        ContentKey: "landing" | "pricing" | "contact" | "legal.privacy" | "legal.terms";
+        ContentEntrySummaryDto: {
+            /** @example landing */
+            key: components["schemas"]["ContentKey"];
+            /**
+             * @description Goes up by one on every save. Send it back as baseVersion on the next save.
+             * @example 3
+             */
+            draftVersion: number;
+            /**
+             * @description ISO 8601 UTC.
+             * @example 2026-12-10T09:30:00.000Z
+             */
+            draftUpdatedAt: string;
+            /**
+             * @description Who saved the draft last. Null when seeded on the server.
+             * @example Test Editor
+             */
+            draftUpdatedByName: string | null;
+            /**
+             * @description Latest published version; null before the first publish.
+             * @example 2
+             */
+            publishedVersion: number | null;
+            /**
+             * @description When the latest version was published, ISO 8601 UTC.
+             * @example 2026-12-10T09:31:00.000Z
+             */
+            publishedAt: string | null;
+            /**
+             * @description True when the draft differs from what is published.
+             * @example false
+             */
+            hasUnpublishedChanges: boolean;
+        };
+        ContentEntryDto: {
+            /** @example landing */
+            key: components["schemas"]["ContentKey"];
+            /**
+             * @description Goes up by one on every save. Send it back as baseVersion on the next save.
+             * @example 3
+             */
+            draftVersion: number;
+            /**
+             * @description ISO 8601 UTC.
+             * @example 2026-12-10T09:30:00.000Z
+             */
+            draftUpdatedAt: string;
+            /**
+             * @description Who saved the draft last. Null when seeded on the server.
+             * @example Test Editor
+             */
+            draftUpdatedByName: string | null;
+            /**
+             * @description Latest published version; null before the first publish.
+             * @example 2
+             */
+            publishedVersion: number | null;
+            /**
+             * @description When the latest version was published, ISO 8601 UTC.
+             * @example 2026-12-10T09:31:00.000Z
+             */
+            publishedAt: string | null;
+            /**
+             * @description True when the draft differs from what is published.
+             * @example false
+             */
+            hasUnpublishedChanges: boolean;
+            /** @description The entry's content in its @orvia/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text. */
+            draft: {
+                [key: string]: unknown;
+            };
+        };
+        SaveDraftDto: {
+            /**
+             * @description The draftVersion the editor loaded. Refused with content_draft_conflict if someone saved since.
+             * @example 3
+             */
+            baseVersion: number;
+            /** @description The whole entry in its @orvia/content shape. Empty strings are allowed in a draft; publishing needs them filled. */
+            content: {
+                [key: string]: unknown;
+            };
+        };
+        PublishResultDto: {
+            entry: components["schemas"]["ContentEntryDto"];
+            /** @description The landing refresh that will show it (joined if one was already queued). */
+            deploy: components["schemas"]["LandingDeployDto"];
+        };
+        PublishEntryDto: {
+            /**
+             * @description The draftVersion the editor shows; refused if the draft changed since.
+             * @example 4
+             */
+            draftVersion: number;
+        };
+        ContentVersionDto: {
+            /** @example 2 */
+            version: number;
+            /**
+             * @description ISO 8601 UTC.
+             * @example 2026-12-10T09:31:00.000Z
+             */
+            publishedAt: string;
+            /**
+             * @description Who published it. Null when seeded on the server.
+             * @example Test Editor
+             */
+            publishedByName: string | null;
+            /**
+             * @description For a rollback: the version it copies.
+             * @example null
+             */
+            rolledBackFrom: number | null;
+            /**
+             * @description True for the version the landing shows.
+             * @example true
+             */
+            live: boolean;
         };
     };
     responses: never;
@@ -914,6 +1279,465 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_published: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublishedContentDto"];
+                    };
+                };
+            };
+            /** @description `not_found`: an entry has never been published (run content:seed). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_listDeploys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LandingDeployDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_retryDeploy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LandingDeployDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `content_deploy_not_failed`: it is queued, running or done. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_listEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentEntrySummaryDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_getEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry. */
+                key: components["schemas"]["ContentKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentEntryDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: unknown key, or not seeded yet. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_saveDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry. */
+                key: components["schemas"]["ContentKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentEntryDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`, with each field's path in the content (`hero.headline.ar`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `content_draft_conflict`: someone saved since baseVersion. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry. */
+                key: components["schemas"]["ContentKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishEntryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublishResultDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: empty fields (`rule: required`), with their paths. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `content_draft_conflict` (the draft changed) or `content_no_changes` (already published). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_listVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry. */
+                key: components["schemas"]["ContentKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentVersionDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_rollback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry. */
+                key: components["schemas"]["ContentKey"];
+                /** @description The version to publish again. */
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublishResultDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: the old version no longer matches the content schema. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such entry or version. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `content_no_changes` (it is the live version) or `content_draft_conflict` (saved at the same moment). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

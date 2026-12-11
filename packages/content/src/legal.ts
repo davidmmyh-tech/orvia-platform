@@ -1,4 +1,4 @@
-import type { ContactPage, LegalDocument } from "./types";
+import type { ContactPage, LegalDocument } from "./types.ts";
 
 /**
  * Draft legal copy. Every [bracketed] value is a fact that must be filled in

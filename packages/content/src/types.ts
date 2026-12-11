@@ -1,6 +1,16 @@
+import type { z } from "zod";
+import type {
+  agentRefSchema,
+  contactPageSchema,
+  landingContentSchema,
+  legalDocumentSchema,
+  linkSchema,
+  taskToneSchema,
+} from "./schemas.ts";
+
 /**
- * Shape of everything the landing page shows. The CMS (built later inside the
- * super admin) will store content in this shape, so keep it stable.
+ * Shape of everything the landing page shows, inferred from the zod schemas
+ * (schemas.ts). The CMS stores content in this shape, so keep it stable.
  */
 
 export type Locale = "en" | "ar";
@@ -14,92 +24,19 @@ export const LOCALE_COOKIE = "orvia-locale";
 
 export type LocalizedText = Record<Locale, string>;
 
-export type Link = {
-  label: LocalizedText;
-  href: string;
-};
+export type Link = z.infer<typeof linkSchema>;
 
 /** Agent ids match `agents` in @orvia/brand, which supplies the color. */
-export type AgentRef = "strategist" | "copywriter" | "designer" | "web-builder" | "social" | "analyst";
+export type AgentRef = z.infer<typeof agentRefSchema>;
 
-export type TaskTone = "done" | "working" | "queued";
+export type TaskTone = z.infer<typeof taskToneSchema>;
 
-export type RoomTask = {
-  agent: AgentRef;
-  task: LocalizedText;
-  status: LocalizedText;
-  tone: TaskTone;
-};
-
-export type TeamRoom = {
-  title: LocalizedText;
-  live: LocalizedText;
-  tasks: RoomTask[];
-  approval: {
-    from: LocalizedText;
-    draft: LocalizedText;
-    approve: LocalizedText;
-    requestChanges: LocalizedText;
-  };
-};
-
-export type Hero = {
-  eyebrow: LocalizedText;
-  headline: LocalizedText;
-  subheadline: LocalizedText;
-  primaryCta: Link;
-  secondaryCta: Link;
-  room: TeamRoom;
-};
-
-export type Step = {
-  title: LocalizedText;
-  body: LocalizedText;
-};
-
-export type Agent = {
-  id: AgentRef;
-  name: LocalizedText;
-  summary: LocalizedText;
-};
-
-export type LandingContent = {
-  siteName: LocalizedText;
-  nav: Link[];
-  cta: LocalizedText;
-  languageSwitch: LocalizedText;
-  themeSwitch: { toDark: LocalizedText; toLight: LocalizedText };
-  hero: Hero;
-  how: { title: LocalizedText; steps: Step[] };
-  team: { title: LocalizedText; subtitle: LocalizedText; agents: Agent[] };
-  closing: { title: LocalizedText; subtitle: LocalizedText; cta: Link };
-  footer: { copyright: LocalizedText; links: Link[] };
-};
+export type LandingContent = z.infer<typeof landingContentSchema>;
 
 /** A legal page (privacy policy or terms). Drafts until reviewed by counsel. */
-export type LegalSection = {
-  heading: LocalizedText;
-  paragraphs: LocalizedText[];
-};
+export type LegalDocument = z.infer<typeof legalDocumentSchema>;
 
-export type LegalDocument = {
-  title: LocalizedText;
-  updated: LocalizedText;
-  intro: LocalizedText;
-  sections: LegalSection[];
-};
-
-export type ContactChannel = {
-  label: LocalizedText;
-  value: LocalizedText;
-};
-
-export type ContactPage = {
-  title: LocalizedText;
-  subtitle: LocalizedText;
-  channels: ContactChannel[];
-  note: LocalizedText;
-};
+export type ContactPage = z.infer<typeof contactPageSchema>;
 
 /**
  * URL for a page in a locale. English is at the root ("/", "/privacy");
