@@ -18,7 +18,7 @@ const entry = (overrides: Partial<ContentEntry> = {}): ContentEntry => ({
   ...overrides,
 });
 
-const ENTRY = "/v1/content/entries/contact";
+const ENTRY = "/v1/admin/content/entries/contact";
 const render = () => renderWithApp(<EditEntryPage entryKey="contact" back={null} />);
 
 describe("EditEntryPage", () => {
@@ -114,9 +114,9 @@ describe("EditEntryPage", () => {
       [`GET ${ENTRY}`]: () => ok(entry({ hasUnpublishedChanges: true })),
       [`POST ${ENTRY}/publish`]: () =>
         ok({ entry: published, deploy: { id: "d-1", status: "queued", attempts: 0, errorCode: null, requestedAt: "2026-01-05T09:00:00.000Z", requestedByName: "Test Editor", finishedAt: null } }, 201),
-      "GET /v1/content/entries": () => ok([]),
+      "GET /v1/admin/content/entries": () => ok([]),
       [`GET ${ENTRY}/versions`]: () => ok([]),
-      "GET /v1/content/deploys": () => ok([]),
+      "GET /v1/admin/content/deploys": () => ok([]),
     });
     render();
 

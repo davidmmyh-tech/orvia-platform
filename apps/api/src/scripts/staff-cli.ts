@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { InfraModule } from "../infra/infra.module";
-import { StaffModule } from "../modules/staff/staff.module";
+import { StaffModule } from "../modules/admin/staff/staff.module";
 
 @Module({ imports: [InfraModule, StaffModule] })
 class StaffCliModule {}

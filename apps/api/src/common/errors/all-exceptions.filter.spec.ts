@@ -7,7 +7,7 @@ function run(exception: unknown) {
   const logger = { setContext: jest.fn(), error: jest.fn() };
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn(), setHeader: jest.fn(), headersSent: false };
   const host = {
-    switchToHttp: () => ({ getRequest: () => ({ id: "req-1", path: "/v1/auth/staff/me", headers: {} }), getResponse: () => res }),
+    switchToHttp: () => ({ getRequest: () => ({ id: "req-1", path: "/v1/admin/auth/staff/me", headers: {} }), getResponse: () => res }),
   } as unknown as ArgumentsHost;
   new AllExceptionsFilter(logger as unknown as PinoLogger).catch(exception, host);
   return { logger, res };

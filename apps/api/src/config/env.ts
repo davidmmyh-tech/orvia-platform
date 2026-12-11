@@ -25,7 +25,12 @@ export const envSchema = z
     REDIS_URL: z.url(),
     /** Origins allowed to call the API with cookies: the dashboard and admin of this environment. */
     CORS_ORIGINS: csv,
-    /** Parent domain for cookies shared with app.<domain> and admin.<domain>. Unset locally. */
+    /**
+     * The admin app's origins, the only ones /v1/admin/* accepts. Must also be in CORS_ORIGINS.
+     * Empty locally allows any origin.
+     */
+    ADMIN_ORIGINS: csv,
+    /** Parent domain for the CSRF cookie, which app.<domain> and admin.<domain> read. Session cookies never use it. Unset locally. */
     COOKIE_DOMAIN: z.string().optional(),
     /** Proxy hops in front of the API (Caddy = 1). 0 locally. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
@@ -51,6 +56,14 @@ export const envSchema = z
     for (const origin of env.CORS_ORIGINS) {
       if (!origin.startsWith("https://")) {
         ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "must be https:// outside local" });
+      }
+    }
+    if (env.ADMIN_ORIGINS.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["ADMIN_ORIGINS"], message: "required outside local" });
+    }
+    for (const origin of env.ADMIN_ORIGINS) {
+      if (!env.CORS_ORIGINS.includes(origin)) {
+        ctx.addIssue({ code: "custom", path: ["ADMIN_ORIGINS"], message: "each must also be in CORS_ORIGINS" });
       }
     }
   });

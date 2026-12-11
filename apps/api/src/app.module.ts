@@ -1,25 +1,31 @@
-import { Module } from "@nestjs/common";
+import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { DataEnvelopeInterceptor } from "./common/responses/data-envelope.interceptor";
 import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter";
 import { SecurityModule } from "./common/security/security.module";
 import { InfraModule } from "./infra/infra.module";
-import { AuthModule } from "./modules/auth/auth.module";
-import { ContentModule } from "./modules/content/content.module";
-import { HealthModule } from "./modules/health/health.module";
-import { MonitoringModule } from "./modules/monitoring/monitoring.module";
-import { StaffModule } from "./modules/staff/staff.module";
+import { AdminModule } from "./modules/admin/admin.module";
+import { MonitoringModule, RequestTimingMiddleware } from "./modules/admin/monitoring/monitoring.module";
+import { PublicModule } from "./modules/public/public.module";
 
 /**
  * The HTTP API. Each business module is added here as it is built (SETUP.md step 0.2).
- * Order matters for global guards: rate limit and CSRF (SecurityModule) run before sign-in (AuthModule).
+ * Modules are grouped by who calls them: `modules/admin` (staff, under /v1/admin) and
+ * `modules/public` (no session). Customer modules will get their own group.
+ * Order matters for global guards: rate limit and CSRF (SecurityModule) run before sign-in (AdminModule's AuthModule).
  */
 @Module({
-  imports: [InfraModule, SecurityModule, AuthModule, HealthModule, StaffModule, ContentModule, MonitoringModule],
+  // MonitoringModule again here (same instance) so the timing middleware below can resolve.
+  imports: [InfraModule, SecurityModule, AdminModule, PublicModule, MonitoringModule],
   providers: [
     // Every response has one of two shapes: `{ data }` on success, ErrorResponse on failure.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_INTERCEPTOR, useClass: DataEnvelopeInterceptor },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // Times every request, whatever its group (docs/features/server-monitoring.md).
+    consumer.apply(RequestTimingMiddleware).forRoutes("{*path}");
+  }
+}

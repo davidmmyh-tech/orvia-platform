@@ -26,7 +26,7 @@ const older = [entry(9, { message: "Entry published" }), entry(8, { message: "Ca
 /** The logs endpoint, paged like the API: the first page, then older lines before id 10. */
 function mockLogs() {
   return mockApi({
-    "GET /v1/monitoring/logs": (request) => {
+    "GET /v1/admin/monitoring/logs": (request) => {
       const query = new URL(request.url).searchParams;
       if (query.get("q")) return ok({ items: newest.filter((e) => e.requestId === query.get("q")), nextCursor: null });
       if (query.get("before") === "10") return ok({ items: older, nextCursor: null });
@@ -35,7 +35,7 @@ function mockLogs() {
   });
 }
 
-const logRequests = (requests: Request[]) => requests.filter((r) => r.url.includes("/v1/monitoring/logs")).map((r) => new URL(r.url).search);
+const logRequests = (requests: Request[]) => requests.filter((r) => r.url.includes("/v1/admin/monitoring/logs")).map((r) => new URL(r.url).search);
 
 describe("ViewLogsPage", () => {
   beforeEach(() => window.localStorage.clear());
@@ -97,7 +97,7 @@ describe("ViewLogsPage", () => {
 
   it("says so when there are no lines at that level", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "GET /v1/monitoring/logs": () => ok({ items: [], nextCursor: null }) });
+    mockApi({ "GET /v1/admin/monitoring/logs": () => ok({ items: [], nextCursor: null }) });
     renderWithApp(<ViewLogsPage />);
     expect(await within(await screen.findByRole("table")).findByText("لا توجد أسطر بهذا المستوى بعد.")).toBeInTheDocument();
   });
@@ -105,7 +105,7 @@ describe("ViewLogsPage", () => {
   it("stops growing at 200 lines and points to the level and search for older ones", async () => {
     // An endless log: every page of 25 has an older one after it.
     mockApi({
-      "GET /v1/monitoring/logs": (request) => {
+      "GET /v1/admin/monitoring/logs": (request) => {
         const before = Number(new URL(request.url).searchParams.get("before") ?? 10_000);
         const items = Array.from({ length: 25 }, (_, i) => entry(before - 1 - i, { message: `Line ${before - 1 - i}` }));
         return ok({ items, nextCursor: items[24]!.id });

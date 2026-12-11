@@ -29,11 +29,11 @@ export async function getApiHealth(signal?: AbortSignal): Promise<ApiHealth> {
 }
 
 export async function getOverview(signal?: AbortSignal): Promise<MonitoringOverview> {
-  return unwrap(await api.GET("/v1/monitoring/overview", { signal }));
+  return unwrap(await api.GET("/v1/admin/monitoring/overview", { signal }));
 }
 
 /** One page of recent log lines, newest first. Pass the previous page's nextCursor as `before` for older lines. */
 export async function listLogs({ level, q, before, limit }: LogsQuery, signal?: AbortSignal): Promise<LogPage> {
   const query = { level, limit, q: q || undefined, before: before === undefined ? undefined : Number(before) };
-  return unwrap(await api.GET("/v1/monitoring/logs", { params: { query }, signal }));
+  return unwrap(await api.GET("/v1/admin/monitoring/logs", { params: { query }, signal }));
 }

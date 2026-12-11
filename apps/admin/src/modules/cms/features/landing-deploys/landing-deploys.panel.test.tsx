@@ -23,8 +23,8 @@ describe("LandingDeploysPanel", () => {
   it("shows each refresh's result and retries a failed one", async () => {
     let list = [deploy({ id: "d-2", status: "failed", attempts: 5, errorCode: "hook_status_503" }), deploy({ id: "d-1", status: "skipped" })];
     const requests = mockApi({
-      "GET /v1/content/deploys": () => ok(list),
-      "POST /v1/content/deploys/d-2/retry": () => {
+      "GET /v1/admin/content/deploys": () => ok(list),
+      "POST /v1/admin/content/deploys/d-2/retry": () => {
         list = [deploy({ id: "d-2", status: "queued", attempts: 0 }), list[1]!];
         return ok(list[0]);
       },
@@ -43,7 +43,7 @@ describe("LandingDeploysPanel", () => {
 
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "GET /v1/content/deploys": () => ok([deploy({ status: "failed", errorCode: "hook_timeout" })]) });
+    mockApi({ "GET /v1/admin/content/deploys": () => ok([deploy({ status: "failed", errorCode: "hook_timeout" })]) });
     renderWithApp(<LandingDeploysPanel />);
 
     expect(await screen.findByText("لم تستجب الصفحة الرئيسية في الوقت المحدد.")).toBeInTheDocument();

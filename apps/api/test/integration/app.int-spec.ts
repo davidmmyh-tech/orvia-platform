@@ -54,7 +54,7 @@ describe("App (integration)", () => {
   // These fail before routing (body parser, URL decoding): they must still get the full shape and a request id.
   it.each([
     ["malformed JSON", () => request(app.getHttpServer()).post("/v1/test-probe").set("content-type", "application/json").send("{bad")],
-    ["a badly encoded URL", () => request(app.getHttpServer()).get("/v1/staff/%E0%A4%A")],
+    ["a badly encoded URL", () => request(app.getHttpServer()).get("/v1/admin/staff/%E0%A4%A")],
   ])("returns a complete ErrorResponse with a request id for %s", async (_, send) => {
     const res = await send().expect(400);
     expect(Object.keys(res.body).sort()).toEqual(["errorCode", "message", "requestId", "statusCode"]);

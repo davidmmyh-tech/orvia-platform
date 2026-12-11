@@ -22,9 +22,15 @@ describe("validateEnv", () => {
     expect(() => validateEnv({ ...base, APP_ENV: "production", CORS_ORIGINS: "http://app.example.com" })).toThrow(
       /CORS_ORIGINS: must be https/,
     );
-    expect(validateEnv({ ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com" }).CORS_ORIGINS).toEqual([
-      "https://app.example.com",
-    ]);
+    const prod = { ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
+    expect(validateEnv(prod).CORS_ORIGINS).toEqual(["https://app.example.com"]);
+  });
+
+  it("requires ADMIN_ORIGINS outside local, each also in CORS_ORIGINS", () => {
+    const prod = { ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com,https://admin.example.com" };
+    expect(() => validateEnv(prod)).toThrow(/ADMIN_ORIGINS: required outside local/);
+    expect(() => validateEnv({ ...prod, ADMIN_ORIGINS: "https://other.example.com" })).toThrow(/ADMIN_ORIGINS: each must also be in CORS_ORIGINS/);
+    expect(validateEnv({ ...prod, ADMIN_ORIGINS: "https://admin.example.com" }).ADMIN_ORIGINS).toEqual(["https://admin.example.com"]);
   });
 
   it("reads SWAGGER_ENABLED as a boolean string", () => {

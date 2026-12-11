@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { ResetStaffPasswordService } from "../modules/staff/staff.module";
+import { ResetStaffPasswordService } from "../modules/admin/staff/staff.module";
 import { runStaffCommand } from "./staff-cli";
 
 /**

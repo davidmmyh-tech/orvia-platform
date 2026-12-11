@@ -8,7 +8,10 @@ import type { StaffRole } from "../../src/generated/prisma/enums";
 import { Clock } from "../../src/infra/clock/clock";
 import { PrismaService } from "../../src/infra/database/prisma.service";
 import { REDIS } from "../../src/infra/redis/redis.module";
-import { PasswordHasher } from "../../src/modules/auth/auth.module";
+import { PasswordHasher } from "../../src/modules/admin/auth/auth.module";
+
+/** ADMIN_ORIGINS in tests (test/setup-env.ts). */
+export const ADMIN_ORIGIN_FOR_TESTS = "http://admin.test";
 
 /** A clock the test moves by hand (testing skill, rule 4). */
 export class FakeClock extends Clock {
@@ -80,14 +83,14 @@ export async function newBrowser(testApp: TestApp) {
     patch: (path: string, body?: object) => testApp.http().patch(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
     put: (path: string, body?: object) => testApp.http().put(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
     signIn: async (username: string, password = "test-password-123") => {
-      const res = await testApp.http().post("/v1/auth/staff/login").set("Cookie", cookies()).set("x-csrf-token", csrfToken).send({ username, password });
-      sessionCookie = cookieValue(res.headers["set-cookie"], "orvia_session") ?? sessionCookie;
+      const res = await testApp.http().post("/v1/admin/auth/staff/login").set("Cookie", cookies()).set("x-csrf-token", csrfToken).send({ username, password });
+      sessionCookie = cookieValue(res.headers["set-cookie"], "orvia_staff_session") ?? sessionCookie;
       return res;
     },
     sessionCookie: () => sessionCookie,
     /** Keeps the session cookie a response set (first-time setup signs in), like a browser. */
     keepSession: (res: { headers: Record<string, unknown> }) => {
-      sessionCookie = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvia_session") ?? sessionCookie;
+      sessionCookie = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvia_staff_session") ?? sessionCookie;
     },
   };
 }

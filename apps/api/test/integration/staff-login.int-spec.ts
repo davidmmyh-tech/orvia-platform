@@ -1,4 +1,4 @@
-import { SESSION_MAX_MS } from "../../src/modules/auth/auth.module";
+import { SESSION_MAX_MS } from "../../src/modules/admin/auth/auth.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 describe("Staff login (integration)", () => {
@@ -16,11 +16,11 @@ describe("Staff login (integration)", () => {
 
     const res = await browser.signIn("Test-Editor-1");
     expect(res.status).toBe(204);
-    const cookie = [res.headers["set-cookie"]].flat().find((c) => c?.startsWith("orvia_session="));
+    const cookie = [res.headers["set-cookie"]].flat().find((c) => c?.startsWith("orvia_staff_session="));
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
 
-    const me = await browser.get("/v1/auth/staff/me").expect(200);
+    const me = await browser.get("/v1/admin/auth/staff/me").expect(200);
     expect(me.body.data).toMatchObject({ username: "test-editor-1", role: "editor" });
     expect(me.body.data).not.toHaveProperty("passwordHash");
 
@@ -47,13 +47,13 @@ describe("Staff login (integration)", () => {
 
   it("refuses a sign-in without the CSRF header", async () => {
     await t.createStaff({ username: "test-editor-1" });
-    const res = await t.http().post("/v1/auth/staff/login").send({ username: "test-editor-1", password: "test-password-123" });
+    const res = await t.http().post("/v1/admin/auth/staff/login").send({ username: "test-editor-1", password: "test-password-123" });
     expect(res.status).toBe(403);
     expect(res.body.errorCode).toBe("csrf_invalid");
   });
 
   it("refuses staff routes without a session (default deny)", async () => {
-    const res = await t.http().get("/v1/auth/staff/me").expect(401);
+    const res = await t.http().get("/v1/admin/auth/staff/me").expect(401);
     expect(res.body.errorCode).toBe("unauthorized");
   });
 
@@ -62,8 +62,8 @@ describe("Staff login (integration)", () => {
     const browser = await newBrowser(t);
     await browser.signIn("test-editor-1");
 
-    await browser.post("/v1/auth/staff/logout").expect(204);
-    await browser.get("/v1/auth/staff/me").expect(401);
+    await browser.post("/v1/admin/auth/staff/logout").expect(204);
+    await browser.get("/v1/admin/auth/staff/me").expect(401);
   });
 
   it("ends a session 7 days after sign-in, however active", async () => {
@@ -72,9 +72,9 @@ describe("Staff login (integration)", () => {
     await browser.signIn("test-editor-1");
 
     t.clock.advance(SESSION_MAX_MS - 60_000);
-    await browser.get("/v1/auth/staff/me").expect(200);
+    await browser.get("/v1/admin/auth/staff/me").expect(200);
     t.clock.advance(120_000);
-    await browser.get("/v1/auth/staff/me").expect(401);
+    await browser.get("/v1/admin/auth/staff/me").expect(401);
   });
 
   it("rate limits sign-in to 10 attempts per IP per 15 minutes", async () => {

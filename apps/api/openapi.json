@@ -16,9 +16,9 @@
         ]
       }
     },
-    "/v1/auth/staff/login": {
+    "/v1/admin/auth/staff/login": {
       "post": {
-        "description": "Public. Sets the orvia_session cookie. A wrong username and a wrong password return the same error.",
+        "description": "Public. Sets the orvia_staff_session cookie. A wrong username and a wrong password return the same error.",
         "operationId": "auth_staffLogin",
         "parameters": [],
         "requestBody": {
@@ -83,7 +83,7 @@
         ]
       }
     },
-    "/v1/auth/staff/logout": {
+    "/v1/admin/auth/staff/logout": {
       "post": {
         "description": "Public. Ends the session everywhere and clears the cookie.",
         "operationId": "auth_staffLogout",
@@ -110,7 +110,7 @@
         ]
       }
     },
-    "/v1/auth/staff/me": {
+    "/v1/admin/auth/staff/me": {
       "get": {
         "operationId": "auth_staffMe",
         "parameters": [],
@@ -146,7 +146,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "The signed-in staff member",
@@ -156,7 +156,7 @@
         ]
       }
     },
-    "/v1/auth/setup": {
+    "/v1/admin/auth/setup": {
       "get": {
         "description": "Public. Whether the first admin can still be created here, and whether a setup token is needed.",
         "operationId": "auth_setupStatus",
@@ -188,7 +188,7 @@
         ]
       },
       "post": {
-        "description": "Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_session cookie).",
+        "description": "Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_staff_session cookie).",
         "operationId": "auth_setup",
         "parameters": [],
         "requestBody": {
@@ -268,77 +268,7 @@
         ]
       }
     },
-    "/health": {
-      "get": {
-        "operationId": "health_live",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "The process is running.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LivenessDto"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Liveness",
-        "tags": [
-          "health"
-        ]
-      }
-    },
-    "/health/ready": {
-      "get": {
-        "operationId": "health_ready",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Every required service answers.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/ReadinessDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "`service_unavailable`: `details` lists each service that is down, as `{ field: \"<service>\", rule: \"down\" }`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Readiness",
-        "tags": [
-          "health"
-        ]
-      }
-    },
-    "/v1/staff": {
+    "/v1/admin/staff": {
       "get": {
         "description": "Admin role only. Oldest first.",
         "operationId": "staff_list",
@@ -388,7 +318,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "List staff accounts",
@@ -473,7 +403,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Create a staff account",
@@ -483,7 +413,7 @@
         ]
       }
     },
-    "/v1/staff/{staffId}/password": {
+    "/v1/admin/staff/{staffId}/password": {
       "post": {
         "description": "Admin role only. Ends that person's open sessions. Passwords cannot be retrieved, only replaced.",
         "operationId": "staff_resetPassword",
@@ -569,7 +499,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Set a new password for a staff account",
@@ -579,7 +509,7 @@
         ]
       }
     },
-    "/v1/staff/{staffId}": {
+    "/v1/admin/staff/{staffId}": {
       "patch": {
         "description": "Admin role only. An admin cannot change their own role or disable themselves, so one admin always remains.",
         "operationId": "staff_update",
@@ -665,7 +595,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Change a staff account's name, role or status",
@@ -675,58 +605,7 @@
         ]
       }
     },
-    "/v1/content/published": {
-      "get": {
-        "description": "Public: it is what the public site shows. The latest published version of every entry, read by the landing build. Cached for a minute; a publish clears the cache.",
-        "operationId": "content_published",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/PublishedContentDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: an entry has never been published (run content:seed).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "`rate_limited`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The published landing content",
-        "tags": [
-          "content"
-        ]
-      }
-    },
-    "/v1/content/deploys": {
+    "/v1/admin/content/deploys": {
       "get": {
         "description": "Any signed-in staff member. Newest first, the latest 20.",
         "operationId": "content_listDeploys",
@@ -766,7 +645,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Recent landing refreshs",
@@ -776,7 +655,7 @@
         ]
       }
     },
-    "/v1/content/deploys/{deployId}/retry": {
+    "/v1/admin/content/deploys/{deployId}/retry": {
       "post": {
         "description": "Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.",
         "operationId": "content_retryDeploy",
@@ -852,7 +731,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Retry a failed landing refresh",
@@ -862,7 +741,7 @@
         ]
       }
     },
-    "/v1/content/entries": {
+    "/v1/admin/content/entries": {
       "get": {
         "description": "Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.",
         "operationId": "content_listEntries",
@@ -902,7 +781,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "List the CMS entries",
@@ -912,7 +791,7 @@
         ]
       }
     },
-    "/v1/content/entries/{key}": {
+    "/v1/admin/content/entries/{key}": {
       "get": {
         "description": "Any signed-in staff member.",
         "operationId": "content_getEntry",
@@ -974,7 +853,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Get an entry with its draft",
@@ -984,7 +863,7 @@
         ]
       }
     },
-    "/v1/content/entries/{key}/draft": {
+    "/v1/admin/content/entries/{key}/draft": {
       "put": {
         "description": "Any signed-in staff member. The landing does not change until the draft is published.",
         "operationId": "content_saveDraft",
@@ -1086,7 +965,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Save an entry's draft",
@@ -1096,7 +975,7 @@
         ]
       }
     },
-    "/v1/content/entries/{key}/publish": {
+    "/v1/admin/content/entries/{key}/publish": {
       "post": {
         "description": "Any signed-in staff member. Stores the draft as a new published version and queues a landing refresh.",
         "operationId": "content_publish",
@@ -1198,7 +1077,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Publish an entry's draft",
@@ -1208,7 +1087,7 @@
         ]
       }
     },
-    "/v1/content/entries/{key}/versions": {
+    "/v1/admin/content/entries/{key}/versions": {
       "get": {
         "description": "Any signed-in staff member. Newest first, the latest 50.",
         "operationId": "content_listVersions",
@@ -1273,7 +1152,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "List an entry's published versions",
@@ -1283,7 +1162,7 @@
         ]
       }
     },
-    "/v1/content/entries/{key}/versions/{version}/rollback": {
+    "/v1/admin/content/entries/{key}/versions/{version}/rollback": {
       "post": {
         "description": "Any signed-in staff member. Publishes a copy of the version as a new version and queues a landing refresh. The draft is reset to it too, so unpublished draft changes are discarded.",
         "operationId": "content_rollback",
@@ -1385,7 +1264,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Publish an older version again",
@@ -1395,7 +1274,7 @@
         ]
       }
     },
-    "/v1/monitoring/overview": {
+    "/v1/admin/monitoring/overview": {
       "get": {
         "description": "Admin role only. This API process, its host and the database: the newest sample, the last minute of requests, the slowest routes, the alert rules and up to 30 minutes of live history. In memory: a restart clears it.",
         "operationId": "monitoring_overview",
@@ -1442,7 +1321,7 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Server health and performance",
@@ -1452,7 +1331,7 @@
         ]
       }
     },
-    "/v1/monitoring/logs": {
+    "/v1/admin/monitoring/logs": {
       "get": {
         "description": "Admin role only. One page of the last 500 lines this API process wrote, newest first, redacted as written. Pass nextCursor as before for older lines. A restart clears them.",
         "operationId": "monitoring_logs",
@@ -1556,13 +1435,134 @@
         },
         "security": [
           {
-            "orvia_session": []
+            "orvia_staff_session": []
           }
         ],
         "summary": "Recent log lines of the API",
         "tags": [
           "monitoring",
           "admin"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The process is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LivenessDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "health_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every required service answers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ReadinessDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`: `details` lists each service that is down, as `{ field: \"<service>\", rule: \"down\" }`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/content/published": {
+      "get": {
+        "description": "Public: it is what the public site shows. The latest published version of every entry, read by the landing build. Cached for a minute; a publish clears the cache.",
+        "operationId": "content_published",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublishedContentDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: an entry has never been published (run content:seed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The published landing content",
+        "tags": [
+          "content"
         ]
       }
     }
@@ -1580,7 +1580,7 @@
       "cookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "orvia_session"
+        "name": "orvia_staff_session"
       }
     },
     "schemas": {
@@ -1774,52 +1774,6 @@
           "password"
         ]
       },
-      "LivenessDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ok"
-            ],
-            "example": "ok"
-          }
-        },
-        "required": [
-          "status"
-        ]
-      },
-      "ServiceStatusDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "database"
-          },
-          "up": {
-            "type": "boolean",
-            "example": true
-          }
-        },
-        "required": [
-          "name",
-          "up"
-        ]
-      },
-      "ReadinessDto": {
-        "type": "object",
-        "properties": {
-          "services": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ServiceStatusDto"
-            }
-          }
-        },
-        "required": [
-          "services"
-        ]
-      },
       "StaffAccountDto": {
         "type": "object",
         "properties": {
@@ -1980,43 +1934,6 @@
             "example": false
           }
         }
-      },
-      "PublishedContentDto": {
-        "type": "object",
-        "properties": {
-          "landing": {
-            "type": "object",
-            "description": "LandingContent.",
-            "additionalProperties": true
-          },
-          "pricing": {
-            "type": "object",
-            "description": "Pricing.",
-            "additionalProperties": true
-          },
-          "contact": {
-            "type": "object",
-            "description": "ContactPage.",
-            "additionalProperties": true
-          },
-          "legal.privacy": {
-            "type": "object",
-            "description": "LegalDocument.",
-            "additionalProperties": true
-          },
-          "legal.terms": {
-            "type": "object",
-            "description": "LegalDocument.",
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "landing",
-          "pricing",
-          "contact",
-          "legal.privacy",
-          "legal.terms"
-        ]
       },
       "LandingDeployStatus": {
         "type": "string",
@@ -2492,7 +2409,7 @@
           "route": {
             "type": "string",
             "description": "The route pattern, never the raw URL.",
-            "example": "/v1/content/entries/:key"
+            "example": "/v1/admin/content/entries/:key"
           },
           "count": {
             "type": "number",
@@ -2835,6 +2752,89 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "LivenessDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ServiceStatusDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "database"
+          },
+          "up": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "name",
+          "up"
+        ]
+      },
+      "ReadinessDto": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatusDto"
+            }
+          }
+        },
+        "required": [
+          "services"
+        ]
+      },
+      "PublishedContentDto": {
+        "type": "object",
+        "properties": {
+          "landing": {
+            "type": "object",
+            "description": "LandingContent.",
+            "additionalProperties": true
+          },
+          "pricing": {
+            "type": "object",
+            "description": "Pricing.",
+            "additionalProperties": true
+          },
+          "contact": {
+            "type": "object",
+            "description": "ContactPage.",
+            "additionalProperties": true
+          },
+          "legal.privacy": {
+            "type": "object",
+            "description": "LegalDocument.",
+            "additionalProperties": true
+          },
+          "legal.terms": {
+            "type": "object",
+            "description": "LegalDocument.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "landing",
+          "pricing",
+          "contact",
+          "legal.privacy",
+          "legal.terms"
         ]
       }
     }

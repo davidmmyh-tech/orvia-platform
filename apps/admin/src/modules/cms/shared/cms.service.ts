@@ -13,34 +13,34 @@ export type PublishResult = components["schemas"]["PublishResultDto"];
 const entryPath = (key: ContentKey) => ({ params: { path: { key } } });
 
 export async function listEntries(signal?: AbortSignal): Promise<ContentEntrySummary[]> {
-  return unwrap(await api.GET("/v1/content/entries", { signal }));
+  return unwrap(await api.GET("/v1/admin/content/entries", { signal }));
 }
 
 export async function getEntry(key: ContentKey, signal?: AbortSignal): Promise<ContentEntry> {
-  return unwrap(await api.GET("/v1/content/entries/{key}", { ...entryPath(key), signal }));
+  return unwrap(await api.GET("/v1/admin/content/entries/{key}", { ...entryPath(key), signal }));
 }
 
 /** `baseVersion`: the draftVersion the editor loaded; refused with content_draft_conflict if someone saved since. */
 export async function saveDraft(key: ContentKey, baseVersion: number, content: Record<string, unknown>): Promise<ContentEntry> {
-  return unwrap(await api.PUT("/v1/content/entries/{key}/draft", { ...entryPath(key), body: { baseVersion, content } }));
+  return unwrap(await api.PUT("/v1/admin/content/entries/{key}/draft", { ...entryPath(key), body: { baseVersion, content } }));
 }
 
 export async function publishEntry(key: ContentKey, draftVersion: number): Promise<PublishResult> {
-  return unwrap(await api.POST("/v1/content/entries/{key}/publish", { ...entryPath(key), body: { draftVersion } }));
+  return unwrap(await api.POST("/v1/admin/content/entries/{key}/publish", { ...entryPath(key), body: { draftVersion } }));
 }
 
 export async function listVersions(key: ContentKey, signal?: AbortSignal): Promise<ContentVersion[]> {
-  return unwrap(await api.GET("/v1/content/entries/{key}/versions", { ...entryPath(key), signal }));
+  return unwrap(await api.GET("/v1/admin/content/entries/{key}/versions", { ...entryPath(key), signal }));
 }
 
 export async function rollbackEntry(key: ContentKey, version: number): Promise<PublishResult> {
-  return unwrap(await api.POST("/v1/content/entries/{key}/versions/{version}/rollback", { params: { path: { key, version } } }));
+  return unwrap(await api.POST("/v1/admin/content/entries/{key}/versions/{version}/rollback", { params: { path: { key, version } } }));
 }
 
 export async function listDeploys(signal?: AbortSignal): Promise<LandingDeploy[]> {
-  return unwrap(await api.GET("/v1/content/deploys", { signal }));
+  return unwrap(await api.GET("/v1/admin/content/deploys", { signal }));
 }
 
 export async function retryDeploy(deployId: string): Promise<LandingDeploy> {
-  return unwrap(await api.POST("/v1/content/deploys/{deployId}/retry", { params: { path: { deployId } } }));
+  return unwrap(await api.POST("/v1/admin/content/deploys/{deployId}/retry", { params: { path: { deployId } } }));
 }

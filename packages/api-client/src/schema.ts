@@ -21,7 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/staff/login": {
+    "/v1/admin/auth/staff/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -32,7 +32,7 @@ export interface paths {
         put?: never;
         /**
          * Staff sign in
-         * @description Public. Sets the orvia_session cookie. A wrong username and a wrong password return the same error.
+         * @description Public. Sets the orvia_staff_session cookie. A wrong username and a wrong password return the same error.
          */
         post: operations["auth_staffLogin"];
         delete?: never;
@@ -41,7 +41,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/staff/logout": {
+    "/v1/admin/auth/staff/logout": {
         parameters: {
             query?: never;
             header?: never;
@@ -61,7 +61,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/staff/me": {
+    "/v1/admin/auth/staff/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -78,7 +78,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/setup": {
+    "/v1/admin/auth/setup": {
         parameters: {
             query?: never;
             header?: never;
@@ -93,9 +93,273 @@ export interface paths {
         put?: never;
         /**
          * Create the first admin
-         * @description Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_session cookie).
+         * @description Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_staff_session cookie).
          */
         post: operations["auth_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List staff accounts
+         * @description Admin role only. Oldest first.
+         */
+        get: operations["staff_list"];
+        put?: never;
+        /**
+         * Create a staff account
+         * @description Admin role only. The admin passes the username and password on to the person directly.
+         */
+        post: operations["staff_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff/{staffId}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password for a staff account
+         * @description Admin role only. Ends that person's open sessions. Passwords cannot be retrieved, only replaced.
+         */
+        post: operations["staff_resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a staff account's name, role or status
+         * @description Admin role only. An admin cannot change their own role or disable themselves, so one admin always remains.
+         */
+        patch: operations["staff_update"];
+        trace?: never;
+    };
+    "/v1/admin/content/deploys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent landing refreshs
+         * @description Any signed-in staff member. Newest first, the latest 20.
+         */
+        get: operations["content_listDeploys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/content/deploys/{deployId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed landing refresh
+         * @description Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.
+         */
+        post: operations["content_retryDeploy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/content/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the CMS entries
+         * @description Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.
+         */
+        get: operations["content_listEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/content/entries/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an entry with its draft
+         * @description Any signed-in staff member.
+         */
+        get: operations["content_getEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/content/entries/{key}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save an entry's draft
+         * @description Any signed-in staff member. The landing does not change until the draft is published.
+         */
+        put: operations["content_saveDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/content/entries/{key}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an entry's draft
+         * @description Any signed-in staff member. Stores the draft as a new published version and queues a landing refresh.
+         */
+        post: operations["content_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/content/entries/{key}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an entry's published versions
+         * @description Any signed-in staff member. Newest first, the latest 50.
+         */
+        get: operations["content_listVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/content/entries/{key}/versions/{version}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an older version again
+         * @description Any signed-in staff member. Publishes a copy of the version as a new version and queues a landing refresh. The draft is reset to it too, so unpublished draft changes are discarded.
+         */
+        post: operations["content_rollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Server health and performance
+         * @description Admin role only. This API process, its host and the database: the newest sample, the last minute of requests, the slowest routes, the alert rules and up to 30 minutes of live history. In memory: a restart clears it.
+         */
+        get: operations["monitoring_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent log lines of the API
+         * @description Admin role only. One page of the last 500 lines this API process wrote, newest first, redacted as written. Pass nextCursor as before for older lines. A restart clears them.
+         */
+        get: operations["monitoring_logs"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -136,70 +400,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/staff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List staff accounts
-         * @description Admin role only. Oldest first.
-         */
-        get: operations["staff_list"];
-        put?: never;
-        /**
-         * Create a staff account
-         * @description Admin role only. The admin passes the username and password on to the person directly.
-         */
-        post: operations["staff_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/staff/{staffId}/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set a new password for a staff account
-         * @description Admin role only. Ends that person's open sessions. Passwords cannot be retrieved, only replaced.
-         */
-        post: operations["staff_resetPassword"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/staff/{staffId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Change a staff account's name, role or status
-         * @description Admin role only. An admin cannot change their own role or disable themselves, so one admin always remains.
-         */
-        patch: operations["staff_update"];
-        trace?: never;
-    };
     "/v1/content/published": {
         parameters: {
             query?: never;
@@ -212,206 +412,6 @@ export interface paths {
          * @description Public: it is what the public site shows. The latest published version of every entry, read by the landing build. Cached for a minute; a publish clears the cache.
          */
         get: operations["content_published"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/deploys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Recent landing refreshs
-         * @description Any signed-in staff member. Newest first, the latest 20.
-         */
-        get: operations["content_listDeploys"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/deploys/{deployId}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retry a failed landing refresh
-         * @description Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.
-         */
-        post: operations["content_retryDeploy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the CMS entries
-         * @description Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.
-         */
-        get: operations["content_listEntries"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/entries/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get an entry with its draft
-         * @description Any signed-in staff member.
-         */
-        get: operations["content_getEntry"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/entries/{key}/draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Save an entry's draft
-         * @description Any signed-in staff member. The landing does not change until the draft is published.
-         */
-        put: operations["content_saveDraft"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/entries/{key}/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Publish an entry's draft
-         * @description Any signed-in staff member. Stores the draft as a new published version and queues a landing refresh.
-         */
-        post: operations["content_publish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/entries/{key}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List an entry's published versions
-         * @description Any signed-in staff member. Newest first, the latest 50.
-         */
-        get: operations["content_listVersions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/content/entries/{key}/versions/{version}/rollback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Publish an older version again
-         * @description Any signed-in staff member. Publishes a copy of the version as a new version and queues a landing refresh. The draft is reset to it too, so unpublished draft changes are discarded.
-         */
-        post: operations["content_rollback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/monitoring/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Server health and performance
-         * @description Admin role only. This API process, its host and the database: the newest sample, the last minute of requests, the slowest routes, the alert rules and up to 30 minutes of live history. In memory: a restart clears it.
-         */
-        get: operations["monitoring_overview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/monitoring/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Recent log lines of the API
-         * @description Admin role only. One page of the last 500 lines this API process wrote, newest first, redacted as written. Pass nextCursor as before for older lines. A restart clears them.
-         */
-        get: operations["monitoring_logs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -533,22 +533,6 @@ export interface components {
              */
             password: string;
         };
-        LivenessDto: {
-            /**
-             * @example ok
-             * @enum {string}
-             */
-            status: "ok";
-        };
-        ServiceStatusDto: {
-            /** @example database */
-            name: string;
-            /** @example true */
-            up: boolean;
-        };
-        ReadinessDto: {
-            services: components["schemas"]["ServiceStatusDto"][];
-        };
         StaffAccountDto: {
             /**
              * Format: uuid
@@ -638,28 +622,6 @@ export interface components {
              * @example false
              */
             active?: boolean;
-        };
-        PublishedContentDto: {
-            /** @description LandingContent. */
-            landing: {
-                [key: string]: unknown;
-            };
-            /** @description Pricing. */
-            pricing: {
-                [key: string]: unknown;
-            };
-            /** @description ContactPage. */
-            contact: {
-                [key: string]: unknown;
-            };
-            /** @description LegalDocument. */
-            "legal.privacy": {
-                [key: string]: unknown;
-            };
-            /** @description LegalDocument. */
-            "legal.terms": {
-                [key: string]: unknown;
-            };
         };
         /**
          * @description `skipped`: no landing revalidate URL is configured on this server.
@@ -914,7 +876,7 @@ export interface components {
             method: string;
             /**
              * @description The route pattern, never the raw URL.
-             * @example /v1/content/entries/:key
+             * @example /v1/admin/content/entries/:key
              */
             route: string;
             /**
@@ -1041,6 +1003,44 @@ export interface components {
              * @example 1042
              */
             nextCursor: string | null;
+        };
+        LivenessDto: {
+            /**
+             * @example ok
+             * @enum {string}
+             */
+            status: "ok";
+        };
+        ServiceStatusDto: {
+            /** @example database */
+            name: string;
+            /** @example true */
+            up: boolean;
+        };
+        ReadinessDto: {
+            services: components["schemas"]["ServiceStatusDto"][];
+        };
+        PublishedContentDto: {
+            /** @description LandingContent. */
+            landing: {
+                [key: string]: unknown;
+            };
+            /** @description Pricing. */
+            pricing: {
+                [key: string]: unknown;
+            };
+            /** @description ContactPage. */
+            contact: {
+                [key: string]: unknown;
+            };
+            /** @description LegalDocument. */
+            "legal.privacy": {
+                [key: string]: unknown;
+            };
+            /** @description LegalDocument. */
+            "legal.terms": {
+                [key: string]: unknown;
+            };
         };
     };
     responses: never;
@@ -1267,59 +1267,6 @@ export interface operations {
             };
         };
     };
-    health_live: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The process is running. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["LivenessDto"];
-                    };
-                };
-            };
-        };
-    };
-    health_ready: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Every required service answers. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["ReadinessDto"];
-                    };
-                };
-            };
-            /** @description `service_unavailable`: `details` lists each service that is down, as `{ field: "<service>", rule: "down" }`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     staff_list: {
         parameters: {
             query?: never;
@@ -1537,45 +1484,6 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    content_published: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["PublishedContentDto"];
-                    };
-                };
-            };
-            /** @description `not_found`: an entry has never been published (run content:seed). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited` */
-            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2091,6 +1999,98 @@ export interface operations {
             };
             /** @description `forbidden`: not an admin. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    health_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The process is running. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LivenessDto"];
+                    };
+                };
+            };
+        };
+    };
+    health_ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every required service answers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReadinessDto"];
+                    };
+                };
+            };
+            /** @description `service_unavailable`: `details` lists each service that is down, as `{ field: "<service>", rule: "down" }`. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    content_published: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublishedContentDto"];
+                    };
+                };
+            };
+            /** @description `not_found`: an entry has never been published (run content:seed). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

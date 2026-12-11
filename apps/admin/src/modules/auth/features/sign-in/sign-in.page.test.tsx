@@ -21,14 +21,14 @@ describe("SignInPage", () => {
   });
 
   it("signs in and moves on", async () => {
-    const requests = mockApi({ "POST /v1/auth/staff/login": () => ({ status: 204 }) });
+    const requests = mockApi({ "POST /v1/admin/auth/staff/login": () => ({ status: 204 }) });
     const onSignedIn = vi.fn();
     renderWithApp(<SignInPage onSignedIn={onSignedIn} />);
 
     fillAndSubmit("test-editor-1", "test-password-123");
 
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
-    const login = requests.find((r) => r.url.endsWith("/v1/auth/staff/login"))!;
+    const login = requests.find((r) => r.url.endsWith("/v1/admin/auth/staff/login"))!;
     expect(await login.json()).toEqual({
       username: "test-editor-1",
       password: "test-password-123",
@@ -36,7 +36,7 @@ describe("SignInPage", () => {
   });
 
   it("says when the username and password don't match, and clears the password", async () => {
-    mockApi({ "POST /v1/auth/staff/login": () => apiError(401, "invalid_credentials") });
+    mockApi({ "POST /v1/admin/auth/staff/login": () => apiError(401, "invalid_credentials") });
     const onSignedIn = vi.fn();
     renderWithApp(<SignInPage onSignedIn={onSignedIn} />);
 
@@ -51,7 +51,7 @@ describe("SignInPage", () => {
 
   it("works in Arabic, including the rate-limit message", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "POST /v1/auth/staff/login": () => apiError(429, "rate_limited") });
+    mockApi({ "POST /v1/admin/auth/staff/login": () => apiError(429, "rate_limited") });
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
 
     expect(

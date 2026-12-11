@@ -20,15 +20,15 @@ describe("log redaction", () => {
     const req = {
       id: "req-1",
       method: "POST",
-      url: "/v1/auth/staff/login?token=secret-query-token",
-      headers: { cookie: "orvia_session=secret-session", authorization: "Bearer secret-bearer", "x-csrf-token": "secret-csrf" },
+      url: "/v1/admin/auth/staff/login?token=secret-query-token",
+      headers: { cookie: "orvia_staff_session=secret-session", authorization: "Bearer secret-bearer", "x-csrf-token": "secret-csrf" },
     };
 
     logger.info({ req, body: { password: "secret-password" }, staff: { passwordHash: "secret-hash" } }, "login");
     logger.info({ result: { generatedPassword: "secret-generated", token: "secret-token" } }, "created");
 
     const text = output();
-    expect(text).toContain('"path":"/v1/auth/staff/login"');
+    expect(text).toContain('"path":"/v1/admin/auth/staff/login"');
     expect(text).not.toMatch(/secret-/);
   });
 });

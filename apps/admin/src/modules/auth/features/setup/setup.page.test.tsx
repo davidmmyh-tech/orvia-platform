@@ -44,7 +44,7 @@ describe("SetupPage", () => {
   });
 
   it("creates the first admin and moves on, without a token locally", async () => {
-    const requests = mockApi({ "POST /v1/auth/setup": () => ok(profile, 201) });
+    const requests = mockApi({ "POST /v1/admin/auth/setup": () => ok(profile, 201) });
     const onDone = vi.fn();
     renderWithApp(<SetupPage status={local} onDone={onDone} />);
 
@@ -55,7 +55,7 @@ describe("SetupPage", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     // This browser now knows setup is done, so sign-in will not ask again.
     expect(window.localStorage.getItem("orvia-admin-setup-done")).toBe("1");
-    const setup = requests.find((r) => r.url.endsWith("/v1/auth/setup"))!;
+    const setup = requests.find((r) => r.url.endsWith("/v1/admin/auth/setup"))!;
     expect(await setup.json()).toEqual({
       username: "owner",
       displayName: "Test Owner",
@@ -64,7 +64,7 @@ describe("SetupPage", () => {
   });
 
   it("asks for the setup token on a server, and says when it is wrong", async () => {
-    const requests = mockApi({ "POST /v1/auth/setup": () => apiError(403, "setup_token_invalid") });
+    const requests = mockApi({ "POST /v1/admin/auth/setup": () => apiError(403, "setup_token_invalid") });
     const onDone = vi.fn();
     renderWithApp(<SetupPage status={server} onDone={onDone} />);
 
@@ -72,7 +72,7 @@ describe("SetupPage", () => {
     fill(account);
     fireEvent.click(screen.getByRole("button", { name: en.submit }));
     expect(await screen.findByText("Fill this in.")).toBeInTheDocument();
-    expect(requests.filter((r) => r.url.endsWith("/v1/auth/setup"))).toHaveLength(0);
+    expect(requests.filter((r) => r.url.endsWith("/v1/admin/auth/setup"))).toHaveLength(0);
 
     fill({ token: "wrong-token" });
     fireEvent.click(screen.getByRole("button", { name: en.submit }));
@@ -80,13 +80,13 @@ describe("SetupPage", () => {
     expect(
       await screen.findByText("That setup token doesn't match. Check it and try again."),
     ).toBeInTheDocument();
-    const setup = requests.find((r) => r.url.endsWith("/v1/auth/setup"))!;
+    const setup = requests.find((r) => r.url.endsWith("/v1/admin/auth/setup"))!;
     expect(await setup.json()).toMatchObject({ setupToken: "wrong-token" });
     expect(onDone).not.toHaveBeenCalled();
   });
 
   it("sends nothing until the passwords match and are long enough, and says why", async () => {
-    const requests = mockApi({ "POST /v1/auth/setup": () => ok(profile, 201) });
+    const requests = mockApi({ "POST /v1/admin/auth/setup": () => ok(profile, 201) });
     const onDone = vi.fn();
     renderWithApp(<SetupPage status={local} onDone={onDone} />);
     const submit = () => fireEvent.click(screen.getByRole("button", { name: en.submit }));
@@ -99,7 +99,7 @@ describe("SetupPage", () => {
     fill({ password: "short", confirm: "short" });
     submit();
     expect(await screen.findByText("Use 12 to 128 characters.")).toBeInTheDocument();
-    expect(requests.filter((r) => r.url.endsWith("/v1/auth/setup"))).toHaveLength(0);
+    expect(requests.filter((r) => r.url.endsWith("/v1/admin/auth/setup"))).toHaveLength(0);
 
     fill({ password: account.password, confirm: account.password });
     submit();
@@ -116,7 +116,7 @@ describe("SetupPage", () => {
 
   it("works in Arabic, right to left, including errors", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "POST /v1/auth/setup": () => apiError(409, "setup_done") });
+    mockApi({ "POST /v1/admin/auth/setup": () => apiError(409, "setup_done") });
     renderWithApp(<SetupPage status={server} onDone={vi.fn()} />);
 
     expect(screen.getByRole("heading", { name: "إعداد إدارة أورفيا" })).toBeInTheDocument();

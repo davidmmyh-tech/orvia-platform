@@ -28,7 +28,7 @@ describe("StaffListPage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("lists accounts with role, status and actions, marking your own row", async () => {
-    mockApi({ "GET /v1/staff": () => ok(accounts) });
+    mockApi({ "GET /v1/admin/staff": () => ok(accounts) });
     renderWithApp(
       <StaffListPage
         currentStaffId="id-admin-1"
@@ -47,7 +47,7 @@ describe("StaffListPage", () => {
   });
 
   it("shows the API's refusal as text", async () => {
-    mockApi({ "GET /v1/staff": () => apiError(403, "forbidden") });
+    mockApi({ "GET /v1/admin/staff": () => apiError(403, "forbidden") });
     renderWithApp(<StaffListPage currentStaffId="id-editor-1" />);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });

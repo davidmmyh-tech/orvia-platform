@@ -2,11 +2,11 @@ import { getQueueToken } from "@nestjs/bullmq";
 import { localContent } from "@orvia/content";
 import type { Job, Queue } from "bullmq";
 import type { PinoLogger } from "nestjs-pino";
-import { DeployHookError, DeployLandingProcessor, type LandingDeployHook } from "../../src/modules/content/content.jobs.module";
-import { type DeployLandingJob, LANDING_DEPLOY_QUEUE, SeedContentService } from "../../src/modules/content/content.module";
+import { DeployHookError, DeployLandingProcessor, type LandingDeployHook } from "../../src/modules/admin/content/content.jobs.module";
+import { type DeployLandingJob, LANDING_DEPLOY_QUEUE, SeedContentService } from "../../src/modules/admin/content/content.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
-const ENTRY = "/v1/content/entries/landing";
+const ENTRY = "/v1/admin/content/entries/landing";
 
 describe("Landing CMS (integration)", () => {
   let t: TestApp;
@@ -38,7 +38,7 @@ describe("Landing CMS (integration)", () => {
     it("seeds every entry as published version 1, once", async () => {
       expect(await t.app.get(SeedContentService).seed()).toEqual([]);
       const { browser } = await signedInEditor();
-      const res = await browser.get("/v1/content/entries").expect(200);
+      const res = await browser.get("/v1/admin/content/entries").expect(200);
       expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["landing", "pricing", "contact", "legal.privacy", "legal.terms"]);
       expect(res.body.data[0]).toMatchObject({ draftVersion: 1, publishedVersion: 1, hasUnpublishedChanges: false, draftUpdatedByName: null });
     });
@@ -93,8 +93,8 @@ describe("Landing CMS (integration)", () => {
 
     it("answers 404 for an unknown entry", async () => {
       const { browser } = await signedInEditor();
-      await browser.get("/v1/content/entries/blog").expect(404);
-      await browser.put("/v1/content/entries/blog/draft", { baseVersion: 1, content: {} }).expect(404);
+      await browser.get("/v1/admin/content/entries/blog").expect(404);
+      await browser.put("/v1/admin/content/entries/blog/draft", { baseVersion: 1, content: {} }).expect(404);
     });
   });
 
@@ -125,8 +125,8 @@ describe("Landing CMS (integration)", () => {
       expect(job?.data).toEqual({ deployId: res.body.data.deploy.id, requestId: expect.any(String) });
 
       // A second publish while that deploy is still queued joins it.
-      await browser.put("/v1/content/entries/pricing/draft", { baseVersion: 1, content: { ...localContent.pricing, badge: { en: "Popular", ar: "شائع" } } }).expect(200);
-      const second = await browser.post("/v1/content/entries/pricing/publish", { draftVersion: 2 }).expect(201);
+      await browser.put("/v1/admin/content/entries/pricing/draft", { baseVersion: 1, content: { ...localContent.pricing, badge: { en: "Popular", ar: "شائع" } } }).expect(200);
+      const second = await browser.post("/v1/admin/content/entries/pricing/publish", { draftVersion: 2 }).expect(201);
       expect(second.body.data.deploy.id).toBe(res.body.data.deploy.id);
       expect(await t.prisma.landingDeploy.count()).toBe(1);
     });
@@ -180,28 +180,28 @@ describe("Landing CMS (integration)", () => {
       const { body } = await browser.post(`${ENTRY}/publish`, { draftVersion: 2 }).expect(201);
       const deployId = body.data.deploy.id;
 
-      const notFailed = await browser.post(`/v1/content/deploys/${deployId}/retry`);
+      const notFailed = await browser.post(`/v1/admin/content/deploys/${deployId}/retry`);
       expect(notFailed.status).toBe(409);
       expect(notFailed.body.errorCode).toBe("content_deploy_not_failed");
 
       await t.prisma.landingDeploy.update({ where: { id: deployId }, data: { status: "failed", attempts: 5, errorCode: "hook_timeout" } });
-      const retried = await browser.post(`/v1/content/deploys/${deployId}/retry`).expect(200);
+      const retried = await browser.post(`/v1/admin/content/deploys/${deployId}/retry`).expect(200);
       expect(retried.body.data).toMatchObject({ id: deployId, status: "queued", attempts: 0, errorCode: null });
       expect((await queue.getJobs(["waiting"])).filter((job) => job.data.deployId === deployId)).toHaveLength(2);
 
-      const list = await browser.get("/v1/content/deploys").expect(200);
+      const list = await browser.get("/v1/admin/content/deploys").expect(200);
       expect(list.body.data).toHaveLength(1);
-      await browser.post("/v1/content/deploys/00000000-0000-4000-8000-000000000000/retry").expect(404);
+      await browser.post("/v1/admin/content/deploys/00000000-0000-4000-8000-000000000000/retry").expect(404);
     });
   });
 
   describe("permissions", () => {
     it("refuses every staff route when signed out, and writes without the CSRF token", async () => {
       const http = t.http();
-      await http.get("/v1/content/entries").expect(401);
+      await http.get("/v1/admin/content/entries").expect(401);
       await t.http().get(ENTRY).expect(401);
       await t.http().get(`${ENTRY}/versions`).expect(401);
-      await t.http().get("/v1/content/deploys").expect(401);
+      await t.http().get("/v1/admin/content/deploys").expect(401);
 
       const { browser } = await signedInEditor();
       // Signed in, but no CSRF cookie and header.

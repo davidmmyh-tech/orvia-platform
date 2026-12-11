@@ -25,14 +25,14 @@ describe("CreateStaffDialog", () => {
 
   it("shows a generated password once, and not after closing", async () => {
     const requests = mockApi({
-      "POST /v1/staff": () => ok({ account, generatedPassword: "Kx7mPq2vRt9wZb4n" }, 201),
-      "GET /v1/staff": () => ok([account]),
+      "POST /v1/admin/staff": () => ok({ account, generatedPassword: "Kx7mPq2vRt9wZb4n" }, 201),
+      "GET /v1/admin/staff": () => ok([account]),
     });
     renderWithApp(<CreateStaffDialog />);
     openAndFill();
 
     expect(await screen.findByTestId("generated-password")).toHaveTextContent("Kx7mPq2vRt9wZb4n");
-    const create = requests.find((r) => r.method === "POST" && r.url.endsWith("/v1/staff"))!;
+    const create = requests.find((r) => r.method === "POST" && r.url.endsWith("/v1/admin/staff"))!;
     expect(await create.json()).toEqual({
       displayName: "Test Editor",
       username: "test-editor-2",
@@ -45,7 +45,7 @@ describe("CreateStaffDialog", () => {
   });
 
   it("says when the username is taken", async () => {
-    mockApi({ "POST /v1/staff": () => apiError(409, "username_taken") });
+    mockApi({ "POST /v1/admin/staff": () => apiError(409, "username_taken") });
     renderWithApp(<CreateStaffDialog />);
     openAndFill();
     expect(

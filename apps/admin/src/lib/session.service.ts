@@ -8,7 +8,7 @@ export type StaffProfile = components["schemas"]["StaffProfileDto"];
 /** The signed-in staff member, or null when signed out. Throws when the API cannot answer. */
 export async function getCurrentStaff(signal?: AbortSignal): Promise<StaffProfile | null> {
   try {
-    return unwrap(await api.GET("/v1/auth/staff/me", { signal }));
+    return unwrap(await api.GET("/v1/admin/auth/staff/me", { signal }));
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null;
     throw error;
@@ -17,5 +17,5 @@ export async function getCurrentStaff(signal?: AbortSignal): Promise<StaffProfil
 
 /** Ends the session on the API. */
 export async function logout(): Promise<void> {
-  await api.POST("/v1/auth/staff/logout");
+  await api.POST("/v1/admin/auth/staff/logout");
 }

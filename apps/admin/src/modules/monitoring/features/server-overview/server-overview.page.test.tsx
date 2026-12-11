@@ -39,7 +39,7 @@ const overview = (overrides: Partial<MonitoringOverview> = {}): MonitoringOvervi
   database: { up: true, pingMs: 3 },
   requests: { requestsPerMinute: 84, errors4xx: 2, errors5xx: 0, errorRatePercent: 0, p50Ms: 25, p95Ms: 100, p99Ms: 250, inFlight: 1 },
   routes: [
-    { method: "POST", route: "/v1/content/entries/:key/publish", count: 12, errors5xx: 1, p95Ms: 500, maxMs: 900 },
+    { method: "POST", route: "/v1/admin/content/entries/:key/publish", count: 12, errors5xx: 1, p95Ms: 500, maxMs: 900 },
     { method: "GET", route: "(unmatched)", count: 3, errors5xx: 0, p95Ms: 5, maxMs: 6 },
   ],
   rules: RULES.map((id) => ({ id, state: "ok" as const, value: 1, since: null })),
@@ -50,7 +50,7 @@ const overview = (overrides: Partial<MonitoringOverview> = {}): MonitoringOvervi
 
 function mock(data: MonitoringOverview) {
   return mockApi({
-    "GET /v1/monitoring/overview": () => ok(data),
+    "GET /v1/admin/monitoring/overview": () => ok(data),
     "GET /health/ready": () => ok({ services: [{ name: "database", up: true }, { name: "redis", up: true }] }),
   });
 }
@@ -72,7 +72,7 @@ describe("ServerOverviewPage", () => {
     expect(within(heapRule).getByText("above 85% for 5 min")).toBeInTheDocument();
     expect(within(heapRule).getByText("OK")).toBeInTheDocument();
 
-    const publish = screen.getByText("/v1/content/entries/:key/publish").closest("tr")!;
+    const publish = screen.getByText("/v1/admin/content/entries/:key/publish").closest("tr")!;
     expect(within(publish).getByText("500 ms")).toBeInTheDocument();
     expect(screen.getByText("Unknown address")).toBeInTheDocument();
     expect(await screen.findByText("All services are up")).toBeInTheDocument();

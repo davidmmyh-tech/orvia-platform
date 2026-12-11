@@ -53,8 +53,8 @@ describe("UpdateStaffControls", () => {
     let saved = editor;
     const patch = held<ReturnType<typeof ok>>();
     mockApi({
-      "GET /v1/staff": () => ok([saved]),
-      "PATCH /v1/staff/id-editor-1": async () => {
+      "GET /v1/admin/staff": () => ok([saved]),
+      "PATCH /v1/admin/staff/id-editor-1": async () => {
         const reply = await patch.reply;
         saved = { ...editor, active: false };
         return reply;
@@ -74,8 +74,8 @@ describe("UpdateStaffControls", () => {
   it("goes back and says why when the API refuses", async () => {
     const patch = held<ReturnType<typeof apiError>>();
     mockApi({
-      "GET /v1/staff": () => ok([editor]),
-      "PATCH /v1/staff/id-editor-1": () => patch.reply,
+      "GET /v1/admin/staff": () => ok([editor]),
+      "PATCH /v1/admin/staff/id-editor-1": () => patch.reply,
     });
     renderList();
     await screen.findByText("Test Editor");

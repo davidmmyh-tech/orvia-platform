@@ -23,22 +23,49 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(helmet());
   app.use(cookieParser());
   app.use(csrfCookieMiddleware({ secure: !config.isLocal, domain: config.get("COOKIE_DOMAIN") }));
-  app.enableCors({
-    origin: config.isLocal && config.get("CORS_ORIGINS").length === 0 ? true : config.get("CORS_ORIGINS"),
-    credentials: true,
-    allowedHeaders: ["content-type", CSRF_HEADER, "x-request-id"],
-    exposedHeaders: ["x-request-id"],
+  // Each route group has its own origins: /v1/admin/* only the admin app (ADMIN_ORIGINS).
+  // An empty list allows any origin, only possible locally (env.ts).
+  const allOrigins = config.get("CORS_ORIGINS");
+  const adminOrigins = config.get("ADMIN_ORIGINS");
+  const originsFor = (path: string) => (path.startsWith("/v1/admin/") ? adminOrigins : allOrigins);
+  app.enableCors((req: { url?: string }, callback) => {
+    const origins = originsFor(req.url ?? "");
+    callback(null, {
+      origin: origins.length === 0 ? true : origins,
+      credentials: true,
+      allowedHeaders: ["content-type", CSRF_HEADER, "x-request-id"],
+      exposedHeaders: ["x-request-id"],
+    });
   });
   app.setGlobalPrefix("v1", { exclude: UNVERSIONED });
   app.useGlobalPipes(createValidationPipe());
   app.enableShutdownHooks();
 }
 
+const isAdminPath = (path: string) => path.startsWith("/v1/admin/");
+/** Both apps call it before their first write. */
+const SHARED_PATHS = new Set(["/v1/csrf"]);
+
+/**
+ * The full spec split by route group, for two Swagger UIs: /docs/admin (staff routes) and
+ * /docs (everything else). openapi.json and @orvia/api-client keep the full spec.
+ */
+export function splitOpenApiDocument(document: OpenAPIObject): { admin: OpenAPIObject; rest: OpenAPIObject } {
+  const pick = (keep: (path: string) => boolean): OpenAPIObject => ({
+    ...document,
+    paths: Object.fromEntries(Object.entries(document.paths).filter(([path]) => keep(path) || SHARED_PATHS.has(path))),
+  });
+  return {
+    admin: { ...pick(isAdminPath), info: { ...document.info, title: "Orvia API: admin" } },
+    rest: pick((path) => !isAdminPath(path)),
+  };
+}
+
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const document = new DocumentBuilder()
     .setTitle("Orvia API")
     .setVersion("1")
-    .addCookieAuth("orvia_session")
+    .addCookieAuth("orvia_staff_session")
     .build();
   return SwaggerModule.createDocument(app, document, {
     extraModels: [ErrorResponse],

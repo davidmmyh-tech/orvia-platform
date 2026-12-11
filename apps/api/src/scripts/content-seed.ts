@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { InfraModule } from "../infra/infra.module";
-import { ContentModule, SeedContentService } from "../modules/content/content.module";
+import { ContentModule, SeedContentService } from "../modules/admin/content/content.module";
 
 @Module({ imports: [InfraModule, ContentModule] })
 class ContentSeedModule {}
