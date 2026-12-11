@@ -79,6 +79,10 @@
   --radius-table: var(--orvia-radius-table); /* tables */
   --radius-2xl: var(--orvia-radius-panel); /* cards, dialogs */
   --radius-3xl: var(--orvia-radius-card); /* large brand cards */
+
+  /* The loader: the ring (your team) draws in and out while the dot (the conductor) pulses. Same 1.6s beat. */
+  --animate-ring-draw: ring-draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  --animate-dot-pulse: dot-pulse 1.6s ease-in-out infinite;
 }
 
 :root {
@@ -102,6 +106,33 @@
   --border: var(--orvia-border);
   --input: var(--orvia-border);
   --ring: var(--orvia-blue);
+}
+
+/* With pathLength 1 and a dash of 1 in a period of 3, the ring is hidden at ±1.05 and whole at 0. */
+@keyframes ring-draw {
+  0% {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.05;
+  }
+  45%,
+  55% {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: -1.05;
+  }
+}
+
+@keyframes dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
 
 @layer base {

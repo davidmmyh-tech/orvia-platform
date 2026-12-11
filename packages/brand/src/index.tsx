@@ -30,8 +30,18 @@ export function LogoMark({
   dot = "#FFC83D",
   title = "Orvia",
   dotRadius = 1.6,
+  ringClassName,
+  dotClassName,
   ...props
-}: SVGProps<SVGSVGElement> & { ring?: string; dot?: string; title?: string; dotRadius?: number }) {
+}: SVGProps<SVGSVGElement> & {
+  ring?: string;
+  dot?: string;
+  title?: string;
+  dotRadius?: number;
+  /** Classes on the ring and the dot, for motion (the loader). Never for color or shape. */
+  ringClassName?: string;
+  dotClassName?: string;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -43,8 +53,9 @@ export function LogoMark({
       aria-label={title}
       {...props}
     >
-      <path d={RING_PATH} />
-      <circle cx={17.3} cy={6.7} r={dotRadius} fill={dot} stroke="none" />
+      {/* pathLength 1: a dash pattern can draw the ring in and out whatever its size. */}
+      <path d={RING_PATH} pathLength={1} className={ringClassName} />
+      <circle cx={17.3} cy={6.7} r={dotRadius} fill={dot} stroke="none" className={dotClassName} />
     </svg>
   );
 }
@@ -55,7 +66,20 @@ export function LogoMark({
  * (32px tile: 10px radius, as in the app header; 72px: 20px). Pass decorative when the name
  * is written next to it, so screen readers do not read it twice.
  */
-export function LogoTile({ size = 32, title = "Orvia", decorative = false }: { size?: number; title?: string; decorative?: boolean }) {
+export function LogoTile({
+  size = 32,
+  title = "Orvia",
+  decorative = false,
+  ringClassName,
+  dotClassName,
+}: {
+  size?: number;
+  title?: string;
+  decorative?: boolean;
+  /** Passed to LogoMark: motion only. */
+  ringClassName?: string;
+  dotClassName?: string;
+}) {
   const mark = Math.round(size * 0.58);
   // Small tiles draw a heavier ring and a bigger dot, as the identity's icon sizes do.
   const [strokeWidth, dotRadius] = size <= 24 ? [3.2, 2] : size <= 48 ? [2.8, 1.8] : [2.6, 1.6];
@@ -72,7 +96,7 @@ export function LogoTile({ size = 32, title = "Orvia", decorative = false }: { s
         flex: "none",
       }}
     >
-      <LogoMark ring="#FFFFFF" dot="#FFC83D" title={title} width={mark} height={mark} strokeWidth={strokeWidth} dotRadius={dotRadius} />
+      <LogoMark ring="#FFFFFF" dot="#FFC83D" title={title} width={mark} height={mark} strokeWidth={strokeWidth} dotRadius={dotRadius} ringClassName={ringClassName} dotClassName={dotClassName} />
     </span>
   );
 }

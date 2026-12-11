@@ -2,13 +2,16 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "../../lib/utils"
 import { Slot } from "radix-ui"
+import { LoaderCircle } from "lucide-react"
 
 /**
  * Buttons from design/Components.dc.html: 10px radius, semibold, heights 36 / 44 / 52.
  * Hover darkens filled buttons; disabled is a flat grey, not a faded color.
+ * Loading (`loading`) keeps the variant's color, turns the button's own icon (a spinner appears only
+ * when it has none), and blocks clicks and form submits until it ends.
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-[filter,background-color,color,box-shadow] outline-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary disabled:pointer-events-none aria-invalid:outline-error [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-[filter,background-color,color,box-shadow] outline-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary disabled:pointer-events-none aria-invalid:outline-error aria-busy:[&>svg]:animate-spin aria-busy:motion-reduce:[&>svg]:animate-none [&:has(>svg:not([data-slot=button-spinner]))>[data-slot=button-spinner]]:hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -41,9 +44,9 @@ const buttonVariants = cva(
       // Disabled looks the same in every variant (the sheet's disabled row).
       {
         variant: ["default", "highlight", "dark", "outline", "secondary", "destructive"],
-        className: "disabled:border-transparent disabled:bg-disabled disabled:text-disabled-foreground",
+        className: "disabled:not-aria-busy:border-transparent disabled:not-aria-busy:bg-disabled disabled:not-aria-busy:text-disabled-foreground",
       },
-      { variant: ["ghost", "link"], className: "disabled:text-disabled-foreground" },
+      { variant: ["ghost", "link"], className: "disabled:not-aria-busy:text-disabled-foreground" },
     ],
     defaultVariants: {
       variant: "default",
@@ -52,17 +55,45 @@ const buttonVariants = cva(
   }
 )
 
+/** Once shown, the busy state lasts at least this long: a fast answer still shows the spinner turn. */
+export const MIN_BUSY_MS = 500
+
+/**
+ * `loading`, held for at least MIN_BUSY_MS from when it started. Without it, an action that answers
+ * in a few milliseconds (a local refresh) only flashes the spinner, and reads as nothing happening.
+ */
+function useHeldLoading(loading: boolean): boolean {
+  // run counts the starts: each new start restarts the minimum, even inside an earlier hold.
+  const [cycle, setCycle] = React.useState({ wasLoading: false, held: false, minDone: true, run: 0 })
+  // Follow the prop during render (React's pattern for state derived from props).
+  if (loading && !cycle.wasLoading) setCycle((c) => ({ wasLoading: true, held: true, minDone: false, run: c.run + 1 }))
+  else if (!loading && cycle.wasLoading) setCycle((c) => ({ ...c, wasLoading: false }))
+  else if (!loading && cycle.held && cycle.minDone) setCycle((c) => ({ ...c, held: false }))
+  React.useEffect(() => {
+    if (!cycle.held || cycle.minDone) return
+    const timer = setTimeout(() => setCycle((c) => ({ ...c, minDone: true })), MIN_BUSY_MS)
+    return () => clearTimeout(timer)
+  }, [cycle.run, cycle.held, cycle.minDone])
+  return loading || (cycle.held && !cycle.minDone)
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
   asChild = false,
+  loading = false,
+  disabled,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** Working on it: the icon turns (or a spinner shows), the button stays its color and cannot be pressed. */
+    loading?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  const busy = useHeldLoading(loading)
 
   return (
     <Comp
@@ -70,8 +101,13 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
       {...props}
-    />
+    >
+      {busy && <LoaderCircle data-slot="button-spinner" aria-hidden />}
+      <Slot.Slottable>{children}</Slot.Slottable>
+    </Comp>
   )
 }
 
