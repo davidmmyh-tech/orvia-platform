@@ -3,7 +3,7 @@ import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@orvia/ui/ui/table";
 import { Rocket } from "lucide-react";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { useT } from "@/lib/i18n";
 import { DEPLOY_STATUS_LABELS, deployReason } from "../../shared/cms-labels";
 import type { LandingDeploy } from "../../shared/cms.service";

@@ -2,7 +2,7 @@ import { ApiError } from "@orvia/api-client";
 import { type ContentKey, contentSchemas, emptyStringPaths } from "@orvia/content/schemas";
 import type { FieldErrors, Resolver } from "react-hook-form";
 import type { z } from "zod";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import type { MessageKey } from "@/lib/i18n";
 
 /**

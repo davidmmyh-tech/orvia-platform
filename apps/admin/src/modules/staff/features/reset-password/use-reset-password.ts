@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useAppForm } from "@/lib/form/use-app-form";
+import { useAppForm } from "@orvia/api-client/form";
 import { resetStaffPassword, type StaffAccount } from "../../shared/staff.service";
 import {
   emptyResetPassword,

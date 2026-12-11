@@ -1,9 +1,8 @@
-import { ApiError } from "@orvia/api-client";
-import { errorKeyOf } from "@/lib/api-error";
-import type { MessageKey } from "@/lib/i18n";
+import { ApiError } from "../index";
+import { errorKeyOf, type FormMessageKey } from "./error-key";
 
 /** Where a failed request's message goes: under a field, or `root` (the line above the form's buttons). */
-export type ErrorPlacement = { name: string; message: MessageKey };
+export type ErrorPlacement = { name: string; message: FormMessageKey };
 
 export type ServerErrorOptions = {
   /** API error codes that belong to one field, for example `{ username_taken: "username" }`. */

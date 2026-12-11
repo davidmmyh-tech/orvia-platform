@@ -12,7 +12,7 @@ import {
   TableRowHeader,
 } from "@orvia/ui/ui/table";
 import type { ReactNode } from "react";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { type MessageKey, useT } from "@/lib/i18n";
 import type { MonitoringOverview, RuleStatus } from "../../shared/monitoring.service";
 import {

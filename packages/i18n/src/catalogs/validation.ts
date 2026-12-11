@@ -12,6 +12,7 @@ export const validationMessages = defineMessages("validation", {
     passwordLength: "Use 12 to 128 characters.",
     passwordMismatch: "The passwords don't match.",
     invalid: "Check this field.",
+    email: "Enter an email address, like name@example.com.",
   },
   ar: {
     required: "هذا الحقل مطلوب.",
@@ -20,6 +21,7 @@ export const validationMessages = defineMessages("validation", {
     passwordLength: "استخدم من 12 إلى 128 حرفًا.",
     passwordMismatch: "كلمتا المرور غير متطابقتين.",
     invalid: "تحقق من هذا الحقل.",
+    email: "أدخل بريدًا إلكترونيًا، مثل name@example.com.",
   },
 });
 

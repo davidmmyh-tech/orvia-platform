@@ -7,7 +7,7 @@ import { Button } from "@orvia/ui/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { useT } from "@/lib/i18n";
 import { ENTRY_LABELS } from "../../shared/cms-labels";
 import { entryQuery } from "../../shared/cms-queries";

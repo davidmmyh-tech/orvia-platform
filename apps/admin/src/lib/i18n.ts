@@ -4,8 +4,10 @@ import { createI18n } from "@orvia/i18n/react";
 // importing it never puts this file in an import cycle with the module's pages.
 import { authMessages } from "@/modules/auth/messages";
 import { cmsMessages } from "@/modules/cms/messages";
+import { flagsMessages } from "@/modules/flags/messages";
 import { monitoringMessages } from "@/modules/monitoring/messages";
 import { staffMessages } from "@/modules/staff/messages";
+import { usersMessages } from "@/modules/users/messages";
 
 /** App shell strings. Arabic copy needs native review before launch. */
 const appMessages = defineMessages("app", {
@@ -14,8 +16,8 @@ const appMessages = defineMessages("app", {
 });
 
 const navMessages = defineMessages("nav", {
-  en: { label: "Admin sections", monitoring: "Monitoring", staff: "Staff", content: "Content" },
-  ar: { label: "أقسام الإدارة", monitoring: "المراقبة", staff: "الفريق الداخلي", content: "المحتوى" },
+  en: { label: "Admin sections", monitoring: "Monitoring", staff: "Staff", content: "Content", flags: "Feature flags", signups: "Sign-ups" },
+  ar: { label: "أقسام الإدارة", monitoring: "المراقبة", staff: "الفريق الداخلي", content: "المحتوى", flags: "مفاتيح الميزات", signups: "التسجيلات" },
 });
 
 export const { I18nProvider, useT, messages } = createI18n(
@@ -23,8 +25,10 @@ export const { I18nProvider, useT, messages } = createI18n(
   navMessages,
   authMessages,
   cmsMessages,
+  flagsMessages,
   monitoringMessages,
   staffMessages,
+  usersMessages,
 );
 
 export type MessageKey = KeysOf<typeof messages>;

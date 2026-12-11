@@ -17,12 +17,12 @@ describe("form drafts", () => {
     expect(withoutSensitive(values)).toEqual({ title: "Spring launch", owner: { name: "Test Owner" } });
 
     writeFormDraft("campaign", values);
-    expect(window.localStorage.getItem("orvia-admin-draft:campaign")).not.toMatch(/secret|1234/);
+    expect(window.localStorage.getItem("orvia-draft:campaign")).not.toMatch(/secret|1234/);
     expect(readFormDraft("campaign")).toEqual({ title: "Spring launch", owner: { name: "Test Owner" } });
   });
 
   it("ignores a damaged draft", () => {
-    window.localStorage.setItem("orvia-admin-draft:campaign", "{not json");
+    window.localStorage.setItem("orvia-draft:campaign", "{not json");
     expect(readFormDraft("campaign")).toBeUndefined();
   });
 });

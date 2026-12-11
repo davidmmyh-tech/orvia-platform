@@ -1,5 +1,5 @@
 import { Button } from "@orvia/ui/ui/button";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { useT } from "@/lib/i18n";
 import type { StaffAccount } from "../../shared/staff-query";
 import { useUpdateStaff } from "./use-update-staff";

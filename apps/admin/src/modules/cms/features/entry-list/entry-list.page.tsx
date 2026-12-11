@@ -12,7 +12,7 @@ import {
 } from "@orvia/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { useT } from "@/lib/i18n";
 import { ENTRY_LABELS } from "../../shared/cms-labels";
 import { entriesQuery } from "../../shared/cms-queries";

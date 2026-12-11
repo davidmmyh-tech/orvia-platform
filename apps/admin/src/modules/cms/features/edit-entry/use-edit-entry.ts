@@ -2,7 +2,7 @@ import { type ContentKey, contentSchemas } from "@orvia/content/schemas";
 import { useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { queryClient } from "@/lib/api";
-import { useAppForm } from "@/lib/form/use-app-form";
+import { useAppForm } from "@orvia/api-client/form";
 import { afterPublish, entriesQuery, entryQuery } from "../../shared/cms-queries";
 import { type ContentEntry, publishEntry, saveDraft } from "../../shared/cms.service";
 import {

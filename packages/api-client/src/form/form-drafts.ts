@@ -5,7 +5,8 @@
  * Pure storage: no React.
  */
 
-const PREFIX = "orvia-admin-draft:";
+/** localStorage is per origin, so the dashboard and admin never see each other's drafts. */
+const PREFIX = "orvia-draft:";
 
 /** Field names never stored in a draft, at any depth. */
 const SENSITIVE = /password|passcode|token|secret|confirm|otp|pin$/i;

@@ -30,7 +30,7 @@ export type AppFormReturn<T extends FieldValues> = UseFormReturn<T> & {
 };
 
 /**
- * `useForm` for every admin form.
+ * `useForm` for every form in the dashboard and admin.
  * - `keepFieldsRef` on every `reset()`: without it, a reset with no re-render after it (a dialog closing)
  *   unhooks the registered inputs, and later typing never reaches the form values.
  * - `setServerErrors`: API errors under their fields (see placeServerError).

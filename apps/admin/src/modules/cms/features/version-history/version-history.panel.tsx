@@ -6,7 +6,7 @@ import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
 import { useState } from "react";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { useT } from "@/lib/i18n";
 import { useVersionHistory } from "./use-version-history";
 

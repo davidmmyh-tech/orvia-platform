@@ -12,7 +12,7 @@ import {
 } from "@orvia/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { useT } from "@/lib/i18n";
 import { type StaffAccount, staffListQuery } from "../../shared/staff-query";
 import { STAFF_ROLE_LABELS } from "../../shared/staff-roles";

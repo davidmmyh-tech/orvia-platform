@@ -21,7 +21,7 @@ import {
 } from "@orvia/ui/ui/table";
 import { ChevronDown, ChevronUp, RefreshCw, ScrollText } from "lucide-react";
 import { memo, useId, useSyncExternalStore } from "react";
-import { errorKeyOf } from "@/lib/api-error";
+import { errorKeyOf } from "@orvia/api-client/form";
 import { useT } from "@/lib/i18n";
 import type { LogEntry } from "../../shared/monitoring.service";
 import { formatDateTime, formatNumber } from "../../shared/monitoring-format";

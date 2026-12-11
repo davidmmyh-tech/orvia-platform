@@ -1,8 +1,10 @@
-import { errorMessageKey } from "@orvia/i18n";
-import { ApiError } from "./api";
-import type { MessageKey } from "./i18n";
+import { type ErrorKey, errorMessageKey, type ValidationKey } from "@orvia/i18n";
+import { ApiError } from "../index";
+
+/** A message key every app has: API error text (`error.*`) or form validation text (`validation.*`). */
+export type FormMessageKey = ErrorKey | ValidationKey;
 
 /** The message key for any failed call: the API's errorCode, or unknown when the API was not reached. */
-export function errorKeyOf(error: unknown): MessageKey {
+export function errorKeyOf(error: unknown): ErrorKey {
   return errorMessageKey(error instanceof ApiError ? error.errorCode : "unknown");
 }
