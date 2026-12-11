@@ -24,7 +24,7 @@ Short notes on the steps the diagram does not make obvious.
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| admin | `/example` | signed-in `admin` | signed out: `/login?redirect=…`; `editor`: `/monitoring` |
+| admin | `/example` | signed-in `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | landing | `/example`, `/ar/example` | anyone | — |
 
 **API**

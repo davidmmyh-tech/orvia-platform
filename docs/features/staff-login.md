@@ -41,8 +41,8 @@ sequenceDiagram
 | Path | Who can open it | Otherwise |
 | --- | --- | --- |
 | `/login?redirect=<path>` | signed out | signed in: the `redirect` path (same site only), else `/`; no staff account yet: `/setup` |
-| `/` | signed-in staff | sends you to `/monitoring` |
-| `/staff` | signed-in `admin` | signed out: `/login?redirect=/staff`; `editor`: `/monitoring` |
+| `/` | signed-in staff | sends an `admin` to `/monitoring`, an `editor` to `/cms` |
+| `/staff` | signed-in `admin` | signed out: `/login?redirect=/staff`; `editor`: `/cms` |
 | every other admin page | signed-in staff | signed out: `/login?redirect=<path>`; API unreachable: an error page with Retry |
 
 **API**

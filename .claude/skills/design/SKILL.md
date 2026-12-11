@@ -72,9 +72,10 @@ Any control you can click or tap is at least 36px, 44px where there is room (the
 
 `@orvia/ui` components already carry the identity. Use their variants, not class overrides for color, radius or height:
 
-- `Button`: `default` (blue, the one main action of a screen), `highlight` (yellow, standout on dark or brand grounds), `dark`, `outline` (every other action), `secondary` (soft, inside dense lists), `ghost`, `destructive`, `link`. Hover darkens; disabled is flat grey.
+- `Button`: `default` (blue, the one main action of a screen), `highlight` (yellow, standout on dark or brand grounds), `dark`, `outline` (every other action), `secondary` (soft, inside dense lists), `ghost`, `destructive`, `link`. Hover darkens; disabled is flat grey. While an action runs, pass `loading` (not `disabled`): the button's own icon turns (a spinner shows only on a button without an icon), it keeps its color, cannot be pressed, and stays busy at least 500 ms so a fast answer still shows. For an action that can answer in milliseconds (a refresh), set the busy state in the click handler, not from the query.
 - Fields (`Input`, `Textarea`, `SelectTrigger`) share `lib/field-classes.ts`: focus is a 2px blue border with a 4px halo, error a 2px red border, disabled a grey fill. Wrap them in `Field` / `TextField` for label, hint and error.
 - `Switch`: 44×26 track, blue when on.
+- Loading: `PageLoader` for a page's first load, `Loader` inside a panel (`@orvia/ui/app/loader`): the logo tile with its ring drawing in and out and the dot pulsing, still under reduced motion. Tables load with `TableLoadingRows`, buttons with `loading`. Never "Loading…" text alone.
 - After `shadcn add`, restyle the new component to the sheet before using it: radius, heights, tones, no opacity-based disabled state. Then do the fixes the `frontend` skill lists.
 
 ## Logo
