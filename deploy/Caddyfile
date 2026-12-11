@@ -25,3 +25,21 @@ api.{$ORVIA_DOMAIN} {
 staging-api.{$ORVIA_DOMAIN} {
 	import api_proxy api-staging:4000
 }
+
+(landing_proxy) {
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin-key.pem
+	encode zstd gzip
+	# Only the worker calls this, on the internal network (docs/features/landing-cms.md).
+	respond /api/revalidate* 404
+	reverse_proxy {args[0]} {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+{$ORVIA_DOMAIN} {
+	import landing_proxy landing-production:3000
+}
+
+staging.{$ORVIA_DOMAIN} {
+	import landing_proxy landing-staging:3000
+}

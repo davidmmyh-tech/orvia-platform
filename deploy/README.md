@@ -4,27 +4,28 @@ The Hostinger VPS behind Cloudflare (SETUP.md step 0.10). Do the setup once, in 
 
 ## One-time setup
 
-1. **Cloudflare DNS.** Proxied (orange cloud) records for `api` and `staging-api` pointing at the VPS. SSL/TLS mode: **Full (strict)**.
+1. **Cloudflare DNS.** Proxied (orange cloud) records for `<domain>` (the landing), `staging`, `api` and `staging-api` pointing at the VPS. SSL/TLS mode: **Full (strict)**.
 2. **Origin certificate.** Cloudflare → SSL/TLS → Origin Server → create a certificate for `*.<domain>` and `<domain>`. Save it on the server as `/etc/orvia/certs/origin.pem` and `origin-key.pem` (root-only).
 3. **SSH.** Add your key, then in `/etc/ssh/sshd_config` set `PasswordAuthentication no` and `PermitRootLogin no`. Create a sudo user for deploys.
 4. **Updates and fail2ban.** `apt install unattended-upgrades fail2ban`, then enable both.
 5. **Firewall.** Allow SSH from your IP only, and ports 80 and 443 from the Cloudflare ranges only (the same list as in `Caddyfile`). Deny everything else. Docker bypasses `ufw` for published ports, so filter in the `DOCKER-USER` chain or the Hostinger firewall as well.
 6. **Docker.** Install Docker Engine with the Compose plugin. Then `docker network create orvia-edge`.
-7. **Secrets.** Create `/etc/orvia/production/` and `/etc/orvia/staging/` (mode 700, owner root). Fill `api.env` and `postgres.env` in each, and `backup.env` in production, from `deploy/env/*.example`. Keep an encrypted copy (SOPS with age) somewhere off the server.
+7. **Secrets.** Create `/etc/orvia/production/` and `/etc/orvia/staging/` (mode 700, owner root). Fill `api.env`, `landing.env` and `postgres.env` in each, and `backup.env` in production, from `deploy/env/*.example`. Keep an encrypted copy (SOPS with age) somewhere off the server.
 8. **Backups.** Create the R2 bucket and a token scoped to it. Create an age key pair: the public key goes in `backup.env`, the private key goes in your password manager, never on the server.
 9. **Cloudflare features.** WAF managed rules on, rate limiting rules for login and sign-up paths, Turnstile on public forms, Cloudflare Access on `admin.<domain>`.
-10. **Static apps.** In Cloudflare Pages, create one project each for landing, dashboard and admin (and their staging previews). Build commands: `pnpm --filter @orvia/<app> build`; output `apps/landing/out` or `apps/<app>/dist`.
+10. **Static apps.** In Cloudflare Pages, create one project each for dashboard and admin (and their staging previews). Build command: `pnpm --filter @orvia/<app> build`; output `apps/<app>/dist`. The landing is not on Pages: it runs as a container here (docs/features/landing-cms.md).
 11. **First admin** (after the first API deploy). Set `SETUP_TOKEN` in that environment's `api.env` and restart `api`. Open `admin.<domain>/setup`, enter the token, and create your admin account. Then empty `SETUP_TOKEN` and restart. Without a token, run `node dist/scripts/staff-create.js --username <name> --name "<display name>"` in the `api` container instead (docs/features/first-time-setup.md).
+12. **Landing CMS** (after the first API deploy). Run `node dist/scripts/content-seed.js` once in the `api` container: it stores the repo's landing copy as version 1 of each entry (running it again changes nothing). Until then the landing shows an error page, since it has no published content to read. Set the same `LANDING_REVALIDATE_SECRET` in `api.env` and `landing.env` (docs/features/landing-cms.md).
 
-## Deploy the API
+## Deploy the API and the landing
 
-CI builds the image once per commit (`docker build -f apps/api/Dockerfile .`) and pushes it with the commit SHA as the tag. On the server, from a checkout of `deploy/`:
+CI builds both images once per commit (`docker build -f apps/api/Dockerfile .` and `docker build -f apps/landing/Dockerfile .`) and pushes them with the commit SHA as the tag. A landing copy change needs no deploy: publishing it in the CMS is enough. On the server, from a checkout of `deploy/`:
 
 ```bash
 export ORVIA_DOMAIN=<domain>
-API_IMAGE=<registry>/orvia-api:<sha> docker compose -f compose.staging.yml up -d --wait
+API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> docker compose -f compose.staging.yml up -d --wait
 # check staging, then:
-API_IMAGE=<registry>/orvia-api:<sha> docker compose -f compose.prod.yml up -d --wait
+API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> docker compose -f compose.prod.yml up -d --wait
 ```
 
 `up` runs `migrate` (`prisma migrate deploy`) first; `api` and `worker` start only if it succeeds.

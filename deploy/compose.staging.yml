@@ -1,6 +1,6 @@
 # Staging on the same VPS, with its own database, Redis and secrets, and lower limits.
-# The production Caddy routes staging-api.<domain> here. Run from deploy/:
-#   API_IMAGE=<registry>/orvia-api:<sha> docker compose -f compose.staging.yml up -d --wait
+# The production Caddy routes staging-api.<domain> and staging.<domain> here. Run from deploy/:
+#   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> docker compose -f compose.staging.yml up -d --wait
 name: orvia-staging
 
 x-app: &app
@@ -38,6 +38,22 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  # The landing (Next server). Reads CMS content from api on the internal network; the worker
+  # calls its /api/revalidate after a publish. Caddy refuses that path from outside.
+  landing:
+    image: ${LANDING_IMAGE:?Set LANDING_IMAGE to the image tag to deploy}
+    env_file: /etc/orvia/staging/landing.env
+    restart: unless-stopped
+    networks:
+      internal: {}
+      edge: { aliases: [landing-staging] }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     deploy: { resources: { limits: { memory: 256m } } }
 
   postgres:
