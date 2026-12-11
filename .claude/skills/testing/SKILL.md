@@ -36,7 +36,8 @@ Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
 11. **Shared helpers live in `@orvia/testing`** (`packages/testing`): factories, fakes for third-party adapters, and test-app builders. Never copy a factory or fake between apps.
 12. **The API code is the contract.** The API's controllers and DTOs produce the OpenAPI spec, and `@orvia/api-client` types are generated from it. Never write API types by hand, and never import `apps/api` into a frontend.
     - Dashboard and admin unit and component tests mock the API with responses typed from `@orvia/api-client`, so an API change breaks the mock at compile time.
-    - E2E tests use the real API, with no mocks, on their own stores: never the dev database or dev Redis. Admin e2e starts its own API (:4100) and admin (:5175) on `orvia_e2e` and Redis db 2, emptied at the start of each run (`apps/admin/e2e/global-setup.ts`).
+    - E2E tests use the real API, with no mocks, on their own stores: never the dev database or dev Redis. Admin e2e starts its own API (:4100) and admin (:5175) on `orvia_e2e` and Redis db 2; dashboard e2e its own API (:4110), worker and dashboard (:5176) on `orvia_dashboard_e2e` and Redis db 3, so both can run at once. Each is emptied at the start of its run (`e2e/global-setup.ts`, through `@orvia/testing/e2e`).
+    - Dashboard e2e reads emails from the worker's simulated outbox (`test-results/outbox`, `e2e/outbox.ts`), gives each test its own addresses and its own visitor IP (`e2e/test.ts`, so per-IP limits never mix tests), and imports `test` from `./test`, not `@playwright/test`.
     - After changing a controller or DTO, regenerate the spec and client (`pnpm api:generate`) and commit both.
 13. **Frontend behaviour that users rely on is tested where it lives.**
     - A form's schema has unit tests. Its hook or component test checks that an API error lands under the right field.

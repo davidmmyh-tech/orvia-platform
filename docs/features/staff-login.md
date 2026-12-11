@@ -93,11 +93,11 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 - **Staff page (admin role only):** list staff, create, reset password, change role, disable and re-enable. An admin cannot disable or demote themselves, so there is always at least one admin.
 - **Passwords cannot be retrieved.** Only an argon2id hash is stored, so nobody, including admins, can read an existing password; an admin can only set a new one. The admin types the new password, or leaves it empty to get a generated one, shown once.
 - **Roles:** `admin` and `editor`. Both may use the CMS and analytics; only `admin` manages staff.
-- **Audit:** deferred with the audit module (see landing-cms.md). Until then, login success and failure are log events with the staff id and reason.
+- **Audit:** creating an account, a password reset and changes to role, status or name are audit events (`staff.created`, `staff.password_reset`, `staff.updated`; a name change is recorded as changed, without the name). Sign-in success and failure stay log events with the staff id and reason.
 - **Arabic:** the login page and its errors exist in English and Arabic, and the layout follows `dir`.
 
 ## Links
 
 - Swagger operations: `auth_staffLogin`, `auth_staffLogout`, `auth_staffMe`, `staff_list`, `staff_create`, `staff_resetPassword`, `staff_update`
 - Code: `apps/api/src/modules/admin/auth/`, `apps/api/src/modules/admin/staff/`, `apps/admin/src/modules/auth/`, `apps/admin/src/modules/staff/`
-- Log events: `auth.staff_login_succeeded`, `auth.staff_login_failed`, `auth.staff_logged_out`, `staff.created`, `staff.password_reset`, `staff.role_changed`, `staff.disabled`, `staff.enabled` (audit events once the audit module exists)
+- Log events: `auth.staff_login_succeeded`, `auth.staff_login_failed`, `auth.staff_logged_out`, `staff.created`, `staff.password_reset`, `staff.role_changed`, `staff.disabled`, `staff.enabled`; audit events `staff.created`, `staff.password_reset`, `staff.updated` (feature-flags-and-audit.md)

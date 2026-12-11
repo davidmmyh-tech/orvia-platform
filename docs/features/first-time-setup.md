@@ -86,7 +86,7 @@ stateDiagram-v2
 - **Signed in at once:** setup starts a session like a sign-in, so the owner lands on the home page.
 - **Errors:** `setup_token_invalid` (403), `setup_closed` (403, no token configured), `setup_done` (409), `validation_failed`, `rate_limited`, `csrf_invalid`.
 - **No feature flag or admin controls, by design.** Setup runs before any admin exists, so nobody could turn a flag on. It switches itself off for good with the first account, and on servers it stays closed without `SETUP_TOKEN`.
-- **Audit:** deferred with the audit module (see landing-cms.md). Until then, setup writes log events.
+- **Audit:** the first admin is recorded as `staff.created` with the `system` actor, since nobody is signed in yet.
 - **Arabic:** the setup page and its errors exist in English and Arabic, and the layout follows `dir`.
 
 ## Links

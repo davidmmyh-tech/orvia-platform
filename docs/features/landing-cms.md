@@ -1,7 +1,7 @@
 # Landing CMS
 
 **Apps:** api, admin, landing
-**Status:** built (2026-12-11), without flag, kill switch and audit events (see Prerequisites)
+**Status:** built (2026-12-11), with audit events; without flag and kill switch (see Prerequisites)
 
 ## Purpose
 
@@ -124,10 +124,11 @@ stateDiagram-v2
 ## Prerequisites
 
 - **Staff sign-in:** built (staff-login.md).
-- **Deferred by decision (2026-12-10): audit and flags modules.** This release ships without the `landing-cms` flag, the kill switch and audit events, against the feature checklist. Entries record who saved the draft, versions who published them, deploys who requested them, until the audit module exists; add the flag (off: the admin hides the editors and the API refuses writes, reads keep working), the kill switch (pause the landing refresh) and the audit events then.
+- **Audit:** publish, rollback and a retried landing refresh are audit events (`content.published`, `content.rolled_back`, `content.deploy_retried`) with the version numbers. Draft saves are not: nothing public changes, and the entry records who saved last.
+- **Still deferred (decided 2026-12-10): the `landing-cms` flag and the kill switch.** The flags module now exists (feature-flags-and-audit.md); add the flag (off: the admin hides the editors and the API refuses writes, reads keep working) and the kill switch (pause the landing refresh) when this feature is next changed.
 
 ## Links
 
 - Swagger operations: `content_*`
 - Code: `apps/api/src/modules/admin/content/`, `apps/api/src/modules/public/published-content/`, `apps/admin/src/modules/cms/`, `packages/content/`
-- Log events (audit events later): `content.saved`, `content.published`, `content.rolled_back`, `content.deploy_failed`
+- Log events: `content.saved`, `content.published`, `content.rolled_back`, `content.deploy_failed`; audit events `content.published`, `content.rolled_back`, `content.deploy_retried`

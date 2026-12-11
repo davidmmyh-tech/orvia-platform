@@ -263,7 +263,7 @@ Check the `--selectProjects` flag against the installed Jest version when you fi
 
 ## 6. Test database (partly set up)
 
-For now, the local Postgres (`compose.yml`) also holds an `orvia_test` database, which the API integration tests use. The admin e2e tests have their own stores (`orvia_e2e` and Redis db 2, emptied at the start of each run) and their own API and admin servers, so they never touch dev data. Still pending: Docker or testcontainers for isolated test databases (see section 9). When that is decided, add:
+For now, the local Postgres (`compose.yml`) also holds an `orvia_test` database, which the API integration tests use. The admin and dashboard e2e tests each have their own stores (`orvia_e2e` and Redis db 2; `orvia_dashboard_e2e` and Redis db 3; emptied at the start of each run) and their own servers, so they never touch dev data or each other. Still pending: Docker or testcontainers for isolated test databases (see section 9). When that is decided, add:
 
 - the database service to a `docker-compose.test.yml` (or a testcontainers helper);
 - a `pnpm --filter @orvia/api test:db` command that starts it;
@@ -290,7 +290,7 @@ Create `packages/testing` named `@orvia/testing` (private, workspace package). I
 Until the first test file exists, `--passWithNoTests` lets the API scripts pass. Then:
 
 1. `pnpm test`
-2. `pnpm --filter @orvia/dashboard test:e2e` (needs the app to start, so run it once the app has a page)
+2. `pnpm --filter @orvia/dashboard test:e2e`
 
 Write one smoke test for each runner to confirm the wiring before real tests are added.
 
