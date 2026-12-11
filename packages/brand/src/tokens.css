@@ -1,13 +1,17 @@
 /*
- * Orvia brand tokens. Source: design/Identity.dc.html.
- * Change a value here and every app that imports this file picks it up.
+ * Orvia brand tokens. Sources: design/Identity.dc.html (palette, type, marks),
+ * design/Components.dc.html (component states, status tones), design/Tables.dc.html (table
+ * variants) and design/AdminDashboard.dc.html (the admin's side navigation). Never add a
+ * value that is in none of them; ask the owner. Change a value here and every app picks it up.
  */
 
 :root {
   /* Ground and surfaces */
   --orvia-ground: #f8f7fc;
   --orvia-surface: #ffffff;
+  --orvia-subtle: #f2f1f8; /* segmented controls, disabled fields, soft fills */
   --orvia-border: #e7e5f0;
+  --orvia-divider: #efedf5;
 
   /* Text */
   --orvia-ink: #0f1222;
@@ -15,41 +19,101 @@
   --orvia-body: #3a3f55;
 
   /* Brand */
-  --orvia-blue: #2f5bff;
-  --orvia-blue-deep: #1e40d6;
-  --orvia-yellow: #ffc83d;
-  --orvia-yellow-ink: #e0a400;
+  --orvia-blue: #2f5bff; /* primary actions, focus, selected */
+  --orvia-blue-deep: #1e40d6; /* the mark's tile, pressed */
+  --orvia-blue-text: #2f5bff; /* blue text and ghost buttons */
+  --orvia-yellow: #ffc83d; /* the conductor dot, highlight button */
+  --orvia-on-yellow: #0f1222; /* text on yellow, in both themes */
+  --orvia-yellow-ink: #e0a400; /* the dot on light grounds */
+  --orvia-blue-line: #bfd0ff; /* the border of an item that waits for you */
 
-  /* Status */
-  --orvia-status-working-bg: #e6ecff;
-  --orvia-status-working-fg: #1e40d6;
-  --orvia-status-review-bg: #fff1c2;
-  --orvia-status-review-fg: #6b4a00;
-  --orvia-status-approved-bg: #ddf3e7;
-  --orvia-status-approved-fg: #17603c;
+  /* States */
+  --orvia-focus-ring: #e6ecff; /* 4px halo around a focused field */
+  --orvia-danger: #b4331a; /* danger button */
+  --orvia-error-text: #b4331a; /* field error border and text */
+  --orvia-disabled: #e7e5f0;
+  --orvia-disabled-fg: #6b6f85;
+
+  /* Tones: status pills and alerts (background, text) */
+  --orvia-tone-info-bg: #e6ecff;
+  --orvia-tone-info-fg: #1e40d6;
+  --orvia-tone-ok-bg: #ddf3e7;
+  --orvia-tone-ok-fg: #17603c;
+  --orvia-tone-warn-bg: #fff1c2;
+  --orvia-tone-warn-fg: #6b4a00;
+  --orvia-tone-bad-bg: #fbe3de;
+  --orvia-tone-bad-fg: #8f2410;
+  --orvia-tone-off-bg: #f2f1f7;
+  --orvia-tone-off-fg: #3a3f55;
+
+  /* Status names from the identity sheet, mapped to tones */
+  --orvia-status-working-bg: var(--orvia-tone-info-bg);
+  --orvia-status-working-fg: var(--orvia-tone-info-fg);
+  --orvia-status-review-bg: var(--orvia-tone-warn-bg);
+  --orvia-status-review-fg: var(--orvia-tone-warn-fg);
+  --orvia-status-approved-bg: var(--orvia-tone-ok-bg);
+  --orvia-status-approved-fg: var(--orvia-tone-ok-fg);
 
   /* Chip (eyebrow labels) */
   --orvia-chip-bg: #fff1c2;
   --orvia-chip-fg: #6b4a00;
 
+  /* Tables (Tables.dc.html) */
+  --orvia-table-head: #f6f5fb; /* header and footer rows */
+  --orvia-row-selected: #eef2ff; /* a selected row; the bulk bar while rows are selected */
+  --orvia-skeleton: #eceaf3; /* loading bars */
+
+  /* Side navigation (AdminDashboard.dc.html) */
+  --orvia-nav-active-bg: #e6ecff;
+  --orvia-nav-active-fg: #1a36b8;
+
   /* Type */
   --orvia-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --orvia-font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
   --orvia-font-arabic: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --orvia-heading-tracking: -0.03em; /* English headings; Arabic uses 0 */
 
   /* Shape */
-  --orvia-radius-card: 28px;
+  --orvia-radius-control: 10px; /* buttons, fields */
+  --orvia-radius-box: 12px; /* alerts, toasts, segmented control */
+  --orvia-radius-table: 16px; /* tables (Tables.dc.html) */
+  --orvia-radius-panel: 20px; /* cards and panels in the product */
+  --orvia-radius-card: 28px; /* large brand cards (identity, landing) */
   --orvia-radius-chip: 999px;
 }
 
 [data-theme="dark"] {
   --orvia-ground: #0b0d19;
   --orvia-surface: #121527;
+  --orvia-subtle: #181b2f;
   --orvia-border: #262a40;
+  --orvia-divider: #262a40;
   --orvia-ink: #f4f3fa;
   --orvia-muted: #a9adc4;
   --orvia-body: #c9cce0;
   --orvia-blue: #3d66ff;
+  --orvia-blue-text: #8fa8ff;
+  --orvia-blue-line: #2a3f8f;
+  --orvia-focus-ring: #1c2c66;
+  --orvia-danger: #c9442a;
+  --orvia-error-text: #ff9c8a;
+  --orvia-disabled: #262a40;
+  --orvia-disabled-fg: #8a8ea6;
+  --orvia-tone-info-bg: #1c2c66;
+  --orvia-tone-info-fg: #bfd0ff;
+  --orvia-tone-ok-bg: #1f4d37;
+  --orvia-tone-ok-fg: #9be8be;
+  --orvia-tone-warn-bg: #3d3208;
+  --orvia-tone-warn-fg: #ffd866;
+  --orvia-tone-bad-bg: #4a1a14;
+  --orvia-tone-bad-fg: #ffb4a6;
+  --orvia-tone-off-bg: #2a2e45;
+  --orvia-tone-off-fg: #c9cce0;
   --orvia-chip-bg: #3d3208;
   --orvia-chip-fg: #ffd866;
+  --orvia-table-head: #161a2e;
+  --orvia-row-selected: #141e45;
+  --orvia-skeleton: #22263c;
+  --orvia-nav-active-bg: #172453;
+  --orvia-nav-active-fg: #ffffff;
 }

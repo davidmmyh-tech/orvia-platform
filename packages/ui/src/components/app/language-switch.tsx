@@ -8,7 +8,7 @@ export function LanguageSwitch() {
   const next = locale === "en" ? "ar" : "en";
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="sm"
       onClick={() => setLocale(next)}
       aria-label={t("common.language")}

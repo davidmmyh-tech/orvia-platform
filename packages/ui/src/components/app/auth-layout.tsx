@@ -1,4 +1,4 @@
-import { LogoMark } from "@orvia/brand";
+import { LogoTile } from "@orvia/brand";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { LanguageSwitch } from "./language-switch";
@@ -24,10 +24,10 @@ export function AuthLayout({
         <LanguageSwitch />
       </div>
       <Card className={wide ? "w-full max-w-md" : "w-full max-w-sm"}>
-        <CardHeader className="items-center gap-3 text-center">
-          <LogoMark className="size-10 text-brand" title={brandName} />
+        <CardHeader className="justify-items-center gap-3 text-center">
+          <LogoTile size={44} title={brandName} />
           <CardTitle>
-            <h1 className="font-display text-xl font-semibold">{title}</h1>
+            <h1 className="text-2xl font-semibold">{title}</h1>
           </CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>

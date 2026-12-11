@@ -1,44 +1,68 @@
-import { LogoMark } from "@orvia/brand";
+import { LogoTile } from "@orvia/brand";
 import type { ReactNode } from "react";
 import { LanguageSwitch } from "./language-switch";
 
-/** Class for nav links: muted, and full color on the active page (the router adds `.active`). */
-export const navLinkClassName = "text-muted-foreground [&.active]:text-foreground";
+/** Class for header nav links: muted, and full color on the active page (the router adds `.active`). */
+export const navLinkClassName =
+  "rounded-lg px-3 py-2 font-semibold text-muted-foreground hover:bg-subtle hover:text-foreground [&.active]:bg-subtle [&.active]:text-foreground";
+
+/**
+ * Class for side nav links (design/AdminDashboard.dc.html): 44px rows with an 18px icon,
+ * muted, tinted blue on the active page. Put the icon first, then the label.
+ */
+export const sideNavLinkClassName =
+  "flex min-h-11 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary [&_svg]:size-[18px] [&_svg]:shrink-0 [&.active]:bg-nav-active [&.active]:text-nav-active-foreground";
 
 /** Class for the home link that wraps BrandMark. */
-export const brandLinkClassName = "flex items-center gap-2 font-semibold";
+export const brandLinkClassName = "flex items-center gap-2.5 font-display text-lg font-bold";
 
-/** The logo and the app's name, for inside the app's home link. */
-export function BrandMark({ name }: { name: string }) {
+/** The logo and the app's name, for inside the app's home link. A subtitle goes under the name. */
+export function BrandMark({ name, subtitle }: { name: string; subtitle?: string }) {
   return (
     <>
-      <LogoMark className="size-6 text-brand" title={name} />
-      <span>{name}</span>
+      <LogoTile size={32} decorative />
+      {subtitle ? (
+        <span className="flex flex-col leading-tight">
+          <span>{name}</span>
+          <span className="font-sans text-xs font-semibold tracking-normal text-brand-text">{subtitle}</span>
+        </span>
+      ) : (
+        <span>{name}</span>
+      )}
     </>
   );
 }
 
-/**
- * The signed-in layout of the dashboard and admin: header with brand, nav and actions, then the page.
- * Links come from the app (its router), so this stays router-free.
- */
-export function AppShell({
-  brand,
-  nav,
-  actions,
-  children,
-}: {
+type ShellProps = {
   brand: ReactNode;
   nav?: ReactNode;
+  /** Label of the nav landmark (side layout). */
+  navLabel?: string;
   actions?: ReactNode;
   children: ReactNode;
-}) {
+  /**
+   * header: brand, nav and actions in a top bar (dashboard).
+   * side: a 240px side bar with the nav as a column and the actions at its foot (admin,
+   * design/AdminDashboard.dc.html). Below 1024px the side bar folds into a top bar.
+   */
+  layout?: "header" | "side";
+};
+
+/**
+ * The signed-in layout of the dashboard and admin.
+ * Links come from the app (its router), so this stays router-free.
+ */
+export function AppShell({ layout = "header", ...props }: ShellProps) {
+  return layout === "side" ? <SideShell {...props} /> : <HeaderShell {...props} />;
+}
+
+function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout">) {
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-border">
+      <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
           {brand}
-          {nav && <nav className="flex gap-4 text-sm">{nav}</nav>}
+          {nav && <nav className="flex gap-1 text-sm">{nav}</nav>}
           <div className="ms-auto flex items-center gap-2">
             {actions}
             <LanguageSwitch />
@@ -46,6 +70,34 @@ export function AppShell({
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+    </div>
+  );
+}
+
+function SideShell({ brand, nav, navLabel, actions, children }: Omit<ShellProps, "layout">) {
+  return (
+    <div className="min-h-dvh lg:flex">
+      <aside className="flex flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
+        <div className="flex items-center justify-between gap-3 px-2">
+          {brand}
+          <div className="flex items-center gap-2 lg:hidden">
+            {actions}
+            <LanguageSwitch />
+          </div>
+        </div>
+        {nav && (
+          <nav aria-label={navLabel} className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
+            {nav}
+          </nav>
+        )}
+        <div className="mt-auto hidden flex-col gap-3 border-t border-border px-2 pt-4 lg:flex">
+          {actions}
+          <LanguageSwitch />
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 px-6 pt-7 pb-12 lg:px-8">
+        <div className="mx-auto max-w-6xl">{children}</div>
+      </main>
     </div>
   );
 }

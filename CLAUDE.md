@@ -4,17 +4,18 @@ Orvia: hire your marketing team in minutes.
 
 ## Decisions
 
-- Landing stays fully static (no SSR, proxy or request-time code). Data "fetched server side" means at build time.
+- Landing is a Next server (SSR) in a container on the VPS, decided 2026-12-11. Pages render per request from CMS content Next caches until a publish revalidates it; a copy change needs no deploy.
 - English is the default at the root; Arabic under `/ar`. No `/en` or `[locale]` segment.
 - Landing: switching language is a full reload (separate root layouts, correct `<html lang/dir>`). Accepted on purpose. Dashboard and admin switch in place.
 - Tailwind + shadcn/ui in every UI; shadcn components live in `packages/ui`. A component two or more apps use lives there too (`@orvia/ui/app`). No browser-native date, time or file inputs (lint-enforced); files take drag and drop. Details: `frontend` skill.
 - Dashboard and super admin: React.js. Backend: NestJS. The CMS lives in the super admin and feeds `@orvia/content`.
+- Lists of items in a form are summary rows, edited one item at a time; long forms open one section at a time from a locked summary. Never all inputs spread at once. Details: `frontend` skill.
 - Frontend data and forms: TanStack Query for server state; React Hook Form + Zod for forms, through `useAppForm` (API errors under their fields; drafts are opt-in with `draftKey`, never on forms with passwords or tokens). Each feature splits rules (`*.schema.ts`, pure), logic (`use-*.ts` hook: form, query, mutation) and UI (`*.page.tsx` / `*.dialog.tsx`, rendering only).
 
 ## Rules
 
 - Voice: calm, clear, in control. Say "your team" and "you approve"; never "AI-generated".
-- Never invent brand values; the source is `design/Identity.dc.html`. Ask if one is missing.
+- Never invent brand values; the sources are `design/Identity.dc.html` and the component states in `design/Components.dc.html` and the table variants in `design/Tables.dc.html`, through `packages/brand/src/tokens.css` (`design` skill). Ask if one is missing.
 - Every public page exists in English and Arabic. Use logical classes (`ms-`, `pe-`, `text-start`).
 - No real customer names, prices or claims without a source.
 - Commit only when asked.

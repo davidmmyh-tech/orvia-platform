@@ -1,9 +1,12 @@
 /*
- * Shared shadcn/ui theme for every Orvia app.
- * The shadcn variables below are mapped to the brand tokens in @orvia/brand,
- * so components pick up the Orvia palette without any per-component styling.
+ * Shared shadcn/ui theme for every Orvia app (design skill: .claude/skills/design).
+ * The shadcn variables are mapped to the brand tokens in @orvia/brand, so components pick
+ * up the Orvia palette without per-component colors. Each app sets the three font faces
+ * (--font-body-face, --font-display-face, --font-arabic-face) and imports this file.
  */
 @import "@orvia/brand/tokens.css";
+/* shadcn's enter/exit animations (animate-in, fade-in-0, zoom-in-95, accordion-down…). */
+@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark, [data-theme="dark"], [data-theme="dark"] *));
 
@@ -26,31 +29,60 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
   --color-brand: var(--orvia-blue);
   --color-brand-deep: var(--orvia-blue-deep);
+  --color-brand-text: var(--orvia-blue-text);
+  --color-brand-line: var(--orvia-blue-line);
   --color-brand-yellow: var(--orvia-yellow);
+  --color-on-yellow: var(--orvia-on-yellow);
+  --color-subtle: var(--orvia-subtle);
+  --color-divider: var(--orvia-divider);
+  --color-body: var(--orvia-body);
+  --color-focus: var(--orvia-focus-ring);
+  --color-error: var(--orvia-error-text);
+  --color-disabled: var(--orvia-disabled);
+  --color-disabled-foreground: var(--orvia-disabled-fg);
   --color-chip-bg: var(--orvia-chip-bg);
   --color-chip-fg: var(--orvia-chip-fg);
+  --color-tone-info: var(--orvia-tone-info-bg);
+  --color-tone-info-foreground: var(--orvia-tone-info-fg);
+  --color-tone-ok: var(--orvia-tone-ok-bg);
+  --color-tone-ok-foreground: var(--orvia-tone-ok-fg);
+  --color-tone-warn: var(--orvia-tone-warn-bg);
+  --color-tone-warn-foreground: var(--orvia-tone-warn-fg);
+  --color-tone-bad: var(--orvia-tone-bad-bg);
+  --color-tone-bad-foreground: var(--orvia-tone-bad-fg);
+  --color-tone-off: var(--orvia-tone-off-bg);
+  --color-tone-off-foreground: var(--orvia-tone-off-fg);
   --color-status-working-bg: var(--orvia-status-working-bg);
   --color-status-working-fg: var(--orvia-status-working-fg);
   --color-status-review-bg: var(--orvia-status-review-bg);
   --color-status-review-fg: var(--orvia-status-review-fg);
   --color-status-approved-bg: var(--orvia-status-approved-bg);
   --color-status-approved-fg: var(--orvia-status-approved-fg);
+  --color-table-head: var(--orvia-table-head);
+  --color-row-selected: var(--orvia-row-selected);
+  --color-skeleton: var(--orvia-skeleton);
+  --color-nav-active: var(--orvia-nav-active-bg);
+  --color-nav-active-foreground: var(--orvia-nav-active-fg);
 
   --font-sans: var(--font-body-face);
   --font-display: var(--font-display-face);
   --font-arabic: var(--font-arabic-face);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  /* Radius scale from the component sheet. */
+  --radius-sm: 6px;
+  --radius-md: 8px; /* segmented items */
+  --radius-lg: var(--orvia-radius-control); /* buttons, fields */
+  --radius-xl: var(--orvia-radius-box); /* alerts, toasts, menus */
+  --radius-table: var(--orvia-radius-table); /* tables */
+  --radius-2xl: var(--orvia-radius-panel); /* cards, dialogs */
+  --radius-3xl: var(--orvia-radius-card); /* large brand cards */
 }
 
 :root {
-  --radius: 0.875rem;
+  --radius: var(--orvia-radius-control);
 
   --background: var(--orvia-ground);
   --foreground: var(--orvia-ink);
@@ -58,30 +90,16 @@
   --card-foreground: var(--orvia-ink);
   --popover: var(--orvia-surface);
   --popover-foreground: var(--orvia-ink);
-  --primary: var(--orvia-blue-deep);
-  --primary-foreground: #ffffff;
-  --secondary: #f1f0f8;
-  --secondary-foreground: var(--orvia-ink);
-  --muted: #f1f0f8;
-  --muted-foreground: var(--orvia-muted);
-  --accent: #e6ecff;
-  --accent-foreground: var(--orvia-blue-deep);
-  --destructive: #c0392b;
-  --border: var(--orvia-border);
-  --input: var(--orvia-border);
-  --ring: var(--orvia-blue);
-}
-
-[data-theme="dark"] {
   --primary: var(--orvia-blue);
   --primary-foreground: #ffffff;
-  --secondary: #1b1f33;
+  --secondary: var(--orvia-subtle);
   --secondary-foreground: var(--orvia-ink);
-  --muted: #1b1f33;
+  --muted: var(--orvia-subtle);
   --muted-foreground: var(--orvia-muted);
-  --accent: #1b1f33;
+  --accent: var(--orvia-subtle);
   --accent-foreground: var(--orvia-ink);
-  --destructive: #ff6b5e;
+  --destructive: var(--orvia-danger);
+  --border: var(--orvia-border);
   --input: var(--orvia-border);
   --ring: var(--orvia-blue);
 }
@@ -89,5 +107,35 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Popups still open and close, without motion, for people who ask the OS for less. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* English headings: Space Grotesk, tight. */
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display-face);
+    letter-spacing: var(--orvia-heading-tracking);
+  }
+
+  /* Arabic: one face for headings and text, no letter-spacing, in either direction. */
+  :lang(ar),
+  :lang(ar) :is(h1, h2, h3, .font-display) {
+    font-family: var(--font-arabic-face);
+    letter-spacing: 0;
   }
 }

@@ -5,7 +5,7 @@ description: Frontend rules for the Orvia React apps (dashboard, admin) and the 
 
 # Frontend
 
-The landing app follows only the parts marked *(landing too)*. Testing rules are in the `testing` skill.
+The landing app follows only the parts marked *(landing too)*. Testing rules are in the `testing` skill; how things look (colors, tones, type, sizes, logo) is in the `design` skill.
 
 ## Where a component lives
 
@@ -29,6 +29,7 @@ The landing app follows only the parts marked *(landing too)*. Testing rules are
   - `import { cn } from "cn"` → `from "../../lib/utils"`, and `pnpm remove cn` if it added the package.
   - `@/components/ui/<x>` imports → `./<x>`.
   - Answer **no** when it asks to overwrite an existing file: ours carry local fixes.
+- Restyle it to the component sheet before use (`design` skill).
 - Check the new file for physical classes (`left-`, `right-`, `pl-`, `pr-`, `ml-`, `mr-`, `text-left`, `text-right`) and switch them to logical ones.
 - Built-in English text (such as "Close") becomes a prop, so apps pass translated text.
 
@@ -62,12 +63,15 @@ See the CLAUDE.md decision. In practice:
 - **Behaviour:**
   - Validate on submit; the submit button is disabled only while the request is pending.
   - Dialogs cannot be closed while saving.
+- **Lists of items (dynamic inputs):** never spread every item's inputs on the page. Show a summary row per item (its title, order and remove buttons, Edit) and open one item at a time with Done and Cancel; Cancel puts the item back as it was, and takes a just-added item away. A new item opens at once. An item with an error opens by itself. Reference: the CMS editor (`modules/cms/features/edit-entry`, `usePieceEditor`).
+- **Long forms:** sections are locked summaries until the user chooses Edit, one open at a time, with the same Done and Cancel. Saving stays one action for the whole form.
 - **Drafts:** opt-in with `draftKey`. Never on a form with a password, token or secret.
 
 ## Server state
 
+- **Services:** every API call lives in the module's `shared/<module>.service.ts` (app-wide calls in `lib/<name>.service.ts`): plain async functions over `@orvia/api-client` and `unwrap()`, typed from the generated schema. Hooks, `queryOptions` and route loaders call the service, never `api` itself (ESLint refuses `api` outside `*.service.ts`). No axios: the generated client already types every path, body and response.
 - **Reads:** `queryOptions(...)` objects next to the feature that owns the data, shared through the module's `shared/` when other features need them. No string keys scattered in components.
-- **Calls:** every call goes through `@orvia/api-client` and `unwrap()`. It returns `data` from `{ data }`, and throws `ApiError` (`status`, `errorCode`, `details`) otherwise.
+- **Calls:** `unwrap()` returns `data` from `{ data }`, and throws `ApiError` (`status`, `errorCode`, `details`) otherwise.
 - **Error text:** show `errorCode` translated (`errors.*`), never the API's message.
 - **After a mutation:** invalidate or update the queries it changes, in the hook, not the component.
 - **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvia/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.

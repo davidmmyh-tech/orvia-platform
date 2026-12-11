@@ -133,7 +133,7 @@ export function FileDropzone({
       )}
 
       {rejected.length > 0 && (
-        <ul id={errorsId} role="alert" className="space-y-1 text-sm text-destructive">
+        <ul id={errorsId} role="alert" className="space-y-1 text-[13px] font-semibold text-error">
           {rejected.map((r, i) => (
             <li key={`${r.file.name}-${i}`}>{rejection(r)}</li>
           ))}

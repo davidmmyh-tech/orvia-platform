@@ -37,16 +37,16 @@ type FieldProps = {
 export function Field({ id, label, hint, error, children }: FieldProps) {
   const errorText = useFormMessage(error);
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
       {hint && !errorText && (
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+        <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
           {hint}
         </p>
       )}
       {errorText && (
-        <p id={`${id}-error`} className="text-sm text-destructive">
+        <p id={`${id}-error`} className="text-[13px] font-semibold text-error">
           {errorText}
         </p>
       )}

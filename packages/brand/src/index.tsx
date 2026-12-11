@@ -29,8 +29,9 @@ export function LogoMark({
   ring = "currentColor",
   dot = "#FFC83D",
   title = "Orvia",
+  dotRadius = 1.6,
   ...props
-}: SVGProps<SVGSVGElement> & { ring?: string; dot?: string; title?: string }) {
+}: SVGProps<SVGSVGElement> & { ring?: string; dot?: string; title?: string; dotRadius?: number }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -43,7 +44,35 @@ export function LogoMark({
       {...props}
     >
       <path d={RING_PATH} />
-      <circle cx={17.3} cy={6.7} r={1.6} fill={dot} stroke="none" />
+      <circle cx={17.3} cy={6.7} r={dotRadius} fill={dot} stroke="none" />
     </svg>
+  );
+}
+
+/**
+ * The mark on its tile, as the identity shows it on light and dark grounds: a deep blue
+ * tile, white ring, yellow dot. Size is the tile's side in px; radius and mark scale with it
+ * (32px tile: 10px radius, as in the app header; 72px: 20px). Pass decorative when the name
+ * is written next to it, so screen readers do not read it twice.
+ */
+export function LogoTile({ size = 32, title = "Orvia", decorative = false }: { size?: number; title?: string; decorative?: boolean }) {
+  const mark = Math.round(size * 0.58);
+  // Small tiles draw a heavier ring and a bigger dot, as the identity's icon sizes do.
+  const [strokeWidth, dotRadius] = size <= 24 ? [3.2, 2] : size <= 48 ? [2.8, 1.8] : [2.6, 1.6];
+  return (
+    <span
+      aria-hidden={decorative || undefined}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.29),
+        background: "#1E40D6",
+        display: "inline-grid",
+        placeItems: "center",
+        flex: "none",
+      }}
+    >
+      <LogoMark ring="#FFFFFF" dot="#FFC83D" title={title} width={mark} height={mark} strokeWidth={strokeWidth} dotRadius={dotRadius} />
+    </span>
   );
 }

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orvia table variants</title>
+<link rel="stylesheet" href="./vendor/google-fonts/fonts.css">
+<script src="./vendor/open-from-disk.js" data-key="2c774079-46f4-48eb-a0de-56e1c3b184c9" data-page="Tables.dc.html" onerror="if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',function(){document.body.textContent='This page needs the files beside it. Extract the whole .zip file first, then open the page from the extracted folder.'})"></script>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border-radius:16px;border:1px solid var(--line);background:var(--surface);font-size:14px;color:var(--fg)}
+.t th{background:var(--head);color:var(--muted);font-size:12px;font-weight:600;text-align:start;padding:12px 16px;border-bottom:1px solid var(--line)}
+.t td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+.t.dense td{padding:9px 16px}
+.t tfoot td{background:var(--head);font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+.pill{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:var(--okBg);color:var(--okFg)}.warn{background:var(--warnBg);color:var(--warnFg)}.bad{background:var(--badBg);color:var(--badFg)}.info{background:var(--infoBg);color:var(--infoFg)}.off{background:var(--offBg);color:var(--offFg)}
+.av{width:26px;height:26px;border-radius:13px;border:2px solid var(--surface);margin-inline-start:-8px;flex:none}
+.av:first-child{margin-inline-start:0}
+.ag{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-family:inherit;font-size:13px;font-weight:600}
+.sk{height:12px;border-radius:6px;background:var(--skel)}
+.acts{display:flex;gap:2px;justify-content:flex-end}
+.ib{width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.ib:hover{background:var(--sub);color:var(--fg)}
+.ib.pos{color:var(--okFg)}.ib.neg{color:var(--badFg)}
+.dense .ib{width:36px;height:36px}
+</style>
+</helmet>
+<div dir="{{ dir }}" lang="{{ lang }}" style="{{ rootStyle }}">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; color: var(--accentText)">{{ c.kicker }}</span>
+<h1 style="margin: 0; font-family: {{ f.head }}; font-size: 48px; letter-spacing: {{ f.ls }}">{{ c.title }}</h1>
+<p style="margin: 0; font-size: 16px; color: var(--muted)">{{ c.sub }}</p>
+</div>
+<div style="display: flex; gap: 8px">
+<button type="button" class="btn" onClick="{{ toggleLang }}" style="min-height: 44px">{{ c.otherLang }}</button>
+<button type="button" class="btn" onClick="{{ toggleTheme }}" aria-label="{{ c.themeLabel }}" style="width: 44px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeIcon }}"></path></svg></button>
+</div>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 22px">1 · {{ c.s1 }}</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="{{ c.search }}" aria-label="{{ c.search }}" style="border: 0; outline: 0; background: transparent; color: var(--fg); font-size: 14px; font-family: inherit; width: 220px"></label>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{ chips }}" as="ch" hint-placeholder-count="4"><button type="button" onClick="{{ ch.pick }}" style="{{ ch.style }}">{{ ch.t }}</button></sc-for>
+</div>
+<button type="button" class="btn" style="margin-inline-start: auto">{{ c.export }}</button>
+</div>
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 27%">{{ h1.k0 }}</th>
+<th scope="col" style="width: 14%">{{ h1.k1 }}</th>
+<th scope="col" style="width: 13%">{{ h1.k2 }}</th>
+<th scope="col" style="width: 10%; text-align: end">{{ h1.k3 }}</th>
+<th scope="col" style="width: 15%">{{ h1.k4 }}</th>
+<th scope="col" style="width: 21%; text-align: end">{{ c.actions }}</th>
+</tr></thead>
+<tbody>
+<tr>
+<th scope="row" style="text-align: start; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Clay &amp; Co Studio</span><span class="muted" style="font-size: 13px">sara@clayandco.shop</span></div></th>
+<td><div style="display: flex"><span class="av" style="background: #2F5BFF"></span><span class="av" style="background: #A87300"></span><span class="av" style="background: #0E8A75"></span><span class="av" style="background: #2563C9"></span></div></td>
+<td>{{ c.growth }}</td>
+<td style="text-align: end; font-variant-numeric: tabular-nums">$149</td>
+<td><span class="pill ok">{{ c.active }}</span></td>
+<td style="text-align: end"><div class="acts"><button type="button" class="ib" aria-label="{{ c.view }}" title="{{ c.view }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button><button type="button" class="ib" aria-label="{{ c.edit }}" title="{{ c.edit }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button><button type="button" class="ib neg" aria-label="{{ c.suspend }}" title="{{ c.suspend }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 9v6M14 9v6"></path></svg></button><button type="button" class="ib" aria-label="{{ c.more }}" title="{{ c.more }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button></div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: start; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Northwind Agency</span><span class="muted" style="font-size: 13px">ops@northwind.io</span></div></th>
+<td><div style="display: flex"><span class="av" style="background: #2F5BFF"></span><span class="av" style="background: #A87300"></span><span class="av" style="background: #0E8A75"></span><span class="av" style="background: #C7366B"></span><span class="av" style="background: #7A4FD6"></span></div></td>
+<td>{{ c.agency }}</td>
+<td style="text-align: end; font-variant-numeric: tabular-nums">$1,240</td>
+<td><span class="pill ok">{{ c.active }}</span></td>
+<td style="text-align: end"><div class="acts"><button type="button" class="ib" aria-label="{{ c.view }}" title="{{ c.view }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button><button type="button" class="ib" aria-label="{{ c.edit }}" title="{{ c.edit }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button><button type="button" class="ib neg" aria-label="{{ c.suspend }}" title="{{ c.suspend }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 9v6M14 9v6"></path></svg></button><button type="button" class="ib" aria-label="{{ c.more }}" title="{{ c.more }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button></div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: start; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Glow Naturals</span><span class="muted" style="font-size: 13px">hello@glownat.co</span></div></th>
+<td><div style="display: flex"><span class="av" style="background: #A87300"></span><span class="av" style="background: #2563C9"></span></div></td>
+<td>{{ c.growth }}</td>
+<td style="text-align: end; font-variant-numeric: tabular-nums">$79</td>
+<td><span class="pill warn">{{ c.review }}</span></td>
+<td style="text-align: end"><div class="acts"><button type="button" class="ib" aria-label="{{ c.view }}" title="{{ c.view }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button><button type="button" class="ib" aria-label="{{ c.edit }}" title="{{ c.edit }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button><button type="button" class="ib neg" aria-label="{{ c.suspend }}" title="{{ c.suspend }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 9v6M14 9v6"></path></svg></button><button type="button" class="ib" aria-label="{{ c.more }}" title="{{ c.more }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button></div></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: start; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Kicks Corner</span><span class="muted" style="font-size: 13px">k@kickscorner.store</span></div></th>
+<td><div style="display: flex"><span class="av" style="background: #A87300"></span><span class="av" style="background: #0E8A75"></span><span class="av" style="background: #2563C9"></span></div></td>
+<td>{{ c.starter }}</td>
+<td style="text-align: end; font-variant-numeric: tabular-nums">$49</td>
+<td><span class="pill bad">{{ c.susp }}</span></td>
+<td style="text-align: end"><div class="acts"><button type="button" class="ib" aria-label="{{ c.view }}" title="{{ c.view }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button><button type="button" class="ib" aria-label="{{ c.edit }}" title="{{ c.edit }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button><button type="button" class="ib neg" aria-label="{{ c.suspend }}" title="{{ c.suspend }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 9v6M14 9v6"></path></svg></button><button type="button" class="ib" aria-label="{{ c.more }}" title="{{ c.more }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button></div></td>
+</tr>
+</tbody>
+</table>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span class="muted" style="font-size: 13px">{{ c.showing }}</span>
+<nav aria-label="Pagination" style="display: flex; gap: 6px">
+<button type="button" class="btn">{{ c.prev }}</button>
+<button type="button" class="btn" style="width: 40px; padding: 0; background: var(--fg); color: var(--bg); border-color: var(--fg)">1</button>
+<button type="button" class="btn" style="width: 40px; padding: 0">2</button>
+<button type="button" class="btn" style="width: 40px; padding: 0">3</button>
+<button type="button" class="btn">{{ c.next }}</button>
+</nav>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 22px">2 · {{ c.s2 }}</h2>
+<div style="{{ bulkStyle }}">
+<span style="font-weight: 600">{{ selLabel }}</span>
+<div style="display: flex; gap: 8px; margin-inline-start: auto">
+<button type="button" class="btn" style="background: var(--accent); color: #FFFFFF; border-color: var(--accent)">{{ c.approve }}</button>
+<button type="button" class="btn">{{ c.changes }}</button>
+<button type="button" class="btn" onClick="{{ clearSel }}" style="border-color: transparent; background: transparent">{{ c.clear }}</button>
+</div>
+</div>
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 5%"><input type="checkbox" checked="{{ allOn }}" onChange="{{ toggleAll }}" aria-label="{{ c.selectAll }}" style="width: 18px; height: 18px; accent-color: var(--accent)"></th>
+<th scope="col" style="width: 31%">{{ h2.k0 }}</th>
+<th scope="col" style="width: 22%">{{ h2.k1 }}</th>
+<th scope="col" style="width: 12%">{{ h2.k2 }}</th>
+<th scope="col" style="width: 14%">{{ h2.k3 }}</th>
+<th scope="col" style="width: 16%; text-align: end">{{ c.actions }}</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ inbox }}" as="r" hint-placeholder-count="4">
+<tr>
+<td style="{{ r.cell }}"><input type="checkbox" checked="{{ r.on }}" onChange="{{ r.toggle }}" aria-label="{{ r.name }}" style="width: 18px; height: 18px; accent-color: var(--accent)"></td>
+<td style="{{ r.cell }}; font-weight: 600">{{ r.name }}</td>
+<td style="{{ r.cell }}"><div style="display: flex; align-items: center; gap: 10px"><span class="ag" style="{{ r.av }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="{{ r.shape }}"></path></svg></span><span>{{ r.role }}</span></div></td>
+<td style="{{ r.cell }}" class="muted">{{ r.sent }}</td>
+<td style="{{ r.cell }}"><span class="pill warn">{{ c.needs }}</span></td>
+<td style="{{ r.cell }}; text-align: end"><div class="acts"><button type="button" class="ib pos" aria-label="{{ c.approve }}" title="{{ c.approve }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></button><button type="button" class="ib" aria-label="{{ c.changes }}" title="{{ c.changes }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12h-5l-3 3-3-3H4z"></path></svg></button><button type="button" class="ib" aria-label="{{ c.open }}" title="{{ c.open }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"></path></svg></button></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 22px">3 · {{ c.s3 }}</h2>
+<table class="t dense">
+<thead><tr>
+<th scope="col" style="width: 12%">{{ h3.k0 }}</th>
+<th scope="col" style="width: 22%">{{ h3.k1 }}</th>
+<th scope="col" style="width: 17%" aria-sort="{{ dateSort }}"><button type="button" onClick="{{ sortDate }}" style="border: 0; background: transparent; padding: 0; font: inherit; color: inherit; display: flex; align-items: center; gap: 4px; min-height: 24px">{{ h3.k2 }}<span aria-hidden="true">{{ dateArrow }}</span></button></th>
+<th scope="col" style="width: 17%">{{ h3.k3 }}</th>
+<th scope="col" style="width: 14%; text-align: end" aria-sort="{{ totalSort }}"><button type="button" onClick="{{ sortTotal }}" style="border: 0; background: transparent; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 4px; min-height: 24px">{{ h3.k4 }}<span aria-hidden="true">{{ totalArrow }}</span></button></th>
+<th scope="col" style="width: 18%; text-align: end">{{ c.actions }}</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ orders }}" as="o" hint-placeholder-count="5">
+<tr>
+<td style="font-variant-numeric: tabular-nums; font-weight: 600">{{ o.id }}</td>
+<td>{{ o.name }}</td>
+<td class="muted" style="font-variant-numeric: tabular-nums">{{ o.date }}</td>
+<td>{{ o.pay }}</td>
+<td style="text-align: end; font-variant-numeric: tabular-nums; font-weight: 600">{{ o.total }}</td>
+<td style="text-align: end"><div class="acts"><button type="button" class="ib" aria-label="{{ c.viewOrder }}" title="{{ c.viewOrder }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button><button type="button" class="ib" aria-label="{{ c.invoice }}" title="{{ c.invoice }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></button></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<span class="muted" style="font-size: 13px">{{ c.sortHint }}</span>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 22px">4 · {{ c.s4 }}</h2>
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 32%">{{ h4.k0 }}</th>
+<th scope="col" style="width: 16%; text-align: end">{{ h4.k1 }}</th>
+<th scope="col" style="width: 32%">{{ h4.k2 }}</th>
+<th scope="col" style="width: 20%; text-align: end">{{ h4.k3 }}</th>
+</tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align: start; font-weight: 500"><div style="display: flex; align-items: center; gap: 10px"><span class="ag" style="background: #2F5BFF"><svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M12 3l9 16H3z"></path></svg></span>{{ roles.k0 }}</div></th><td style="text-align: end; font-variant-numeric: tabular-nums">38</td><td><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 8px; border-radius: 4px; background: var(--sub)"><div style="width: 82%; height: 8px; border-radius: 4px; background: var(--accent)"></div></div><span style="width: 36px; text-align: end; font-variant-numeric: tabular-nums">82%</span></div></td><td style="text-align: end; font-variant-numeric: tabular-nums">2.4 {{ c.hours }}</td></tr>
+<tr><th scope="row" style="text-align: start; font-weight: 500"><div style="display: flex; align-items: center; gap: 10px"><span class="ag" style="background: #A87300"><svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M5 5h14v14H5z"></path></svg></span>{{ roles.k1 }}</div></th><td style="text-align: end; font-variant-numeric: tabular-nums">124</td><td><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 8px; border-radius: 4px; background: var(--sub)"><div style="width: 71%; height: 8px; border-radius: 4px; background: var(--accent)"></div></div><span style="width: 36px; text-align: end; font-variant-numeric: tabular-nums">71%</span></div></td><td style="text-align: end; font-variant-numeric: tabular-nums">3.6 {{ c.hours }}</td></tr>
+<tr><th scope="row" style="text-align: start; font-weight: 500"><div style="display: flex; align-items: center; gap: 10px"><span class="ag" style="background: #0E8A75"><svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"></path></svg></span>{{ roles.k2 }}</div></th><td style="text-align: end; font-variant-numeric: tabular-nums">76</td><td><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 8px; border-radius: 4px; background: var(--sub)"><div style="width: 68%; height: 8px; border-radius: 4px; background: #E0A400"></div></div><span style="width: 36px; text-align: end; font-variant-numeric: tabular-nums">68%</span></div></td><td style="text-align: end; font-variant-numeric: tabular-nums">4.1 {{ c.hours }}</td></tr>
+<tr><th scope="row" style="text-align: start; font-weight: 500"><div style="display: flex; align-items: center; gap: 10px"><span class="ag" style="background: #C7366B"><svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z"></path></svg></span>{{ roles.k3 }}</div></th><td style="text-align: end; font-variant-numeric: tabular-nums">22</td><td><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 8px; border-radius: 4px; background: var(--sub)"><div style="width: 77%; height: 8px; border-radius: 4px; background: var(--accent)"></div></div><span style="width: 36px; text-align: end; font-variant-numeric: tabular-nums">77%</span></div></td><td style="text-align: end; font-variant-numeric: tabular-nums">2.9 {{ c.hours }}</td></tr>
+<tr><th scope="row" style="text-align: start; font-weight: 500"><div style="display: flex; align-items: center; gap: 10px"><span class="ag" style="background: #2563C9"><svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M4 12a8 8 0 0 1 16 0v8H4z"></path></svg></span>{{ roles.k4 }}</div></th><td style="text-align: end; font-variant-numeric: tabular-nums">118</td><td><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 8px; border-radius: 4px; background: var(--sub)"><div style="width: 79%; height: 8px; border-radius: 4px; background: var(--accent)"></div></div><span style="width: 36px; text-align: end; font-variant-numeric: tabular-nums">79%</span></div></td><td style="text-align: end; font-variant-numeric: tabular-nums">1.8 {{ c.hours }}</td></tr>
+<tr><th scope="row" style="text-align: start; font-weight: 500"><div style="display: flex; align-items: center; gap: 10px"><span class="ag" style="background: #7A4FD6"><svg width="15" height="15" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M3 20V10l5-6 5 6 5-6 3 4v12z"></path></svg></span>{{ roles.k5 }}</div></th><td style="text-align: end; font-variant-numeric: tabular-nums">34</td><td><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 8px; border-radius: 4px; background: var(--sub)"><div style="width: 88%; height: 8px; border-radius: 4px; background: var(--accent)"></div></div><span style="width: 36px; text-align: end; font-variant-numeric: tabular-nums">88%</span></div></td><td style="text-align: end; font-variant-numeric: tabular-nums">1.2 {{ c.hours }}</td></tr>
+</tbody>
+<tfoot><tr><td>{{ c.allAgents }}</td><td style="text-align: end; font-variant-numeric: tabular-nums">412</td><td>75%</td><td style="text-align: end; font-variant-numeric: tabular-nums">2.8 {{ c.hours }}</td></tr></tfoot>
+</table>
+<span class="muted" style="font-size: 13px">{{ c.yellowNote }}</span>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 22px">5 · {{ c.empty }}</h2>
+<div style="border-radius: 16px; border: 1px solid var(--line); background: var(--surface); overflow: clip">
+<table class="t" style="border: 0; border-radius: 0">
+<thead><tr><th scope="col" style="width: 30%">{{ h3.k0 }}</th><th scope="col" style="width: 40%">{{ h3.k1 }}</th><th scope="col" style="width: 30%; text-align: end">{{ h3.k4 }}</th></tr></thead>
+</table>
+<div style="padding: 36px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; border-top: 1px solid var(--line)">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: var(--infoBg); color: var(--infoFg); display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16l-1 13H5zM9 7a3 3 0 0 1 6 0"></path></svg></span>
+<span style="font-family: {{ f.head }}; font-weight: 600; font-size: 17px">{{ c.emptyTitle }}</span>
+<span class="muted" style="font-size: 14px; line-height: 1.5">{{ c.emptyText }}</span>
+<button type="button" class="btn" style="margin-top: 4px; background: var(--fg); color: var(--bg); border-color: var(--fg)">{{ c.emptyCta }}</button>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 22px">6 · {{ c.loading }}</h2>
+<table class="t" aria-busy="true">
+<thead><tr><th scope="col" style="width: 30%">{{ h3.k0 }}</th><th scope="col" style="width: 40%">{{ h3.k1 }}</th><th scope="col" style="width: 30%; text-align: end">{{ h3.k4 }}</th></tr></thead>
+<tbody>
+<tr><td><div class="sk" style="width: 70%"></div></td><td><div class="sk" style="width: 85%"></div></td><td><div class="sk" style="width: 50%; margin-inline-start: auto"></div></td></tr>
+<tr><td><div class="sk" style="width: 60%"></div></td><td><div class="sk" style="width: 70%"></div></td><td><div class="sk" style="width: 40%; margin-inline-start: auto"></div></td></tr>
+<tr><td><div class="sk" style="width: 75%"></div></td><td><div class="sk" style="width: 55%"></div></td><td><div class="sk" style="width: 55%; margin-inline-start: auto"></div></td></tr>
+<tr><td><div class="sk" style="width: 65%"></div></td><td><div class="sk" style="width: 80%"></div></td><td><div class="sk" style="width: 45%; margin-inline-start: auto"></div></td></tr>
+</tbody>
+</table>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: {{ f.head }}; font-size: 22px">7 · {{ c.phone }}</h2>
+<div style="width: 360px; max-width: 100%; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ cards }}" as="w" hint-placeholder-count="3">
+<div style="padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-weight: 600">{{ w.name }}</span><span class="{{ w.pill }}">{{ w.status }}</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px"><span class="muted">{{ w.plan }} · <span style="font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums">{{ w.mrr }}</span></span><div class="acts"><button type="button" class="ib" aria-label="{{ c.view }}" title="{{ c.view }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button><button type="button" class="ib" aria-label="{{ c.edit }}" title="{{ c.edit }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"></path></svg></button><button type="button" class="ib" aria-label="{{ c.more }}" title="{{ c.more }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button></div></div>
+</div>
+</sc-for>
+</div>
+<span class="muted" style="font-size: 13px">{{ c.phoneNote }}</span>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"language":{"editor":"enum","options":["en","ar"],"default":"en"},"$preview":{"width":1440,"height":2240}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { chip: 0, sel: [true, true, false, false], sort: 'date', desc: true }; }
+  renderVals() {
+    const dark = (this.state.theme ?? this.props.theme ?? 'light') === 'dark';
+    const ar = (this.state.lang ?? this.props.language ?? 'en') === 'ar';
+    const v = dark
+      ? { bg: '#0B0D19', surface: '#121527', sub: '#1C2036', fg: '#F4F3FA', muted: '#A9ADC4', line: '#262A40', head: '#161A2E', accent: '#3D66FF', accentText: '#8FA8FF', sel: '#141E45', okBg: '#1F4D37', okFg: '#9BE8BE', warnBg: '#3D3208', warnFg: '#FFD866', badBg: '#4A1A14', badFg: '#FFB4A6', infoBg: '#1C2C66', infoFg: '#BFD0FF', offBg: '#2A2E45', offFg: '#C9CCE0', skel: '#22263C' }
+      : { bg: '#F8F7FC', surface: '#FFFFFF', sub: '#EEEDF5', fg: '#0F1222', muted: '#4A4F66', line: '#E7E5F0', head: '#F6F5FB', accent: '#2F5BFF', accentText: '#1E40D6', sel: '#EEF2FF', okBg: '#DDF3E7', okFg: '#17603C', warnBg: '#FFF1C2', warnFg: '#6B4A00', badBg: '#FBE3DE', badFg: '#8F2410', infoBg: '#E6ECFF', infoFg: '#1E40D6', offBg: '#F2F1F7', offFg: '#3A3F55', skel: '#ECEAF3' };
+    const f = ar ? { body: "'IBM Plex Sans Arabic', sans-serif", head: "'IBM Plex Sans Arabic', sans-serif", ls: '0' } : { body: 'Inter, system-ui, sans-serif', head: "'Space Grotesk', sans-serif", ls: '-0.03em' };
+    const vars = Object.entries(v).map(([k, x]) => `--${k}: ${x}`).join('; ');
+    const E = {
+      otherLang: 'عربي', themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      kicker: 'Orvia UI kit · Tables', title: 'Table variants', sub: 'Every table switches with the theme and language. Each row has quick actions as icons, with a label on hover.',
+      s1: 'Standard data table', search: 'Search workspaces', chips: ['All', 'Active', 'Under review', 'Suspended'], export: 'Export',
+      h1: ['Workspace', 'Team', 'Plan', 'MRR', 'Status'], more: 'More actions', actions: 'Actions', view: 'View', edit: 'Edit', suspend: 'Suspend', open: 'Open', viewOrder: 'View order', invoice: 'Download invoice', growth: 'Growth team', agency: 'Agency', starter: 'Starter',
+      active: 'Active', review: 'Under review', susp: 'Suspended', showing: 'Showing 1–4 of 1,284', prev: 'Previous', next: 'Next',
+      s2: 'Selectable rows with bulk actions', h2: ['Item', 'From', 'Sent', 'Status'], selectAll: 'Select all rows', needs: 'Needs review',
+      sel: n => n ? `${n} selected` : 'Select rows to act on them together', approve: 'Approve', changes: 'Request changes', clear: 'Clear',
+      items: ['Gift guide · Hero', 'Gift guide · Top picks', 'Instagram banner · Winter', 'Posting plan · Next week'], sent: ['10 min ago', '25 min ago', '1 hour ago', 'Yesterday'],
+      roles: ['Strategist', 'Copywriter', 'Designer', 'Web builder', 'Social manager', 'Analyst'],
+      s3: 'Sortable and compact', h3: ['Order', 'Customer', 'Date', 'Payment', 'Total'], pay: { card: 'Card', wallet: 'Wallet', cod: 'Cash on delivery' }, sortHint: 'Click Date or Total to sort.',
+      s4: 'With progress and totals', h4: ['Agent', 'Tasks done', 'First-draft approval', 'Avg. review time'], allAgents: 'All agents', hours: 'h', yellowNote: 'Yellow marks the one value that needs attention.',
+      empty: 'Empty state', emptyTitle: 'No orders yet', emptyText: 'Orders show up here as soon as your store makes its first sale.', emptyCta: 'Share your store',
+      loading: 'Loading', phone: 'On a phone', phoneNote: 'Below 640 px, rows become cards.'
+    };
+    const A = {
+      otherLang: 'English', themeLabel: dark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن',
+      kicker: 'مكوّنات Orvia · الجداول', title: 'أنماط الجداول', sub: 'كل جدول يتغير مع الوضع واللغة. لكل صف إجراءات سريعة بأيقونات، ويظهر اسمها عند التمرير.',
+      s1: 'جدول بيانات قياسي', search: 'ابحث في مساحات العمل', chips: ['الكل', 'نشطة', 'قيد المراجعة', 'موقوفة'], export: 'تصدير',
+      h1: ['مساحة العمل', 'الفريق', 'الخطة', 'الإيراد الشهري', 'الحالة'], more: 'إجراءات أخرى', actions: 'الإجراءات', view: 'عرض', edit: 'تعديل', suspend: 'إيقاف', open: 'فتح', viewOrder: 'عرض الطلب', invoice: 'تنزيل الفاتورة', growth: 'فريق النمو', agency: 'الوكالة', starter: 'البداية',
+      active: 'نشطة', review: 'قيد المراجعة', susp: 'موقوفة', showing: 'عرض 1–4 من 1,284', prev: 'السابق', next: 'التالي',
+      s2: 'صفوف قابلة للتحديد مع إجراءات جماعية', h2: ['العنصر', 'من', 'أُرسل', 'الحالة'], selectAll: 'تحديد كل الصفوف', needs: 'بحاجة لمراجعة',
+      sel: n => n ? `تم تحديد ${n}` : 'حدّد صفوفًا لتتعامل معها معًا', approve: 'موافقة', changes: 'اطلب تعديلات', clear: 'إلغاء التحديد',
+      items: ['دليل الهدايا · القسم الرئيسي', 'دليل الهدايا · الأكثر طلبًا', 'لافتة إنستغرام · الشتاء', 'خطة النشر · الأسبوع القادم'], sent: ['قبل 10 دقائق', 'قبل 25 دقيقة', 'قبل ساعة', 'أمس'],
+      roles: ['المخطط الاستراتيجي', 'كاتب المحتوى', 'المصمم', 'مطوّر المواقع', 'مدير السوشيال ميديا', 'المحلل'],
+      s3: 'قابل للترتيب ومضغوط', h3: ['الطلب', 'العميل', 'التاريخ', 'الدفع', 'الإجمالي'], pay: { card: 'بطاقة', wallet: 'محفظة', cod: 'الدفع عند الاستلام' }, sortHint: 'اضغط على التاريخ أو الإجمالي للترتيب.',
+      s4: 'مع مؤشرات التقدم والإجماليات', h4: ['الوكيل', 'المهام المنجزة', 'الموافقة على المسودة الأولى', 'متوسط وقت المراجعة'], allAgents: 'كل الوكلاء', hours: 'س', yellowNote: 'الأصفر يميّز القيمة الوحيدة التي تحتاج انتباهك.',
+      empty: 'حالة فارغة', emptyTitle: 'لا توجد طلبات بعد', emptyText: 'ستظهر الطلبات هنا بمجرد أن يحقق متجرك أول عملية بيع.', emptyCta: 'شارك متجرك',
+      loading: 'جارٍ التحميل', phone: 'على الجوال', phoneNote: 'تحت 640 بكسل تتحول الصفوف إلى بطاقات.'
+    };
+    const c = ar ? A : E;
+    const { chip, sel, sort, desc } = this.state;
+    const n = sel.filter(Boolean).length;
+    const colors = ['#2F5BFF', '#A87300', '#0E8A75', '#C7366B', '#2563C9', '#7A4FD6'];
+    const shapes = ['M12 3l9 16H3z', 'M5 5h14v14H5z', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z', 'M4 12a8 8 0 0 1 16 0v8H4z', 'M3 20V10l5-6 5 6 5-6 3 4v12z'];
+    const from = [1, 1, 2, 4];
+    const raw = [['#1048', 'Mona Adel', '2026-12-10', 'card', 106], ['#1047', 'Karim Samir', '2026-12-09', 'cod', 56], ['#1046', 'Laila Hassan', '2026-12-09', 'wallet', 142], ['#1045', 'Omar Nabil', '2026-12-08', 'card', 28], ['#1044', 'Nour Ali', '2026-12-07', 'card', 84]];
+    const sorted = raw.slice().sort((a, b) => { const x = sort === 'total' ? a[4] - b[4] : a[2].localeCompare(b[2]) || a[0].localeCompare(b[0]); return desc ? -x : x; });
+    const arrow = k => sort === k ? (desc ? '↓' : '↑') : '↕';
+    const ariaSort = k => sort === k ? (desc ? 'descending' : 'ascending') : 'none';
+    const sortBy = k => () => this.setState({ sort: k, desc: sort === k ? !desc : true });
+    const chipOn = `min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); font: 600 13px ${f.body}`;
+    const chipOff = `min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 600 13px ${f.body}`;
+    return {
+      ...Object.fromEntries(['h1','h2','h3','h4','roles'].map(k => [k, Object.fromEntries(c[k].map((x, i) => ['k' + i, x]))])),
+      c, f, lang: ar ? 'ar' : 'en', dir: ar ? 'rtl' : 'ltr',
+      rootStyle: `${vars}; width: 1440px; box-sizing: border-box; padding: 56px 64px 64px; background: var(--bg); color: var(--fg); font-family: ${f.body}; display: flex; flex-direction: column; gap: 48px`,
+      themeIcon: dark ? 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2' : 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      toggleLang: () => this.setState({ lang: ar ? 'en' : 'ar' }),
+      chips: c.chips.map((t, i) => ({ t, style: i === chip ? chipOn : chipOff, pick: () => this.setState({ chip: i }) })),
+      selLabel: c.sel(n), allOn: n === sel.length,
+      bulkStyle: `display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 14px; border: 1px solid ${n ? 'var(--accent)' : 'var(--line)'}; background: ${n ? 'var(--sel)' : 'var(--surface)'}`,
+      toggleAll: () => this.setState({ sel: sel.map(() => n !== sel.length) }),
+      clearSel: () => this.setState({ sel: sel.map(() => false) }),
+      inbox: c.items.map((name, i) => ({ name, role: c.roles[from[i]], sent: c.sent[i], on: sel[i], shape: shapes[from[i]], av: `background: ${colors[from[i]]}`,
+        cell: sel[i] ? 'background: var(--sel)' : 'background: transparent',
+        toggle: () => { const s = sel.slice(); s[i] = !s[i]; this.setState({ sel: s }); } })),
+      orders: sorted.map(([id, name, date, p, t]) => ({ id, name, date, pay: c.pay[p], total: '$' + t.toFixed(2) })),
+      dateArrow: arrow('date'), totalArrow: arrow('total'), dateSort: ariaSort('date'), totalSort: ariaSort('total'),
+      sortDate: sortBy('date'), sortTotal: sortBy('total'),
+      cards: [['Clay & Co Studio', c.growth, '$149', c.active, 'pill ok'], ['Glow Naturals', c.growth, '$79', c.review, 'pill warn'], ['Kicks Corner', c.starter, '$49', c.susp, 'pill bad']].map(([name, plan, mrr, status, pill]) => ({ name, plan, mrr, status, pill }))
+    };
+  }
+}
+</script>
+</body>
+</html>
