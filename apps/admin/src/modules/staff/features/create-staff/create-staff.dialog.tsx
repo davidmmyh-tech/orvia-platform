@@ -107,7 +107,7 @@ export function CreateStaffDialog() {
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" loading={pending}>
                 {t("staff.create.submit")}
               </Button>
             </DialogFooter>

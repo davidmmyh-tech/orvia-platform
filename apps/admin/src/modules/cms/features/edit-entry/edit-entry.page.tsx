@@ -1,3 +1,4 @@
+import { PageLoader } from "@orvia/ui/app/loader";
 import type { ContentKey } from "@orvia/content/schemas";
 import { FormError } from "@orvia/ui/app/form-field";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
@@ -33,7 +34,7 @@ export function EditEntryPage({ entryKey, back, aside }: Props) {
         {back}
         <h1 className="font-display text-3xl font-semibold">{t(ENTRY_LABELS[entryKey])}</h1>
       </div>
-      {entry.isPending && <p>{t("common.loading")}</p>}
+      {entry.isPending && <PageLoader />}
       {entry.isError && (
         <Alert variant="destructive">
           <AlertDescription>{t(errorKeyOf(entry.error))}</AlertDescription>
@@ -73,10 +74,10 @@ function EntryForm({ entryKey, entry }: { entryKey: ContentKey; entry: ContentEn
               <span role="status">{status}</span>
             </div>
             <div className="flex gap-2">
-              <Button type="submit" variant="outline" disabled={saving || !dirty}>
+              <Button type="submit" variant="outline" loading={saving} disabled={!dirty}>
                 {t("cms.editor.save")}
               </Button>
-              <Button type="button" disabled={publishing || !canPublish} onClick={publish}>
+              <Button type="button" loading={publishing} disabled={!canPublish} onClick={publish}>
                 {t("cms.editor.publish")}
               </Button>
             </div>

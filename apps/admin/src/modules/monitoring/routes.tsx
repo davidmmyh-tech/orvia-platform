@@ -1,11 +1,29 @@
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, redirect } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
-import { ApiHealthPage } from "./features/api-health/api-health.page";
+import { ServerOverviewPage } from "./features/server-overview/server-overview.page";
+import { ViewLogsPage } from "./features/view-logs/view-logs.page";
+import { MonitoringLayout } from "./shared/monitoring-layout";
 
-const apiHealthRoute = createRoute({
+/** Admin only, as the API is: an editor is sent to the content. */
+const monitoringRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/monitoring",
-  component: ApiHealthPage,
+  beforeLoad: ({ context }) => {
+    if (context.staff.role !== "admin") throw redirect({ to: "/cms" });
+  },
+  component: MonitoringLayout,
 });
 
-export const monitoringRoutes = [apiHealthRoute] as const;
+const overviewRoute = createRoute({
+  getParentRoute: () => monitoringRoute,
+  path: "/",
+  component: ServerOverviewPage,
+});
+
+const logsRoute = createRoute({
+  getParentRoute: () => monitoringRoute,
+  path: "/logs",
+  component: ViewLogsPage,
+});
+
+export const monitoringRoutes = [monitoringRoute.addChildren([overviewRoute, logsRoute])] as const;

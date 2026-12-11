@@ -1,8 +1,17 @@
-import { isErrorResponse } from "@orvia/api-client";
-import { api } from "@/lib/api";
+import { type components, isErrorResponse } from "@orvia/api-client";
+import { api, unwrap } from "@/lib/api";
 
 export type ServiceStatus = { name: string; up: boolean };
 export type ApiHealth = { state: "ok" | "down" | "unreachable"; services: ServiceStatus[] };
+
+export type MonitoringOverview = components["schemas"]["MonitoringOverviewDto"];
+export type MonitoringSample = components["schemas"]["MonitoringSampleDto"];
+export type RuleStatus = components["schemas"]["RuleStatusDto"];
+export type RuleId = components["schemas"]["MonitoringRuleId"];
+export type LogEntry = components["schemas"]["LogEntryDto"];
+export type LogLevel = components["schemas"]["LogLevel"];
+export type LogPage = components["schemas"]["LogPageDto"];
+export type LogsQuery = { level: LogLevel; q?: string; before?: string; limit: number };
 
 /** API calls of the monitoring module. Hooks and queries call these, never `api` directly. */
 
@@ -17,4 +26,14 @@ export async function getApiHealth(signal?: AbortSignal): Promise<ApiHealth> {
   } catch {
     return { state: "unreachable", services: [] };
   }
+}
+
+export async function getOverview(signal?: AbortSignal): Promise<MonitoringOverview> {
+  return unwrap(await api.GET("/v1/monitoring/overview", { signal }));
+}
+
+/** One page of recent log lines, newest first. Pass the previous page's nextCursor as `before` for older lines. */
+export async function listLogs({ level, q, before, limit }: LogsQuery, signal?: AbortSignal): Promise<LogPage> {
+  const query = { level, limit, q: q || undefined, before: before === undefined ? undefined : Number(before) };
+  return unwrap(await api.GET("/v1/monitoring/logs", { params: { query }, signal }));
 }

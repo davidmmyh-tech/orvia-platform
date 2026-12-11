@@ -66,7 +66,7 @@ export function ResetPasswordDialog({ account }: { account: StaffAccount }) {
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" loading={pending}>
                 {t("staff.password.submit")}
               </Button>
             </DialogFooter>

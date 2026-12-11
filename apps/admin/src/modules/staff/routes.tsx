@@ -25,7 +25,7 @@ const staffRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/staff",
   beforeLoad: ({ context }) => {
-    if (context.staff.role !== "admin") throw redirect({ to: "/monitoring" });
+    if (context.staff.role !== "admin") throw redirect({ to: "/cms" });
   },
   component: StaffRoute,
 });

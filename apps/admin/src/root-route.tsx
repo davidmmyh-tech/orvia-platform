@@ -38,14 +38,16 @@ function AppShell() {
       }
       nav={
         <>
-          <Link to="/monitoring" className={sideNavLinkClassName}>
-            <Activity aria-hidden />
-            {t("nav.monitoring")}
-          </Link>
           <Link to="/cms" className={sideNavLinkClassName}>
             <FileText aria-hidden />
             {t("nav.content")}
           </Link>
+          {staff.role === "admin" && (
+            <Link to="/monitoring" className={sideNavLinkClassName}>
+              <Activity aria-hidden />
+              {t("nav.monitoring")}
+            </Link>
+          )}
           {staff.role === "admin" && (
             <Link to="/staff" className={sideNavLinkClassName}>
               <Users aria-hidden />

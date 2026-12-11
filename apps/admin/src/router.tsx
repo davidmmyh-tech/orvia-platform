@@ -1,3 +1,4 @@
+import { PageLoader } from "@orvia/ui/app/loader";
 import { createRoute, createRouter, redirect } from "@tanstack/react-router";
 import { authRoutes } from "./modules/auth";
 import { cmsRoutes } from "./modules/cms";
@@ -10,8 +11,9 @@ import { rootRoute, signedInRoute } from "./root-route";
 const homeRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/",
-  beforeLoad: () => {
-    throw redirect({ to: "/monitoring" });
+  /** Admins land on monitoring, editors on the content they work on. */
+  beforeLoad: ({ context }) => {
+    throw redirect({ to: context.staff.role === "admin" ? "/monitoring" : "/cms" });
   },
 });
 
@@ -20,7 +22,8 @@ const routeTree = rootRoute.addChildren([
   signedInRoute.addChildren([homeRoute, ...cmsRoutes, ...flagsRoutes, ...usersRoutes, ...monitoringRoutes, ...staffRoutes]),
 ]);
 
-export const router = createRouter({ routeTree });
+/** A route still checking (the session, first): the Orvia loader, after a second, so fast loads show nothing. */
+export const router = createRouter({ routeTree, defaultPendingComponent: () => <PageLoader className="min-h-dvh" /> });
 
 declare module "@tanstack/react-router" {
   interface Register {

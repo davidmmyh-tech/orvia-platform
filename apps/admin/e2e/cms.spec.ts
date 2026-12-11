@@ -28,8 +28,11 @@ test("staff edit the contact page in English and Arabic, publish it, and roll it
   await expect(page).toHaveURL(/\/cms\/contact$/);
 
   const title = `Talk to us ${Date.now().toString(36)}`;
+  // Sections stay locked until you open them, one at a time.
+  await page.getByRole("button", { name: "Edit Main text" }).click();
   await page.getByRole("textbox", { name: "Title (English)", exact: true }).fill(title);
   await page.getByRole("textbox", { name: "Title (Arabic)", exact: true }).fill("تحدث إلينا");
+  await page.getByRole("button", { name: "Done with Main text" }).click();
   await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("status")).toHaveText("This draft has changes that aren't live yet.");
@@ -46,7 +49,9 @@ test("staff edit the contact page in English and Arabic, publish it, and roll it
   await page.getByRole("listitem").filter({ hasText: "Version 1" }).getByRole("button", { name: "Publish again" }).click();
   await page.getByRole("button", { name: "Publish version 1" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Version 3" }).getByText("Copy of version 1")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Main text" }).click();
   await expect(page.getByRole("textbox", { name: "Title (English)", exact: true })).toHaveValue("Contact us");
+  await page.getByRole("button", { name: "Cancel" }).click();
   expect((await published(page)).contact.title.en).toBe("Contact us");
 
   // The landing refresh is queued (no worker runs in e2e).
@@ -59,5 +64,6 @@ test("staff edit the contact page in English and Arabic, publish it, and roll it
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { level: 1, name: "المحتوى" })).toBeVisible();
   await page.getByRole("row", { name: /صفحة التواصل/ }).getByRole("link", { name: "تحرير" }).click();
+  await page.getByRole("button", { name: "تعديل النص الرئيسي" }).click();
   await expect(page.getByRole("textbox", { name: "العنوان (العربية)", exact: true })).toHaveAttribute("dir", "rtl");
 });

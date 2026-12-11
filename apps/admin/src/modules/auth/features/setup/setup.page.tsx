@@ -90,7 +90,7 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
         dir="ltr"
         {...form.register("confirm")}
       />
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" className="w-full" loading={pending}>
         {pending ? t("auth.setup.submitting") : t("auth.setup.submit")}
       </Button>
     </form>

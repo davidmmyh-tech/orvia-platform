@@ -3,14 +3,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/lib/i18n";
-import { ApiHealthPage } from "./api-health.page";
+import { ApiHealthCard } from "./api-health.card";
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <I18nProvider>
       <QueryClientProvider client={client}>
-        <ApiHealthPage />
+        <ApiHealthCard />
       </QueryClientProvider>
     </I18nProvider>,
   );
@@ -29,7 +29,7 @@ function mockReadiness(status: number, body: unknown) {
   );
 }
 
-describe("ApiHealthPage", () => {
+describe("ApiHealthCard", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     window.localStorage.clear();

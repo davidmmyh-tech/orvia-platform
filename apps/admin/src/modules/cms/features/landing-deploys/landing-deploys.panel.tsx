@@ -69,7 +69,7 @@ export function LandingDeploysPanel() {
               <TableCell className="text-sm text-muted-foreground">{reasonOf(deploy)}</TableCell>
               <TableCell className="text-end">
                 {deploy.status === "failed" && (
-                  <Button variant="outline" size="sm" disabled={retryingId === deploy.id} onClick={() => retry(deploy.id)}>
+                  <Button variant="outline" size="sm" loading={retryingId === deploy.id} onClick={() => retry(deploy.id)}>
                     {t("cms.deploys.retry")}
                   </Button>
                 )}

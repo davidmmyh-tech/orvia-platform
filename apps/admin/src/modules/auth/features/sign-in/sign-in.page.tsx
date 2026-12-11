@@ -36,7 +36,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
           dir="ltr"
           {...form.register("password")}
         />
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full" loading={pending}>
           {pending ? t("auth.signIn.submitting") : t("auth.signIn.submit")}
         </Button>
         <p className="text-center text-sm text-muted-foreground">{t("auth.signIn.help")}</p>

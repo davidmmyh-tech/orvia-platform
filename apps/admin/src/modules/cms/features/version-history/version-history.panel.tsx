@@ -1,3 +1,4 @@
+import { Loader } from "@orvia/ui/app/loader";
 import type { ContentKey } from "@orvia/content/schemas";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
@@ -28,7 +29,7 @@ export function VersionHistoryPanel({ entryKey }: { entryKey: ContentKey }) {
         <CardTitle className="text-base">{t("cms.versions.title")}</CardTitle>
       </CardHeader>
       <CardContent>
-        {versions.isPending && <p className="text-sm">{t("common.loading")}</p>}
+        {versions.isPending && <Loader className="py-4" />}
         {versions.isError && <p className="text-sm font-semibold text-error">{t(errorKeyOf(versions.error))}</p>}
         {versions.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("cms.versions.empty")}</p>}
         <ul className="divide-y divide-border">
@@ -74,7 +75,7 @@ export function VersionHistoryPanel({ entryKey }: { entryKey: ContentKey }) {
               {t("common.cancel")}
             </Button>
             <Button
-              disabled={rollingBack}
+              loading={rollingBack}
               onClick={() => confirming !== null && rollback(confirming, { onSuccess: () => setConfirming(null) })}
             >
               {t("cms.versions.confirm", { version: String(confirming ?? "") })}

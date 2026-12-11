@@ -43,10 +43,10 @@ test("an admin creates an editor, who signs in in Arabic and cannot see Staff", 
   await editorPage.getByRole("button", { name: "Language" }).click();
   await expect(editorPage.locator("html")).toHaveAttribute("dir", "rtl");
   await signIn(editorPage, editor, password, { username: "اسم المستخدم", password: "كلمة المرور", submit: "تسجيل الدخول" });
-  await expect(editorPage).toHaveURL(/\/monitoring$/);
+  await expect(editorPage).toHaveURL(/\/cms$/);
   await expect(editorPage.getByRole("link", { name: "الفريق الداخلي" })).toHaveCount(0);
   await editorPage.goto("/staff");
-  await expect(editorPage).toHaveURL(/\/monitoring$/);
+  await expect(editorPage).toHaveURL(/\/cms$/);
 
   // Disabling the editor ends their session: the next page they open sends them to sign-in.
   await page.getByRole("row", { name: new RegExp(editor) }).getByRole("button", { name: "Disable" }).click();
