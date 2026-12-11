@@ -1,11 +1,15 @@
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
 /**
- * Fully static site: `next build` writes plain HTML, CSS and JS to `out/`.
- * No server renders pages at request time. Host `out/` on any static host or CDN.
+ * A Next server (`output: "standalone"`), run in Docker on the VPS behind Caddy. Pages render
+ * per request from CMS content that Next caches until a publish revalidates it
+ * (lib/content.ts, app/api/revalidate). The build needs no CMS.
  */
 const nextConfig: NextConfig = {
-  output: "export",
+  output: "standalone",
+  // The monorepo root, so the standalone output includes the workspace packages it uses.
+  outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   reactStrictMode: true,
   // Workspace packages ship TypeScript source, so Next compiles them.
   transpilePackages: ["@orvia/brand", "@orvia/content", "@orvia/ui"],

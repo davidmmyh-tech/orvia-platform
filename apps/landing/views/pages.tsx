@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
+import { getContactPage, getLandingContent, getLegalDocument } from "@/lib/content";
 import {
-  getContactPage,
-  getLandingContent,
-  getLegalDocument,
   pathFor,
   t,
   type Locale,

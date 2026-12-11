@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
-import { LogoMark } from "@orvia/brand";
+import { LogoTile } from "@orvia/brand";
 import { Button } from "@orvia/ui/ui/button";
 import {
   localizeHref,
@@ -70,9 +70,7 @@ export function SiteHeader({ content, locale }: SiteHeaderProps) {
           href={localizeHref("/", locale)}
           className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-foreground no-underline"
         >
-          <span className="grid size-[34px] place-items-center rounded-[10px] bg-brand-deep">
-            <LogoMark ring="#FFFFFF" dot="#FFC83D" className="size-[18px]" />
-          </span>
+          <LogoTile size={34} decorative />
           {t(content.siteName, locale)}
         </Link>
 
@@ -89,7 +87,7 @@ export function SiteHeader({ content, locale }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" className="h-11 rounded-[10px] px-3.5 font-semibold">
+          <Button asChild variant="outline" className="px-3.5">
             <Link href={alternateHref} hrefLang={other} lang={other} onClick={rememberLocale}>
               {t(content.languageSwitch, locale)}
             </Link>
@@ -97,14 +95,13 @@ export function SiteHeader({ content, locale }: SiteHeaderProps) {
           <Button
             variant="outline"
             size="icon"
-            className="size-11 rounded-[10px]"
             onClick={toggleTheme}
             aria-label={themeLabel}
             title={themeLabel}
           >
             {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           </Button>
-          <Button asChild className="h-11 rounded-[10px] px-[18px] text-[15px] font-semibold">
+          <Button asChild className="text-[15px]">
             <Link href={localizeHref("#start", locale)}>{t(content.cta, locale)}</Link>
           </Button>
         </div>

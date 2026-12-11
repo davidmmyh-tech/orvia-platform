@@ -3,11 +3,12 @@ import { Check } from "lucide-react";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { getPricing, localizeHref, t, type Locale } from "@orvia/content";
+import { localizeHref, t, type Locale } from "@orvia/content";
+import { getPricing } from "@/lib/content";
 
 /**
- * Async server component: fetches pricing on the server (at build time for the
- * static export) and renders it into the HTML. No client-side fetch.
+ * Async server component: reads pricing on the server (cached CMS content, see
+ * lib/content.ts) and renders it into the HTML. No client-side fetch.
  */
 export async function PricingSection({ locale }: { locale: Locale }) {
   const pricing = await getPricing();
@@ -39,7 +40,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="font-display text-xl">{t(plan.name, locale)}</CardTitle>
                   {plan.highlighted && (
-                    <Badge className="rounded-full bg-chip-bg text-chip-fg hover:bg-chip-bg">
+                    <Badge variant="chip">
                       {t(pricing.badge, locale)}
                     </Badge>
                   )}

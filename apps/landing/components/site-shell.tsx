@@ -1,4 +1,5 @@
-import { getLandingContent, type Locale } from "@orvia/content";
+import type { Locale } from "@orvia/content";
+import { getLandingContent } from "@/lib/content";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 

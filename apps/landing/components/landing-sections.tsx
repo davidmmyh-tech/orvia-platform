@@ -59,10 +59,7 @@ export function Hero({ content, locale }: SectionProps) {
   return (
     <section className="mx-auto grid max-w-[1200px] items-center gap-16 px-6 pb-28 pt-20 lg:grid-cols-2">
       <div className="flex flex-col gap-7">
-        <Badge
-          variant="secondary"
-          className="self-start rounded-full bg-chip-bg px-3 py-1.5 text-[13px] font-semibold text-chip-fg hover:bg-chip-bg"
-        >
+        <Badge variant="chip" className="self-start py-1.5">
           {t(hero.eyebrow, locale)}
         </Badge>
         <h1 className="font-display text-5xl font-bold leading-[1.04] tracking-[-0.03em] text-balance md:text-6xl">
