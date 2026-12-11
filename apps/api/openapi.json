@@ -1394,6 +1394,177 @@
           "admin"
         ]
       }
+    },
+    "/v1/monitoring/overview": {
+      "get": {
+        "description": "Admin role only. This API process, its host and the database: the newest sample, the last minute of requests, the slowest routes, the alert rules and up to 30 minutes of live history. In memory: a restart clears it.",
+        "operationId": "monitoring_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MonitoringOverviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Server health and performance",
+        "tags": [
+          "monitoring",
+          "admin"
+        ]
+      }
+    },
+    "/v1/monitoring/logs": {
+      "get": {
+        "description": "Admin role only. One page of the last 500 lines this API process wrote, newest first, redacted as written. Pass nextCursor as before for older lines. A restart clears them.",
+        "operationId": "monitoring_logs",
+        "parameters": [
+          {
+            "name": "level",
+            "required": false,
+            "in": "query",
+            "description": "This level and above.",
+            "schema": {
+              "default": "info",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/LogLevel"
+                }
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Lines whose message, event or request id contain every word, case ignored.",
+            "schema": {
+              "maxLength": 200,
+              "example": "login failed",
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "The previous page's nextCursor: lines older than it.",
+            "schema": {
+              "example": "1042",
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LogPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: unknown level, search over 200 characters, before under 1, or limit outside 1–200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Recent log lines of the API",
+        "tags": [
+          "monitoring",
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -2134,6 +2305,536 @@
           "publishedByName",
           "rolledBackFrom",
           "live"
+        ]
+      },
+      "ProcessStatsDto": {
+        "type": "object",
+        "properties": {
+          "uptimeSeconds": {
+            "type": "number",
+            "example": 86400
+          },
+          "cpuPercent": {
+            "type": "number",
+            "description": "Share of one core since the previous sample.",
+            "example": 12.5
+          },
+          "heapUsedMb": {
+            "type": "number",
+            "example": 120.4
+          },
+          "heapLimitMb": {
+            "type": "number",
+            "example": 2048
+          },
+          "heapPercent": {
+            "type": "number",
+            "example": 5.9
+          },
+          "rssMb": {
+            "type": "number",
+            "example": 210.3
+          },
+          "eventLoopLagP50Ms": {
+            "type": "number",
+            "example": 10.2
+          },
+          "eventLoopLagP99Ms": {
+            "type": "number",
+            "example": 21.1
+          },
+          "nodeVersion": {
+            "type": "string",
+            "example": "v22.12.0"
+          }
+        },
+        "required": [
+          "uptimeSeconds",
+          "cpuPercent",
+          "heapUsedMb",
+          "heapLimitMb",
+          "heapPercent",
+          "rssMb",
+          "eventLoopLagP50Ms",
+          "eventLoopLagP99Ms",
+          "nodeVersion"
+        ]
+      },
+      "HostStatsDto": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "example": "linux"
+          },
+          "cpuCount": {
+            "type": "number",
+            "example": 4
+          },
+          "loadAverage": {
+            "description": "1, 5 and 15 minutes. Zeros on Windows.",
+            "example": [
+              0.4,
+              0.3,
+              0.2
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "memoryTotalMb": {
+            "type": "number",
+            "example": 8192
+          },
+          "memoryUsedPercent": {
+            "type": "number",
+            "example": 41.2
+          },
+          "diskTotalGb": {
+            "type": "number",
+            "nullable": true,
+            "example": 80
+          },
+          "diskUsedPercent": {
+            "type": "number",
+            "description": "null when the disk could not be read.",
+            "nullable": true,
+            "example": 37.5
+          }
+        },
+        "required": [
+          "platform",
+          "cpuCount",
+          "loadAverage",
+          "memoryTotalMb",
+          "memoryUsedPercent",
+          "diskTotalGb",
+          "diskUsedPercent"
+        ]
+      },
+      "DatabaseStatusDto": {
+        "type": "object",
+        "properties": {
+          "up": {
+            "type": "boolean",
+            "example": true
+          },
+          "pingMs": {
+            "type": "number",
+            "description": "null when the database did not answer in time.",
+            "nullable": true,
+            "example": 3
+          }
+        },
+        "required": [
+          "up",
+          "pingMs"
+        ]
+      },
+      "RequestTotalsDto": {
+        "type": "object",
+        "properties": {
+          "requestsPerMinute": {
+            "type": "number",
+            "description": "Requests in the last minute.",
+            "example": 84
+          },
+          "errors4xx": {
+            "type": "number",
+            "example": 2
+          },
+          "errors5xx": {
+            "type": "number",
+            "example": 0
+          },
+          "errorRatePercent": {
+            "type": "number",
+            "description": "5xx share of the last minute's requests.",
+            "example": 0
+          },
+          "p50Ms": {
+            "type": "number",
+            "description": "Bucket upper bound.",
+            "example": 25
+          },
+          "p95Ms": {
+            "type": "number",
+            "example": 100
+          },
+          "p99Ms": {
+            "type": "number",
+            "example": 250
+          },
+          "inFlight": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "requestsPerMinute",
+          "errors4xx",
+          "errors5xx",
+          "errorRatePercent",
+          "p50Ms",
+          "p95Ms",
+          "p99Ms",
+          "inFlight"
+        ]
+      },
+      "RouteStatDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "example": "GET"
+          },
+          "route": {
+            "type": "string",
+            "description": "The route pattern, never the raw URL.",
+            "example": "/v1/content/entries/:key"
+          },
+          "count": {
+            "type": "number",
+            "description": "Since the API started.",
+            "example": 120
+          },
+          "errors5xx": {
+            "type": "number",
+            "example": 0
+          },
+          "p95Ms": {
+            "type": "number",
+            "example": 50
+          },
+          "maxMs": {
+            "type": "number",
+            "example": 180
+          }
+        },
+        "required": [
+          "method",
+          "route",
+          "count",
+          "errors5xx",
+          "p95Ms",
+          "maxMs"
+        ]
+      },
+      "MonitoringRuleId": {
+        "type": "string",
+        "enum": [
+          "eventLoop",
+          "heap",
+          "hostMemory",
+          "disk",
+          "cpu",
+          "serverErrors",
+          "database"
+        ]
+      },
+      "MonitoringRuleState": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "pending",
+          "firing"
+        ]
+      },
+      "RuleStatusDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "example": "heap",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonitoringRuleId"
+              }
+            ]
+          },
+          "state": {
+            "example": "ok",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonitoringRuleState"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "The newest value; null when not measured.",
+            "nullable": true,
+            "example": 5.9
+          },
+          "since": {
+            "type": "string",
+            "description": "When the current breach started (ISO 8601 UTC).",
+            "nullable": true,
+            "example": null
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "value",
+          "since"
+        ]
+      },
+      "MonitoringRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "example": "heap",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonitoringRuleId"
+              }
+            ]
+          },
+          "threshold": {
+            "type": "number",
+            "description": "Fires above this value.",
+            "example": 85
+          },
+          "forSeconds": {
+            "type": "number",
+            "description": "For this long without a break.",
+            "example": 300
+          }
+        },
+        "required": [
+          "id",
+          "threshold",
+          "forSeconds"
+        ]
+      },
+      "MonitoringSampleDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "cpuPercent": {
+            "type": "number",
+            "example": 12.5
+          },
+          "heapPercent": {
+            "type": "number",
+            "example": 5.9
+          },
+          "rssMb": {
+            "type": "number",
+            "example": 210.3
+          },
+          "hostMemoryPercent": {
+            "type": "number",
+            "example": 41.2
+          },
+          "diskPercent": {
+            "type": "number",
+            "nullable": true,
+            "example": 37.5
+          },
+          "eventLoopLagP99Ms": {
+            "type": "number",
+            "example": 21.1
+          },
+          "dbPingMs": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "requestsPerMinute": {
+            "type": "number",
+            "example": 84
+          },
+          "serverErrorRatePercent": {
+            "type": "number",
+            "example": 0
+          }
+        },
+        "required": [
+          "at",
+          "cpuPercent",
+          "heapPercent",
+          "rssMb",
+          "hostMemoryPercent",
+          "diskPercent",
+          "eventLoopLagP99Ms",
+          "dbPingMs",
+          "requestsPerMinute",
+          "serverErrorRatePercent"
+        ]
+      },
+      "MonitoringOverviewDto": {
+        "type": "object",
+        "properties": {
+          "sampledAt": {
+            "type": "string",
+            "description": "The newest sample; null in the first seconds after a start.",
+            "nullable": true
+          },
+          "sampleIntervalSeconds": {
+            "type": "number",
+            "example": 5
+          },
+          "process": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProcessStatsDto"
+              }
+            ]
+          },
+          "host": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostStatsDto"
+              }
+            ]
+          },
+          "database": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseStatusDto"
+              }
+            ]
+          },
+          "requests": {
+            "$ref": "#/components/schemas/RequestTotalsDto"
+          },
+          "routes": {
+            "description": "Slowest p95 first, at most 10.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteStatDto"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleStatusDto"
+            }
+          },
+          "ruleSettings": {
+            "description": "The rules and their thresholds.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitoringRuleDto"
+            }
+          },
+          "series": {
+            "description": "The live history, oldest first: up to 30 minutes.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitoringSampleDto"
+            }
+          }
+        },
+        "required": [
+          "sampledAt",
+          "sampleIntervalSeconds",
+          "process",
+          "host",
+          "database",
+          "requests",
+          "routes",
+          "rules",
+          "ruleSettings",
+          "series"
+        ]
+      },
+      "LogLevel": {
+        "type": "string",
+        "enum": [
+          "trace",
+          "debug",
+          "info",
+          "warn",
+          "error",
+          "fatal"
+        ]
+      },
+      "LogEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The line's number in this process; newer lines have higher ones.",
+            "example": "1043"
+          },
+          "time": {
+            "type": "string",
+            "example": "2026-12-11T09:00:00.000Z"
+          },
+          "level": {
+            "example": "warn",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogLevel"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "The log call's message (English, for developers).",
+            "example": "Staff login failed"
+          },
+          "event": {
+            "type": "string",
+            "nullable": true,
+            "example": "auth.login_failed"
+          },
+          "requestId": {
+            "type": "string",
+            "nullable": true,
+            "example": "4f1c9a2e-7b1d-4c55-9f2e-0a1b2c3d4e5f"
+          },
+          "fields": {
+            "type": "object",
+            "description": "The line's other fields, redacted as written to the log.",
+            "additionalProperties": true,
+            "example": {
+              "reason": "wrong_password"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "time",
+          "level",
+          "message",
+          "event",
+          "requestId",
+          "fields"
+        ]
+      },
+      "LogPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "This page's items.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it back for the next page; null on the last page.",
+            "example": "1042"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       }
     }

@@ -380,6 +380,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/monitoring/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Server health and performance
+         * @description Admin role only. This API process, its host and the database: the newest sample, the last minute of requests, the slowest routes, the alert rules and up to 30 minutes of live history. In memory: a restart clears it.
+         */
+        get: operations["monitoring_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/monitoring/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent log lines of the API
+         * @description Admin role only. One page of the last 500 lines this API process wrote, newest first, redacted as written. Pass nextCursor as before for older lines. A restart clears them.
+         */
+        get: operations["monitoring_logs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -783,6 +823,224 @@ export interface components {
              * @example true
              */
             live: boolean;
+        };
+        ProcessStatsDto: {
+            /** @example 86400 */
+            uptimeSeconds: number;
+            /**
+             * @description Share of one core since the previous sample.
+             * @example 12.5
+             */
+            cpuPercent: number;
+            /** @example 120.4 */
+            heapUsedMb: number;
+            /** @example 2048 */
+            heapLimitMb: number;
+            /** @example 5.9 */
+            heapPercent: number;
+            /** @example 210.3 */
+            rssMb: number;
+            /** @example 10.2 */
+            eventLoopLagP50Ms: number;
+            /** @example 21.1 */
+            eventLoopLagP99Ms: number;
+            /** @example v22.12.0 */
+            nodeVersion: string;
+        };
+        HostStatsDto: {
+            /** @example linux */
+            platform: string;
+            /** @example 4 */
+            cpuCount: number;
+            /**
+             * @description 1, 5 and 15 minutes. Zeros on Windows.
+             * @example [
+             *       0.4,
+             *       0.3,
+             *       0.2
+             *     ]
+             */
+            loadAverage: number[];
+            /** @example 8192 */
+            memoryTotalMb: number;
+            /** @example 41.2 */
+            memoryUsedPercent: number;
+            /** @example 80 */
+            diskTotalGb: number | null;
+            /**
+             * @description null when the disk could not be read.
+             * @example 37.5
+             */
+            diskUsedPercent: number | null;
+        };
+        DatabaseStatusDto: {
+            /** @example true */
+            up: boolean;
+            /**
+             * @description null when the database did not answer in time.
+             * @example 3
+             */
+            pingMs: number | null;
+        };
+        RequestTotalsDto: {
+            /**
+             * @description Requests in the last minute.
+             * @example 84
+             */
+            requestsPerMinute: number;
+            /** @example 2 */
+            errors4xx: number;
+            /** @example 0 */
+            errors5xx: number;
+            /**
+             * @description 5xx share of the last minute's requests.
+             * @example 0
+             */
+            errorRatePercent: number;
+            /**
+             * @description Bucket upper bound.
+             * @example 25
+             */
+            p50Ms: number;
+            /** @example 100 */
+            p95Ms: number;
+            /** @example 250 */
+            p99Ms: number;
+            /** @example 1 */
+            inFlight: number;
+        };
+        RouteStatDto: {
+            /** @example GET */
+            method: string;
+            /**
+             * @description The route pattern, never the raw URL.
+             * @example /v1/content/entries/:key
+             */
+            route: string;
+            /**
+             * @description Since the API started.
+             * @example 120
+             */
+            count: number;
+            /** @example 0 */
+            errors5xx: number;
+            /** @example 50 */
+            p95Ms: number;
+            /** @example 180 */
+            maxMs: number;
+        };
+        /** @enum {string} */
+        MonitoringRuleId: "eventLoop" | "heap" | "hostMemory" | "disk" | "cpu" | "serverErrors" | "database";
+        /** @enum {string} */
+        MonitoringRuleState: "ok" | "pending" | "firing";
+        RuleStatusDto: {
+            /** @example heap */
+            id: components["schemas"]["MonitoringRuleId"];
+            /** @example ok */
+            state: components["schemas"]["MonitoringRuleState"];
+            /**
+             * @description The newest value; null when not measured.
+             * @example 5.9
+             */
+            value: number | null;
+            /**
+             * @description When the current breach started (ISO 8601 UTC).
+             * @example null
+             */
+            since: string | null;
+        };
+        MonitoringRuleDto: {
+            /** @example heap */
+            id: components["schemas"]["MonitoringRuleId"];
+            /**
+             * @description Fires above this value.
+             * @example 85
+             */
+            threshold: number;
+            /**
+             * @description For this long without a break.
+             * @example 300
+             */
+            forSeconds: number;
+        };
+        MonitoringSampleDto: {
+            /** @example 2026-12-11T09:00:00.000Z */
+            at: string;
+            /** @example 12.5 */
+            cpuPercent: number;
+            /** @example 5.9 */
+            heapPercent: number;
+            /** @example 210.3 */
+            rssMb: number;
+            /** @example 41.2 */
+            hostMemoryPercent: number;
+            /** @example 37.5 */
+            diskPercent: number | null;
+            /** @example 21.1 */
+            eventLoopLagP99Ms: number;
+            /** @example 3 */
+            dbPingMs: number | null;
+            /** @example 84 */
+            requestsPerMinute: number;
+            /** @example 0 */
+            serverErrorRatePercent: number;
+        };
+        MonitoringOverviewDto: {
+            /** @description The newest sample; null in the first seconds after a start. */
+            sampledAt: string | null;
+            /** @example 5 */
+            sampleIntervalSeconds: number;
+            process: components["schemas"]["ProcessStatsDto"] | null;
+            host: components["schemas"]["HostStatsDto"] | null;
+            database: components["schemas"]["DatabaseStatusDto"] | null;
+            requests: components["schemas"]["RequestTotalsDto"];
+            /** @description Slowest p95 first, at most 10. */
+            routes: components["schemas"]["RouteStatDto"][];
+            rules: components["schemas"]["RuleStatusDto"][];
+            /** @description The rules and their thresholds. */
+            ruleSettings: components["schemas"]["MonitoringRuleDto"][];
+            /** @description The live history, oldest first: up to 30 minutes. */
+            series: components["schemas"]["MonitoringSampleDto"][];
+        };
+        /** @enum {string} */
+        LogLevel: "trace" | "debug" | "info" | "warn" | "error" | "fatal";
+        LogEntryDto: {
+            /**
+             * @description The line's number in this process; newer lines have higher ones.
+             * @example 1043
+             */
+            id: string;
+            /** @example 2026-12-11T09:00:00.000Z */
+            time: string;
+            /** @example warn */
+            level: components["schemas"]["LogLevel"];
+            /**
+             * @description The log call's message (English, for developers).
+             * @example Staff login failed
+             */
+            message: string;
+            /** @example auth.login_failed */
+            event: string | null;
+            /** @example 4f1c9a2e-7b1d-4c55-9f2e-0a1b2c3d4e5f */
+            requestId: string | null;
+            /**
+             * @description The line's other fields, redacted as written to the log.
+             * @example {
+             *       "reason": "wrong_password"
+             *     }
+             */
+            fields: {
+                [key: string]: unknown;
+            };
+        };
+        LogPageDto: {
+            /** @description This page's items. */
+            items: components["schemas"]["LogEntryDto"][];
+            /**
+             * @description Pass it back for the next page; null on the last page.
+             * @example 1042
+             */
+            nextCursor: string | null;
         };
     };
     responses: never;
@@ -1738,6 +1996,101 @@ export interface operations {
             };
             /** @description `content_no_changes` (it is the live version) or `content_draft_conflict` (saved at the same moment). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    monitoring_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MonitoringOverviewDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    monitoring_logs: {
+        parameters: {
+            query?: {
+                /** @description This level and above. */
+                level?: components["schemas"]["LogLevel"];
+                /** @description Lines whose message, event or request id contain every word, case ignored. */
+                q?: string;
+                /** @description The previous page's nextCursor: lines older than it. */
+                before?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LogPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: unknown level, search over 200 characters, before under 1, or limit outside 1–200. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
