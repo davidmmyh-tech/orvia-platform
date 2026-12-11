@@ -76,13 +76,13 @@ Scaffold each module empty, plus one example feature per app (`approvals/submit-
 
 ### 0.5 Landing CMS
 
-The CMS lives in the admin (`cms` module) and is stored by the API (`content` module). The landing stays static.
+The CMS lives in the admin (`cms` module) and is stored by the API (`content` module). The landing renders per request (SSR) from cached CMS content.
 
-Flow: admin saves and publishes → API stores the content → API calls the landing deploy hook → landing build fetches published content → static files go to the CDN.
+Flow: admin saves and publishes → API stores the content → worker calls the landing's revalidate endpoint → the landing reads the published content again and caches it until the next publish.
 
-1. The API reads the deploy hook URL from `LANDING_DEPLOY_HOOK_URL` (an env var, never committed).
-2. In `@orvia/content`, the getters fetch published content at build time when `CMS_API_URL` is set. Without it they return the local files, which stay as the fallback for local builds and the seed for the database.
-3. The landing build validates the fetched JSON against the `@orvia/content` types (for example with zod) and fails on a mismatch, so broken content never ships.
+1. The worker reads `LANDING_REVALIDATE_URL` and `LANDING_REVALIDATE_SECRET` (env vars, never committed).
+2. The landing reads published content from `CMS_API_URL` (`apps/landing/lib/content.ts`). Without it, it uses the local files in `@orvia/content`, which stay the fallback for local runs and the seed for the database.
+3. The landing validates the content against the `@orvia/content` schemas. When the API is down, visitors keep getting the last cached copy.
 
 The content model and CMS features are planned per feature (`docs/features/`), not here. Preview is not decided (see section 9).
 
@@ -145,18 +145,19 @@ Domains (`<domain>` is the custom domain, not chosen here):
 
 | Host | Serves | Runs on |
 | --- | --- | --- |
-| `<domain>` | landing (`/` English, `/ar` Arabic) | Cloudflare Pages |
+| `<domain>` | landing (`/` English, `/ar` Arabic) | VPS (Next server) |
 | `app.<domain>` | dashboard | Cloudflare Pages |
 | `admin.<domain>` | admin, behind Cloudflare Access (staff only) | Cloudflare Pages |
 | `api.<domain>` | API | VPS |
 | `staging-*.<domain>` | the same, for staging | Cloudflare Pages previews and the VPS |
 
-The static apps go to Cloudflare Pages, not the VPS. That keeps the VPS for the API, and Pages gives the landing its deploy hook (step 0.5).
+The dashboard and admin are static and go to Cloudflare Pages. The landing and the API run on the VPS (step 0.5).
 
 On the VPS, everything runs with Docker Compose (`deploy/compose.prod.yml`):
 
-- `proxy`: Caddy, the only service with open ports. Routes `api.<domain>` to the API.
+- `proxy`: Caddy, the only service with open ports. Routes `api.<domain>` to the API and `<domain>` to the landing.
 - `api` and `worker`: the same image, two commands (step 0.7).
+- `landing`: the Next server (`apps/landing/Dockerfile`).
 - `postgres` and `redis`: private network only, never exposed to the internet.
 
 Server rules:
@@ -169,7 +170,7 @@ Server rules:
 6. **Backups.** Nightly `pg_dump` from a cron container, encrypted, uploaded to Cloudflare R2 (off the server), kept 30 days. Hostinger snapshots weekly on top. Restore one backup into staging every month to prove it works.
 7. **Staging.** A second Compose project on the same VPS (`deploy/compose.staging.yml`) with its own database, Redis and secrets, and lower memory limits. Move it to its own server if it competes with production.
 8. **Resource limits.** Every container has a memory limit, so one service cannot take down the others. Watch memory first: Postgres, Redis, API, worker and staging share one machine.
-9. **Deploy.** CI builds the API image once per commit and pushes it to a registry. Deploy means: SSH into the VPS, pull the image, run migrations (`prisma migrate deploy`), restart `api` and `worker`. Keep the previous image tag so a rollback is one command.
+9. **Deploy.** CI builds the API and landing images once per commit and pushes them to a registry. Deploy means: SSH into the VPS, pull the images, run migrations (`prisma migrate deploy`), restart `api`, `worker` and `landing`. Keep the previous image tag so a rollback is one command.
 
 Files to add with the scaffold: `deploy/compose.prod.yml`, `deploy/compose.staging.yml`, `deploy/Caddyfile`, `deploy/backup/`, `deploy/README.md` (the server checklist above, as steps).
 

@@ -26,4 +26,4 @@ The API worker runs separately: `pnpm --filter @orvia/api dev:worker`.
 
 After an API change, run `pnpm api:generate` to refresh `openapi.json` and `@orvia/api-client`.
 
-The landing build is static HTML in `apps/landing/out/`.
+The landing runs as a Next server (`pnpm --filter @orvia/landing start` after a build). Set `CMS_API_URL` to read the CMS; without it, it uses the local copy in `@orvia/content`.
