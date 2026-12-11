@@ -1,9 +1,9 @@
 import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "@/root-route";
+import { signedInRoute } from "@/root-route";
 import { ApiHealthPage } from "./features/api-health/api-health.page";
 
 const apiHealthRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => signedInRoute,
   path: "/monitoring",
   component: ApiHealthPage,
 });

@@ -1,12 +1,14 @@
 import { createRoute, createRouter, redirect } from "@tanstack/react-router";
+import { authRoutes } from "./modules/auth";
 import { cmsRoutes } from "./modules/cms";
 import { flagsRoutes } from "./modules/flags";
 import { monitoringRoutes } from "./modules/monitoring";
+import { staffRoutes } from "./modules/staff";
 import { usersRoutes } from "./modules/users";
-import { rootRoute } from "./root-route";
+import { rootRoute, signedInRoute } from "./root-route";
 
 const homeRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => signedInRoute,
   path: "/",
   beforeLoad: () => {
     throw redirect({ to: "/monitoring" });
@@ -14,11 +16,8 @@ const homeRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  homeRoute,
-  ...cmsRoutes,
-  ...flagsRoutes,
-  ...usersRoutes,
-  ...monitoringRoutes,
+  ...authRoutes,
+  signedInRoute.addChildren([homeRoute, ...cmsRoutes, ...flagsRoutes, ...usersRoutes, ...monitoringRoutes, ...staffRoutes]),
 ]);
 
 export const router = createRouter({ routeTree });

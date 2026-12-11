@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { AppConfig } from "../config/app-config";
 import { ErrorResponse } from "../common/errors/error-response";
 import { createValidationPipe } from "../common/errors/validation";
+import { requestIdMiddleware } from "../common/responses/request-id.middleware";
 import { CSRF_HEADER, csrfCookieMiddleware } from "../common/security/csrf";
 
 /** Routes outside the /v1 prefix. */
@@ -17,6 +18,8 @@ export function configureApp(app: NestExpressApplication): void {
 
   app.set("trust proxy", config.get("TRUST_PROXY"));
   app.disable("x-powered-by");
+  // First, so every response (even a malformed-JSON 400) carries a request id.
+  app.use(requestIdMiddleware);
   app.use(helmet());
   app.use(cookieParser());
   app.use(csrfCookieMiddleware({ secure: !config.isLocal, domain: config.get("COOKIE_DOMAIN") }));

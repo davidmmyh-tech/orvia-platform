@@ -11,7 +11,8 @@ const summaryKey = {
 
 function serviceLabel(name: string, t: (key: MessageKey) => string): string {
   const key = `monitoring.apiHealth.service.${name}`;
-  return key === "monitoring.apiHealth.service.database" || key === "monitoring.apiHealth.service.redis"
+  return key === "monitoring.apiHealth.service.database" ||
+    key === "monitoring.apiHealth.service.redis"
     ? t(key)
     : name;
 }
@@ -26,7 +27,9 @@ export function ApiHealthPage() {
       <h1 className="font-display text-2xl font-semibold">{t("monitoring.apiHealth.title")}</h1>
       <Card>
         <CardHeader>
-          <CardTitle>{isPending || !data ? t("common.loading") : t(summaryKey[data.state])}</CardTitle>
+          <CardTitle>
+            {isPending || !data ? t("common.loading") : t(summaryKey[data.state])}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <ul className="space-y-2">

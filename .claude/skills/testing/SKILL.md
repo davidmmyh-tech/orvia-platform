@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Testing rules for the Orvia monorepo: unit, integration and e2e tests for apps/api (NestJS) and the React apps (dashboard, admin). The landing app is excluded. Use when writing, reviewing or running tests, choosing which test type to write, handling third-party services in tests, or creating test data.
+description: Testing rules for the Orvia monorepo: unit, integration and e2e tests for apps/api (NestJS), the React apps (dashboard, admin) and the shared packages (ui, api-client). The landing app is excluded. Use when writing, reviewing or running tests, choosing which test type to write, handling third-party services in tests, or creating test data.
 ---
 
 # Testing
@@ -11,6 +11,7 @@ description: Testing rules for the Orvia monorepo: unit, integration and e2e tes
 | --- | --- | --- | --- |
 | `apps/api` (NestJS) | Jest + `@nestjs/testing` | Jest + `@nestjs/testing` + supertest, real database | Jest + supertest against the full app |
 | `apps/dashboard`, `apps/admin` (React) | Vitest + Testing Library | Vitest with mocked API responses | Playwright against the running app with the API |
+| `packages/ui`, `packages/api-client` | Vitest (+ Testing Library for components) | — | covered by the apps' e2e |
 
 Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
 
@@ -35,9 +36,13 @@ Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
 11. **Shared helpers live in `@orvia/testing`** (`packages/testing`): factories, fakes for third-party adapters, and test-app builders. Never copy a factory or fake between apps.
 12. **The API code is the contract.** The API's controllers and DTOs produce the OpenAPI spec, and `@orvia/api-client` types are generated from it. Never write API types by hand, and never import `apps/api` into a frontend.
     - Dashboard and admin unit and component tests mock the API with responses typed from `@orvia/api-client`, so an API change breaks the mock at compile time.
-    - E2E tests use the real API, with no mocks.
+    - E2E tests use the real API, with no mocks, on their own stores: never the dev database or dev Redis. Admin e2e starts its own API (:4100) and admin (:5175) on `orvia_e2e` and Redis db 2, emptied at the start of each run (`apps/admin/e2e/global-setup.ts`).
     - After changing a controller or DTO, regenerate the spec and client (`pnpm api:generate`) and commit both.
-13. **Flaky tests are fixed or quarantined the same day.** Do not add retries to make a test pass. In Playwright, retries only in CI, and traces are kept on failure.
+13. **Frontend behaviour that users rely on is tested where it lives.**
+    - A form's schema has unit tests. Its hook or component test checks that an API error lands under the right field.
+    - A quick action (optimistic) has a test that the screen changes before the API answers, and goes back with an error when the API refuses: hold the mocked reply until the test releases it.
+    - A shared component in `@orvia/ui/app` is tested in `packages/ui`, in English and Arabic, rendered inside the shared messages.
+14. **Flaky tests are fixed or quarantined the same day.** Do not add retries to make a test pass. In Playwright, retries only in CI, and traces are kept on failure.
 
 ## Must-have coverage
 
@@ -77,6 +82,8 @@ Run from the repo root. Test tools must be set up first (see `SETUP.md` in the p
 | `pnpm --filter @orvia/dashboard test:e2e` | Dashboard e2e tests |
 | `pnpm --filter @orvia/admin test` | Admin unit tests |
 | `pnpm --filter @orvia/admin test:e2e` | Admin e2e tests |
+| `pnpm --filter @orvia/ui test` | Shared components and their helpers |
+| `pnpm --filter @orvia/api-client test` | Query helpers (`optimisticUpdate`) |
 
 Run only what changed since `main` (use this before pushing):
 

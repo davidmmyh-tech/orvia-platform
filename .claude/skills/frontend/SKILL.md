@@ -1,0 +1,86 @@
+---
+name: frontend
+description: Frontend rules for the Orvia React apps (dashboard, admin) and the shared packages they use (@orvia/ui, @orvia/i18n, @orvia/api-client). Covers where a component lives, adding shadcn components, inputs (no native pickers), forms with useAppForm, server state with TanStack Query, English/Arabic and RTL, and accessibility. Use when building, changing or reviewing any page, dialog, component or form, or adding a shadcn component.
+---
+
+# Frontend
+
+The landing app follows only the parts marked *(landing too)*. Testing rules are in the `testing` skill.
+
+## Where a component lives
+
+| What | Where |
+| --- | --- |
+| shadcn primitive (button, dialog, calendar…) | `packages/ui/src/components/ui`, imported as `@orvia/ui/ui/<name>` |
+| A component that two or more apps use, or that any app is expected to use (layouts, form fields, pickers, language switch) | `packages/ui/src/components/app`, imported as `@orvia/ui/app/<name>` |
+| Used by one feature | that feature's folder |
+| Used by several features of one module | the module's `shared/` |
+| Used by several modules of one app, and no other app | the app's `src/lib` |
+
+- Before writing a component, check `@orvia/ui/app`. When a second app needs something an app already has, move it to `@orvia/ui/app` in the same change and delete the copy.
+- `@orvia/ui/app` components know no router, API or app: links, data and actions come in as props or children. Their text comes from the shared `ui.*` catalog in `@orvia/i18n` (`catalogs/ui.ts`), read with `useI18n<SharedKey>()`.
+- Pure helpers for them (`file-rules.ts`, `date-value.ts`) live in `packages/ui/src/lib` with their unit tests.
+
+## Adding a shadcn component
+
+- Run the CLI in `packages/ui`: `npx shadcn@latest add <name>`. Never in an app.
+- `components.json` has `"rtl": true`. Keep it: the CLI then writes logical classes.
+- After every `add`, fix what the CLI gets wrong:
+  - `import { cn } from "cn"` → `from "../../lib/utils"`, and `pnpm remove cn` if it added the package.
+  - `@/components/ui/<x>` imports → `./<x>`.
+  - Answer **no** when it asks to overwrite an existing file: ours carry local fixes.
+- Check the new file for physical classes (`left-`, `right-`, `pl-`, `pr-`, `ml-`, `mr-`, `text-left`, `text-right`) and switch them to logical ones.
+- Built-in English text (such as "Close") becomes a prop, so apps pass translated text.
+
+## Inputs *(landing too)*
+
+- Never use the browser's own pickers: `<input type="date|time|month|week|datetime-local|file|color|range">`. ESLint refuses them (`no-restricted-syntax`).
+
+  | Need | Use | Form value |
+  | --- | --- | --- |
+  | A day | `DatePicker` | `YYYY-MM-DD` string, `""` for none |
+  | A time | `TimePicker` | `HH:mm` (24-hour) string |
+  | Files | `FileDropzone` (drag and drop, or browse) | `File[]`; `maxFiles={1}` for one |
+
+- Missing a picker (month, range, color)? Build it in `@orvia/ui/app` on shadcn parts, with tests. Ask before adding a library for it.
+- Text that is always Latin (usernames, emails, URLs, codes, passwords) gets `dir="ltr"`.
+
+## Forms
+
+See the CLAUDE.md decision. In practice:
+
+- **Three files per form:**
+  - `<feature>.schema.ts`: Zod rules, defaults and the mapping to the API body. Pure, unit-tested.
+  - `use-<feature>.ts`: `useAppForm`, the mutation, success and error handling.
+  - `<feature>.page.tsx` / `.dialog.tsx`: rendering only.
+- **Field rules** shared across forms go in the app's `lib/form/fields.ts`. Messages are `validation.*` keys, never text.
+- **Rendering fields:**
+  - Text inputs: `TextField` with `form.register(...)`.
+  - Other controls: inside `Field`, through `<Controller>`, with `{...fieldAria(id, { hint, error })}` on the control.
+  - The form's own error: `FormError error={errors.root}`, above the buttons.
+- **API errors:** `setServerErrors(error, { fields: { <errorCode>: "<field>" } })` puts them under their field, and the rest on the root line.
+- **Behaviour:**
+  - Validate on submit; the submit button is disabled only while the request is pending.
+  - Dialogs cannot be closed while saving.
+- **Drafts:** opt-in with `draftKey`. Never on a form with a password, token or secret.
+
+## Server state
+
+- **Reads:** `queryOptions(...)` objects next to the feature that owns the data, shared through the module's `shared/` when other features need them. No string keys scattered in components.
+- **Calls:** every call goes through `@orvia/api-client` and `unwrap()`. It returns `data` from `{ data }`, and throws `ApiError` (`status`, `errorCode`, `details`) otherwise.
+- **Error text:** show `errorCode` translated (`errors.*`), never the API's message.
+- **After a mutation:** invalidate or update the queries it changes, in the hook, not the component.
+- **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvia/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.
+
+## English and Arabic *(landing too)*
+
+- **Text:** every visible string comes from a messages catalog, in English and Arabic, in the same change. The module's `messages.ts` holds feature text; `@orvia/i18n` holds shared text.
+- **Direction:** logical classes only (`ms-`, `pe-`, `start-`, `end-`, `text-start`). Icons that point a direction flip with `rtl:rotate-180`.
+- **Formatting:** dates, numbers and sizes use `Intl` with the current locale, never a hand-written format.
+- **Checking:** look at each new screen in Arabic before calling it done.
+
+## Accessibility
+
+- **Labels:** every control has a label (`Field` does it). Icon-only buttons need an `aria-label`.
+- **Errors:** errors are tied to their control (`aria-invalid`, `aria-describedby`). Messages that appear after an action use `role="alert"`.
+- **Keyboard:** everything works by keyboard. Drag and drop always has a button alternative.

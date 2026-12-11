@@ -1,10 +1,13 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus } from "@nestjs/common";
 import { ThrottlerException } from "@nestjs/throttler";
 import type { Request, Response } from "express";
-import { InjectPinoLogger, PinoLogger } from "nestjs-pino";
+import { PinoLogger } from "nestjs-pino";
 import { AppException } from "./app-exception";
+import { unavailableDependency } from "./dependency-unavailable";
 import { ErrorCode } from "./error-codes";
 import type { ErrorResponse } from "./error-response";
+import { ErrorEvents } from "./errors.events";
+import { requestIdOf, REQUEST_ID_HEADER } from "../responses/request-id.middleware";
 
 const codeForStatus: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.BAD_REQUEST]: ErrorCode.bad_request,
@@ -16,20 +19,38 @@ const codeForStatus: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.rate_limited,
 };
 
-/** Turns every error into an ErrorResponse. 5xx are logged with their stack; their details never reach the client. */
+/**
+ * Turns every error into an ErrorResponse. 5xx are logged with their stack; their details never reach the client.
+ * The database or Redis being unreachable is a 503 (service_unavailable), not a 500: the request may work in a moment.
+ */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  constructor(@InjectPinoLogger(AllExceptionsFilter.name) private readonly logger: PinoLogger) {}
+  constructor(private readonly logger: PinoLogger) {
+    this.logger.setContext(AllExceptionsFilter.name);
+  }
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const req = http.getRequest<Request & { id?: string }>();
     const res = http.getResponse<Response>();
-    const body = this.toBody(exception, String(req.id ?? ""));
+    // Never empty: errors thrown before the request-id middleware ran still get one.
+    const requestId = requestIdOf(req);
+    if (!res.headersSent) res.setHeader(REQUEST_ID_HEADER, requestId);
 
+    const dependency = unavailableDependency(exception);
+    if (dependency) {
+      this.logger.error(
+        { event: ErrorEvents.dependencyUnavailable, dependency, err: exception, path: req.path },
+        "Dependency unavailable",
+      );
+      res.status(HttpStatus.SERVICE_UNAVAILABLE).json(serverError(HttpStatus.SERVICE_UNAVAILABLE, requestId));
+      return;
+    }
+
+    const body = this.toBody(exception, requestId);
     // Thrown on purpose (such as a 503 from readiness) is not a bug; anything else is.
     if (body.statusCode >= 500 && !(exception instanceof HttpException)) {
-      this.logger.error({ event: "http.unhandled_error", err: exception, path: req.path }, "Unhandled error");
+      this.logger.error({ event: ErrorEvents.unhandledError, err: exception, path: req.path }, "Unhandled error");
     }
     res.status(body.statusCode).json(body);
   }
@@ -58,18 +79,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
         };
       }
       // Keep the status (a 503 tells the host and uptime check to wait), but never the details.
-      return {
-        statusCode: status,
-        errorCode: status === HttpStatus.SERVICE_UNAVAILABLE ? ErrorCode.service_unavailable : ErrorCode.internal_error,
-        message: status === HttpStatus.SERVICE_UNAVAILABLE ? "Service unavailable" : "Internal server error",
-        requestId,
-      };
+      return serverError(status, requestId);
     }
-    return {
-      statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-      errorCode: ErrorCode.internal_error,
-      message: "Internal server error",
-      requestId,
-    };
+    return serverError(HttpStatus.INTERNAL_SERVER_ERROR, requestId);
   }
+}
+
+/** A generic 5xx body: 503 means "try again shortly"; any other status is internal_error. */
+function serverError(status: number, requestId: string): ErrorResponse {
+  return status === HttpStatus.SERVICE_UNAVAILABLE
+    ? { statusCode: status, errorCode: ErrorCode.service_unavailable, message: "Service unavailable", requestId }
+    : { statusCode: status, errorCode: ErrorCode.internal_error, message: "Internal server error", requestId };
 }

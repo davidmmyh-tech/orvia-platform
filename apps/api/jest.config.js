@@ -19,7 +19,12 @@ const shared = {
 module.exports = {
   projects: [
     { ...shared, displayName: "unit", testMatch: ["<rootDir>/src/**/*.spec.ts"] },
-    { ...shared, displayName: "integration", testMatch: ["<rootDir>/test/integration/**/*.int-spec.ts"] },
+    {
+      ...shared,
+      displayName: "integration",
+      testMatch: ["<rootDir>/test/integration/**/*.int-spec.ts"],
+      globalSetup: "<rootDir>/test/integration/global-setup.ts",
+    },
     { ...shared, displayName: "e2e", testMatch: ["<rootDir>/test/e2e/**/*.e2e-spec.ts"] },
   ],
 };

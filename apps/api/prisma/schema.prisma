@@ -12,3 +12,27 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+/// Staff login (docs/features/staff-login.md).
+enum StaffRole {
+  admin
+  editor
+
+  @@map("staff_role")
+}
+
+model StaffUser {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// Lowercase; 3-32 of a-z 0-9 . _ -
+  username     String    @unique
+  displayName  String    @map("display_name")
+  role         StaffRole
+  /// argon2id. Passwords are never stored or logged in clear.
+  passwordHash String    @map("password_hash")
+  disabledAt   DateTime? @map("disabled_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("staff_users")
+}

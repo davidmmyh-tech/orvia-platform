@@ -1,0 +1,21 @@
+import { Module } from "@nestjs/common";
+import { AuthModule } from "../auth/auth.module";
+import { CreateStaffController } from "./features/create-staff/create-staff.controller";
+import { CreateStaffService } from "./features/create-staff/create-staff.service";
+import { ListStaffController } from "./features/list-staff/list-staff.controller";
+import { ResetStaffPasswordController } from "./features/reset-staff-password/reset-staff-password.controller";
+import { ResetStaffPasswordService } from "./features/reset-staff-password/reset-staff-password.service";
+import { UpdateStaffController } from "./features/update-staff/update-staff.controller";
+
+/** Public surface, used by the staff:create and staff:reset-password scripts. */
+export { CreateStaffService } from "./features/create-staff/create-staff.service";
+export { ResetStaffPasswordService } from "./features/reset-staff-password/reset-staff-password.service";
+
+/** Staff accounts, managed by admins (docs/features/staff-login.md). */
+@Module({
+  imports: [AuthModule],
+  controllers: [ListStaffController, CreateStaffController, ResetStaffPasswordController, UpdateStaffController],
+  providers: [CreateStaffService, ResetStaffPasswordService],
+  exports: [CreateStaffService, ResetStaffPasswordService],
+})
+export class StaffModule {}

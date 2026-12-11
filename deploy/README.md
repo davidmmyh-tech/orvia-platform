@@ -14,6 +14,7 @@ The Hostinger VPS behind Cloudflare (SETUP.md step 0.10). Do the setup once, in 
 8. **Backups.** Create the R2 bucket and a token scoped to it. Create an age key pair: the public key goes in `backup.env`, the private key goes in your password manager, never on the server.
 9. **Cloudflare features.** WAF managed rules on, rate limiting rules for login and sign-up paths, Turnstile on public forms, Cloudflare Access on `admin.<domain>`.
 10. **Static apps.** In Cloudflare Pages, create one project each for landing, dashboard and admin (and their staging previews). Build commands: `pnpm --filter @orvia/<app> build`; output `apps/landing/out` or `apps/<app>/dist`.
+11. **First admin** (after the first API deploy). Set `SETUP_TOKEN` in that environment's `api.env` and restart `api`. Open `admin.<domain>/setup`, enter the token, and create your admin account. Then empty `SETUP_TOKEN` and restart. Without a token, run `node dist/scripts/staff-create.js --username <name> --name "<display name>"` in the `api` container instead (docs/features/first-time-setup.md).
 
 ## Deploy the API
 

@@ -5,9 +5,11 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import type { Redis } from "ioredis";
 import { REDIS } from "../../infra/redis/redis.module";
 import { CsrfGuard } from "./csrf";
+import { Public } from "./public";
 import { RedisThrottlerStorage } from "./redis-throttler.storage";
 
 @ApiTags("security")
+@Public()
 @Controller("csrf")
 class CsrfController {
   /** Any response sets the CSRF cookie; the apps call this once before their first write. */

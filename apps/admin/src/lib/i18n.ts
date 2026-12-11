@@ -1,37 +1,28 @@
-import { defineMessages, withCommon } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import { defineMessages, type KeysOf } from "@orvia/i18n";
+import { createI18n } from "@orvia/i18n/react";
+// messages.ts is a module's second public entry (eslint module-boundaries): a leaf file, so
+// importing it never puts this file in an import cycle with the module's pages.
+import { authMessages } from "@/modules/auth/messages";
+import { monitoringMessages } from "@/modules/monitoring/messages";
+import { staffMessages } from "@/modules/staff/messages";
 
-/** Admin UI strings. Arabic copy needs native review before launch. */
-export const messages = withCommon(
-  defineMessages({
-    en: {
-      "app.name": "Orvia Admin",
-      "nav.monitoring": "Monitoring",
-      "monitoring.apiHealth.title": "API health",
-      "monitoring.apiHealth.ok": "All services are up",
-      "monitoring.apiHealth.down": "At least one service is down",
-      "monitoring.apiHealth.unreachable": "The API cannot be reached",
-      "monitoring.apiHealth.service.database": "Database",
-      "monitoring.apiHealth.service.redis": "Redis",
-      "monitoring.status.up": "Up",
-      "monitoring.status.down": "Down",
-    },
-    ar: {
-      "app.name": "إدارة أورفيا",
-      "nav.monitoring": "المراقبة",
-      "monitoring.apiHealth.title": "حالة الواجهة البرمجية",
-      "monitoring.apiHealth.ok": "جميع الخدمات تعمل",
-      "monitoring.apiHealth.down": "خدمة واحدة على الأقل متوقفة",
-      "monitoring.apiHealth.unreachable": "تعذّر الوصول إلى الواجهة البرمجية",
-      "monitoring.apiHealth.service.database": "قاعدة البيانات",
-      "monitoring.apiHealth.service.redis": "Redis",
-      "monitoring.status.up": "تعمل",
-      "monitoring.status.down": "متوقفة",
-    },
-  }),
+/** App shell strings. Arabic copy needs native review before launch. */
+const appMessages = defineMessages("app", {
+  en: { name: "Orvia Admin" },
+  ar: { name: "إدارة أورفيا" },
+});
+
+const navMessages = defineMessages("nav", {
+  en: { monitoring: "Monitoring", staff: "Staff" },
+  ar: { monitoring: "المراقبة", staff: "الفريق الداخلي" },
+});
+
+export const { I18nProvider, useT, messages } = createI18n(
+  appMessages,
+  navMessages,
+  authMessages,
+  monitoringMessages,
+  staffMessages,
 );
 
-export type MessageKey = keyof (typeof messages)["en"];
-
-/** `const { t, locale, setLocale } = useT()` */
-export const useT = () => useI18n<MessageKey>();
+export type MessageKey = KeysOf<typeof messages>;

@@ -8,7 +8,8 @@
     "./tsconfig/react.json": "./tsconfig/react.json",
     "./tsconfig/nest.json": "./tsconfig/nest.json",
     "./eslint/react": "./eslint/react.js",
-    "./eslint/nest": "./eslint/nest.js"
+    "./eslint/nest": "./eslint/nest.js",
+    "./eslint/native-inputs": "./eslint/native-inputs.js"
   },
   "scripts": {
     "test": "node --test \"eslint/*.test.js\""

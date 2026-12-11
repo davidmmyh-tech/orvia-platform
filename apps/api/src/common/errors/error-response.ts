@@ -22,6 +22,9 @@ export class ErrorResponse {
   @ApiProperty({ description: "Matches the x-request-id header and the logs.", example: "6f1c2a8e-0b7d-4c55-9a8e-1f2b3c4d5e6f" })
   requestId: string;
 
-  @ApiPropertyOptional({ type: [ErrorDetail], description: "Field errors, for validation_failed only." })
+  @ApiPropertyOptional({
+    type: [ErrorDetail],
+    description: "`validation_failed`: the invalid fields. `service_unavailable` from readiness: each service that is down (`rule: \"down\"`).",
+  })
   details?: ErrorDetail[];
 }

@@ -18,6 +18,35 @@ flowchart TD
 
 Short notes on the steps the diagram does not make obvious.
 
+## Routes
+
+**Pages**
+
+| App | Path | Who can open it | Otherwise |
+| --- | --- | --- | --- |
+| admin | `/example` | signed-in `admin` | signed out: `/login?redirect=…`; `editor`: `/monitoring` |
+| landing | `/example`, `/ar/example` | anyone | — |
+
+**API**
+
+| Endpoint | operationId | Who may call it |
+| --- | --- | --- |
+| `GET /v1/examples` | `examples_list` | staff, any role |
+| `PATCH /v1/examples/{exampleId}` | `examples_update` | staff, `admin` |
+
+## Actions
+
+```mermaid
+flowchart LR
+    page[/example] --> toggle[switch: enable] --> list[list updated]
+    page --> create[New: dialog] --> save[Save] --> list
+```
+
+| Action | Where, who | Calls | While waiting | Result, errors |
+| --- | --- | --- | --- | --- |
+| Enable or disable | row switch, `admin` | `PATCH /v1/examples/{exampleId}` | optimistic: shown at once, goes back on refusal | row updated; `forbidden`, `not_found` |
+| Create | New dialog, `admin` | `POST /v1/examples` | waits; dialog cannot close | dialog closes, list refreshed; `validation_failed` under the fields |
+
 ## States (if the feature has statuses)
 
 ```mermaid

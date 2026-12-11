@@ -20,6 +20,8 @@ pnpm dev                             # every app; or pnpm dev:landing
 | dashboard | http://localhost:5173 |
 | admin | http://localhost:5174 |
 
+On an empty database, the admin opens on `/setup`: create your admin account there (no token needed locally).
+
 The API worker runs separately: `pnpm --filter @orvia/api dev:worker`.
 
 After an API change, run `pnpm api:generate` to refresh `openapi.json` and `@orvia/api-client`.

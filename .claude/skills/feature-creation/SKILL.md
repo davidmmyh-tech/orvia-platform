@@ -9,7 +9,7 @@ A feature is done when every section below is done. Each section points to the s
 
 ## 1. Plan (before code)
 
-- Write `docs/features/<feature>.md` from the template, with the main flow diagram (`feature-documentation` skill). Agree on it before building.
+- Write `docs/features/<feature>.md` from the template, with the main flow diagram, the routes (page paths and endpoints) and the actions (`feature-documentation` skill). Agree on it before building.
 - List the data the feature owns, its statuses, who can do what, and which third parties it calls.
 - Decide the flag name (`<feature>`) and what the admin must see and control (section 3).
 
@@ -21,7 +21,8 @@ A feature is done when every section below is done. Each section points to the s
 - **Logging:** event names as constants, third-party calls and job summaries logged, nothing sensitive (`backend-logging` skill).
 - **Failure handling:** third-party calls have a timeout, retries with a limit, and a clear state when they give up. Webhooks and payment events are idempotent.
 - **Data changes:** schema changes go in a migration that can run on live data. Backfills run as a job, not inside the migration.
-- **Display text is a frontend job.** The backend is English only and never returns text meant for display. It returns keys and enums (`errorCode`, status enums, message keys), and the dashboard and admin turn them into English or Arabic text. Every new key or enum value gets a translation in the frontend in the same PR.
+- **Display text is a frontend job.** The backend is English only and never returns text meant for display. It returns keys and enums (`errorCode`, status enums, message keys), and the dashboard and admin turn them into English or Arabic text. Every new key or enum value gets a translation in the frontend in the same PR. Strings live in the module's own `messages.ts` (`defineMessages("<module>", { en, ar })`), registered once in the app's `lib/i18n.ts`; API error text goes in `@orvia/i18n` (`catalogs/errors.ts`).
+- **Frontend:** pages, forms and components follow the `frontend` skill (shared components, no native pickers, forms through `useAppForm`).
 
 ## 3. Admin monitoring and controls
 
@@ -46,7 +47,7 @@ Follow the `testing` skill. At minimum: unit tests for the rules, integration te
 
 ## Definition of done
 
-1. Feature doc written, with the flow diagram, and listed in the index.
+1. Feature doc written, with the flow diagram, routes and actions matching the code, and listed in the index.
 2. Swagger complete, spec and client regenerated.
 3. Permissions enforced and tested.
 4. Audit events written and tested.

@@ -55,3 +55,37 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 export function isErrorResponse(value: unknown): value is ErrorResponse {
   return typeof value === "object" && value !== null && "errorCode" in value && "requestId" in value;
 }
+
+/** An API error the app can show: the status and the API's errorCode (text comes from @orvia/i18n). */
+/** One invalid field from a `validation_failed` error: its path and the rule that failed. */
+export type ErrorDetail = { field: string; rule: string };
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly errorCode: string,
+    readonly requestId?: string,
+    readonly details: ErrorDetail[] = [],
+  ) {
+    super(`API ${status} ${errorCode}`);
+  }
+}
+
+/** What a success carries: the `data` of the `{ data }` envelope, or undefined for a 204. */
+export type Payload<T> = [T] extends [never] ? undefined : T extends { data: infer D } ? D : undefined;
+
+/**
+ * The one place the response shapes are read. Returns the `data` of a success
+ * (undefined for a 204), or throws an ApiError carrying the ErrorResponse's errorCode.
+ *
+ *   const staff = unwrap(await api.GET("/v1/staff"));
+ */
+export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): Payload<T> {
+  const { response } = result;
+  if (!response.ok) {
+    const error = isErrorResponse(result.error) ? result.error : undefined;
+    throw new ApiError(response.status, error?.errorCode ?? "unknown", error?.requestId, error?.details ?? []);
+  }
+  const body = result.data as { data?: unknown } | undefined;
+  return (body?.data ?? undefined) as Payload<T>;
+}

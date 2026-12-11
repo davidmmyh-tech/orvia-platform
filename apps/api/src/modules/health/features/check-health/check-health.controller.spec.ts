@@ -24,18 +24,25 @@ describe("CheckHealthController", () => {
 
   it("is ready when the database and Redis answer", async () => {
     const controller = await build({ query: async () => [], ping: async () => "PONG" });
-    const result = await controller.ready();
-    expect(result.status).toBe("ok");
-    expect(Object.keys(result.info ?? {})).toEqual(["database", "redis"]);
+    await expect(controller.ready()).resolves.toEqual({
+      services: [
+        { name: "database", up: true },
+        { name: "redis", up: true },
+      ],
+    });
   });
 
-  it("is not ready when the database is down", async () => {
+  it("is not ready when the database is down, and says which service", async () => {
     const controller = await build({
       query: async () => {
         throw new Error("connection refused");
       },
       ping: async () => "PONG",
     });
-    await expect(controller.ready()).rejects.toMatchObject({ status: 503 });
+    await expect(controller.ready()).rejects.toMatchObject({
+      status: 503,
+      errorCode: "service_unavailable",
+      details: [{ field: "database", rule: "down" }],
+    });
   });
 });

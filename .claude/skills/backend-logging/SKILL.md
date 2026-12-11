@@ -36,6 +36,8 @@ Logger: `nestjs-pino`. One-time logger setup (packages, env vars, module config)
 
 Rule of thumb: if support must answer "why did this fail?" from production logs, use `info` or above with fields. Otherwise use `debug`.
 
+The global exception filter already logs every 5xx at `error`, once, with the `requestId`: `http.unhandled_error`, or `http.dependency_unavailable` (with `dependency`: `database` or `redis`) when Postgres or Redis cannot be reached, which answers 503 `service_unavailable`. Do not log an exception again before rethrowing it.
+
 Expected 4xx responses are not `error`. Log them only if the pattern matters, such as repeated failed logins (`warn`).
 
 ## When to log

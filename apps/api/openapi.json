@@ -16,13 +16,280 @@
         ]
       }
     },
+    "/v1/auth/staff/login": {
+      "post": {
+        "description": "Public. Sets the orvia_session cookie. A wrong username and a wrong password return the same error.",
+        "operationId": "auth_staffLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed in; the session cookie is set."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Staff sign in",
+        "tags": [
+          "auth",
+          "admin"
+        ]
+      }
+    },
+    "/v1/auth/staff/logout": {
+      "post": {
+        "description": "Public. Ends the session everywhere and clears the cookie.",
+        "operationId": "auth_staffLogout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Signed out."
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Staff sign out",
+        "tags": [
+          "auth",
+          "admin"
+        ]
+      }
+    },
+    "/v1/auth/staff/me": {
+      "get": {
+        "operationId": "auth_staffMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffProfileDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: not signed in, or the session ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "The signed-in staff member",
+        "tags": [
+          "auth",
+          "admin"
+        ]
+      }
+    },
+    "/v1/auth/setup": {
+      "get": {
+        "description": "Public. Whether the first admin can still be created here, and whether a setup token is needed.",
+        "operationId": "auth_setupStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SetupStatusDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "First-time setup status",
+        "tags": [
+          "auth",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_session cookie).",
+        "operationId": "auth_setup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstSetupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The first admin, signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffProfileDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`setup_token_invalid`, `setup_closed` (no SETUP_TOKEN on this server) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`setup_done`: a staff account already exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create the first admin",
+        "tags": [
+          "auth",
+          "admin"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The process is running."
+            "description": "The process is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LivenessDto"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Liveness",
@@ -37,33 +304,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Every required service answers.\n\nThe Health Check is successful",
+            "description": "Every required service answers.",
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
-                    }
+                  "type": "object",
+                  "required": [
+                    "data"
                   ],
                   "properties": {
-                    "status": {
-                      "enum": [
-                        "ok",
-                        "degraded"
-                      ],
-                      "example": "ok"
-                    },
-                    "error": {
-                      "example": {}
-                    },
-                    "details": {
-                      "example": {
-                        "database": {
-                          "status": "up",
-                          "responseTime": 12
-                        }
-                      }
+                    "data": {
+                      "$ref": "#/components/schemas/ReadinessDto"
                     }
                   }
                 }
@@ -71,46 +322,11 @@
             }
           },
           "503": {
-            "description": "At least one required service is down.\n\nThe Health Check is not successful",
+            "description": "`service_unavailable`: `details` lists each service that is down, as `{ field: \"<service>\", rule: \"down\" }`.",
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
-                    }
-                  ],
-                  "properties": {
-                    "status": {
-                      "enum": [
-                        "error",
-                        "shutting_down"
-                      ],
-                      "example": "error"
-                    },
-                    "error": {
-                      "example": {
-                        "redis": {
-                          "status": "down",
-                          "message": "Could not connect",
-                          "responseTime": 3005
-                        }
-                      }
-                    },
-                    "details": {
-                      "example": {
-                        "database": {
-                          "status": "up",
-                          "responseTime": 12
-                        },
-                        "redis": {
-                          "status": "down",
-                          "message": "Could not connect",
-                          "responseTime": 3005
-                        }
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -119,6 +335,343 @@
         "summary": "Readiness",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/staff": {
+      "get": {
+        "description": "Admin role only. Oldest first.",
+        "operationId": "staff_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StaffAccountDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "List staff accounts",
+        "tags": [
+          "staff",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Admin role only. The admin passes the username and password on to the person directly.",
+        "operationId": "staff_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CreatedStaffDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not an admin) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`username_taken`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Create a staff account",
+        "tags": [
+          "staff",
+          "admin"
+        ]
+      }
+    },
+    "/v1/staff/{staffId}/password": {
+      "post": {
+        "description": "Admin role only. Ends that person's open sessions. Passwords cannot be retrieved, only replaced.",
+        "operationId": "staff_resetPassword",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetStaffPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GeneratedPasswordDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not an admin) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Set a new password for a staff account",
+        "tags": [
+          "staff",
+          "admin"
+        ]
+      }
+    },
+    "/v1/staff/{staffId}": {
+      "patch": {
+        "description": "Admin role only. An admin cannot change their own role or disable themselves, so one admin always remains.",
+        "operationId": "staff_update",
+        "parameters": [
+          {
+            "name": "staffId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` or `cannot_change_own_account`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not an admin) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Change a staff account's name, role or status",
+        "tags": [
+          "staff",
+          "admin"
         ]
       }
     }
@@ -140,105 +693,27 @@
       }
     },
     "schemas": {
-      "TerminusHealthIndicatorResult": {
+      "StaffLoginDto": {
         "type": "object",
         "properties": {
-          "status": {
+          "username": {
             "type": "string",
-            "enum": [
-              "up",
-              "degraded",
-              "down"
-            ],
-            "description": "The status of this health indicator"
+            "description": "Sign-in name, any case.",
+            "example": "test-editor-1",
+            "minLength": 1,
+            "maxLength": 64
           },
-          "responseTime": {
-            "type": "number",
-            "description": "Time the health indicator took to respond, in ms"
-          },
-          "cachedResponse": {
-            "type": "boolean",
-            "description": "Whether this result was served from the cache"
+          "password": {
+            "type": "string",
+            "description": "The password an admin gave you.",
+            "example": "not-a-real-password",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
-          "status"
-        ]
-      },
-      "TerminusHealthCheckResult": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "error",
-              "ok",
-              "degraded",
-              "shutting_down"
-            ],
-            "example": "ok"
-          },
-          "info": {
-            "type": "object",
-            "additionalProperties": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
-                },
-                {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              ]
-            },
-            "example": {
-              "database": {
-                "status": "up",
-                "responseTime": 12
-              }
-            },
-            "nullable": true
-          },
-          "error": {
-            "type": "object",
-            "additionalProperties": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
-                },
-                {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              ]
-            },
-            "example": {},
-            "nullable": true
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
-                },
-                {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              ]
-            },
-            "example": {
-              "database": {
-                "status": "up",
-                "responseTime": 12
-              }
-            }
-          }
-        },
-        "required": [
-          "status",
-          "details"
+          "username",
+          "password"
         ]
       },
       "ErrorDetail": {
@@ -283,7 +758,7 @@
             "example": "6f1c2a8e-0b7d-4c55-9a8e-1f2b3c4d5e6f"
           },
           "details": {
-            "description": "Field errors, for validation_failed only.",
+            "description": "`validation_failed`: the invalid fields. `service_unavailable` from readiness: each service that is down (`rule: \"down\"`).",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ErrorDetail"
@@ -296,6 +771,324 @@
           "message",
           "requestId"
         ]
+      },
+      "StaffRole": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "editor"
+        ],
+        "description": "What the staff member may do."
+      },
+      "StaffProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Staff id.",
+            "example": "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string",
+            "description": "Lowercase sign-in name.",
+            "example": "test-editor-1"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in the admin.",
+            "example": "Test Editor"
+          },
+          "role": {
+            "description": "What the staff member may do.",
+            "example": "editor",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "role"
+        ]
+      },
+      "SetupStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed",
+          "done"
+        ],
+        "description": "`open`: no staff yet, setup can run. `closed`: no staff yet, but this server has no SETUP_TOKEN (use staff:create). `done`: staff exist; setup is over for good."
+      },
+      "SetupStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`open`: no staff yet, setup can run. `closed`: no staff yet, but this server has no SETUP_TOKEN (use staff:create). `done`: staff exist; setup is over for good.",
+            "example": "open",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetupStatus"
+              }
+            ]
+          },
+          "tokenRequired": {
+            "type": "boolean",
+            "description": "True on servers: the setup token must be sent. False locally.",
+            "example": false
+          }
+        },
+        "required": [
+          "status",
+          "tokenRequired"
+        ]
+      },
+      "FirstSetupDto": {
+        "type": "object",
+        "properties": {
+          "setupToken": {
+            "type": "string",
+            "description": "The server's SETUP_TOKEN. Required when tokenRequired is true.",
+            "maxLength": 256
+          },
+          "username": {
+            "type": "string",
+            "description": "3-32 of a-z 0-9 . _ -; stored lowercase.",
+            "example": "owner",
+            "pattern": "^[a-z0-9._-]{3,32}$"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in the admin.",
+            "example": "Owner Name",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "password": {
+            "type": "string",
+            "description": "The owner's own password, 12+ characters.",
+            "example": "not-a-real-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "username",
+          "displayName",
+          "password"
+        ]
+      },
+      "LivenessDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ServiceStatusDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "database"
+          },
+          "up": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "name",
+          "up"
+        ]
+      },
+      "ReadinessDto": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatusDto"
+            }
+          }
+        },
+        "required": [
+          "services"
+        ]
+      },
+      "StaffAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Staff id.",
+            "example": "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string",
+            "description": "Lowercase sign-in name.",
+            "example": "test-editor-1"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in the admin.",
+            "example": "Test Editor"
+          },
+          "role": {
+            "example": "editor",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffRole"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "False once an admin disabled the account.",
+            "example": true
+          },
+          "lastLoginAt": {
+            "type": "string",
+            "description": "Last sign-in, ISO 8601 UTC.",
+            "example": "2026-12-10T09:30:00.000Z",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC.",
+            "example": "2026-12-01T08:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "role",
+          "active",
+          "lastLoginAt",
+          "createdAt"
+        ]
+      },
+      "CreatedStaffDto": {
+        "type": "object",
+        "properties": {
+          "generatedPassword": {
+            "type": "string",
+            "description": "Shown once to the admin, who passes it on. Not stored in clear and cannot be shown again. Null when the admin chose the password.",
+            "example": "Kx7mPq2vRt9wZb4n",
+            "nullable": true
+          },
+          "account": {
+            "$ref": "#/components/schemas/StaffAccountDto"
+          }
+        },
+        "required": [
+          "generatedPassword",
+          "account"
+        ]
+      },
+      "CreateStaffDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "3-32 of a-z 0-9 . _ -; stored lowercase.",
+            "example": "test-editor-1",
+            "pattern": "^[a-z0-9._-]{3,32}$"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in the admin.",
+            "example": "Test Editor",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "role": {
+            "example": "editor",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffRole"
+              }
+            ]
+          },
+          "password": {
+            "type": "string",
+            "description": "Chosen by the admin, 12+ characters. Leave out to get a generated one, shown once.",
+            "example": "not-a-real-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "username",
+          "displayName",
+          "role"
+        ]
+      },
+      "GeneratedPasswordDto": {
+        "type": "object",
+        "properties": {
+          "generatedPassword": {
+            "type": "string",
+            "description": "Shown once to the admin, who passes it on. Not stored in clear and cannot be shown again. Null when the admin chose the password.",
+            "example": "Kx7mPq2vRt9wZb4n",
+            "nullable": true
+          }
+        },
+        "required": [
+          "generatedPassword"
+        ]
+      },
+      "ResetStaffPasswordDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Chosen by the admin, 12+ characters. Leave out to get a generated one, shown once.",
+            "example": "not-a-real-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        }
+      },
+      "UpdateStaffDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in the admin.",
+            "example": "Test Editor",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "role": {
+            "example": "admin",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffRole"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean",
+            "description": "False disables the account and ends its sessions; true enables it again.",
+            "example": false
+          }
+        }
       }
     }
   }

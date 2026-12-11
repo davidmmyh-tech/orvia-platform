@@ -1,11 +1,38 @@
-import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { Module } from "@nestjs/common";
 import { LoggerModule as PinoLoggerModule } from "nestjs-pino";
+import { requestIdOf, REQUEST_ID_HEADER } from "../../common/responses/request-id.middleware";
 import { AppConfig } from "../../config/app-config";
 
-/** A client-sent x-request-id is kept only if it is short and safe to log. */
-const SAFE_REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
+/** Exact paths only. "*.field" matches one level deep, so keep secrets out of logged objects. */
+export const redaction = {
+  paths: [
+    "req.headers.authorization",
+    "req.headers.cookie",
+    'req.headers["x-csrf-token"]',
+    'res.headers["set-cookie"]',
+    "*.password",
+    "*.passwordHash",
+    "*.generatedPassword",
+    "*.token",
+    "*.accessToken",
+    "*.refreshToken",
+    "*.apiKey",
+    "*.cardNumber",
+    "*.cvv",
+  ],
+  censor: "[REDACTED]",
+};
+
+export const serializers = {
+  // Log the path only. Query strings can carry tokens and emails. Headers are never logged.
+  req: (req: IncomingMessage & { id?: string }) => ({
+    id: req.id,
+    method: req.method,
+    path: req.url?.split("?")[0],
+  }),
+  res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+};
 
 /** Setup from SETUP.md step 8.3. Rules for log calls: backend-logging skill. */
 @Module({
@@ -13,42 +40,19 @@ const SAFE_REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     PinoLoggerModule.forRootAsync({
       inject: [AppConfig],
       useFactory: (config: AppConfig) => {
-        const pretty = config.isLocal && config.get("NODE_ENV") !== "test";
+        // pino-pretty is a dev dependency: never ask for it in the production image (NODE_ENV=production).
+        const pretty = config.isLocal && config.get("NODE_ENV") === "development";
         return {
           pinoHttp: {
             level: config.get("LOG_LEVEL") ?? (config.isLocal ? "debug" : "info"),
             genReqId: (req, res) => {
-              const sent = req.headers["x-request-id"];
-              const id = typeof sent === "string" && SAFE_REQUEST_ID.test(sent) ? sent : randomUUID();
-              res.setHeader("x-request-id", id);
+              // Normally already set by requestIdMiddleware; this covers apps built without it.
+              const id = requestIdOf(req);
+              res.setHeader(REQUEST_ID_HEADER, id);
               return id;
             },
-            // Exact paths only. "*.field" matches one level deep, so keep secrets out of logged objects.
-            redact: {
-              paths: [
-                "req.headers.authorization",
-                "req.headers.cookie",
-                'req.headers["x-csrf-token"]',
-                'res.headers["set-cookie"]',
-                "*.password",
-                "*.token",
-                "*.accessToken",
-                "*.refreshToken",
-                "*.apiKey",
-                "*.cardNumber",
-                "*.cvv",
-              ],
-              censor: "[REDACTED]",
-            },
-            serializers: {
-              // Log the path only. Query strings can carry tokens and emails.
-              req: (req: IncomingMessage & { id?: string }) => ({
-                id: req.id,
-                method: req.method,
-                path: req.url?.split("?")[0],
-              }),
-              res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
-            },
+            redact: redaction,
+            serializers,
             autoLogging: { ignore: (req) => req.url?.startsWith("/health") ?? false },
             transport: pretty ? { target: "pino-pretty", options: { singleLine: true } } : undefined,
           },

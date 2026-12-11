@@ -4,17 +4,27 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./query": "./src/query/index.ts"
   },
   "scripts": {
     "generate": "openapi-typescript ../../apps/api/openapi.json -o src/schema.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0"
   },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.108.7"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": { "optional": true }
+  },
   "devDependencies": {
+    "@tanstack/react-query": "^5.108.7",
     "openapi-typescript": "^7.13.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
   }
 }

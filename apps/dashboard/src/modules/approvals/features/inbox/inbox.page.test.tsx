@@ -1,13 +1,12 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { I18nProvider } from "@orvia/i18n/react";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { messages } from "@/lib/i18n";
+import { I18nProvider } from "@/lib/i18n";
 import { InboxPage } from "./inbox.page";
 
 function renderInbox() {
   return render(
-    <I18nProvider messages={messages}>
+    <I18nProvider>
       <InboxPage />
     </I18nProvider>,
   );

@@ -7,8 +7,9 @@ Orvia: hire your marketing team in minutes.
 - Landing stays fully static (no SSR, proxy or request-time code). Data "fetched server side" means at build time.
 - English is the default at the root; Arabic under `/ar`. No `/en` or `[locale]` segment.
 - Landing: switching language is a full reload (separate root layouts, correct `<html lang/dir>`). Accepted on purpose. Dashboard and admin switch in place.
-- Tailwind + shadcn/ui in every UI; shadcn components live in `packages/ui`.
+- Tailwind + shadcn/ui in every UI; shadcn components live in `packages/ui`. A component two or more apps use lives there too (`@orvia/ui/app`). No browser-native date, time or file inputs (lint-enforced); files take drag and drop. Details: `frontend` skill.
 - Dashboard and super admin: React.js. Backend: NestJS. The CMS lives in the super admin and feeds `@orvia/content`.
+- Frontend data and forms: TanStack Query for server state; React Hook Form + Zod for forms, through `useAppForm` (API errors under their fields; drafts are opt-in with `draftKey`, never on forms with passwords or tokens). Each feature splits rules (`*.schema.ts`, pure), logic (`use-*.ts` hook: form, query, mutation) and UI (`*.page.tsx` / `*.dialog.tsx`, rendering only).
 
 ## Rules
 
@@ -22,7 +23,7 @@ Orvia: hire your marketing team in minutes.
 
 - Dashboard designs are identity reference only, not final.
 - Placeholders needing real input before launch: pricing, legal `[bracketed]` facts, Arabic copy (needs native review).
-- shadcn CLI may import `cn` from an npm package named `cn`; point it at `../../lib/utils` instead.
+- The shadcn CLI writes a wrong `cn` import, adds a `cn` npm package and uses `@/` imports; fix them after every `add` (`frontend` skill).
 - The `prisma` CLI's npm `latest` tag is a v8 release candidate. Stay on Prisma 7 (`^7`) until v8 is stable.
 - NestJS 12 is ESM only. API Jest runs with `--experimental-vm-modules` (in the scripts); do not drop it.
 - In PowerShell 5.1, `Set-Content -Encoding utf8` writes a BOM, which breaks shell scripts and JSON. Use the file tools.

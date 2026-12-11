@@ -14,6 +14,14 @@ export const ErrorCode = {
   payload_too_large: "payload_too_large",
   rate_limited: "rate_limited",
   csrf_invalid: "csrf_invalid",
+  // Staff login and management (docs/features/staff-login.md)
+  invalid_credentials: "invalid_credentials",
+  username_taken: "username_taken",
+  cannot_change_own_account: "cannot_change_own_account",
+  // First-time setup (docs/features/first-time-setup.md)
+  setup_done: "setup_done",
+  setup_closed: "setup_closed",
+  setup_token_invalid: "setup_token_invalid",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

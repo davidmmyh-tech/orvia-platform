@@ -30,6 +30,8 @@ export const envSchema = z
     /** Proxy hops in front of the API (Caddy = 1). 0 locally. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     SWAGGER_ENABLED: z.stringbool().default(false),
+    /** Opens first-time setup on a server (docs/features/first-time-setup.md). Not needed locally. */
+    SETUP_TOKEN: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV === "local") return;

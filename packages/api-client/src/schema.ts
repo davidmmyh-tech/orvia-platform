@@ -21,6 +21,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/staff/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff sign in
+         * @description Public. Sets the orvia_session cookie. A wrong username and a wrong password return the same error.
+         */
+        post: operations["auth_staffLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/staff/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff sign out
+         * @description Public. Ends the session everywhere and clears the cookie.
+         */
+        post: operations["auth_staffLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/staff/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in staff member */
+        get: operations["auth_staffMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * First-time setup status
+         * @description Public. Whether the first admin can still be created here, and whether a setup token is needed.
+         */
+        get: operations["auth_setupStatus"];
+        put?: never;
+        /**
+         * Create the first admin
+         * @description Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_session cookie).
+         */
+        post: operations["auth_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -55,59 +136,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List staff accounts
+         * @description Admin role only. Oldest first.
+         */
+        get: operations["staff_list"];
+        put?: never;
+        /**
+         * Create a staff account
+         * @description Admin role only. The admin passes the username and password on to the person directly.
+         */
+        post: operations["staff_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/{staffId}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password for a staff account
+         * @description Admin role only. Ends that person's open sessions. Passwords cannot be retrieved, only replaced.
+         */
+        post: operations["staff_resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/{staffId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a staff account's name, role or status
+         * @description Admin role only. An admin cannot change their own role or disable themselves, so one admin always remains.
+         */
+        patch: operations["staff_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        TerminusHealthIndicatorResult: {
+        StaffLoginDto: {
             /**
-             * @description The status of this health indicator
-             * @enum {string}
+             * @description Sign-in name, any case.
+             * @example test-editor-1
              */
-            status: "up" | "degraded" | "down";
-            /** @description Time the health indicator took to respond, in ms */
-            responseTime?: number;
-            /** @description Whether this result was served from the cache */
-            cachedResponse?: boolean;
-        };
-        TerminusHealthCheckResult: {
+            username: string;
             /**
-             * @example ok
-             * @enum {string}
+             * @description The password an admin gave you.
+             * @example not-a-real-password
              */
-            status: "error" | "ok" | "degraded" | "shutting_down";
-            /**
-             * @example {
-             *       "database": {
-             *         "status": "up",
-             *         "responseTime": 12
-             *       }
-             *     }
-             */
-            info?: {
-                [key: string]: components["schemas"]["TerminusHealthIndicatorResult"] & {
-                    [key: string]: unknown;
-                };
-            } | null;
-            /** @example {} */
-            error?: {
-                [key: string]: components["schemas"]["TerminusHealthIndicatorResult"] & {
-                    [key: string]: unknown;
-                };
-            } | null;
-            /**
-             * @example {
-             *       "database": {
-             *         "status": "up",
-             *         "responseTime": 12
-             *       }
-             *     }
-             */
-            details: {
-                [key: string]: components["schemas"]["TerminusHealthIndicatorResult"] & {
-                    [key: string]: unknown;
-                };
-            };
+            password: string;
         };
         ErrorDetail: {
             /**
@@ -139,8 +246,178 @@ export interface components {
              * @example 6f1c2a8e-0b7d-4c55-9a8e-1f2b3c4d5e6f
              */
             requestId: string;
-            /** @description Field errors, for validation_failed only. */
+            /** @description `validation_failed`: the invalid fields. `service_unavailable` from readiness: each service that is down (`rule: "down"`). */
             details?: components["schemas"]["ErrorDetail"][];
+        };
+        /**
+         * @description What the staff member may do.
+         * @enum {string}
+         */
+        StaffRole: "admin" | "editor";
+        StaffProfileDto: {
+            /**
+             * Format: uuid
+             * @description Staff id.
+             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
+             */
+            id: string;
+            /**
+             * @description Lowercase sign-in name.
+             * @example test-editor-1
+             */
+            username: string;
+            /**
+             * @description Name shown in the admin.
+             * @example Test Editor
+             */
+            displayName: string;
+            /**
+             * @description What the staff member may do.
+             * @example editor
+             */
+            role: components["schemas"]["StaffRole"];
+        };
+        /**
+         * @description `open`: no staff yet, setup can run. `closed`: no staff yet, but this server has no SETUP_TOKEN (use staff:create). `done`: staff exist; setup is over for good.
+         * @enum {string}
+         */
+        SetupStatus: "open" | "closed" | "done";
+        SetupStatusDto: {
+            /**
+             * @description `open`: no staff yet, setup can run. `closed`: no staff yet, but this server has no SETUP_TOKEN (use staff:create). `done`: staff exist; setup is over for good.
+             * @example open
+             */
+            status: components["schemas"]["SetupStatus"];
+            /**
+             * @description True on servers: the setup token must be sent. False locally.
+             * @example false
+             */
+            tokenRequired: boolean;
+        };
+        FirstSetupDto: {
+            /** @description The server's SETUP_TOKEN. Required when tokenRequired is true. */
+            setupToken?: string;
+            /**
+             * @description 3-32 of a-z 0-9 . _ -; stored lowercase.
+             * @example owner
+             */
+            username: string;
+            /**
+             * @description Name shown in the admin.
+             * @example Owner Name
+             */
+            displayName: string;
+            /**
+             * @description The owner's own password, 12+ characters.
+             * @example not-a-real-password
+             */
+            password: string;
+        };
+        LivenessDto: {
+            /**
+             * @example ok
+             * @enum {string}
+             */
+            status: "ok";
+        };
+        ServiceStatusDto: {
+            /** @example database */
+            name: string;
+            /** @example true */
+            up: boolean;
+        };
+        ReadinessDto: {
+            services: components["schemas"]["ServiceStatusDto"][];
+        };
+        StaffAccountDto: {
+            /**
+             * Format: uuid
+             * @description Staff id.
+             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
+             */
+            id: string;
+            /**
+             * @description Lowercase sign-in name.
+             * @example test-editor-1
+             */
+            username: string;
+            /**
+             * @description Name shown in the admin.
+             * @example Test Editor
+             */
+            displayName: string;
+            /** @example editor */
+            role: components["schemas"]["StaffRole"];
+            /**
+             * @description False once an admin disabled the account.
+             * @example true
+             */
+            active: boolean;
+            /**
+             * @description Last sign-in, ISO 8601 UTC.
+             * @example 2026-12-10T09:30:00.000Z
+             */
+            lastLoginAt: string | null;
+            /**
+             * @description ISO 8601 UTC.
+             * @example 2026-12-01T08:00:00.000Z
+             */
+            createdAt: string;
+        };
+        CreatedStaffDto: {
+            /**
+             * @description Shown once to the admin, who passes it on. Not stored in clear and cannot be shown again. Null when the admin chose the password.
+             * @example Kx7mPq2vRt9wZb4n
+             */
+            generatedPassword: string | null;
+            account: components["schemas"]["StaffAccountDto"];
+        };
+        CreateStaffDto: {
+            /**
+             * @description 3-32 of a-z 0-9 . _ -; stored lowercase.
+             * @example test-editor-1
+             */
+            username: string;
+            /**
+             * @description Name shown in the admin.
+             * @example Test Editor
+             */
+            displayName: string;
+            /** @example editor */
+            role: components["schemas"]["StaffRole"];
+            /**
+             * @description Chosen by the admin, 12+ characters. Leave out to get a generated one, shown once.
+             * @example not-a-real-password
+             */
+            password?: string;
+        };
+        GeneratedPasswordDto: {
+            /**
+             * @description Shown once to the admin, who passes it on. Not stored in clear and cannot be shown again. Null when the admin chose the password.
+             * @example Kx7mPq2vRt9wZb4n
+             */
+            generatedPassword: string | null;
+        };
+        ResetStaffPasswordDto: {
+            /**
+             * @description Chosen by the admin, 12+ characters. Leave out to get a generated one, shown once.
+             * @example not-a-real-password
+             */
+            password?: string;
+        };
+        UpdateStaffDto: {
+            /**
+             * @description Name shown in the admin.
+             * @example Test Editor
+             */
+            displayName?: string;
+            /** @example admin */
+            role?: components["schemas"]["StaffRole"];
+            /**
+             * @description False disables the account and ends its sessions; true enables it again.
+             * @example false
+             */
+            active?: boolean;
         };
     };
     responses: never;
@@ -169,6 +446,204 @@ export interface operations {
             };
         };
     };
+    auth_staffLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffLoginDto"];
+            };
+        };
+        responses: {
+            /** @description Signed in; the session cookie is set. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `invalid_credentials` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_staffLogout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_staffMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffProfileDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: not signed in, or the session ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_setupStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SetupStatusDto"];
+                    };
+                };
+            };
+        };
+    };
+    auth_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirstSetupDto"];
+            };
+        };
+        responses: {
+            /** @description The first admin, signed in. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffProfileDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `setup_token_invalid`, `setup_closed` (no SETUP_TOKEN on this server) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `setup_done`: a staff account already exists. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_live: {
         parameters: {
             query?: never;
@@ -183,7 +658,11 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LivenessDto"];
+                    };
+                };
             };
         };
     };
@@ -196,77 +675,250 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /**
-             * @description Every required service answers.
-             *
-             *     The Health Check is successful
-             */
+            /** @description Every required service answers. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * @example ok
-                         * @enum {unknown}
-                         */
-                        status?: "ok" | "degraded";
-                        /** @example {} */
-                        error?: unknown;
-                        /**
-                         * @example {
-                         *       "database": {
-                         *         "status": "up",
-                         *         "responseTime": 12
-                         *       }
-                         *     }
-                         */
-                        details?: unknown;
-                    } & components["schemas"]["TerminusHealthCheckResult"];
+                        data: components["schemas"]["ReadinessDto"];
+                    };
                 };
             };
-            /**
-             * @description At least one required service is down.
-             *
-             *     The Health Check is not successful
-             */
+            /** @description `service_unavailable`: `details` lists each service that is down, as `{ field: "<service>", rule: "down" }`. */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staff_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": {
-                        /**
-                         * @example error
-                         * @enum {unknown}
-                         */
-                        status?: "error" | "shutting_down";
-                        /**
-                         * @example {
-                         *       "redis": {
-                         *         "status": "down",
-                         *         "message": "Could not connect",
-                         *         "responseTime": 3005
-                         *       }
-                         *     }
-                         */
-                        error?: unknown;
-                        /**
-                         * @example {
-                         *       "database": {
-                         *         "status": "up",
-                         *         "responseTime": 12
-                         *       },
-                         *       "redis": {
-                         *         "status": "down",
-                         *         "message": "Could not connect",
-                         *         "responseTime": 3005
-                         *       }
-                         *     }
-                         */
-                        details?: unknown;
-                    } & components["schemas"]["TerminusHealthCheckResult"];
+                        data: components["schemas"]["StaffAccountDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staff_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStaffDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreatedStaffDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not an admin) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `username_taken` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staff_resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetStaffPasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GeneratedPasswordDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not an admin) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    staff_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staffId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStaffDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffAccountDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` or `cannot_change_own_account` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not an admin) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

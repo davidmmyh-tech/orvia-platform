@@ -1,0 +1,45 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { vi } from "vitest";
+import { queryClient } from "@/lib/api";
+import { I18nProvider } from "@/lib/i18n";
+
+/** Renders with the app's providers. The shared query client is emptied first. */
+export function renderWithApp(ui: ReactNode) {
+  queryClient.clear();
+  return render(
+    <I18nProvider>
+      <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    </I18nProvider>,
+  );
+}
+
+type Reply = { status: number; body?: unknown };
+type Handler = (request: Request) => Reply | Promise<Reply>;
+
+/** Stubs fetch with "METHOD /path" handlers; returns the requests made, for assertions. */
+export function mockApi(handlers: Record<string, Handler>) {
+  const requests: Request[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: Request | string, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      requests.push(request);
+      const key = `${request.method} ${new URL(request.url).pathname}`;
+      const handler: Handler | undefined = handlers[key] ?? (key === "GET /v1/csrf" ? () => ({ status: 204 }) : undefined);
+      if (!handler) throw new Error(`No mock for ${key}`);
+      const { status, body } = await handler(request.clone());
+      return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    }),
+  );
+  return requests;
+}
+
+export const apiError = (status: number, errorCode: string): Reply => ({
+  status,
+  body: { errorCode, message: errorCode, requestId: "test-request-1" },
+});
+
+/** A success reply in the API's `{ data }` envelope. */
+export const ok = (data: unknown, status = 200): Reply => ({ status, body: { data } });

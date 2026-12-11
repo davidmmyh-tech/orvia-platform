@@ -18,7 +18,7 @@ API docs use Swagger, generated from the code. Swagger UI (`/docs`) is served in
    - the auth requirement (`@ApiBearerAuth`), or a note that it is public;
    - every response it can return, success and errors.
 4. **Every DTO field has** a description, an example and its constraints (required, format, min and max, enum). Use the DTO class for the body, not an inline type.
-5. **One error shape.** All errors use the shared `ErrorResponse` schema: `statusCode`, `errorCode`, `message`, `requestId`. Document each endpoint's error codes. The `errorCode` values are the same codes used in logs.
+5. **Two response shapes, nothing else.** A success with a body is `{ data }`: return the bare value from the handler (a global interceptor wraps it) and document it with `@ApiDataResponse(Dto)` or `@ApiDataListResponse(Dto)`, never `@ApiOkResponse` or `@ApiCreatedResponse`. A success without a body is a 204. Every error is the shared `ErrorResponse` schema: `statusCode`, `errorCode`, `message`, `requestId`, optional `details`. Document each endpoint's error codes; the `errorCode` values are the same codes used in logs. The response contract test (`response-contract.spec.ts`) fails on any endpoint that breaks this.
 6. **The backend returns keys, not display text.** Everything in the API is English. Anything shown to a user is a key or enum (`errorCode`, status enums, message keys), documented as an enum in Swagger. `message` is for developers only. The dashboard and admin own all display text, in English and Arabic.
 7. **Examples are fake.** No real customer names, emails, prices or claims. Use obvious placeholders such as `test-team-1`.
 8. **Shared shapes are defined once:** pagination, `ErrorResponse`, money and dates. Reuse them instead of redefining them per endpoint.
@@ -47,6 +47,6 @@ Do not make a breaking change in place. Add the new field or endpoint, mark the 
 1. Did `pnpm api:generate` run, with `openapi.json` and the client committed?
 2. Does every endpoint have tags, summary, `operationId`, auth and all responses?
 3. Does every DTO field have a description, an example and its constraints?
-4. Are errors documented with `ErrorResponse` and their `errorCode` values?
+4. Are successes documented with `ApiDataResponse` / `ApiDataListResponse` (or a 204), and errors with `ErrorResponse` and their `errorCode` values?
 5. Is the change free of breaking changes, or deprecated instead?
 6. Are all examples fake?

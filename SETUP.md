@@ -48,11 +48,12 @@ lib/                     # api-client instance, auth, i18n setup
 modules/<module>/
   index.ts               # the module's public surface
   routes.tsx
-  shared/                # components and hooks used by several features
-  features/<feature>/    # components/, hooks/, <feature>.page.tsx
+  shared/                # components, hooks and queries used by several features
+  features/<feature>/    # <feature>.schema.ts (rules), use-<feature>.ts (logic), <feature>.page.tsx or .dialog.tsx (UI)
 ```
 
-Starting modules:
+Components used by two or more apps live in `packages/ui` (`@orvia/ui/app`), not in an app (`frontend` skill).
+
 
 - API: `auth`, `workspaces`, `agents`, `tasks`, `approvals`, `billing`, `content`, `flags`, `audit`, `admin`, `health`.
 - Dashboard: `team`, `approvals`, `billing`, `settings`.
@@ -174,7 +175,7 @@ Files to add with the scaffold: `deploy/compose.prod.yml`, `deploy/compose.stagi
 
 ### 0.11 Cleanup before the first commit
 
-- Remove the `cn` npm dependency from `packages/ui/package.json`; `cn` comes from `src/lib/utils.ts`.
+- Done (2026-12-11): the `cn` npm dependency is gone from `packages/ui`; `cn` comes from `src/lib/utils.ts`. Some shadcn `add` runs put it back: remove it again (`frontend` skill).
 
 ## 1. Prerequisites
 
@@ -260,7 +261,7 @@ Check the `--selectProjects` flag against the installed Jest version when you fi
 
 ## 6. Test database (partly set up)
 
-For now, the local Postgres (`compose.yml`) also holds an `orvia_test` database, which the API tests use. Still pending: Docker or testcontainers for isolated test databases (see section 9). When that is decided, add:
+For now, the local Postgres (`compose.yml`) also holds an `orvia_test` database, which the API integration tests use. The admin e2e tests have their own stores (`orvia_e2e` and Redis db 2, emptied at the start of each run) and their own API and admin servers, so they never touch dev data. Still pending: Docker or testcontainers for isolated test databases (see section 9). When that is decided, add:
 
 - the database service to a `docker-compose.test.yml` (or a testcontainers helper);
 - a `pnpm --filter @orvia/api test:db` command that starts it;
@@ -280,7 +281,7 @@ Create `packages/testing` named `@orvia/testing` (private, workspace package). I
 5. Add `@orvia/api-client@workspace:*` to dashboard and admin. Do not add it to `apps/api`.
 6. In CI, run `pnpm api:generate` and fail if `git diff --exit-code` shows changes. This stops stale types from shipping.
 7. Serve Swagger UI at `/docs` (`SwaggerModule.setup`) in staging and locally only. Gate it on an explicit flag, `SWAGGER_ENABLED=true`, set in staging and in local `.env` files (and in `apps/api/.env.example`), never in production. Do not gate it on `NODE_ENV`, because staging may run with `NODE_ENV=production`.
-8. Define the shared schemas once in `apps/api/src/common/`: `ErrorResponse` (`statusCode`, `errorCode`, `message`, `requestId`, and `details` with field errors for `validation_failed` only) and the pagination shape (once its style is decided, section 9). The global exception filter returns `ErrorResponse`.
+8. Define the shared schemas once in `apps/api/src/common/`: the success envelope (every 2xx body is `{ data }`; 204 has no body), `ErrorResponse` (`statusCode`, `errorCode`, `message`, `requestId`, and `details` for `validation_failed` field errors and the down services of a failed readiness check) and the pagination shape (once its style is decided, section 9). An interceptor wraps every success in `{ data }`, the global exception filter returns `ErrorResponse`, and a contract test fails if any documented response breaks either shape (`api-documentation` skill). An unreachable Postgres or Redis returns 503 `service_unavailable`, not 500.
 
 ## 7. Check the setup
 

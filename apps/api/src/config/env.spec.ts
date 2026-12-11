@@ -31,3 +31,19 @@ describe("validateEnv", () => {
     expect(validateEnv({ ...base, SWAGGER_ENABLED: "true" }).SWAGGER_ENABLED).toBe(true);
   });
 });
+
+describe("SETUP_TOKEN", () => {
+  it("is unset when empty, as copied from .env.example", () => {
+    expect(validateEnv({ ...base, SETUP_TOKEN: "" }).SETUP_TOKEN).toBeUndefined();
+  });
+
+  it("refuses a short token without echoing it", () => {
+    expect(() => validateEnv({ ...base, SETUP_TOKEN: "short-secret" })).toThrow(/SETUP_TOKEN/);
+    expect(() => validateEnv({ ...base, SETUP_TOKEN: "short-secret" })).not.toThrow(/short-secret/);
+  });
+
+  it("accepts 32 characters or more", () => {
+    const token = "x".repeat(32);
+    expect(validateEnv({ ...base, SETUP_TOKEN: token }).SETUP_TOKEN).toBe(token);
+  });
+});
