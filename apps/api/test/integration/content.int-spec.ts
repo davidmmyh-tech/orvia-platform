@@ -121,6 +121,9 @@ describe("Landing CMS (integration)", () => {
       const version = await t.prisma.contentVersion.findUniqueOrThrow({ where: { entryKey_version: { entryKey: "landing", version: 2 } } });
       expect(version.publishedById).toBe(editor.id);
 
+      const audit = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "content.published", targetId: "landing", actorId: editor.id } });
+      expect(audit).toMatchObject({ actorType: "staff", before: { publishedVersion: 1 }, after: { publishedVersion: 2 }, requestId: res.headers["x-request-id"] });
+
       const job = await queue.getJob(res.body.data.deploy.id);
       expect(job?.data).toEqual({ deployId: res.body.data.deploy.id, requestId: expect.any(String) });
 

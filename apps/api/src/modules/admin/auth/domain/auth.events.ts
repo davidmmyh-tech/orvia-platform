@@ -1,4 +1,4 @@
-/** Log event names (backend-logging skill). Audit events once the audit module exists. */
+/** Log event names (backend-logging skill). Changes to staff accounts are also audit events (infra/audit). */
 export const AuthEvent = {
   loginSucceeded: "auth.staff_login_succeeded",
   loginFailed: "auth.staff_login_failed",

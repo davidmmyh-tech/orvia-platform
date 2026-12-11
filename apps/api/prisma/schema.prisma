@@ -37,6 +37,7 @@ model StaffUser {
   contentDrafts   ContentEntry[]   @relation("ContentDraftUpdatedBy")
   contentVersions ContentVersion[] @relation("ContentPublishedBy")
   landingDeploys  LandingDeploy[]  @relation("LandingDeployRequestedBy")
+  featureFlags    FeatureFlag[]    @relation("FeatureFlagUpdatedBy")
 
   @@map("staff_users")
 }
@@ -109,4 +110,197 @@ model LandingDeploy {
   @@index([status])
   @@index([requestedAt])
   @@map("landing_deploys")
+}
+
+/// Feature flags (docs/features/feature-flags-and-audit.md). Flags are declared in code
+/// (modules/admin/flags/domain/flag-registry.ts); a row exists once a flag was first switched.
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  updatedBy StaffUser? @relation("FeatureFlagUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("feature_flags")
+}
+
+enum AuditActorType {
+  staff
+  user
+  system
+
+  @@map("audit_actor_type")
+}
+
+/// Who changed what, kept for good. Never updated. `before` and `after` hold changed fields
+/// only, and never secrets or personal data (ids instead). No foreign keys: the record
+/// outlives the actor and the target.
+model AuditEvent {
+  id         String         @id @default(uuid()) @db.Uuid
+  occurredAt DateTime       @map("occurred_at")
+  actorType  AuditActorType @map("actor_type")
+  /// Null for `system` (jobs, server scripts).
+  actorId    String?        @map("actor_id") @db.Uuid
+  /// For example `flag.changed`, `staff.created` (modules/admin/audit/domain/audit-actions.ts).
+  action     String
+  targetType String         @map("target_type")
+  targetId   String         @map("target_id")
+  before     Json?
+  after      Json?
+  requestId  String?        @map("request_id")
+
+  @@index([occurredAt(sort: Desc), id(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([actorId])
+  @@map("audit_events")
+}
+
+// ---------------------------------------------------------------------------
+// Customer accounts (docs/features/customer-accounts/). Staff tables never mix with these.
+
+enum Locale {
+  en
+  ar
+
+  @@map("locale")
+}
+
+enum Currency {
+  EGP
+  USD
+
+  @@map("currency")
+}
+
+enum AccountRole {
+  /// Exactly one per account (partial unique index in the migration).
+  admin
+  member
+
+  @@map("account_role")
+}
+
+/// A verified person. Sign-ups wait in pending_signups until their link is opened.
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// Lowercase and trimmed.
+  email        String    @unique
+  name         String
+  /// argon2id.
+  passwordHash String    @map("password_hash")
+  locale       Locale
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  memberships AccountMember[]
+  tokens      UserToken[]
+
+  @@map("users")
+}
+
+/// The customer who pays. Its workspaces are the businesses inside it.
+model Account {
+  id             String    @id @default(uuid()) @db.Uuid
+  /// ISO 3166-1 alpha-2, set at sign-up; only staff change it (plan 02).
+  billingCountry String    @map("billing_country") @db.Char(2)
+  /// EGP for Egypt, USD elsewhere.
+  currency       Currency
+  /// The admin's first sign-in: starts the trial (plan 02).
+  activatedAt    DateTime? @map("activated_at")
+  createdAt      DateTime  @map("created_at")
+
+  members    AccountMember[]
+  workspaces Workspace[]
+
+  @@map("accounts")
+}
+
+model AccountMember {
+  id        String      @id @default(uuid()) @db.Uuid
+  accountId String      @map("account_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  role      AccountRole
+  createdAt DateTime    @map("created_at")
+
+  account   Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaces WorkspaceAccess[]
+
+  @@unique([accountId, userId])
+  @@index([userId])
+  @@map("account_members")
+}
+
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  name      String
+  createdAt DateTime @map("created_at")
+
+  account Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  access  WorkspaceAccess[]
+
+  @@index([accountId])
+  @@map("workspaces")
+}
+
+/// Which workspaces a member (not the admin, who opens all) may open. Filled in part B.
+model WorkspaceAccess {
+  memberId    String @map("member_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+
+  member    AccountMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, workspaceId])
+  @@index([workspaceId])
+  @@map("workspace_access")
+}
+
+/// A sign-up waiting for its email link. Each attempt keeps its own password; only the one whose
+/// link is opened becomes the user (sign-up-and-sign-in.md, "Why pending_signups").
+model PendingSignup {
+  id             String   @id @default(uuid()) @db.Uuid
+  email          String
+  name           String
+  passwordHash   String   @map("password_hash")
+  locale         Locale
+  businessName   String   @map("business_name")
+  billingCountry String   @map("billing_country") @db.Char(2)
+  /// SHA-256 of the link's token; a new link replaces it.
+  tokenHash      String   @unique @map("token_hash")
+  expiresAt      DateTime @map("expires_at")
+  createdAt      DateTime @map("created_at")
+
+  @@index([email])
+  @@index([expiresAt])
+  @@map("pending_signups")
+}
+
+enum UserTokenKind {
+  password_reset
+  email_change
+
+  @@map("user_token_kind")
+}
+
+/// One live token per user and kind: a new one replaces the previous.
+model UserToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  kind      UserTokenKind
+  /// SHA-256 of the token.
+  tokenHash String        @unique @map("token_hash")
+  /// email_change only: the address to switch to.
+  newEmail  String?       @map("new_email")
+  expiresAt DateTime      @map("expires_at")
+  createdAt DateTime      @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+  @@index([expiresAt])
+  @@map("user_tokens")
 }

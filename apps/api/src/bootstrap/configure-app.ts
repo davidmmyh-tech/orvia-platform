@@ -8,6 +8,7 @@ import { ErrorResponse } from "../common/errors/error-response";
 import { createValidationPipe } from "../common/errors/validation";
 import { requestIdMiddleware } from "../common/responses/request-id.middleware";
 import { CSRF_HEADER, csrfCookieMiddleware } from "../common/security/csrf";
+import { isAdminPath } from "../common/security/route-groups";
 
 /** Routes outside the /v1 prefix. */
 const UNVERSIONED = ["health", "health/ready"];
@@ -42,7 +43,6 @@ export function configureApp(app: NestExpressApplication): void {
   app.enableShutdownHooks();
 }
 
-const isAdminPath = (path: string) => path.startsWith("/v1/admin/");
 /** Both apps call it before their first write. */
 const SHARED_PATHS = new Set(["/v1/csrf"]);
 
@@ -65,7 +65,9 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const document = new DocumentBuilder()
     .setTitle("Orvia API")
     .setVersion("1")
-    .addCookieAuth("orvia_staff_session")
+    // Each scheme is named after its cookie, as @ApiCookieAuth(<cookie>) refers to it.
+    .addCookieAuth("orvia_staff_session", { type: "apiKey", in: "cookie" }, "orvia_staff_session")
+    .addCookieAuth("orvia_customer_session", { type: "apiKey", in: "cookie" }, "orvia_customer_session")
     .build();
   return SwaggerModule.createDocument(app, document, {
     extraModels: [ErrorResponse],

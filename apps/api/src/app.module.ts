@@ -6,17 +6,19 @@ import { SecurityModule } from "./common/security/security.module";
 import { InfraModule } from "./infra/infra.module";
 import { AdminModule } from "./modules/admin/admin.module";
 import { MonitoringModule, RequestTimingMiddleware } from "./modules/admin/monitoring/monitoring.module";
+import { CustomerModule } from "./modules/customer/customer.module";
 import { PublicModule } from "./modules/public/public.module";
 
 /**
  * The HTTP API. Each business module is added here as it is built (SETUP.md step 0.2).
  * Modules are grouped by who calls them: `modules/admin` (staff, under /v1/admin) and
- * `modules/public` (no session). Customer modules will get their own group.
- * Order matters for global guards: rate limit and CSRF (SecurityModule) run before sign-in (AdminModule's AuthModule).
+ * `modules/customer` (the dashboard, every other /v1 route) and `modules/public` (no session).
+ * Order matters for global guards: rate limit and CSRF (SecurityModule) run before sign-in
+ * (the staff guard for /v1/admin, the customer guard for the rest).
  */
 @Module({
   // MonitoringModule again here (same instance) so the timing middleware below can resolve.
-  imports: [InfraModule, SecurityModule, AdminModule, PublicModule, MonitoringModule],
+  imports: [InfraModule, SecurityModule, AdminModule, CustomerModule, PublicModule, MonitoringModule],
   providers: [
     // Every response has one of two shapes: `{ data }` on success, ErrorResponse on failure.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

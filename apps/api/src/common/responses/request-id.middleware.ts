@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { createParamDecorator, type ExecutionContext } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
@@ -27,5 +28,12 @@ export function requestIdMiddleware(req: Request & { id?: unknown }, res: Respon
   const id = requestIdOf(req);
   req.id = id;
   res.setHeader(REQUEST_ID_HEADER, id);
-  next();
+  requestContext.run({ requestId: id }, next);
+}
+
+const requestContext = new AsyncLocalStorage<{ requestId: string }>();
+
+/** The id of the request being handled, for code far from the controller (audit events). Undefined in jobs and scripts. */
+export function currentRequestId(): string | undefined {
+  return requestContext.getStore()?.requestId;
 }

@@ -26,6 +26,13 @@ export const ErrorCode = {
   content_draft_conflict: "content_draft_conflict",
   content_no_changes: "content_no_changes",
   content_deploy_not_failed: "content_deploy_not_failed",
+  // Customer sign-up and sign-in (docs/features/customer-accounts/sign-up-and-sign-in.md)
+  email_not_verified: "email_not_verified",
+  token_invalid: "token_invalid",
+  sign_in_delayed: "sign_in_delayed",
+  signup_closed: "signup_closed",
+  reauth_required: "reauth_required",
+  email_taken: "email_taken",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

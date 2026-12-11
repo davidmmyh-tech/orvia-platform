@@ -5,13 +5,14 @@ import { ErrorCode } from "../errors/error-codes";
 
 /**
  * Refuses browser requests from an origin outside `allowed` (an empty list allows any, for
- * local use). CORS alone only stops a page reading the answer; this stops the request itself,
- * so the dashboard can never call a staff route (plans/01, Staff and customer isolation).
- * Requests without an Origin header (servers, scripts, tests) are left to the session guard.
+ * local use) on the paths `applies` picks. CORS alone only stops a page reading the answer;
+ * this stops the request itself, so the dashboard can never call a staff route and the admin
+ * never a customer route (customer-accounts/README.md, Staff and customer isolation).
+ * Requests without an Origin header (servers, scripts, tests) are left to the session guards.
  */
-export function allowedOriginsMiddleware(pathPrefix: string, allowed: readonly string[]) {
+export function allowedOriginsMiddleware(applies: (url: string) => boolean, allowed: readonly string[]) {
   return (req: Request, _res: Response, next: NextFunction) => {
-    if (!req.originalUrl.startsWith(pathPrefix)) return next();
+    if (!applies(req.originalUrl)) return next();
     const origin = req.get("origin");
     if (allowed.length === 0 || !origin || allowed.includes(origin)) return next();
     next(new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Origin not allowed for this route"));

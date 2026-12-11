@@ -1,0 +1,22 @@
+import { Injectable } from "@nestjs/common";
+import { AppConfig } from "../../../../config/app-config";
+
+/**
+ * Dashboard links in emails. Tokens go in the fragment (`#token=`), never the query string,
+ * so they stay out of server logs and Referer headers.
+ */
+@Injectable()
+export class DashboardLinks {
+  constructor(private readonly config: AppConfig) {}
+
+  private url(path: string, token?: string): string {
+    const base = this.config.get("DASHBOARD_URL").replace(/\/+$/, "");
+    return token ? `${base}${path}#token=${token}` : `${base}${path}`;
+  }
+
+  verifyEmail = (token: string) => this.url("/verify-email", token);
+  resetPassword = (token: string) => this.url("/reset-password", token);
+  confirmEmail = (token: string) => this.url("/confirm-email", token);
+  signIn = () => this.url("/sign-in");
+  forgotPassword = () => this.url("/forgot-password");
+}

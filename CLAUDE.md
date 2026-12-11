@@ -10,6 +10,7 @@ Orvia: hire your marketing team in minutes.
 - Tailwind + shadcn/ui in every UI; shadcn components live in `packages/ui`. A component two or more apps use lives there too (`@orvia/ui/app`). No browser-native date, time or file inputs (lint-enforced); files take drag and drop. Details: `frontend` skill.
 - Dashboard and super admin: React.js. Backend: NestJS. The CMS lives in the super admin and feeds `@orvia/content`.
 - Lists of items in a form are summary rows, edited one item at a time; long forms open one section at a time from a locked summary. Never all inputs spread at once. Details: `frontend` skill.
+- Outside services (email, payments, AI models) go through a port in `apps/api/src/infra/providers/<capability>/`; modules inject the port, only adapters touch the vendor (lint-enforced), and every adapter, the simulator included, passes the capability's contract tests. Email is Resend; local and tests use the simulator. Production refuses the simulator.
 - Frontend data and forms: TanStack Query for server state; React Hook Form + Zod for forms, through `useAppForm` (API errors under their fields; drafts are opt-in with `draftKey`, never on forms with passwords or tokens). Each feature splits rules (`*.schema.ts`, pure), logic (`use-*.ts` hook: form, query, mutation) and UI (`*.page.tsx` / `*.dialog.tsx`, rendering only).
 
 ## Rules

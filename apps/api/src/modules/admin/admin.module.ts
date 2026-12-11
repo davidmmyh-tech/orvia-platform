@@ -1,16 +1,20 @@
 import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { RouterModule } from "@nestjs/core";
 import { allowedOriginsMiddleware } from "../../common/security/allowed-origins";
+import { isAdminPath } from "../../common/security/route-groups";
 import { AppConfig } from "../../config/app-config";
+import { AuditModule } from "./audit/audit.module";
 import { AuthModule } from "./auth/auth.module";
 import { ContentModule } from "./content/content.module";
+import { FlagsModule } from "./flags/flags.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
 import { StaffModule } from "./staff/staff.module";
+import { UsersModule } from "./users/users.module";
 
 /** URL prefix of every staff route, after the global `v1`. */
 export const ADMIN_PREFIX = "admin";
 
-const modules = [AuthModule, StaffModule, ContentModule, MonitoringModule];
+const modules = [AuthModule, StaffModule, ContentModule, MonitoringModule, AuditModule, FlagsModule, UsersModule];
 
 /**
  * Everything the admin app calls, served under /v1/admin/* to staff only, and only from the
@@ -25,6 +29,6 @@ export class AdminModule implements NestModule {
 
   configure(consumer: MiddlewareConsumer): void {
     // The middleware checks the path itself: route patterns here are not reliably prefixed.
-    consumer.apply(allowedOriginsMiddleware(`/v1/${ADMIN_PREFIX}/`, this.config.get("ADMIN_ORIGINS"))).forRoutes("{*path}");
+    consumer.apply(allowedOriginsMiddleware(isAdminPath, this.config.get("ADMIN_ORIGINS"))).forRoutes("{*path}");
   }
 }

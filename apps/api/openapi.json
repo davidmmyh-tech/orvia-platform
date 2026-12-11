@@ -1445,6 +1445,1225 @@
         ]
       }
     },
+    "/v1/admin/audit-events": {
+      "get": {
+        "description": "Admin role only. Who changed what, with optional filters by target and actor. Pass nextCursor as cursor for older events.",
+        "operationId": "audit_list",
+        "parameters": [
+          {
+            "name": "targetType",
+            "required": false,
+            "in": "query",
+            "description": "Only events about this kind of target.",
+            "schema": {
+              "example": "flag",
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetId",
+            "required": false,
+            "in": "query",
+            "description": "Only events about this target (with targetType).",
+            "schema": {
+              "example": "customer_signup",
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorId",
+            "required": false,
+            "in": "query",
+            "description": "Only events by this actor.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AuditEventPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (bad filter or limit) or `bad_request` (invalid cursor).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Audit events, newest first",
+        "tags": [
+          "audit",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/flags": {
+      "get": {
+        "description": "Admin role only. Every flag the API knows, in a fixed order.",
+        "operationId": "flags_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FlagDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "List feature flags",
+        "tags": [
+          "flags",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/flags/{flagKey}": {
+      "put": {
+        "description": "Admin role only. Every API process and the worker see it within 5 seconds. A change writes the audit event `flag.changed`; setting the current value changes nothing.",
+        "operationId": "flags_set",
+        "parameters": [
+          {
+            "name": "flagKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/FlagKey"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FlagDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not an admin) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such flag.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Turn a feature flag on or off",
+        "tags": [
+          "flags",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/pending-signups": {
+      "get": {
+        "description": "Staff admins. The sign-ups still waiting for their link, newest first. Exact email only.",
+        "operationId": "pendingSignups_list",
+        "parameters": [
+          {
+            "name": "email",
+            "required": true,
+            "in": "query",
+            "description": "The exact email, any case. No partial search, so staff cannot browse sign-ups.",
+            "schema": {
+              "example": "owner@example.test",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PendingSignupDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Pending sign-ups for one email",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/pending-signups/{pendingSignupId}/verify": {
+      "post": {
+        "description": "Staff admins, after confirming another way that the person owns the address. Creates the user, account and workspace as if the link were opened, without signing anyone in; the trial starts at their first sign-in. Recorded as `user.email_verified_by_staff`.",
+        "operationId": "pendingSignups_verify",
+        "parameters": [
+          {
+            "name": "pendingSignupId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The user now exists and can sign in with the password they chose.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/VerifiedSignupDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: already verified, expired or removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Verify a sign-up by hand",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "description": "Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
+        "operationId": "auth_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Check your email."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`signup_closed` (flag `customer_signup` off) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: 5 sign-ups an hour per IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign up",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/email-verification/resend": {
+      "post": {
+        "description": "Public. Answers the same whether or not the email has a pending sign-up. At most 3 links an hour per email.",
+        "operationId": "auth_resendVerification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailOnlyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "If a sign-up is waiting, a new link is on its way."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: 10 an hour per IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send the verification link again",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/email-verification": {
+      "post": {
+        "description": "Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvia_customer_session).",
+        "operationId": "auth_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/VerifiedDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`token_invalid` (used, expired or unknown) or `validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`signup_closed` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open the verification link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "description": "Public. Sets the orvia_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.",
+        "operationId": "auth_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed in; the session cookie is set."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`: wrong email or password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`email_not_verified`: the password matches a sign-up still waiting for its link. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`sign_in_delayed` (details: `retryAfter` with the seconds to wait, also in `Retry-After`) or `rate_limited` (30 per 15 minutes per IP).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "description": "Public. Ends this session and clears the cookie.",
+        "operationId": "auth_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Signed out."
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign out",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/logout-all": {
+      "post": {
+        "description": "Ends every session of the signed-in user, this one included.",
+        "operationId": "auth_logoutAll",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Every session ended."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Sign out everywhere",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "description": "The user, their accounts with their role, and the workspaces they can open.",
+        "operationId": "auth_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MeDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: not signed in, or the session ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The signed-in user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/password-reset": {
+      "post": {
+        "description": "Public. Emails a link (1 hour) when the email has a user; answers the same either way. At most 3 an hour per email.",
+        "operationId": "auth_requestPasswordReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPasswordResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "If an account exists, an email is on its way."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: 10 an hour per IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Forgot password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/password-reset/confirm": {
+      "post": {
+        "description": "Public, with the link's token. Ends every session and emails \"password changed\". Does not sign in.",
+        "operationId": "auth_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed."
+          },
+          "400": {
+            "description": "`token_invalid` or `validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set a new password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/password-confirmation": {
+      "post": {
+        "description": "For an action that answered `reauth_required`: after this, such actions work for 10 minutes in this session.",
+        "operationId": "auth_confirmPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Confirmed."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials` or `unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Confirm your password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/me/email": {
+      "post": {
+        "description": "Needs the current password. Sends a link (1 hour) to the new address; the email changes when it is opened.",
+        "operationId": "users_requestEmailChange",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestEmailChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "A link is on its way to the new address."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials` (password wrong) or `unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Change your email",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/v1/me/email/confirm": {
+      "post": {
+        "description": "Public, with the link's token. The old address is told.",
+        "operationId": "users_confirmEmailChange",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Email changed."
+          },
+          "400": {
+            "description": "`token_invalid` or `validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email_taken`: the address became another user's.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open the email-change link",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/v1/me": {
+      "patch": {
+        "operationId": "users_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The profile as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MeUserDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Change your name or language",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/v1/me/password": {
+      "post": {
+        "description": "Needs the current password. Ends every other session and emails \"password changed\".",
+        "operationId": "users_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials` (current password wrong) or `unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Change your password",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -1577,10 +2796,15 @@
   "servers": [],
   "components": {
     "securitySchemes": {
-      "cookie": {
+      "orvia_staff_session": {
         "type": "apiKey",
         "in": "cookie",
         "name": "orvia_staff_session"
+      },
+      "orvia_customer_session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "orvia_customer_session"
       }
     },
     "schemas": {
@@ -2752,6 +3976,645 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "AuditActorType": {
+        "type": "string",
+        "enum": [
+          "staff",
+          "user",
+          "system"
+        ]
+      },
+      "AuditEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8d0f7c3e-1a2b-4c5d-9e8f-0a1b2c3d4e5f"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorType": {
+            "example": "staff",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditActorType"
+              }
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Null for `system`."
+          },
+          "action": {
+            "type": "string",
+            "description": "Machine name, for example `flag.changed`. The admin translates it.",
+            "example": "flag.changed"
+          },
+          "targetType": {
+            "type": "string",
+            "example": "flag"
+          },
+          "targetId": {
+            "type": "string",
+            "example": "customer_signup"
+          },
+          "before": {
+            "type": "object",
+            "nullable": true,
+            "description": "Changed fields before the change.",
+            "example": {
+              "enabled": false
+            }
+          },
+          "after": {
+            "type": "object",
+            "nullable": true,
+            "description": "Changed fields after the change.",
+            "example": {
+              "enabled": true
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Joins the record to the request's log lines."
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "actorType",
+          "actorId",
+          "action",
+          "targetType",
+          "targetId",
+          "before",
+          "after",
+          "requestId"
+        ]
+      },
+      "AuditEventPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "This page's items.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEventDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it back for the next page; null on the last page.",
+            "example": "1042"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "FlagKey": {
+        "type": "string",
+        "enum": [
+          "customer_signup"
+        ],
+        "description": "The admin translates it to a name and description."
+      },
+      "FlagDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "description": "The admin translates it to a name and description.",
+            "example": "customer_signup",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlagKey"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null until first switched."
+          },
+          "updatedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The staff member who last switched it."
+          }
+        },
+        "required": [
+          "key",
+          "enabled",
+          "updatedAt",
+          "updatedById"
+        ]
+      },
+      "SetFlagDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "Locale": {
+        "type": "string",
+        "enum": [
+          "en",
+          "ar"
+        ]
+      },
+      "PendingSignupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f"
+          },
+          "email": {
+            "type": "string",
+            "example": "owner@example.test"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name typed at sign-up.",
+            "example": "Test Owner"
+          },
+          "businessName": {
+            "type": "string",
+            "description": "The first workspace's name.",
+            "example": "Test Business 1"
+          },
+          "billingCountry": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2.",
+            "example": "EG"
+          },
+          "locale": {
+            "example": "en",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-05T09:00:00.000Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When its link stops working.",
+            "format": "date-time",
+            "example": "2026-01-06T09:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "businessName",
+          "billingCountry",
+          "locale",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
+      "VerifiedSignupDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The new user.",
+            "format": "uuid",
+            "example": "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+          }
+        },
+        "required": [
+          "userId",
+          "accountId",
+          "workspaceId"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Your name.",
+            "example": "Test Owner",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "description": "Any case; stored lowercase.",
+            "example": "owner@example.test",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "12 to 128 characters.",
+            "example": "not-a-real-password",
+            "minLength": 12,
+            "maxLength": 128
+          },
+          "businessName": {
+            "type": "string",
+            "description": "The business name: your first workspace.",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "country": {
+            "type": "string",
+            "description": "Billing country, ISO 3166-1 alpha-2. Fixed after sign-up; EG pays in EGP, others in USD.",
+            "example": "EG"
+          },
+          "locale": {
+            "description": "The language the page is in; emails use it.",
+            "example": "en",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password",
+          "businessName",
+          "country",
+          "locale"
+        ]
+      },
+      "EmailOnlyDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Any case.",
+            "example": "owner@example.test",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "VerifiedDto": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "description": "The new workspace, to open first.",
+            "format": "uuid",
+            "example": "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+          }
+        },
+        "required": [
+          "workspaceId"
+        ]
+      },
+      "TokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the link (`#token=`).",
+            "example": "not-a-real-token",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "SignInDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Any case.",
+            "example": "owner@example.test",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "Your password.",
+            "example": "not-a-real-password",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "MeUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f"
+          },
+          "email": {
+            "type": "string",
+            "description": "Lowercase.",
+            "example": "owner@example.test"
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Owner"
+          },
+          "locale": {
+            "description": "The language of the dashboard and of emails.",
+            "example": "en",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "locale"
+        ]
+      },
+      "AccountRole": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "member"
+        ],
+        "description": "The caller's role in this account."
+      },
+      "Currency": {
+        "type": "string",
+        "enum": [
+          "EGP",
+          "USD"
+        ]
+      },
+      "MeAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d"
+          },
+          "role": {
+            "description": "The caller's role in this account.",
+            "example": "admin",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRole"
+              }
+            ]
+          },
+          "billingCountry": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2.",
+            "example": "EG"
+          },
+          "currency": {
+            "example": "EGP",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "billingCountry",
+          "currency"
+        ]
+      },
+      "MeWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d"
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Business 1"
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "name"
+        ]
+      },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/MeUserDto"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeAccountDto"
+            }
+          },
+          "workspaces": {
+            "description": "The workspaces the caller can open: all of an account they administer, else those given to them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeWorkspaceDto"
+            }
+          }
+        },
+        "required": [
+          "user",
+          "accounts",
+          "workspaces"
+        ]
+      },
+      "RequestPasswordResetDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Any case.",
+            "example": "owner@example.test",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the link (`#token=`).",
+            "example": "not-a-real-token",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "password": {
+            "type": "string",
+            "description": "The new password: 12 to 128 characters.",
+            "example": "not-a-real-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      },
+      "ConfirmPasswordDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "The current password.",
+            "example": "not-a-real-password",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "RequestEmailChangeDto": {
+        "type": "object",
+        "properties": {
+          "newEmail": {
+            "type": "string",
+            "description": "The new address, any case.",
+            "example": "new-owner@example.test",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "The current password.",
+            "example": "not-a-real-password",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "newEmail",
+          "password"
+        ]
+      },
+      "ConfirmEmailChangeDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the link (`#token=`).",
+            "example": "not-a-real-token",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "UpdateMeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Test Owner",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "locale": {
+            "description": "The dashboard's and emails' language.",
+            "example": "ar",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          }
+        }
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The current password.",
+            "example": "not-a-real-password",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "The new password: 12 to 128 characters.",
+            "example": "not-a-real-password",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
         ]
       },
       "LivenessDto": {

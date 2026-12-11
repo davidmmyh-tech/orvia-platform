@@ -1,0 +1,23 @@
+import { Controller, Get } from "@nestjs/common";
+import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ErrorResponse } from "../../../../../common/errors/error-response";
+import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
+import { PrismaService } from "../../../../../infra/database/prisma.service";
+import type { AuthenticatedUser } from "../../domain/authenticated-user";
+import { CurrentUser } from "../../domain/decorators";
+import { loadMe, MeDto } from "../../domain/me.dto";
+
+@ApiTags("auth")
+@ApiCookieAuth("orvia_customer_session")
+@Controller("auth")
+export class MeController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Get("me")
+  @ApiOperation({ operationId: "auth_me", summary: "The signed-in user", description: "The user, their accounts with their role, and the workspaces they can open." })
+  @ApiDataResponse(MeDto)
+  @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`: not signed in, or the session ended." })
+  me(@CurrentUser() user: AuthenticatedUser): Promise<MeDto> {
+    return loadMe(this.prisma, user.id);
+  }
+}

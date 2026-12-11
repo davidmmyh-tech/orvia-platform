@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../../domain/password";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../../../../../common/security/password";
 import { normalizeUsername, USERNAME_PATTERN } from "../../domain/username";
 
 export const SetupStatus = { open: "open", closed: "closed", done: "done" } as const;

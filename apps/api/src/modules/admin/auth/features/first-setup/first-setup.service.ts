@@ -5,8 +5,9 @@ import { ErrorCode } from "../../../../../common/errors/error-codes";
 import { AppConfig } from "../../../../../config/app-config";
 import { Clock } from "../../../../../infra/clock/clock";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
 import { AuthEvent, type SetupRefusalReason } from "../../domain/auth.events";
-import { PasswordHasher } from "../../domain/password";
+import { PasswordHasher } from "../../../../../common/security/password";
 import { SessionStore } from "../../domain/session.store";
 import type { StaffProfileDto } from "../../domain/staff-profile.dto";
 import { type FirstSetupDto, SetupStatus, type SetupStatusDto } from "./first-setup.dto";
@@ -30,6 +31,7 @@ export class FirstSetupService {
     private readonly sessions: SessionStore,
     private readonly config: AppConfig,
     private readonly clock: Clock,
+    private readonly audit: AuditLog,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(FirstSetupService.name);
@@ -56,7 +58,7 @@ export class FirstSetupService {
     const staff = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SETUP_LOCK_KEY}::bigint)`;
       if ((await tx.staffUser.count()) > 0) return null;
-      return tx.staffUser.create({
+      const created = await tx.staffUser.create({
         data: {
           username: input.username,
           displayName: input.displayName,
@@ -66,6 +68,12 @@ export class FirstSetupService {
         },
         select: { id: true, username: true, displayName: true, role: true },
       });
+      // Nobody is signed in yet, so the system is the actor.
+      await this.audit.record(
+        { actor: staffActor(null), action: AuditAction.staffCreated, target: { type: AuditTarget.staff, id: created.id }, after: { role: created.role } },
+        tx,
+      );
+      return created;
     });
     if (!staff) this.refuse("done");
 

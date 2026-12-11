@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
-import { PasswordHasher } from "./domain/password";
+import { PasswordHasher } from "../../../common/security/password";
 import { SessionStore } from "./domain/session.store";
 import { StaffAuthGuard } from "./domain/staff-auth.guard";
 import { FirstSetupController } from "./features/first-setup/first-setup.controller";
@@ -13,7 +13,7 @@ import { StaffMeController } from "./features/staff-me/staff-me.controller";
 /** Public surface for other modules (they import only this file). */
 export type { AuthenticatedStaff } from "./domain/authenticated-staff";
 export { CurrentStaff, StaffOnly } from "./domain/decorators";
-export { generatePassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, PasswordHasher } from "./domain/password";
+export { generatePassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, PasswordHasher } from "../../../common/security/password";
 export { SESSION_IDLE_MS, SESSION_MAX_MS, SessionStore } from "./domain/session.store";
 export { normalizeUsername, USERNAME_PATTERN } from "./domain/username";
 

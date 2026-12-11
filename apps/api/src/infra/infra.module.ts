@@ -4,11 +4,13 @@ import { CacheModule } from "./cache/cache.module";
 import { ClockModule } from "./clock/clock";
 import { DatabaseModule } from "./database/database.module";
 import { LoggerModule, RecentLogsModule } from "./logger/logger.module";
+import { ProvidersModule } from "./providers/providers.module";
+import { AuditLogModule } from "./audit/audit.module";
 import { QueueModule } from "./queue/queue.module";
 import { RedisModule } from "./redis/redis.module";
 
 /** What both the API and the worker need. */
 @Module({
-  imports: [ConfigModule, LoggerModule, RecentLogsModule, ClockModule, DatabaseModule, RedisModule, QueueModule, CacheModule],
+  imports: [ConfigModule, LoggerModule, RecentLogsModule, ClockModule, DatabaseModule, RedisModule, QueueModule, CacheModule, ProvidersModule, AuditLogModule],
 })
 export class InfraModule {}

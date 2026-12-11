@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { EMAIL_PROVIDER_NAMES } from "../infra/providers/email/email-provider.port";
+
+/** An optional value where an empty string (`KEY=` in an env file) means unset. */
+const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
 
 const csv = z
   .string()
@@ -32,6 +36,11 @@ export const envSchema = z
     ADMIN_ORIGINS: csv,
     /** Parent domain for the CSRF cookie, which app.<domain> and admin.<domain> read. Session cookies never use it. Unset locally. */
     COOKIE_DOMAIN: z.string().optional(),
+    /**
+     * The dashboard's address, for links in emails (verify, reset, email change). Its origin is
+     * the only one customer routes accept (customer-accounts/README.md, isolation). https outside local.
+     */
+    DASHBOARD_URL: z.url().default("http://localhost:5173"),
     /** Proxy hops in front of the API (Caddy = 1). 0 locally. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     SWAGGER_ENABLED: z.stringbool().default(false),
@@ -44,10 +53,27 @@ export const envSchema = z
     LANDING_REVALIDATE_URL: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
     /** Shared with the landing; sent as x-revalidate-secret. */
     LANDING_REVALIDATE_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
+    /** Who sends email: `simulated` (sends nothing; local and tests) or `resend`. Production requires resend. */
+    EMAIL_PROVIDER: z.enum(EMAIL_PROVIDER_NAMES).default("simulated"),
+    /** Sender, for example `Orvia <hello@mail.example.com>`, on a domain verified in Resend. Required with resend. */
+    EMAIL_FROM: optional(z.string().min(3)),
+    EMAIL_REPLY_TO: optional(z.email()),
+    /** Required with resend. Never logged. */
+    RESEND_API_KEY: optional(z.string().startsWith("re_")),
+    /** Simulated email only: folder where each email is written as JSON, to open its links. */
+    EMAIL_OUTBOX_DIR: optional(z.string()),
   })
   .superRefine((env, ctx) => {
     if (env.LANDING_REVALIDATE_URL && !env.LANDING_REVALIDATE_SECRET) {
       ctx.addIssue({ code: "custom", path: ["LANDING_REVALIDATE_SECRET"], message: "required with LANDING_REVALIDATE_URL" });
+    }
+    if (env.EMAIL_PROVIDER === "resend") {
+      for (const key of ["EMAIL_FROM", "RESEND_API_KEY"] as const) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "required with EMAIL_PROVIDER=resend" });
+      }
+    }
+    if (env.APP_ENV === "production" && env.EMAIL_PROVIDER !== "resend") {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "must be resend in production" });
     }
     if (env.APP_ENV === "local") return;
     if (env.CORS_ORIGINS.length === 0) {
@@ -57,6 +83,9 @@ export const envSchema = z
       if (!origin.startsWith("https://")) {
         ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "must be https:// outside local" });
       }
+    }
+    if (!env.DASHBOARD_URL.startsWith("https://")) {
+      ctx.addIssue({ code: "custom", path: ["DASHBOARD_URL"], message: "must be https:// outside local" });
     }
     if (env.ADMIN_ORIGINS.length === 0) {
       ctx.addIssue({ code: "custom", path: ["ADMIN_ORIGINS"], message: "required outside local" });

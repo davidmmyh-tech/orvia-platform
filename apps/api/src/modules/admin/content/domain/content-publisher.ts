@@ -7,6 +7,7 @@ import { ErrorCode } from "../../../../common/errors/error-codes";
 import { Prisma } from "../../../../generated/prisma/client";
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infra/audit/audit.module";
 import type { LandingDeployDto } from "./landing-deploy.dto";
 import { LandingDeploys } from "./landing-deploys";
 
@@ -28,7 +29,7 @@ export const draftConflict = () =>
   new AppException(ErrorCode.content_draft_conflict, HttpStatus.CONFLICT, "The draft changed since it was loaded");
 
 /**
- * Adds a published version. History is never rewritten: a rollback is a new version
+ * Adds a published version, with its audit event. History is never rewritten: a rollback is a new version
  * that copies an older one. Shared by publish, rollback and content:seed.
  */
 @Injectable()
@@ -37,6 +38,7 @@ export class ContentPublisher {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly deploys: LandingDeploys,
+    private readonly audit: AuditLog,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
@@ -65,6 +67,16 @@ export class ContentPublisher {
             : { publishedVersion: version, publishedDraftVersion: draftVersion },
         });
         if (count === 0) throw draftConflict();
+        await this.audit.record(
+          {
+            actor: staffActor(actorId),
+            action: isRollback ? AuditAction.contentRolledBack : AuditAction.contentPublished,
+            target: { type: AuditTarget.contentEntry, id: key },
+            before: { publishedVersion: entry.publishedVersion },
+            after: isRollback ? { publishedVersion: version, rolledBackFrom } : { publishedVersion: version },
+          },
+          tx,
+        );
         return version;
       });
     } catch (error) {

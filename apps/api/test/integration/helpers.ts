@@ -8,7 +8,11 @@ import type { StaffRole } from "../../src/generated/prisma/enums";
 import { Clock } from "../../src/infra/clock/clock";
 import { PrismaService } from "../../src/infra/database/prisma.service";
 import { REDIS } from "../../src/infra/redis/redis.module";
+import { getQueueToken } from "@nestjs/bullmq";
+import type { Queue } from "bullmq";
 import { PasswordHasher } from "../../src/modules/admin/auth/auth.module";
+import { FLAG_CACHE_MS } from "../../src/modules/admin/flags/flags.module";
+import { type EmailMessage, SEND_EMAIL_QUEUE, type SendEmailJob } from "../../src/modules/customer/notifications/notifications.module";
 
 /** ADMIN_ORIGINS in tests (test/setup-env.ts). */
 export const ADMIN_ORIGIN_FOR_TESTS = "http://admin.test";
@@ -48,8 +52,21 @@ export async function createTestApp() {
     http: () => request(app.getHttpServer()),
     /** Each test owns its data: empty tables and Redis (sessions, rate limits). */
     reset: async () => {
-      await prisma.$executeRawUnsafe("TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys CASCADE");
+      await prisma.$executeRawUnsafe(
+        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens CASCADE",
+      );
       await redis.flushdb();
+    },
+    /** Emails queued for the worker, oldest first. The worker does not run in these tests. */
+    emails: async (): Promise<EmailMessage[]> => {
+      const queue = app.get<Queue<SendEmailJob>>(getQueueToken(SEND_EMAIL_QUEUE));
+      const jobs = await queue.getJobs(["waiting", "delayed", "prioritized"]);
+      return jobs.sort((a, b) => a.timestamp - b.timestamp).map((job) => job.data.message);
+    },
+    /** Turns a flag on (or off), past the flags cache. */
+    setFlag: async (key: string, enabled: boolean) => {
+      await prisma.featureFlag.upsert({ where: { key }, create: { key, enabled, updatedAt: clock.now() }, update: { enabled } });
+      clock.advance(FLAG_CACHE_MS);
     },
     createStaff: async (input: { username: string; role?: StaffRole; password?: string; active?: boolean }) =>
       prisma.staffUser.create({
@@ -75,8 +92,14 @@ export async function newBrowser(testApp: TestApp) {
   const csrfCookie = cookieValue(csrfResponse.headers["set-cookie"], "orvia_csrf")!;
   const csrfToken = csrfCookie.split("=")[1]!;
   let sessionCookie: string | undefined;
+  let customerCookie: string | undefined;
 
-  const cookies = () => [csrfCookie, sessionCookie].filter(Boolean).join("; ");
+  const cookies = () => [csrfCookie, sessionCookie, customerCookie].filter(Boolean).join("; ");
+  /** Keeps the customer cookie a response set, or forgets it when the response cleared it. */
+  const keepCustomer = (res: { headers: Record<string, unknown> }) => {
+    const set = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvia_customer_session");
+    if (set !== undefined) customerCookie = set === "orvia_customer_session=" ? undefined : set;
+  };
   return {
     get: (path: string) => testApp.http().get(path).set("Cookie", cookies()),
     post: (path: string, body?: object) => testApp.http().post(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
@@ -88,6 +111,14 @@ export async function newBrowser(testApp: TestApp) {
       return res;
     },
     sessionCookie: () => sessionCookie,
+    customerCookie: () => customerCookie,
+    keepCustomerSession: keepCustomer,
+    /** Customer sign-in; keeps the cookie on success. */
+    signInCustomer: async (email: string, password = "test-password-123") => {
+      const res = await testApp.http().post("/v1/auth/login").set("Cookie", cookies()).set("x-csrf-token", csrfToken).send({ email, password });
+      keepCustomer(res);
+      return res;
+    },
     /** Keeps the session cookie a response set (first-time setup signs in), like a browser. */
     keepSession: (res: { headers: Record<string, unknown> }) => {
       sessionCookie = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvia_staff_session") ?? sessionCookie;

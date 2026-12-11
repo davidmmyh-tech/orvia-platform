@@ -1,4 +1,4 @@
-/** Log event names. Audit events once the audit module exists (docs/features/staff-login.md). */
+/** Log event names. Each change is also an audit event (infra/audit/audit-actions.ts). */
 export const StaffEvent = {
   created: "staff.created",
   passwordReset: "staff.password_reset",

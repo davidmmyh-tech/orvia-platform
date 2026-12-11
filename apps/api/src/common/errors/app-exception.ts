@@ -16,3 +16,17 @@ export class AppException extends HttpException {
     super(message, status);
   }
 }
+
+/**
+ * A 429 that says when to try again: the `Retry-After` header, and the same seconds in
+ * `details` (`{ field: "retryAfter", rule: "<seconds>" }`) so the apps can show the time.
+ */
+export class RetryLaterException extends AppException {
+  constructor(
+    errorCode: ErrorCode | (string & {}),
+    readonly retryAfterSeconds: number,
+    message: string,
+  ) {
+    super(errorCode, HttpStatus.TOO_MANY_REQUESTS, message, [{ field: "retryAfter", rule: String(retryAfterSeconds) }]);
+  }
+}

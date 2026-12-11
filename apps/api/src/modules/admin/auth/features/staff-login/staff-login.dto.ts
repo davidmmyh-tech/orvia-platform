@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsString, MaxLength, MinLength } from "class-validator";
-import { MAX_PASSWORD_LENGTH } from "../../domain/password";
+import { MAX_PASSWORD_LENGTH } from "../../../../../common/security/password";
 
 /** Lengths are checked loosely here: a wrong-format username must still look like a wrong password. */
 export class StaffLoginDto {

@@ -2,6 +2,8 @@ import { Inject, Module, type OnApplicationBootstrap, type OnApplicationShutdown
 import type { Redis } from "ioredis";
 import { InfraModule } from "./infra/infra.module";
 import { ContentJobsModule } from "./modules/admin/content/content.jobs.module";
+import { CustomerAuthJobsModule } from "./modules/customer/auth/auth.jobs.module";
+import { NotificationsJobsModule } from "./modules/customer/notifications/notifications.jobs.module";
 import { REDIS } from "./infra/redis/redis.module";
 
 /** Key the worker refreshes while it runs. The admin monitoring view reads it. */
@@ -13,7 +15,7 @@ const HEARTBEAT_EVERY_MS = 15_000;
  * added here through its `<module>.jobs.module.ts` (SETUP.md step 0.7).
  */
 @Module({
-  imports: [InfraModule, ContentJobsModule],
+  imports: [InfraModule, ContentJobsModule, NotificationsJobsModule, CustomerAuthJobsModule],
 })
 export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdown {
   private timer?: NodeJS.Timeout;

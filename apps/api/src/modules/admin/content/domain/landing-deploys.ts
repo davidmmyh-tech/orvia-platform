@@ -5,6 +5,7 @@ import { PinoLogger } from "nestjs-pino";
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
 import type { JobData } from "../../../../infra/queue/queue.module";
+import { AuditAction, AuditLog, AuditTarget } from "../../../../infra/audit/audit.module";
 import { ContentEvent } from "./content.events";
 import { deployInclude, type LandingDeployDto, toLandingDeploy } from "./landing-deploy.dto";
 
@@ -24,6 +25,7 @@ export class LandingDeploys {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
+    private readonly audit: AuditLog,
     @InjectQueue(LANDING_DEPLOY_QUEUE) private readonly queue: Queue<DeployLandingJob>,
   ) {
     this.logger.setContext(LandingDeploys.name);
@@ -49,6 +51,13 @@ export class LandingDeploys {
       data: { status: "queued", attempts: 0, errorCode: null, finishedAt: null },
     });
     if (count === 0) return null;
+    await this.audit.record({
+      actor: { type: "staff", id: actorId },
+      action: AuditAction.contentDeployRetried,
+      target: { type: AuditTarget.landingDeploy, id: deployId },
+      before: { status: "failed" },
+      after: { status: "queued" },
+    });
     // The failed job is kept for inspection under the deploy's id, so the retry is a new job.
     await this.enqueue(deployId, `${deployId}-retry-${this.clock.now().getTime()}`, requestId);
     this.logger.info({ event: ContentEvent.deployRetried, deployId, actorId }, "Landing deploy retried");

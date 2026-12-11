@@ -3,6 +3,7 @@ import { PinoLogger } from "nestjs-pino";
 import { AppException } from "../../../../../common/errors/app-exception";
 import { ErrorCode } from "../../../../../common/errors/error-codes";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
 import { generatePassword, normalizeUsername, PasswordHasher, SessionStore } from "../../../auth/auth.module";
 import type { GeneratedPasswordDto } from "../../domain/staff-account.dto";
 import { StaffEvent } from "../../domain/staff.events";
@@ -13,6 +14,7 @@ export class ResetStaffPasswordService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordHasher,
     private readonly sessions: SessionStore,
+    private readonly audit: AuditLog,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(ResetStaffPasswordService.name);
@@ -26,7 +28,10 @@ export class ResetStaffPasswordService {
 
     const generatedPassword = password ? null : generatePassword();
     const passwordHash = await this.passwords.hash(password ?? generatedPassword!);
-    await this.prisma.staffUser.update({ where: { id: staff.id }, data: { passwordHash } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.staffUser.update({ where: { id: staff.id }, data: { passwordHash } });
+      await this.audit.record({ actor: staffActor(actorId), action: AuditAction.staffPasswordReset, target: { type: AuditTarget.staff, id: staff.id } }, tx);
+    });
     await this.sessions.revokeAll(staff.id);
 
     this.logger.info({ event: StaffEvent.passwordReset, actorId, staffId: staff.id }, "Staff password reset");

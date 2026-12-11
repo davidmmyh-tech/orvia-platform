@@ -32,6 +32,9 @@ desktop.ini
 !.vscode/extensions.json
 .idea/
 
+# simulated email (EMAIL_OUTBOX_DIR)
+.outbox/
+
 # logs
 npm-debug.log*
 pnpm-debug.log*

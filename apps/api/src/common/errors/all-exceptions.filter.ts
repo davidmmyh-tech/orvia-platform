@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpSta
 import { ThrottlerException } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "./app-exception";
+import { AppException, RetryLaterException } from "./app-exception";
 import { unavailableDependency } from "./dependency-unavailable";
 import { ErrorCode } from "./error-codes";
 import type { ErrorResponse } from "./error-response";
@@ -48,6 +48,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     const body = this.toBody(exception, requestId);
+    if (exception instanceof RetryLaterException && !res.headersSent) res.setHeader("Retry-After", String(exception.retryAfterSeconds));
     // Thrown on purpose (such as a 503 from readiness) is not a bug; anything else is.
     if (body.statusCode >= 500 && !(exception instanceof HttpException)) {
       this.logger.error({ event: ErrorEvents.unhandledError, err: exception, path: req.path }, "Unhandled error");

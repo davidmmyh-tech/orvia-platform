@@ -18,6 +18,7 @@ import { ApiDataResponse } from "../../../../../common/responses/api-data-respon
 import { StaffRole } from "../../../../../generated/prisma/enums";
 import { Clock } from "../../../../../infra/clock/clock";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
+import { AuditAction, type AuditFields, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
 import { type AuthenticatedStaff, CurrentStaff, SessionStore, StaffOnly } from "../../../auth/auth.module";
 import { StaffAccountDto, toStaffAccount } from "../../domain/staff-account.dto";
 import { StaffEvent } from "../../domain/staff.events";
@@ -50,6 +51,7 @@ export class UpdateStaffController {
     private readonly prisma: PrismaService,
     private readonly sessions: SessionStore,
     private readonly clock: Clock,
+    private readonly audit: AuditLog,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(UpdateStaffController.name);
@@ -81,13 +83,26 @@ export class UpdateStaffController {
       throw new AppException(ErrorCode.cannot_change_own_account, HttpStatus.BAD_REQUEST, "Cannot change own role or disable self");
     }
 
-    const staff = await this.prisma.staffUser.update({
-      where: { id: staffId },
-      data: {
-        displayName: body.displayName,
-        role: body.role,
-        disabledAt: disables ? this.clock.now() : enables ? null : undefined,
-      },
+    const renames = body.displayName !== undefined && body.displayName !== existing.displayName;
+    const staff = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.staffUser.update({
+        where: { id: staffId },
+        data: {
+          displayName: body.displayName,
+          role: body.role,
+          disabledAt: disables ? this.clock.now() : enables ? null : undefined,
+        },
+      });
+      if (changesRole || disables || enables || renames) {
+        // Changed fields only; a name is personal data, so only the fact that it changed is kept.
+        const before: AuditFields = {};
+        const after: AuditFields = {};
+        if (changesRole) [before.role, after.role] = [existing.role, updated.role];
+        if (disables || enables) [before.active, after.active] = [disables, enables];
+        if (renames) after.displayNameChanged = true;
+        await this.audit.record({ actor: staffActor(actor.id), action: AuditAction.staffUpdated, target: { type: AuditTarget.staff, id: staffId }, before, after }, tx);
+      }
+      return updated;
     });
 
     if (disables) await this.sessions.revokeAll(staffId);

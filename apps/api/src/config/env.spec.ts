@@ -5,6 +5,10 @@ const base = {
   DATABASE_URL: "postgresql://orvia:orvia@localhost:5432/orvia",
   REDIS_URL: "redis://localhost:6379",
 };
+/** Production refuses simulated email. */
+const resend = { EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <test@example.test>", RESEND_API_KEY: "re_test_key" };
+/** Outside local the dashboard address must be https. */
+const dashboard = { DASHBOARD_URL: "https://app.example.com" };
 
 describe("validateEnv", () => {
   it("accepts a minimal local config and applies defaults", () => {
@@ -22,15 +26,35 @@ describe("validateEnv", () => {
     expect(() => validateEnv({ ...base, APP_ENV: "production", CORS_ORIGINS: "http://app.example.com" })).toThrow(
       /CORS_ORIGINS: must be https/,
     );
-    const prod = { ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
+    const prod = { ...base, ...resend, ...dashboard, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
     expect(validateEnv(prod).CORS_ORIGINS).toEqual(["https://app.example.com"]);
   });
 
   it("requires ADMIN_ORIGINS outside local, each also in CORS_ORIGINS", () => {
-    const prod = { ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com,https://admin.example.com" };
+    const prod = { ...base, ...resend, ...dashboard, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com,https://admin.example.com" };
     expect(() => validateEnv(prod)).toThrow(/ADMIN_ORIGINS: required outside local/);
     expect(() => validateEnv({ ...prod, ADMIN_ORIGINS: "https://other.example.com" })).toThrow(/ADMIN_ORIGINS: each must also be in CORS_ORIGINS/);
     expect(validateEnv({ ...prod, ADMIN_ORIGINS: "https://admin.example.com" }).ADMIN_ORIGINS).toEqual(["https://admin.example.com"]);
+  });
+
+  it("uses the simulated email provider by default, empty values meaning unset", () => {
+    const env = validateEnv({ ...base, EMAIL_FROM: "", RESEND_API_KEY: "" });
+    expect(env.EMAIL_PROVIDER).toBe("simulated");
+    expect(env.RESEND_API_KEY).toBeUndefined();
+  });
+
+  it("requires the sender and API key with resend", () => {
+    expect(() => validateEnv({ ...base, EMAIL_PROVIDER: "resend" })).toThrow(/EMAIL_FROM: required[\s\S]*RESEND_API_KEY: required/);
+    expect(() => validateEnv({ ...base, EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <a@example.test>", RESEND_API_KEY: "not-a-key" })).toThrow(
+      /RESEND_API_KEY/,
+    );
+    const env = validateEnv({ ...base, EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <a@example.test>", RESEND_API_KEY: "re_test_key" });
+    expect(env.EMAIL_PROVIDER).toBe("resend");
+  });
+
+  it("refuses simulated email in production", () => {
+    const prod = { ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
+    expect(() => validateEnv(prod)).toThrow(/EMAIL_PROVIDER: must be resend in production/);
   });
 
   it("reads SWAGGER_ENABLED as a boolean string", () => {
@@ -51,5 +75,17 @@ describe("SETUP_TOKEN", () => {
   it("accepts 32 characters or more", () => {
     const token = "x".repeat(32);
     expect(validateEnv({ ...base, SETUP_TOKEN: token }).SETUP_TOKEN).toBe(token);
+  });
+});
+
+describe("DASHBOARD_URL", () => {
+  it("defaults to the local dashboard", () => {
+    expect(validateEnv(base).DASHBOARD_URL).toBe("http://localhost:5173");
+  });
+
+  it("must be https outside local", () => {
+    const prod = { ...base, ...resend, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
+    expect(() => validateEnv({ ...prod, DASHBOARD_URL: "http://app.example.com" })).toThrow(/DASHBOARD_URL: must be https/);
+    expect(validateEnv({ ...prod, ...dashboard }).DASHBOARD_URL).toBe("https://app.example.com");
   });
 });
