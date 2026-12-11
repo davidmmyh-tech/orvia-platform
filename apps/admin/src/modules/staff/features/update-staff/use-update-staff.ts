@@ -1,7 +1,7 @@
 import { optimisticUpdate } from "@orvia/api-client/query";
 import { useMutation } from "@tanstack/react-query";
-import { api, unwrap } from "@/lib/api";
-import { staffListQuery, type StaffAccount } from "../../shared/staff-query";
+import { staffListQuery } from "../../shared/staff-query";
+import { type StaffAccount, updateStaff } from "../../shared/staff.service";
 
 export type StaffChange = { role?: StaffAccount["role"]; active?: boolean };
 
@@ -20,13 +20,7 @@ export function applyStaffChange(
  */
 export function useUpdateStaff(account: StaffAccount) {
   const update = useMutation({
-    mutationFn: async (change: StaffChange) =>
-      unwrap(
-        await api.PATCH("/v1/staff/{staffId}", {
-          params: { path: { staffId: account.id } },
-          body: change,
-        }),
-      ),
+    mutationFn: (change: StaffChange) => updateStaff(account.id, change),
     ...optimisticUpdate<StaffAccount[], StaffChange>({
       queryKey: staffListQuery.queryKey,
       apply: (list, change) => applyStaffChange(list, account.id, change),

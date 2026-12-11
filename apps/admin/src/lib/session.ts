@@ -1,8 +1,9 @@
 import type { components } from "@orvia/api-client";
 import { queryOptions } from "@tanstack/react-query";
-import { ApiError, api, queryClient, unwrap } from "./api";
+import { queryClient } from "./api";
+import { getCurrentStaff, logout, type StaffProfile } from "./session.service";
 
-export type StaffProfile = components["schemas"]["StaffProfileDto"];
+export type { StaffProfile } from "./session.service";
 export type StaffRole = components["schemas"]["StaffRole"];
 
 /** The signed-in staff member, or null when signed out. Throws when the API cannot answer. */
@@ -10,20 +11,13 @@ export const sessionQuery = queryOptions({
   queryKey: ["session"],
   staleTime: 60_000,
   retry: false,
-  queryFn: async ({ signal }): Promise<StaffProfile | null> => {
-    try {
-      return unwrap(await api.GET("/v1/auth/staff/me", { signal }));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) return null;
-      throw error;
-    }
-  },
+  queryFn: ({ signal }): Promise<StaffProfile | null> => getCurrentStaff(signal),
 });
 
 /** Ends the session on the API and forgets everything cached for this person. */
 export async function signOut(): Promise<void> {
   try {
-    await api.POST("/v1/auth/staff/logout");
+    await logout();
   } finally {
     queryClient.clear();
   }

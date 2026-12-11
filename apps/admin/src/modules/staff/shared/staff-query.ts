@@ -1,12 +1,12 @@
-import type { components } from "@orvia/api-client";
 import { queryOptions } from "@tanstack/react-query";
-import { api, queryClient, unwrap } from "@/lib/api";
+import { queryClient } from "@/lib/api";
+import { listStaff } from "./staff.service";
 
-export type StaffAccount = components["schemas"]["StaffAccountDto"];
+export type { StaffAccount } from "./staff.service";
 
 export const staffListQuery = queryOptions({
   queryKey: ["staff", "list"],
-  queryFn: async ({ signal }) => unwrap(await api.GET("/v1/staff", { signal })),
+  queryFn: ({ signal }) => listStaff(signal),
 });
 
 /** After any change, show the list as the API has it. */

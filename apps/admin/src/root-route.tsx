@@ -2,8 +2,9 @@ import {
   AppShell as Shell,
   BrandMark,
   brandLinkClassName,
-  navLinkClassName,
+  sideNavLinkClassName,
 } from "@orvia/ui/app/app-shell";
+import { Activity, FileText, Users } from "lucide-react";
 import { FullPageError } from "@orvia/ui/app/full-page-error";
 import { Button } from "@orvia/ui/ui/button";
 import {
@@ -28,18 +29,26 @@ function AppShell() {
 
   return (
     <Shell
+      layout="side"
+      navLabel={t("nav.label")}
       brand={
-        <Link to="/" className={brandLinkClassName}>
-          <BrandMark name={t("app.name")} />
+        <Link to="/" className={brandLinkClassName} aria-label={t("app.name")}>
+          <BrandMark name={t("app.brand")} subtitle={t("app.area")} />
         </Link>
       }
       nav={
         <>
-          <Link to="/monitoring" className={navLinkClassName}>
+          <Link to="/monitoring" className={sideNavLinkClassName}>
+            <Activity aria-hidden />
             {t("nav.monitoring")}
           </Link>
+          <Link to="/cms" className={sideNavLinkClassName}>
+            <FileText aria-hidden />
+            {t("nav.content")}
+          </Link>
           {staff.role === "admin" && (
-            <Link to="/staff" className={navLinkClassName}>
+            <Link to="/staff" className={sideNavLinkClassName}>
+              <Users aria-hidden />
               {t("nav.staff")}
             </Link>
           )}
@@ -47,7 +56,7 @@ function AppShell() {
       }
       actions={
         <>
-          <span className="text-sm text-muted-foreground">{staff.displayName}</span>
+          <span className="truncate text-sm text-muted-foreground">{staff.displayName}</span>
           <Button
             variant="outline"
             size="sm"

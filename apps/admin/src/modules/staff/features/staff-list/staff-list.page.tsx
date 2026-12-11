@@ -1,6 +1,15 @@
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@orvia/ui/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableLoadingRows,
+  TableRow,
+  TableRowHeader,
+} from "@orvia/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { errorKeyOf } from "@/lib/api-error";
@@ -26,7 +35,7 @@ export function StaffListPage({ currentStaffId, toolbar, rowActions }: Props) {
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-display text-2xl font-semibold">{t("staff.title")}</h1>
+          <h1 className="font-display text-3xl font-semibold">{t("staff.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("staff.description")}</p>
         </div>
         {toolbar}
@@ -38,7 +47,7 @@ export function StaffListPage({ currentStaffId, toolbar, rowActions }: Props) {
         </Alert>
       )}
 
-      <Table>
+      <Table aria-busy={staff.isPending || undefined}>
         <TableHeader>
           <TableRow>
             <TableHead>{t("staff.column.name")}</TableHead>
@@ -50,25 +59,21 @@ export function StaffListPage({ currentStaffId, toolbar, rowActions }: Props) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {staff.isPending && (
-            <TableRow>
-              <TableCell colSpan={6}>{t("common.loading")}</TableCell>
-            </TableRow>
-          )}
+          {staff.isPending && <TableLoadingRows columns={6} />}
           {staff.data?.map((account) => {
             const isSelf = account.id === currentStaffId;
             return (
               <TableRow key={account.id}>
-                <TableCell>
-                  {account.displayName}
+                <TableRowHeader>
+                  <span className="font-semibold">{account.displayName}</span>
                   {isSelf && <span className="ms-1 text-muted-foreground">{t("staff.you")}</span>}
-                </TableCell>
+                </TableRowHeader>
                 <TableCell dir="ltr" className="text-start font-mono text-sm">
                   {account.username}
                 </TableCell>
                 <TableCell>{t(STAFF_ROLE_LABELS[account.role])}</TableCell>
                 <TableCell>
-                  <Badge variant={account.active ? "secondary" : "destructive"}>
+                  <Badge variant={account.active ? "ok" : "off"}>
                     {t(account.active ? "staff.status.active" : "staff.status.disabled")}
                   </Badge>
                 </TableCell>

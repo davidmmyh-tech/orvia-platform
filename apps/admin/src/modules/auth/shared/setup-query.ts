@@ -1,8 +1,8 @@
-import type { components } from "@orvia/api-client";
 import { queryOptions } from "@tanstack/react-query";
-import { api, queryClient, unwrap } from "@/lib/api";
+import { queryClient } from "@/lib/api";
+import { getSetupStatus, type SetupStatus } from "./auth.service";
 
-export type SetupStatus = components["schemas"]["SetupStatusDto"];
+export type { SetupStatus } from "./auth.service";
 
 /**
  * localStorage key: set once this browser has seen setup done. Setup never reopens in normal use,
@@ -28,7 +28,7 @@ export const setupQuery = queryOptions({
   staleTime: 0,
   retry: false,
   queryFn: async ({ signal }): Promise<SetupStatus> => {
-    const status = unwrap(await api.GET("/v1/auth/setup", { signal }));
+    const status = await getSetupStatus(signal);
     rememberSetupStatus(status.status);
     return status;
   },

@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { api, unwrap } from "@/lib/api";
 import { useAppForm } from "@/lib/form/use-app-form";
-import type { StaffAccount } from "../../shared/staff-query";
+import { resetStaffPassword, type StaffAccount } from "../../shared/staff.service";
 import {
   emptyResetPassword,
   resetPasswordSchema,
@@ -18,13 +17,7 @@ export function useResetPassword(account: StaffAccount) {
   });
 
   const reset = useMutation({
-    mutationFn: async (values: ResetPasswordValues) =>
-      unwrap(
-        await api.POST("/v1/staff/{staffId}/password", {
-          params: { path: { staffId: account.id } },
-          body: toResetPasswordRequest(values),
-        }),
-      ),
+    mutationFn: (values: ResetPasswordValues) => resetStaffPassword(account.id, toResetPasswordRequest(values)),
     onError: (error) => form.setServerErrors(error),
   });
 

@@ -1,0 +1,46 @@
+import type { components } from "@orvia/api-client";
+import type { ContentKey } from "@orvia/content/schemas";
+import { api, unwrap } from "@/lib/api";
+
+export type ContentEntrySummary = components["schemas"]["ContentEntrySummaryDto"];
+export type ContentEntry = components["schemas"]["ContentEntryDto"];
+export type ContentVersion = components["schemas"]["ContentVersionDto"];
+export type LandingDeploy = components["schemas"]["LandingDeployDto"];
+export type PublishResult = components["schemas"]["PublishResultDto"];
+
+/** API calls of the cms module (docs/features/landing-cms.md). Hooks and queries call these, never `api` directly. */
+
+const entryPath = (key: ContentKey) => ({ params: { path: { key } } });
+
+export async function listEntries(signal?: AbortSignal): Promise<ContentEntrySummary[]> {
+  return unwrap(await api.GET("/v1/content/entries", { signal }));
+}
+
+export async function getEntry(key: ContentKey, signal?: AbortSignal): Promise<ContentEntry> {
+  return unwrap(await api.GET("/v1/content/entries/{key}", { ...entryPath(key), signal }));
+}
+
+/** `baseVersion`: the draftVersion the editor loaded; refused with content_draft_conflict if someone saved since. */
+export async function saveDraft(key: ContentKey, baseVersion: number, content: Record<string, unknown>): Promise<ContentEntry> {
+  return unwrap(await api.PUT("/v1/content/entries/{key}/draft", { ...entryPath(key), body: { baseVersion, content } }));
+}
+
+export async function publishEntry(key: ContentKey, draftVersion: number): Promise<PublishResult> {
+  return unwrap(await api.POST("/v1/content/entries/{key}/publish", { ...entryPath(key), body: { draftVersion } }));
+}
+
+export async function listVersions(key: ContentKey, signal?: AbortSignal): Promise<ContentVersion[]> {
+  return unwrap(await api.GET("/v1/content/entries/{key}/versions", { ...entryPath(key), signal }));
+}
+
+export async function rollbackEntry(key: ContentKey, version: number): Promise<PublishResult> {
+  return unwrap(await api.POST("/v1/content/entries/{key}/versions/{version}/rollback", { params: { path: { key, version } } }));
+}
+
+export async function listDeploys(signal?: AbortSignal): Promise<LandingDeploy[]> {
+  return unwrap(await api.GET("/v1/content/deploys", { signal }));
+}
+
+export async function retryDeploy(deployId: string): Promise<LandingDeploy> {
+  return unwrap(await api.POST("/v1/content/deploys/{deployId}/retry", { params: { path: { deployId } } }));
+}

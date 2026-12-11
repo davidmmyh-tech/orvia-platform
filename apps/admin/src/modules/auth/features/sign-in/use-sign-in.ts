@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { api, queryClient, unwrap } from "@/lib/api";
+import { queryClient } from "@/lib/api";
 import { useAppForm } from "@/lib/form/use-app-form";
 import { sessionQuery } from "@/lib/session";
+import { signIn as signInRequest } from "../../shared/auth.service";
 import { signInSchema, type SignInValues } from "./sign-in.schema";
 
 /**
@@ -16,8 +17,7 @@ export function useSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   });
 
   const signIn = useMutation({
-    mutationFn: async (values: SignInValues) =>
-      unwrap(await api.POST("/v1/auth/staff/login", { body: values })),
+    mutationFn: (values: SignInValues) => signInRequest(values),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: sessionQuery.queryKey });
       onSignedIn();

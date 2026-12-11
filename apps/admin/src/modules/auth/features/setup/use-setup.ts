@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { api, queryClient, unwrap } from "@/lib/api";
+import { queryClient } from "@/lib/api";
 import { useAppForm } from "@/lib/form/use-app-form";
 import { sessionQuery } from "@/lib/session";
+import { completeSetup } from "../../shared/auth.service";
 import { rememberSetupStatus, type SetupStatus, setupQuery } from "../../shared/setup-query";
 import { emptySetup, setupSchema, type SetupValues, toSetupRequest } from "./setup.schema";
 
@@ -17,8 +18,7 @@ export function useSetup({ status, onDone }: { status: SetupStatus; onDone: () =
   });
 
   const setup = useMutation({
-    mutationFn: async (values: SetupValues) =>
-      unwrap(await api.POST("/v1/auth/setup", { body: toSetupRequest(values, status) })),
+    mutationFn: (values: SetupValues) => completeSetup(toSetupRequest(values, status)),
     onSuccess: (profile) => {
       queryClient.setQueryData(sessionQuery.queryKey, profile);
       queryClient.removeQueries({ queryKey: setupQuery.queryKey });

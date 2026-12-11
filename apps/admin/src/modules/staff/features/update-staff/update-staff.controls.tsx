@@ -15,7 +15,7 @@ export function UpdateStaffControls({ account }: { account: StaffAccount }) {
   return (
     <>
       {error && (
-        <span role="alert" className="self-center text-sm text-destructive">
+        <span role="alert" className="self-center text-sm font-semibold text-error">
           {t(errorKeyOf(error))}
         </span>
       )}

@@ -24,7 +24,7 @@ export function ApiHealthPage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold">{t("monitoring.apiHealth.title")}</h1>
+      <h1 className="font-display text-3xl font-semibold">{t("monitoring.apiHealth.title")}</h1>
       <Card>
         <CardHeader>
           <CardTitle>
@@ -36,7 +36,7 @@ export function ApiHealthPage() {
             {data?.services.map((service) => (
               <li key={service.name} className="flex items-center justify-between gap-4">
                 <span>{serviceLabel(service.name, t)}</span>
-                <Badge variant={service.up ? "secondary" : "destructive"}>
+                <Badge variant={service.up ? "ok" : "bad"}>
                   {t(service.up ? "monitoring.status.up" : "monitoring.status.down")}
                 </Badge>
               </li>

@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { api, unwrap } from "@/lib/api";
 import { useAppForm } from "@/lib/form/use-app-form";
 import { refreshStaffList } from "../../shared/staff-query";
+import { createStaff } from "../../shared/staff.service";
 import {
   createStaffSchema,
   type CreateStaffValues,
@@ -18,8 +18,7 @@ export function useCreateStaff() {
   });
 
   const create = useMutation({
-    mutationFn: async (values: CreateStaffValues) =>
-      unwrap(await api.POST("/v1/staff", { body: toCreateStaffRequest(values) })),
+    mutationFn: (values: CreateStaffValues) => createStaff(toCreateStaffRequest(values)),
     onSuccess: () => refreshStaffList(),
     onError: (error) => form.setServerErrors(error, { fields: { username_taken: "username" } }),
   });
