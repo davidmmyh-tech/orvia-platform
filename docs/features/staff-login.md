@@ -25,7 +25,7 @@ sequenceDiagram
     Admin->>API: staff login
     API->>DB: find staff user by username, verify password hash
     API->>Redis: create session (new id)
-    API-->>Admin: 204 + orvia_session cookie
+    API-->>Admin: 204 + orvia_staff_session cookie
     Admin->>Staff: back to the page they opened
 ```
 
@@ -50,13 +50,13 @@ sequenceDiagram
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
 | `GET /v1/csrf` | `security_csrf` | anyone (sets the CSRF cookie before any write) |
-| `POST /v1/auth/staff/login` | `auth_staffLogin` | anyone, rate limited |
-| `POST /v1/auth/staff/logout` | `auth_staffLogout` | signed-in staff |
-| `GET /v1/auth/staff/me` | `auth_staffMe` | signed-in staff (401 when signed out) |
-| `GET /v1/staff` | `staff_list` | staff, `admin` |
-| `POST /v1/staff` | `staff_create` | staff, `admin` |
-| `POST /v1/staff/{staffId}/password` | `staff_resetPassword` | staff, `admin` |
-| `PATCH /v1/staff/{staffId}` | `staff_update` | staff, `admin`, not on their own account |
+| `POST /v1/admin/auth/staff/login` | `auth_staffLogin` | anyone, rate limited |
+| `POST /v1/admin/auth/staff/logout` | `auth_staffLogout` | signed-in staff |
+| `GET /v1/admin/auth/staff/me` | `auth_staffMe` | signed-in staff (401 when signed out) |
+| `GET /v1/admin/staff` | `staff_list` | staff, `admin` |
+| `POST /v1/admin/staff` | `staff_create` | staff, `admin` |
+| `POST /v1/admin/staff/{staffId}/password` | `staff_resetPassword` | staff, `admin` |
+| `PATCH /v1/admin/staff/{staffId}` | `staff_update` | staff, `admin`, not on their own account |
 
 ## Actions
 
@@ -72,12 +72,12 @@ flowchart LR
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Sign in | `/login` form, anyone | `POST /v1/auth/staff/login` | waits; the button shows "Signing in" | session cookie, back to the `redirect` path; `invalid_credentials`, `rate_limited`, `validation_failed` |
-| Sign out | header button, any staff | `POST /v1/auth/staff/logout` | waits | cached data dropped, `/login` |
-| Create account | `/staff`, New account dialog, `admin` | `POST /v1/staff` | waits; the dialog cannot close | list refreshed; with an empty password, the generated one is shown once; `username_taken` under Username, `validation_failed` under the fields |
-| Reset password | `/staff`, row dialog, `admin` | `POST /v1/staff/{staffId}/password` | waits; the dialog cannot close | their sessions end; a generated password is shown once if left empty; `not_found`, `validation_failed` |
-| Make admin / Make editor | `/staff`, row button, `admin`, not on their own row | `PATCH /v1/staff/{staffId}` | optimistic: the row changes at once, goes back on refusal | list refetched; `cannot_change_own_account`, `not_found`, `forbidden`, shown in the row |
-| Disable / Enable | `/staff`, row button, `admin`, not on their own row | `PATCH /v1/staff/{staffId}` | optimistic, as above | disabling ends their sessions; same errors as above |
+| Sign in | `/login` form, anyone | `POST /v1/admin/auth/staff/login` | waits; the button shows "Signing in" | session cookie, back to the `redirect` path; `invalid_credentials`, `rate_limited`, `validation_failed` |
+| Sign out | header button, any staff | `POST /v1/admin/auth/staff/logout` | waits | cached data dropped, `/login` |
+| Create account | `/staff`, New account dialog, `admin` | `POST /v1/admin/staff` | waits; the dialog cannot close | list refreshed; with an empty password, the generated one is shown once; `username_taken` under Username, `validation_failed` under the fields |
+| Reset password | `/staff`, row dialog, `admin` | `POST /v1/admin/staff/{staffId}/password` | waits; the dialog cannot close | their sessions end; a generated password is shown once if left empty; `not_found`, `validation_failed` |
+| Make admin / Make editor | `/staff`, row button, `admin`, not on their own row | `PATCH /v1/admin/staff/{staffId}` | optimistic: the row changes at once, goes back on refusal | list refetched; `cannot_change_own_account`, `not_found`, `forbidden`, shown in the row |
+| Disable / Enable | `/staff`, row button, `admin`, not on their own row | `PATCH /v1/admin/staff/{staffId}` | optimistic, as above | disabling ends their sessions; same errors as above |
 
 Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_invalid`.
 
@@ -99,5 +99,5 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 ## Links
 
 - Swagger operations: `auth_staffLogin`, `auth_staffLogout`, `auth_staffMe`, `staff_list`, `staff_create`, `staff_resetPassword`, `staff_update`
-- Code: `apps/api/src/modules/auth/`, `apps/api/src/modules/staff/`, `apps/admin/src/modules/auth/`, `apps/admin/src/modules/staff/`
+- Code: `apps/api/src/modules/admin/auth/`, `apps/api/src/modules/admin/staff/`, `apps/admin/src/modules/auth/`, `apps/admin/src/modules/staff/`
 - Log events: `auth.staff_login_succeeded`, `auth.staff_login_failed`, `auth.staff_logged_out`, `staff.created`, `staff.password_reset`, `staff.role_changed`, `staff.disabled`, `staff.enabled` (audit events once the audit module exists)

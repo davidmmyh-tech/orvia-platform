@@ -24,7 +24,7 @@ flowchart TD
 ```
 
 - Everything is in the API process's memory. A restart starts over; the host keeps the full log.
-- Requests are grouped by route pattern (`/v1/content/entries/:key`), never the raw address, which holds ids. Requests a guard refuses (401, 403) and unknown paths (404) count; `/health` does not, since the uptime check polls it.
+- Requests are grouped by route pattern (`/v1/admin/content/entries/:key`), never the raw address, which holds ids. Requests a guard refuses (401, 403) and unknown paths (404) count; `/health` does not, since the uptime check polls it.
 - The log view reads the same lines pino writes to stdout, after its redaction, so nothing appears there that the log does not already hold.
 
 ## Routes
@@ -42,15 +42,15 @@ Admins land on `/monitoring` after sign-in; editors on `/cms`.
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
-| `GET /v1/monitoring/overview` | `monitoring_overview` | staff, `admin` |
-| `GET /v1/monitoring/logs?level=&q=&before=&limit=` | `monitoring_logs` | staff, `admin` |
+| `GET /v1/admin/monitoring/overview` | `monitoring_overview` | staff, `admin` |
+| `GET /v1/admin/monitoring/logs?level=&q=&before=&limit=` | `monitoring_logs` | staff, `admin` |
 
 ## Actions
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Read the overview | `/monitoring`, `admin` | `GET /v1/monitoring/overview` every 5 s | skeleton rows the first time; after, the last answer stays | tiles, charts, rules, slow routes; `forbidden` |
-| Pick a level | logs, level select | `GET /v1/monitoring/logs?level=…&limit=25` | previous lines at reduced opacity | the newest 25 lines from that level up |
+| Read the overview | `/monitoring`, `admin` | `GET /v1/admin/monitoring/overview` every 5 s | skeleton rows the first time; after, the last answer stays | tiles, charts, rules, slow routes; `forbidden` |
+| Pick a level | logs, level select | `GET /v1/admin/monitoring/logs?level=…&limit=25` | previous lines at reduced opacity | the newest 25 lines from that level up |
 | Search | logs, search field | the same, with `q`, 300 ms after typing stops | previous lines at reduced opacity | lines whose message, event or request id contain every word |
 | Older lines | scrolling near the end, or Load older lines | the same, with `before` = the last page's `nextCursor` | button busy | 25 more; the list stops at 200 and points to level and search |
 | Live on or off | logs, switch (off when the page opens) | refreshes the loaded pages every 5 s when on; Refresh button when off | Refresh: its icon turns | — |
@@ -89,5 +89,5 @@ stateDiagram-v2
 ## Links
 
 - Swagger operations: `monitoring_overview`, `monitoring_logs`
-- Code: `apps/api/src/modules/monitoring`, `apps/api/src/infra/logger/recent-logs.ts`, `apps/admin/src/modules/monitoring`
+- Code: `apps/api/src/modules/admin/monitoring`, `apps/api/src/infra/logger/recent-logs.ts`, `apps/admin/src/modules/monitoring`
 - Log events: `monitoring.rule_firing`, `monitoring.rule_resolved` (warn and info, once per change), `monitoring.sample_failed`

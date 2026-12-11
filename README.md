@@ -16,7 +16,7 @@ pnpm dev                             # every app; or pnpm dev:landing
 | App | URL |
 | --- | --- |
 | landing | http://localhost:3000 |
-| api | http://localhost:4000 (Swagger at /docs) |
+| api | http://localhost:4000 (Swagger: /docs/admin for staff routes, /docs for the rest) |
 | dashboard | http://localhost:5173 |
 | admin | http://localhost:5174 |
 

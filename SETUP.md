@@ -30,7 +30,7 @@ main.ts, app.module.ts
 config/                  # env schema and validation
 common/                  # ErrorResponse, pagination, filters, guards, interceptors
 infra/                   # adapters: database/, payments/, email/, llm/, storage/
-modules/<module>/
+modules/<group>/<module>/ # groups: admin (staff, served under /v1/admin/*), public (no session), customer
   <module>.module.ts     # wires the module's features; exports its public services
   domain/                # entities, rules, repository; shared inside the module only
   features/<feature>/
@@ -55,7 +55,8 @@ modules/<module>/
 Components used by two or more apps live in `packages/ui` (`@orvia/ui/app`), not in an app (`frontend` skill).
 
 
-- API: `auth`, `workspaces`, `agents`, `tasks`, `approvals`, `billing`, `content`, `flags`, `audit`, `admin`, `health`.
+- API: `admin/` (`auth`, `staff`, `content`, `monitoring`, `flags`, `audit`), `public/` (`health`, `published-content`), `customer/` (`auth`, `workspaces`, `agents`, `tasks`, `approvals`, `billing`).
+- API groups are isolated: each has its own session cookie, guard and allowed origins (`ADMIN_ORIGINS` for `admin/`), and its own Swagger UI (`/docs/admin`, `/docs`).
 - Dashboard: `team`, `approvals`, `billing`, `settings`.
 - Admin: `cms`, `flags`, `users`, `monitoring`.
 
@@ -90,7 +91,7 @@ The content model and CMS features are planned per feature (`docs/features/`), n
 
 Covers the API in production. The logger is set up in step 8.
 
-1. **Health checks.** `modules/health` with `@nestjs/terminus`: `GET /health` (liveness, no dependencies) and `GET /health/ready` (database and other required services). Both are excluded from request logs (step 8.3).
+1. **Health checks.** `modules/public/health` with `@nestjs/terminus`: `GET /health` (liveness, no dependencies) and `GET /health/ready` (database and other required services). Both are excluded from request logs (step 8.3).
 2. **Uptime.** An external uptime check calls `/health/ready` and the landing root every minute and alerts on failure. The tool is not decided (see section 9).
 3. **Errors.** The global exception filter logs every 5xx with its `requestId`. The error tracker is not decided (see section 9).
 4. **Metrics.** Request count, latency and error rate per route, plus process memory and event-loop lag. Start with the admin `monitoring` module reading from the database and logs. A metrics store is only added if that becomes too slow (see section 9).
@@ -281,7 +282,7 @@ Create `packages/testing` named `@orvia/testing` (private, workspace package). I
 4. Add a root script `api:generate` that runs step 2, then step 3.
 5. Add `@orvia/api-client@workspace:*` to dashboard and admin. Do not add it to `apps/api`.
 6. In CI, run `pnpm api:generate` and fail if `git diff --exit-code` shows changes. This stops stale types from shipping.
-7. Serve Swagger UI at `/docs` (`SwaggerModule.setup`) in staging and locally only. Gate it on an explicit flag, `SWAGGER_ENABLED=true`, set in staging and in local `.env` files (and in `apps/api/.env.example`), never in production. Do not gate it on `NODE_ENV`, because staging may run with `NODE_ENV=production`.
+7. Serve Swagger UI at `/docs/admin` (staff routes) and `/docs` (the rest) (`SwaggerModule.setup`) in staging and locally only. Gate it on an explicit flag, `SWAGGER_ENABLED=true`, set in staging and in local `.env` files (and in `apps/api/.env.example`), never in production. Do not gate it on `NODE_ENV`, because staging may run with `NODE_ENV=production`.
 8. Define the shared schemas once in `apps/api/src/common/`: the success envelope (every 2xx body is `{ data }`; 204 has no body), `ErrorResponse` (`statusCode`, `errorCode`, `message`, `requestId`, and `details` for `validation_failed` field errors and the down services of a failed readiness check) and the pagination shape (once its style is decided, section 9). An interceptor wraps every success in `{ data }`, the global exception filter returns `ErrorResponse`, and a contract test fails if any documented response breaks either shape (`api-documentation` skill). An unreachable Postgres or Redis returns 503 `service_unavailable`, not 500.
 
 ## 7. Check the setup

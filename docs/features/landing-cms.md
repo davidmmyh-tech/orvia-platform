@@ -55,14 +55,14 @@ sequenceDiagram
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
-| `GET /v1/content/entries` | `content_listEntries` | staff |
-| `GET /v1/content/entries/{key}` | `content_getEntry` | staff |
-| `PUT /v1/content/entries/{key}/draft` | `content_saveDraft` | staff |
-| `POST /v1/content/entries/{key}/publish` | `content_publish` | staff |
-| `GET /v1/content/entries/{key}/versions` | `content_listVersions` | staff |
-| `POST /v1/content/entries/{key}/versions/{version}/rollback` | `content_rollback` | staff |
-| `GET /v1/content/deploys` | `content_listDeploys` | staff |
-| `POST /v1/content/deploys/{deployId}/retry` | `content_retryDeploy` | staff |
+| `GET /v1/admin/content/entries` | `content_listEntries` | staff |
+| `GET /v1/admin/content/entries/{key}` | `content_getEntry` | staff |
+| `PUT /v1/admin/content/entries/{key}/draft` | `content_saveDraft` | staff |
+| `POST /v1/admin/content/entries/{key}/publish` | `content_publish` | staff |
+| `GET /v1/admin/content/entries/{key}/versions` | `content_listVersions` | staff |
+| `POST /v1/admin/content/entries/{key}/versions/{version}/rollback` | `content_rollback` | staff |
+| `GET /v1/admin/content/deploys` | `content_listDeploys` | staff |
+| `POST /v1/admin/content/deploys/{deployId}/retry` | `content_retryDeploy` | staff |
 | `GET /v1/content/published` | `content_published` | anyone (cached 60 s, 30 a minute per IP) |
 | landing `POST /api/revalidate` | — | the worker, with `x-revalidate-secret`; Caddy answers 404 from outside |
 
@@ -129,5 +129,5 @@ stateDiagram-v2
 ## Links
 
 - Swagger operations: `content_*`
-- Code: `apps/api/src/modules/content/`, `apps/admin/src/modules/cms/`, `packages/content/`
+- Code: `apps/api/src/modules/admin/content/`, `apps/api/src/modules/public/published-content/`, `apps/admin/src/modules/cms/`, `packages/content/`
 - Log events (audit events later): `content.saved`, `content.published`, `content.rolled_back`, `content.deploy_failed`

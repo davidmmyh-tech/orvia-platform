@@ -16,7 +16,7 @@ Each feature has one Markdown file in `docs/features/`, with Mermaid diagrams th
    - **Pages:** each path in each app, who can open it, and where it sends you when you cannot (signed out, wrong role, already done).
    - **API:** each endpoint as `METHOD /path`, its `operationId`, and who may call it.
 
-   Paths are written exactly as in the code (`/staff`, `/v1/staff/{staffId}`), with the Arabic path too where a page has one (`/ar/contact`). For a planned feature, write the agreed paths, or `TBD` until they are agreed.
+   Paths are written exactly as in the code (`/staff`, `/v1/admin/staff/{staffId}`), with the Arabic path too where a page has one (`/ar/contact`). For a planned feature, write the agreed paths, or `TBD` until they are agreed.
 5. **Every feature doc has an Actions section.** It is one table, plus a `flowchart` when a page has several actions. Each row is one thing a person can do. It says:
    - where they do it (page, button or dialog), and who can;
    - the endpoint it calls;

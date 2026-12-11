@@ -5,7 +5,7 @@ description: API documentation rules for apps/api (NestJS). Use when adding or c
 
 # API documentation (apps/api)
 
-API docs use Swagger, generated from the code. Swagger UI (`/docs`) is served in staging and locally, never in production. Controllers and DTOs, documented with `@nestjs/swagger`, produce `apps/api/openapi.json`. `@orvia/api-client` is generated from that spec. One-time setup is in `SETUP.md` (step 6c).
+API docs use Swagger, generated from the code. Swagger UI is served in staging and locally, never in production: `/docs/admin` for staff routes (`/v1/admin/*`), `/docs` for the rest. `openapi.json` stays one full spec. Controllers and DTOs, documented with `@nestjs/swagger`, produce `apps/api/openapi.json`. `@orvia/api-client` is generated from that spec. One-time setup is in `SETUP.md` (step 6c).
 
 ## Rules
 

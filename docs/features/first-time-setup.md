@@ -27,7 +27,7 @@ sequenceDiagram
     API->>API: check the setup token
     API->>DB: lock, check still empty, create admin
     API->>Redis: create session
-    API-->>Admin: 201 profile + orvia_session cookie
+    API-->>Admin: 201 profile + orvia_staff_session cookie
     Admin->>Owner: signed in, on the home page
 ```
 
@@ -44,8 +44,8 @@ sequenceDiagram
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
-| `GET /v1/auth/setup` | `auth_setupStatus` | anyone |
-| `POST /v1/auth/setup` | `auth_setup` | anyone with the setup token (none needed locally), while no staff account exists; 5 per IP per 15 minutes |
+| `GET /v1/admin/auth/setup` | `auth_setupStatus` | anyone |
+| `POST /v1/admin/auth/setup` | `auth_setup` | anyone with the setup token (none needed locally), while no staff account exists; 5 per IP per 15 minutes |
 
 ## Actions
 
@@ -59,7 +59,7 @@ flowchart LR
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Create admin account | `/setup` form, anyone (with the token on servers) | `POST /v1/auth/setup` | waits; the button shows "Creating account…" | session cookie, `/`; this browser stores `done`; `setup_token_invalid` under Setup token, `setup_closed`, `setup_done`, `validation_failed` under the fields, `rate_limited`, `csrf_invalid` |
+| Create admin account | `/setup` form, anyone (with the token on servers) | `POST /v1/admin/auth/setup` | waits; the button shows "Creating account…" | session cookie, `/`; this browser stores `done`; `setup_token_invalid` under Setup token, `setup_closed`, `setup_done`, `validation_failed` under the fields, `rate_limited`, `csrf_invalid` |
 
 ## States
 
@@ -73,7 +73,7 @@ stateDiagram-v2
     done --> [*]
 ```
 
-`GET /v1/auth/setup` returns the status. It is computed on each call: `done` when any staff account exists, otherwise `open` or `closed` depending on the token. Nothing is stored.
+`GET /v1/admin/auth/setup` returns the status. It is computed on each call: `done` when any staff account exists, otherwise `open` or `closed` depending on the token. Nothing is stored.
 
 ## Rules and edge cases
 
@@ -92,6 +92,6 @@ stateDiagram-v2
 ## Links
 
 - Swagger operations: `auth_setupStatus`, `auth_setup`
-- Code: `apps/api/src/modules/auth/features/first-setup/`, `apps/admin/src/modules/auth/features/setup/`
+- Code: `apps/api/src/modules/admin/auth/features/first-setup/`, `apps/admin/src/modules/auth/features/setup/`
 - Tests: `apps/api/test/integration/first-setup.int-spec.ts`; e2e `apps/admin/e2e/first-setup.setup.ts` runs setup in the browser at the start of every e2e run (empty `orvia_e2e` database), and the other e2e tests sign in as that admin.
 - Log events: `auth.setup_completed` (info, staff id), `auth.setup_refused` (warn, reason code only)
