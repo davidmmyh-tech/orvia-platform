@@ -1,0 +1,68 @@
+import { createRoute, redirect, useRouter } from "@tanstack/react-router";
+import { queryClient } from "@/lib/api";
+import { meQuery, safeRedirect } from "@/lib/session";
+import { rootRoute } from "@/root-route";
+import { ConfirmEmailPage } from "./features/confirm-email/confirm-email.page";
+import { ForgotPasswordPage } from "./features/forgot-password/forgot-password.page";
+import { ResetPasswordPage } from "./features/reset-password/reset-password.page";
+import { SignInPage } from "./features/sign-in/sign-in.page";
+import { SignUpPage } from "./features/sign-up/sign-up.page";
+import { VerifyEmailPage } from "./features/verify-email/verify-email.page";
+
+/** Signed in already: go on to `to`. If the API cannot answer, show the page; its form will say why. */
+const signedOutOnly = (to: string) => async () => {
+  const me = await queryClient.ensureQueryData(meQuery).catch(() => null);
+  if (me) throw redirect({ href: to });
+};
+
+type SignInSearch = { redirect?: string; notice?: "password-changed" };
+
+function SignInRoute() {
+  const router = useRouter();
+  const { redirect: back, notice } = signInRoute.useSearch();
+  return <SignInPage passwordChanged={notice === "password-changed"} onSignedIn={() => router.history.replace(safeRedirect(back))} />;
+}
+
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-in",
+  validateSearch: (search: Record<string, unknown>): SignInSearch => ({
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+    notice: search.notice === "password-changed" ? "password-changed" : undefined,
+  }),
+  beforeLoad: ({ search }) => signedOutOnly(safeRedirect(search.redirect))(),
+  component: SignInRoute,
+});
+
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-up",
+  beforeLoad: signedOutOnly("/"),
+  component: SignUpPage,
+});
+
+function VerifyEmailRoute() {
+  const router = useRouter();
+  return <VerifyEmailPage onVerified={(workspaceId) => void router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true })} />;
+}
+
+/** Anyone: opening the link signs in, whoever was signed in before. */
+const verifyEmailRoute = createRoute({ getParentRoute: () => rootRoute, path: "/verify-email", component: VerifyEmailRoute });
+
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/forgot-password",
+  beforeLoad: signedOutOnly("/settings/profile"),
+  component: ForgotPasswordPage,
+});
+
+function ResetPasswordRoute() {
+  const router = useRouter();
+  return <ResetPasswordPage onDone={() => void router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: "password-changed" }, replace: true })} />;
+}
+
+const resetPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: ResetPasswordRoute });
+
+const confirmEmailRoute = createRoute({ getParentRoute: () => rootRoute, path: "/confirm-email", component: ConfirmEmailPage });
+
+export const authRoutes = [signInRoute, signUpRoute, verifyEmailRoute, forgotPasswordRoute, resetPasswordRoute, confirmEmailRoute] as const;

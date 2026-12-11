@@ -1,0 +1,58 @@
+import { AuthLayout } from "@orvia/ui/app/auth-layout";
+import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { Button } from "@orvia/ui/ui/button";
+import { useT } from "@/lib/i18n";
+import { AuthFooterLink } from "../../shared/auth-links";
+import { ResendVerification } from "../../shared/resend-verification";
+import { useSignIn } from "./use-sign-in";
+
+/** Email and password. UI only; the logic is in useSignIn. */
+export function SignInPage({ onSignedIn, passwordChanged = false }: { onSignedIn: () => void; passwordChanged?: boolean }) {
+  const { t } = useT();
+  const { form, submit, pending, problem } = useSignIn({ onSignedIn });
+  const { errors } = form.formState;
+
+  return (
+    <AuthLayout brandName={t("app.name")} title={t("auth.signIn.title")}>
+      <div className="space-y-4">
+        {passwordChanged && (
+          <Alert>
+            <AlertDescription>{t("auth.signIn.passwordChanged")}</AlertDescription>
+          </Alert>
+        )}
+        <form className="space-y-4" onSubmit={submit} noValidate>
+          <FormError error={errors.root} />
+          {problem?.kind === "delayed" && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{t("auth.signIn.delayed", { seconds: problem.seconds })}</AlertDescription>
+            </Alert>
+          )}
+          {problem?.kind === "notVerified" && (
+            <Alert role="alert">
+              <AlertDescription>{t("auth.signIn.notVerified")}</AlertDescription>
+            </Alert>
+          )}
+          <TextField id="email" label={t("auth.field.email")} error={errors.email} type="email" autoComplete="email" dir="ltr" {...form.register("email")} />
+          <TextField
+            id="password"
+            label={t("auth.field.password")}
+            error={errors.password}
+            type="password"
+            autoComplete="current-password"
+            dir="ltr"
+            {...form.register("password")}
+          />
+          <Button type="submit" className="w-full" loading={pending}>
+            {pending ? t("auth.signIn.submitting") : t("auth.signIn.submit")}
+          </Button>
+        </form>
+        {problem?.kind === "notVerified" && <ResendVerification email={problem.email} />}
+        <AuthFooterLink to="/forgot-password">{t("auth.signIn.forgot")}</AuthFooterLink>
+        <AuthFooterLink question={t("auth.signIn.noAccount")} to="/sign-up">
+          {t("auth.signIn.signUpLink")}
+        </AuthFooterLink>
+      </div>
+    </AuthLayout>
+  );
+}

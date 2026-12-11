@@ -1,9 +1,9 @@
 import { createRoute } from "@tanstack/react-router";
-import { rootRoute } from "@/root-route";
+import { signedInRoute } from "@/root-route";
 import { InboxPage } from "./features/inbox/inbox.page";
 
 const inboxRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => signedInRoute,
   path: "/approvals",
   component: InboxPage,
 });

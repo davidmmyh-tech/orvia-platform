@@ -1,0 +1,36 @@
+import type { components } from "@orvia/api-client";
+import { api, unwrap } from "@/lib/api";
+
+/** API calls for signing up and in. Hooks call these, never `api` directly. */
+
+export type RegisterBody = components["schemas"]["RegisterDto"];
+export type Locale = components["schemas"]["Locale"];
+
+export async function register(body: RegisterBody): Promise<void> {
+  unwrap(await api.POST("/v1/auth/register", { body }));
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  unwrap(await api.POST("/v1/auth/email-verification/resend", { body: { email } }));
+}
+
+/** Opens the verification link: signs in and returns the new workspace's id. */
+export async function verifyEmail(token: string): Promise<string> {
+  return unwrap(await api.POST("/v1/auth/email-verification", { body: { token } })).workspaceId;
+}
+
+export async function signIn(body: { email: string; password: string }): Promise<void> {
+  unwrap(await api.POST("/v1/auth/login", { body }));
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  unwrap(await api.POST("/v1/auth/password-reset", { body: { email } }));
+}
+
+export async function resetPassword(body: { token: string; password: string }): Promise<void> {
+  unwrap(await api.POST("/v1/auth/password-reset/confirm", { body }));
+}
+
+export async function confirmEmailChange(token: string): Promise<void> {
+  unwrap(await api.POST("/v1/me/email/confirm", { body: { token } }));
+}

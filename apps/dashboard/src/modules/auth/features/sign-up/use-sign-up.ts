@@ -1,0 +1,22 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAppForm } from "@orvia/api-client/form";
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useT } from "@/lib/i18n";
+import { register } from "../../shared/auth.service";
+import { signUpDefaults, signUpSchema, type SignUpValues, toRegisterBody } from "./sign-up.schema";
+
+/** Sign-up logic: the form and the call. On success the page shows "check your email" for the address. No markup. */
+export function useSignUp() {
+  const { locale } = useT();
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const form = useAppForm<SignUpValues>({ resolver: zodResolver(signUpSchema), defaultValues: signUpDefaults });
+
+  const signUp = useMutation({
+    mutationFn: (values: SignUpValues) => register(toRegisterBody(values, locale)),
+    onSuccess: (_data, values) => setSentTo(values.email),
+    onError: (error) => form.setServerErrors(error),
+  });
+
+  return { form, submit: form.handleSubmit((values) => signUp.mutate(values)), pending: signUp.isPending, sentTo };
+}

@@ -1,0 +1,67 @@
+import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiError, mockApi, renderWithApp } from "@/test/render";
+import { SignUpPage } from "./sign-up.page";
+
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a> }));
+
+// The country Select is a Radix popover; jsdom cannot open it, so tests set the value through the hidden native select.
+function fill(labels: Record<"name" | "email" | "password" | "confirm" | "business", string>) {
+  fireEvent.change(screen.getByLabelText(labels.name), { target: { value: "Test Owner" } });
+  fireEvent.change(screen.getByLabelText(labels.email), { target: { value: "owner@example.test" } });
+  fireEvent.change(screen.getByLabelText(labels.password), { target: { value: "test-password-123" } });
+  fireEvent.change(screen.getByLabelText(labels.confirm), { target: { value: "test-password-123" } });
+  fireEvent.change(screen.getByLabelText(labels.business), { target: { value: "Test Business 1" } });
+  fireEvent.change(document.querySelector("select")!, { target: { value: "EG" } });
+}
+
+const en = { name: "Your name", email: "Email", password: "Password", confirm: "Confirm password", business: "Business name" };
+
+describe("SignUpPage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
+
+  it("sends the form with the page's language, then says to check the email", async () => {
+    const requests = mockApi({ "POST /v1/auth/register": () => ({ status: 204 }) });
+    renderWithApp(<SignUpPage />);
+    fill(en);
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(screen.getByText(/We sent a link to owner@example.test/)).toBeInTheDocument();
+    const body = await requests.find((r) => r.url.endsWith("/v1/auth/register"))!.json();
+    expect(body).toEqual({ name: "Test Owner", email: "owner@example.test", password: "test-password-123", businessName: "Test Business 1", country: "EG", locale: "en" });
+  });
+
+  it("checks the fields before sending anything", async () => {
+    const requests = mockApi({});
+    renderWithApp(<SignUpPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect((await screen.findAllByText("Fill this in.")).length).toBeGreaterThanOrEqual(3);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("says when sign-up is paused", async () => {
+    mockApi({ "POST /v1/auth/register": () => apiError(403, "signup_closed") });
+    renderWithApp(<SignUpPage />);
+    fill(en);
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText("New sign-ups are paused for now. Try again later.")).toBeInTheDocument();
+  });
+
+  it("works in Arabic, and sends ar as the language", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    const requests = mockApi({ "POST /v1/auth/register": () => ({ status: 204 }) });
+    renderWithApp(<SignUpPage />);
+    expect(screen.getByRole("heading", { name: "أنشئ حسابك في أورفيا" })).toBeInTheDocument();
+    fill({ name: "اسمك", email: "البريد الإلكتروني", password: "كلمة المرور", confirm: "تأكيد كلمة المرور", business: "اسم النشاط التجاري" });
+    fireEvent.click(screen.getByRole("button", { name: "إنشاء الحساب" }));
+
+    expect(await screen.findByRole("heading", { name: "تحقق من بريدك" })).toBeInTheDocument();
+    await waitFor(() => expect(document.documentElement).toHaveAttribute("dir", "rtl"));
+    expect((await requests.find((r) => r.url.endsWith("/v1/auth/register"))!.json()).locale).toBe("ar");
+  });
+});
