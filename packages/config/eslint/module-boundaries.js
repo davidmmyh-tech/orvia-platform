@@ -11,15 +11,25 @@ import path from "node:path";
 const MODULE_PATH = /[\\/]src[\\/]modules[\\/]([^\\/]+)(?:[\\/](.+))?$/;
 const SOURCE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 
-/** Where a file sits: its src root, module, path inside the module and feature. */
-export function locate(file) {
+/**
+ * Where a file sits: its module, path inside the module and feature.
+ * With `groups` (for example admin, public), `modules/<group>/<name>` is the module
+ * `<group>/<name>`, and files directly in `modules/<group>/` belong to the group's own module.
+ */
+export function locate(file, groups = []) {
   const normalized = path.resolve(file);
   const match = MODULE_PATH.exec(normalized);
   if (!match) return null;
-  const [, moduleName, rest = ""] = match;
-  const inner = rest.replace(SOURCE_EXT, "").split(/[\\/]/).filter(Boolean);
+  const [, first, rest = ""] = match;
+  let moduleName = first;
+  let inner = rest.replace(SOURCE_EXT, "").split(/[\\/]/).filter(Boolean);
+  if (groups.includes(first) && inner.length > 1) {
+    moduleName = `${first}/${inner[0]}`;
+    inner = inner.slice(1);
+  }
   return {
     module: moduleName,
+    name: moduleName.split("/").pop(),
     inner: inner.join("/"),
     feature: inner[0] === "features" ? (inner[1] ?? null) : null,
   };
@@ -42,12 +52,12 @@ export function resolveImport(fromFile, specifier) {
 }
 
 /** Problem with one import, or null when it is allowed. */
-export function checkImport(fromFile, specifier, publicEntries) {
+export function checkImport(fromFile, specifier, publicEntries, groups = []) {
   const target = resolveImport(fromFile, specifier);
   if (!target) return null;
-  const to = locate(target);
+  const to = locate(target, groups);
   if (!to) return null;
-  const from = locate(fromFile);
+  const from = locate(fromFile, groups);
 
   if (from && from.module === to.module) {
     if (from.feature && to.feature && from.feature !== to.feature) {
@@ -56,14 +66,17 @@ export function checkImport(fromFile, specifier, publicEntries) {
     return null;
   }
 
-  const allowed = publicEntries.map((entry) => entry.replaceAll("{module}", to.module));
+  const allowed = publicEntries.map((entry) => entry.replaceAll("{module}", to.name));
   if (allowed.includes(to.inner)) return null;
   const names = [...new Set(allowed.map((entry) => entry || "index"))];
   return { messageId: "privateModule", data: { module: to.module, entries: names.join(", ") } };
 }
 
-/** @param {{ publicEntries: string[] }} options "" and "index" mean the module folder's index file. */
-export function moduleBoundaries({ publicEntries }) {
+/**
+ * @param {{ publicEntries: string[], groups?: string[] }} options "" and "index" mean the module
+ * folder's index file. `groups` are folders under modules/ that hold modules instead of being one.
+ */
+export function moduleBoundaries({ publicEntries, groups = [] }) {
   const rule = {
     meta: {
       type: "problem",
@@ -79,7 +92,7 @@ export function moduleBoundaries({ publicEntries }) {
       const check = (node) => {
         const source = node.source;
         if (!source || source.type !== "Literal" || typeof source.value !== "string") return;
-        const problem = checkImport(file, source.value, publicEntries);
+        const problem = checkImport(file, source.value, publicEntries, groups);
         if (problem) context.report({ node: source, ...problem });
       };
       return {

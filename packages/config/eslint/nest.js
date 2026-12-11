@@ -11,7 +11,11 @@ export default defineConfig([
   tseslint.configs.recommended,
   {
     languageOptions: { globals: globals.node },
-    plugins: { orvia: moduleBoundaries({ publicEntries: ["{module}.module", "{module}.jobs.module"] }) },
+    plugins: { orvia: moduleBoundaries({
+        publicEntries: ["{module}.module", "{module}.jobs.module"],
+        // Modules are grouped by who calls them: modules/admin/<name>, modules/public/<name>.
+        groups: ["admin", "public", "customer"],
+      }) },
     rules: {
       "orvia/module-boundaries": "error",
       // Logs go through the pino logger (backend-logging skill).

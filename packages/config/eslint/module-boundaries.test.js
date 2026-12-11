@@ -35,6 +35,19 @@ test("nest modules are public through their module files", () => {
   assert.equal(checkImport(appModule, "./modules/health/health.controller", nest)?.messageId, "privateModule");
 });
 
+test("grouped nest modules (modules/<group>/<name>) are public through their module files", () => {
+  const groups = ["admin", "public"];
+  const appModule = file("app.module.ts");
+  assert.equal(checkImport(appModule, "./modules/admin/admin.module", nest, groups), null);
+  assert.equal(checkImport(appModule, "./modules/admin/auth/auth.module", nest, groups), null);
+  assert.equal(checkImport(appModule, "./modules/admin/auth/domain/password", nest, groups)?.messageId, "privateModule");
+  const publicFile = file("modules/public/health/features/check/check.controller.ts");
+  assert.equal(checkImport(publicFile, "../../../../admin/content/content.module", nest, groups), null);
+  assert.equal(checkImport(publicFile, "../../../../admin/content/domain/dto", nest, groups)?.messageId, "privateModule");
+  // Within one grouped module, its own files are free.
+  assert.equal(checkImport(file("modules/admin/auth/auth.module.ts"), "./domain/password", nest, groups), null);
+});
+
 test("package imports are ignored", () => {
   assert.equal(checkImport(file("router.tsx"), "@tanstack/react-router", react), null);
 });
