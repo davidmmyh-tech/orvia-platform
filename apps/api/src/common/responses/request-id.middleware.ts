@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createParamDecorator, type ExecutionContext } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 
 /** A client-sent x-request-id is kept only if it is short and safe to log. */
@@ -12,6 +13,11 @@ export function requestIdOf(req: { id?: unknown; headers: Request["headers"] }):
   const sent = req.headers[REQUEST_ID_HEADER];
   return typeof sent === "string" && SAFE_REQUEST_ID.test(sent) ? sent : randomUUID();
 }
+
+/** The request's id as a handler param, to pass into queued jobs (backend-logging rule 6). */
+export const RequestId = createParamDecorator((_data: unknown, context: ExecutionContext): string =>
+  requestIdOf(context.switchToHttp().getRequest<Request & { id?: unknown }>()),
+);
 
 /**
  * Runs first, before body parsing and routing, so even a request that fails there

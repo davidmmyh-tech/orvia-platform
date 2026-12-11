@@ -2,9 +2,9 @@
 // The database URL is set in prisma.config.ts, not here.
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
   // Compiled output is plain JS, so generated imports must point at .js files.
   importFileExtension = "js"
 }
@@ -34,5 +34,79 @@ model StaffUser {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
+  contentDrafts   ContentEntry[]   @relation("ContentDraftUpdatedBy")
+  contentVersions ContentVersion[] @relation("ContentPublishedBy")
+  landingDeploys  LandingDeploy[]  @relation("LandingDeployRequestedBy")
+
   @@map("staff_users")
+}
+
+/// Landing CMS (docs/features/landing-cms.md). One row per entry key (`landing`, `pricing`, …).
+model ContentEntry {
+  key                   String   @id
+  /// The working draft, in the entry's @orvia/content shape.
+  draft                 Json
+  /// Goes up by one on every save; a save must name the version it started from.
+  draftVersion          Int      @default(1) @map("draft_version")
+  draftUpdatedAt        DateTime @map("draft_updated_at")
+  /// Null when saved on the server (content:seed).
+  draftUpdatedById      String?  @map("draft_updated_by_id") @db.Uuid
+  /// Latest published version number; null until the first publish.
+  publishedVersion      Int?     @map("published_version")
+  /// The draft version that was last published, to tell if the draft has unpublished changes.
+  publishedDraftVersion Int?     @map("published_draft_version")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  draftUpdatedBy StaffUser?       @relation("ContentDraftUpdatedBy", fields: [draftUpdatedById], references: [id], onDelete: SetNull)
+  versions       ContentVersion[]
+
+  @@map("content_entries")
+}
+
+/// A published version. Never changed or deleted; a rollback adds a new one.
+model ContentVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  entryKey       String   @map("entry_key")
+  version        Int
+  content        Json
+  publishedAt    DateTime @map("published_at")
+  publishedById  String?  @map("published_by_id") @db.Uuid
+  /// Set when this version is a rollback: the version it copies.
+  rolledBackFrom Int?     @map("rolled_back_from")
+
+  entry       ContentEntry @relation(fields: [entryKey], references: [key], onDelete: Cascade)
+  publishedBy StaffUser?   @relation("ContentPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@unique([entryKey, version])
+  @@map("content_versions")
+}
+
+enum LandingDeployStatus {
+  queued
+  running
+  succeeded
+  failed
+  /// The landing revalidate URL is not configured here (LANDING_REVALIDATE_URL unset).
+  skipped
+
+  @@map("landing_deploy_status")
+}
+
+/// One landing refresh (revalidate call): a publish or rollback queues one (or joins the one still queued).
+model LandingDeploy {
+  id            String              @id @default(uuid()) @db.Uuid
+  status        LandingDeployStatus @default(queued)
+  /// Attempts at calling the landing so far.
+  attempts      Int                 @default(0)
+  /// Stable code of the last failure (`hook_timeout`, `hook_status_500`, …).
+  errorCode     String?             @map("error_code")
+  requestedAt   DateTime            @map("requested_at")
+  requestedById String?             @map("requested_by_id") @db.Uuid
+  finishedAt    DateTime?           @map("finished_at")
+
+  requestedBy StaffUser? @relation("LandingDeployRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([requestedAt])
+  @@map("landing_deploys")
 }

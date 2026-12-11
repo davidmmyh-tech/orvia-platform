@@ -32,8 +32,18 @@ export const envSchema = z
     SWAGGER_ENABLED: z.stringbool().default(false),
     /** Opens first-time setup on a server (docs/features/first-time-setup.md). Not needed locally. */
     SETUP_TOKEN: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
+    /**
+     * The landing's revalidate endpoint, called after a CMS publish (docs/features/landing-cms.md),
+     * on the internal network (http://landing:3000/api/revalidate). Unset: those calls are skipped.
+     */
+    LANDING_REVALIDATE_URL: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
+    /** Shared with the landing; sent as x-revalidate-secret. */
+    LANDING_REVALIDATE_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
   })
   .superRefine((env, ctx) => {
+    if (env.LANDING_REVALIDATE_URL && !env.LANDING_REVALIDATE_SECRET) {
+      ctx.addIssue({ code: "custom", path: ["LANDING_REVALIDATE_SECRET"], message: "required with LANDING_REVALIDATE_URL" });
+    }
     if (env.APP_ENV === "local") return;
     if (env.CORS_ORIGINS.length === 0) {
       ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "required outside local" });

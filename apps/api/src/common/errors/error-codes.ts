@@ -22,6 +22,10 @@ export const ErrorCode = {
   setup_done: "setup_done",
   setup_closed: "setup_closed",
   setup_token_invalid: "setup_token_invalid",
+  // Landing CMS (docs/features/landing-cms.md)
+  content_draft_conflict: "content_draft_conflict",
+  content_no_changes: "content_no_changes",
+  content_deploy_not_failed: "content_deploy_not_failed",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -9,6 +9,8 @@
 const shared = {
   rootDir: ".",
   testEnvironment: "node",
+  // Workspace packages (@orvia/content) resolve to their TypeScript source in tests, to dist at runtime.
+  testEnvironmentOptions: { customExportConditions: ["orvia-source", "node", "node-addons"] },
   moduleFileExtensions: ["ts", "js", "json"],
   // Relative ".js" imports (the generated Prisma client) point at .ts sources in tests.
   moduleNameMapper: { "^(\\.{1,2}/.*)\\.js$": "$1" },

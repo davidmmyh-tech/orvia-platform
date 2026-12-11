@@ -674,6 +674,726 @@
           "admin"
         ]
       }
+    },
+    "/v1/content/published": {
+      "get": {
+        "description": "Public: it is what the public site shows. The latest published version of every entry, read by the landing build. Cached for a minute; a publish clears the cache.",
+        "operationId": "content_published",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublishedContentDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: an entry has never been published (run content:seed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The published landing content",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/v1/content/deploys": {
+      "get": {
+        "description": "Any signed-in staff member. Newest first, the latest 20.",
+        "operationId": "content_listDeploys",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LandingDeployDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Recent landing refreshs",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
+    },
+    "/v1/content/deploys/{deployId}/retry": {
+      "post": {
+        "description": "Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.",
+        "operationId": "content_retryDeploy",
+        "parameters": [
+          {
+            "name": "deployId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LandingDeployDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_deploy_not_failed`: it is queued, running or done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Retry a failed landing refresh",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
+    },
+    "/v1/content/entries": {
+      "get": {
+        "description": "Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.",
+        "operationId": "content_listEntries",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ContentEntrySummaryDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "List the CMS entries",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
+    },
+    "/v1/content/entries/{key}": {
+      "get": {
+        "description": "Any signed-in staff member.",
+        "operationId": "content_getEntry",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "The entry.",
+            "schema": {
+              "example": "landing",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ContentKey"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ContentEntryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: unknown key, or not seeded yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Get an entry with its draft",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
+    },
+    "/v1/content/entries/{key}/draft": {
+      "put": {
+        "description": "Any signed-in staff member. The landing does not change until the draft is published.",
+        "operationId": "content_saveDraft",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "The entry.",
+            "schema": {
+              "example": "landing",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ContentKey"
+                }
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ContentEntryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`, with each field's path in the content (`hero.headline.ar`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_draft_conflict`: someone saved since baseVersion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Save an entry's draft",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
+    },
+    "/v1/content/entries/{key}/publish": {
+      "post": {
+        "description": "Any signed-in staff member. Stores the draft as a new published version and queues a landing refresh.",
+        "operationId": "content_publish",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "The entry.",
+            "schema": {
+              "example": "landing",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ContentKey"
+                }
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublishResultDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: empty fields (`rule: required`), with their paths.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_draft_conflict` (the draft changed) or `content_no_changes` (already published).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Publish an entry's draft",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
+    },
+    "/v1/content/entries/{key}/versions": {
+      "get": {
+        "description": "Any signed-in staff member. Newest first, the latest 50.",
+        "operationId": "content_listVersions",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "The entry.",
+            "schema": {
+              "example": "landing",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ContentKey"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ContentVersionDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "List an entry's published versions",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
+    },
+    "/v1/content/entries/{key}/versions/{version}/rollback": {
+      "post": {
+        "description": "Any signed-in staff member. Publishes a copy of the version as a new version and queues a landing refresh. The draft is reset to it too, so unpublished draft changes are discarded.",
+        "operationId": "content_rollback",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "The entry.",
+            "schema": {
+              "example": "landing",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ContentKey"
+                }
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "description": "The version to publish again.",
+            "schema": {
+              "example": 2,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublishResultDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: the old version no longer matches the content schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such entry or version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`content_no_changes` (it is the live version) or `content_draft_conflict` (saved at the same moment).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_session": []
+          }
+        ],
+        "summary": "Publish an older version again",
+        "tags": [
+          "content",
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -1089,6 +1809,332 @@
             "example": false
           }
         }
+      },
+      "PublishedContentDto": {
+        "type": "object",
+        "properties": {
+          "landing": {
+            "type": "object",
+            "description": "LandingContent.",
+            "additionalProperties": true
+          },
+          "pricing": {
+            "type": "object",
+            "description": "Pricing.",
+            "additionalProperties": true
+          },
+          "contact": {
+            "type": "object",
+            "description": "ContactPage.",
+            "additionalProperties": true
+          },
+          "legal.privacy": {
+            "type": "object",
+            "description": "LegalDocument.",
+            "additionalProperties": true
+          },
+          "legal.terms": {
+            "type": "object",
+            "description": "LegalDocument.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "landing",
+          "pricing",
+          "contact",
+          "legal.privacy",
+          "legal.terms"
+        ]
+      },
+      "LandingDeployStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed",
+          "skipped"
+        ],
+        "description": "`skipped`: no landing revalidate URL is configured on this server."
+      },
+      "LandingDeployDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f",
+            "format": "uuid"
+          },
+          "status": {
+            "example": "succeeded",
+            "description": "`skipped`: no landing revalidate URL is configured on this server.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LandingDeployStatus"
+              }
+            ]
+          },
+          "attempts": {
+            "type": "number",
+            "description": "Calls to the landing revalidate endpoint so far.",
+            "example": 1,
+            "minimum": 0
+          },
+          "errorCode": {
+            "type": "string",
+            "description": "Why the last call failed: `hook_timeout`, `hook_unreachable` or `hook_status_<http status>`.",
+            "example": null,
+            "nullable": true
+          },
+          "requestedAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC.",
+            "example": "2026-12-10T09:31:00.000Z"
+          },
+          "requestedByName": {
+            "type": "string",
+            "description": "Who published. Null when requested on the server.",
+            "example": "Test Editor",
+            "nullable": true
+          },
+          "finishedAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC; null while queued or running.",
+            "example": "2026-12-10T09:31:05.000Z",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "attempts",
+          "errorCode",
+          "requestedAt",
+          "requestedByName",
+          "finishedAt"
+        ]
+      },
+      "ContentKey": {
+        "type": "string",
+        "enum": [
+          "landing",
+          "pricing",
+          "contact",
+          "legal.privacy",
+          "legal.terms"
+        ]
+      },
+      "ContentEntrySummaryDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "example": "landing",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContentKey"
+              }
+            ]
+          },
+          "draftVersion": {
+            "type": "number",
+            "description": "Goes up by one on every save. Send it back as baseVersion on the next save.",
+            "example": 3,
+            "minimum": 1
+          },
+          "draftUpdatedAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC.",
+            "example": "2026-12-10T09:30:00.000Z"
+          },
+          "draftUpdatedByName": {
+            "type": "string",
+            "description": "Who saved the draft last. Null when seeded on the server.",
+            "example": "Test Editor",
+            "nullable": true
+          },
+          "publishedVersion": {
+            "type": "number",
+            "description": "Latest published version; null before the first publish.",
+            "example": 2,
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "When the latest version was published, ISO 8601 UTC.",
+            "example": "2026-12-10T09:31:00.000Z",
+            "nullable": true
+          },
+          "hasUnpublishedChanges": {
+            "type": "boolean",
+            "description": "True when the draft differs from what is published.",
+            "example": false
+          }
+        },
+        "required": [
+          "key",
+          "draftVersion",
+          "draftUpdatedAt",
+          "draftUpdatedByName",
+          "publishedVersion",
+          "publishedAt",
+          "hasUnpublishedChanges"
+        ]
+      },
+      "ContentEntryDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "example": "landing",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContentKey"
+              }
+            ]
+          },
+          "draftVersion": {
+            "type": "number",
+            "description": "Goes up by one on every save. Send it back as baseVersion on the next save.",
+            "example": 3,
+            "minimum": 1
+          },
+          "draftUpdatedAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC.",
+            "example": "2026-12-10T09:30:00.000Z"
+          },
+          "draftUpdatedByName": {
+            "type": "string",
+            "description": "Who saved the draft last. Null when seeded on the server.",
+            "example": "Test Editor",
+            "nullable": true
+          },
+          "publishedVersion": {
+            "type": "number",
+            "description": "Latest published version; null before the first publish.",
+            "example": 2,
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "When the latest version was published, ISO 8601 UTC.",
+            "example": "2026-12-10T09:31:00.000Z",
+            "nullable": true
+          },
+          "hasUnpublishedChanges": {
+            "type": "boolean",
+            "description": "True when the draft differs from what is published.",
+            "example": false
+          },
+          "draft": {
+            "type": "object",
+            "description": "The entry's content in its @orvia/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "key",
+          "draftVersion",
+          "draftUpdatedAt",
+          "draftUpdatedByName",
+          "publishedVersion",
+          "publishedAt",
+          "hasUnpublishedChanges",
+          "draft"
+        ]
+      },
+      "SaveDraftDto": {
+        "type": "object",
+        "properties": {
+          "baseVersion": {
+            "type": "number",
+            "description": "The draftVersion the editor loaded. Refused with content_draft_conflict if someone saved since.",
+            "example": 3,
+            "minimum": 1
+          },
+          "content": {
+            "type": "object",
+            "description": "The whole entry in its @orvia/content shape. Empty strings are allowed in a draft; publishing needs them filled.",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "baseVersion",
+          "content"
+        ]
+      },
+      "PublishResultDto": {
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/ContentEntryDto"
+          },
+          "deploy": {
+            "description": "The landing refresh that will show it (joined if one was already queued).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LandingDeployDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entry",
+          "deploy"
+        ]
+      },
+      "PublishEntryDto": {
+        "type": "object",
+        "properties": {
+          "draftVersion": {
+            "type": "number",
+            "description": "The draftVersion the editor shows; refused if the draft changed since.",
+            "example": 4,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "draftVersion"
+        ]
+      },
+      "ContentVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC.",
+            "example": "2026-12-10T09:31:00.000Z"
+          },
+          "publishedByName": {
+            "type": "string",
+            "description": "Who published it. Null when seeded on the server.",
+            "example": "Test Editor",
+            "nullable": true
+          },
+          "rolledBackFrom": {
+            "type": "number",
+            "description": "For a rollback: the version it copies.",
+            "example": null,
+            "nullable": true
+          },
+          "live": {
+            "type": "boolean",
+            "description": "True for the version the landing shows.",
+            "example": true
+          }
+        },
+        "required": [
+          "version",
+          "publishedAt",
+          "publishedByName",
+          "rolledBackFrom",
+          "live"
+        ]
       }
     }
   }

@@ -1,6 +1,7 @@
 import { Inject, Module, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 import type { Redis } from "ioredis";
 import { InfraModule } from "./infra/infra.module";
+import { ContentJobsModule } from "./modules/content/content.jobs.module";
 import { REDIS } from "./infra/redis/redis.module";
 
 /** Key the worker refreshes while it runs. The admin monitoring view reads it. */
@@ -12,7 +13,7 @@ const HEARTBEAT_EVERY_MS = 15_000;
  * added here through its `<module>.jobs.module.ts` (SETUP.md step 0.7).
  */
 @Module({
-  imports: [InfraModule],
+  imports: [InfraModule, ContentJobsModule],
 })
 export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdown {
   private timer?: NodeJS.Timeout;

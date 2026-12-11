@@ -5,6 +5,7 @@ import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter";
 import { SecurityModule } from "./common/security/security.module";
 import { InfraModule } from "./infra/infra.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { ContentModule } from "./modules/content/content.module";
 import { HealthModule } from "./modules/health/health.module";
 import { StaffModule } from "./modules/staff/staff.module";
 
@@ -13,7 +14,7 @@ import { StaffModule } from "./modules/staff/staff.module";
  * Order matters for global guards: rate limit and CSRF (SecurityModule) run before sign-in (AuthModule).
  */
 @Module({
-  imports: [InfraModule, SecurityModule, AuthModule, HealthModule, StaffModule],
+  imports: [InfraModule, SecurityModule, AuthModule, HealthModule, StaffModule, ContentModule],
   providers: [
     // Every response has one of two shapes: `{ data }` on success, ErrorResponse on failure.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
