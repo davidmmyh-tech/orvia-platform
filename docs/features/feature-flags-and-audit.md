@@ -62,7 +62,7 @@ sequenceDiagram
 - **Audit events are never changed or deleted**, and have no foreign keys, so they outlive the staff member or object they mention. Deleting a customer's personal data (customer-accounts, part C) must not need to touch them.
 - **What is audited today:** flag changes; staff created (including the first admin, with the `system` actor), password reset, role, status or name changed; content published, rolled back, landing refresh retried. Each new feature adds its actions to `audit-actions.ts`.
 - **Writing:** `AuditLog` (`apps/api/src/infra/audit`) can be injected anywhere, API or worker; reading is only through the admin module.
-- **Arabic:** the flags page, flag names and descriptions exist in English and Arabic.
+- **Language:** the admin is English only (decided 2026-12-12), so the flags page is too.
 
 ## Links
 

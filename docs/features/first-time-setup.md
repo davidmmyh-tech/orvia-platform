@@ -87,7 +87,7 @@ stateDiagram-v2
 - **Errors:** `setup_token_invalid` (403), `setup_closed` (403, no token configured), `setup_done` (409), `validation_failed`, `rate_limited`, `csrf_invalid`.
 - **No feature flag or admin controls, by design.** Setup runs before any admin exists, so nobody could turn a flag on. It switches itself off for good with the first account, and on servers it stays closed without `SETUP_TOKEN`.
 - **Audit:** the first admin is recorded as `staff.created` with the `system` actor, since nobody is signed in yet.
-- **Arabic:** the setup page and its errors exist in English and Arabic, and the layout follows `dir`.
+- **Language:** the admin is English only (decided 2026-12-12), so the setup page is too.
 
 ## Links
 

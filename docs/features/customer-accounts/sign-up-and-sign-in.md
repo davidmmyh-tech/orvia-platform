@@ -27,7 +27,7 @@ sequenceDiagram
     Worker->>Email: send link /verify-email#token=…
     Owner->>Dash: opens the link
     Dash->>API: verify email (token)
-    API->>DB: create user + account + workspace + admin membership, delete pending rows for that email
+    API->>DB: create user + account + workspace + owner membership, delete pending rows for that email
     API-->>Dash: 200 + orvia_customer_session cookie
     Dash->>Owner: first workspace
 ```
@@ -104,7 +104,7 @@ flowchart LR
 | Change email | `/settings/profile` dialog: new email and password | `users_requestEmailChange` | waits | "we sent a link to the new address"; `invalid_credentials` under Password |
 | Confirm new email | `/confirm-email`, anyone | `users_confirmEmailChange` | spinner | email changed, the old address is told; `token_invalid`, `email_taken` |
 | Verify by hand | admin `/users/pending`: search by email, row button, staff `admin`, confirm dialog | `pendingSignups_verify` | waits | the user, account and workspace are created as if the link were opened, other pending sign-ups for that email removed, audit event `user.email_verified_by_staff`; `not_found` (already verified, expired or removed) |
-| Sign out | user menu | `auth_logout` | waits | cached data dropped, `/sign-in` |
+| Sign out | user menu (side bar foot) | `auth_logout` | waits | cached data dropped, `/sign-in` |
 | Sign out everywhere | `/settings/profile` | `auth_logoutAll` | waits | every session ends, `/sign-in` |
 
 `auth_confirmPassword` is not a page action: a destructive action (parts B and C) answers `reauth_required` when the password was not entered in the last 10 minutes, and the dashboard asks for it in a dialog, then retries.

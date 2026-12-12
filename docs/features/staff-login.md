@@ -94,7 +94,7 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 - **Passwords cannot be retrieved.** Only an argon2id hash is stored, so nobody, including admins, can read an existing password; an admin can only set a new one. The admin types the new password, or leaves it empty to get a generated one, shown once.
 - **Roles:** `admin` and `editor`. Both may use the CMS and analytics; only `admin` manages staff.
 - **Audit:** creating an account, a password reset and changes to role, status or name are audit events (`staff.created`, `staff.password_reset`, `staff.updated`; a name change is recorded as changed, without the name). Sign-in success and failure stay log events with the staff id and reason.
-- **Arabic:** the login page and its errors exist in English and Arabic, and the layout follows `dir`.
+- **Language:** the admin is English only (decided 2026-12-12), so the login page is too.
 
 ## Links
 

@@ -27,7 +27,7 @@ Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
 2. **Third-party services are never called from tests.** Payments, email, AI providers and storage go through an adapter. Tests use a fake adapter. Contract tests against vendor sandboxes live in a separate suite, run on demand, with keys from environment variables.
 3. **Each test owns its data.** Create data with factories in the test, and clean up with a transaction rollback or truncate. No test depends on another test's data or run order.
 4. **Deterministic.** Inject the clock and ids. No real `Date.now()` or random values in assertions. No sleeps; wait for a condition.
-5. **Both languages.** Dashboard UI tests run in English and in Arabic (RTL). Check `lang` and `dir` on the page, and that the Arabic text is present.
+5. **Both languages.** Dashboard UI tests run in English and in Arabic (RTL). Check `lang` and `dir` on the page, and that the Arabic text is present. The admin is English only: no Arabic tests there.
 6. **Tests check the audit trail.** A test that changes an approval, a price, CMS content or a role also asserts the audit event exists.
 7. **Logs stay clean.** Auth and payment tests assert that no secret appears in the logs (see the `backend-logging` skill).
 8. **Test data is fake.** No real customer names, emails, prices or claims, even in fixtures. Use obvious placeholders such as `test-team-1`.

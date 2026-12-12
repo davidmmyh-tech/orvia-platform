@@ -88,7 +88,7 @@ Any control you can click or tap is at least 36px, 44px where there is room (the
 ## Light and dark, English and Arabic
 
 - Dark mode is `data-theme="dark"` on `<html>`; every token has a dark value. Never write `dark:` colors in app code; if a dark value is missing, add it to the tokens from the sheet.
-- Check every screen in Arabic: logical classes only (`ms-`, `pe-`, `text-start`, `start-`), icons that point a direction flip (`rtl:rotate-180`), numbers and Latin names stay left to right inside Arabic text.
+- Check every dashboard and landing screen in Arabic (the admin is English only): logical classes only (`ms-`, `pe-`, `text-start`, `start-`), icons that point a direction flip (`rtl:rotate-180`), numbers and Latin names stay left to right inside Arabic text.
 
 ## Voice in UI copy
 
@@ -96,4 +96,4 @@ Calm, clear, in control. Short sentences, no hype, no exclamation marks. Say "yo
 
 ## Checking a screen
 
-Look at it, do not trust class names. Screenshot it at 1280px and 390px wide, in English light and Arabic dark, and compare with the sheet. In the admin or dashboard without the API, serve the API answers from Playwright (`page.route`) with the same shapes the unit tests use. Contrast: text at least 4.5:1 (the tokens already meet it; a new color must too).
+Look at it, do not trust class names. Screenshot it at 1280px and 390px wide, in English light and Arabic dark (admin: English light and dark), and compare with the sheet. In the admin or dashboard without the API, serve the API answers from Playwright (`page.route`) with the same shapes the unit tests use. Contrast: text at least 4.5:1 (the tokens already meet it; a new color must too).

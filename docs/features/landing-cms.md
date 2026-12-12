@@ -119,7 +119,7 @@ stateDiagram-v2
 - Permissions: any signed-in staff member (admin or editor) saves, publishes, rolls back and retries. Reading published content is public, because it is what the public site shows.
 - The landing reads the API with a 5 s timeout and 2 attempts. With an empty cache and no API, a page shows an error; with a cached copy, it never does.
 - Editing: each section of an entry is a locked summary until Edit, one section open at a time; lists (links, plans, channels…) are summary rows, one item open at a time. Done checks the piece, Cancel puts it back (and takes a just-added item away). A piece with an error opens by itself. Save draft still saves the whole entry.
-- Arabic: the editor shows `en` and `ar` side by side; `ar` fields are `dir="rtl"`. Arabic copy still needs native review before launch.
+- Arabic: the editor itself is English only, like the rest of the admin, but it edits both languages of the content: `en` and `ar` side by side, `ar` fields `dir="rtl"`. Arabic copy still needs native review before launch.
 
 ## Prerequisites
 

@@ -21,7 +21,7 @@ A feature is done when every section below is done. Each section points to the s
 - **Logging:** event names as constants, third-party calls and job summaries logged, nothing sensitive (`backend-logging` skill).
 - **Failure handling:** third-party calls have a timeout, retries with a limit, and a clear state when they give up. Webhooks and payment events are idempotent.
 - **Data changes:** schema changes go in a migration that can run on live data. Backfills run as a job, not inside the migration.
-- **Display text is a frontend job.** The backend is English only and never returns text meant for display. It returns keys and enums (`errorCode`, status enums, message keys), and the dashboard and admin turn them into English or Arabic text. Every new key or enum value gets a translation in the frontend in the same PR. Strings live in the module's own `messages.ts` (`defineMessages("<module>", { en, ar })`), registered once in the app's `lib/i18n.ts`; API error text goes in `@orvia/i18n` (`catalogs/errors.ts`).
+- **Display text is a frontend job.** The backend is English only and never returns text meant for display. It returns keys and enums (`errorCode`, status enums, message keys), and the frontend turns them into text. In the dashboard every new key or enum value gets English and Arabic text in the same PR, in the module's own `messages.ts` (`defineMessages("<module>", { en, ar })`), registered once in the app's `lib/i18n.ts`. The admin is English only and writes its text in place. API error text goes in `@orvia/i18n` (`catalogs/errors.ts`), in both languages.
 - **Frontend:** pages, forms and components follow the `frontend` skill (shared components, no native pickers, forms through `useAppForm`).
 
 ## 3. Admin monitoring and controls
@@ -37,7 +37,7 @@ Every feature gives the admin a way to see it and to stop it.
 
 ## 4. Tests
 
-Follow the `testing` skill. At minimum: unit tests for the rules, integration tests for each endpoint including permission refusals and audit events, and an e2e test for the main flow in English and Arabic. Test the flag both on and off.
+Follow the `testing` skill. At minimum: unit tests for the rules, integration tests for each endpoint including permission refusals and audit events, and an e2e test for the main flow (in English and Arabic in the dashboard; English in the admin). Test the flag both on and off.
 
 ## 5. Release
 
@@ -53,6 +53,6 @@ Follow the `testing` skill. At minimum: unit tests for the rules, integration te
 4. Audit events written and tested.
 5. Logs follow the logging rules.
 6. Admin has the flag, kill switch (if external services), monitoring and recovery actions.
-7. Backend returns keys and enums only; every one has English and Arabic text in the frontend.
+7. Backend returns keys and enums only; every one has text in the frontend (English and Arabic in the dashboard).
 8. Unit, integration and e2e tests pass, flag on and off.
 9. Release plan: flag off, staging, rollout, off-switch known.

@@ -31,7 +31,7 @@ The landing app follows only the parts marked *(landing too)*. Testing rules are
   - Answer **no** when it asks to overwrite an existing file: ours carry local fixes.
 - Restyle it to the component sheet before use (`design` skill).
 - Check the new file for physical classes (`left-`, `right-`, `pl-`, `pr-`, `ml-`, `mr-`, `text-left`, `text-right`) and switch them to logical ones.
-- Built-in English text (such as "Close") becomes a prop, so apps pass translated text.
+- Built-in English text (such as "Close") becomes a prop, so the dashboard passes translated text.
 
 ## Inputs *(landing too)*
 
@@ -72,11 +72,13 @@ See the CLAUDE.md decision. In practice:
 - **Services:** every API call lives in the module's `shared/<module>.service.ts` (app-wide calls in `lib/<name>.service.ts`): plain async functions over `@orvia/api-client` and `unwrap()`, typed from the generated schema. Hooks, `queryOptions` and route loaders call the service, never `api` itself (ESLint refuses `api` outside `*.service.ts`). No axios: the generated client already types every path, body and response.
 - **Reads:** `queryOptions(...)` objects next to the feature that owns the data, shared through the module's `shared/` when other features need them. No string keys scattered in components.
 - **Calls:** `unwrap()` returns `data` from `{ data }`, and throws `ApiError` (`status`, `errorCode`, `details`) otherwise.
-- **Error text:** show `errorCode` translated (`errors.*`), never the API's message.
+- **Error text:** show `errorCode` translated (`errors.*`), never the API's message. The admin uses `errorText(error)` (`lib/error-text.ts`), the same catalog in English.
 - **After a mutation:** invalidate or update the queries it changes, in the hook, not the component.
 - **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvia/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.
 
 ## English and Arabic *(landing too)*
+
+The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): it writes its text in place, with no `messages.ts` and no `useT`, and runs inside `EnglishOnlyProvider` (from `@orvia/i18n/react`) so the shared components read English and hide the language switch. Its form rules may give English text as the message. The rest of this section is for the dashboard and landing.
 
 - **Text:** every visible string comes from a messages catalog, in English and Arabic, in the same change. The module's `messages.ts` holds feature text; `@orvia/i18n` holds shared text.
 - **Direction:** logical classes only (`ms-`, `pe-`, `start-`, `end-`, `text-start`). Icons that point a direction flip with `rtl:rotate-180`.

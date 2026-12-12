@@ -1,7 +1,7 @@
 # Customer accounts
 
 **Apps:** api, dashboard, admin
-**Status:** part A built (2026-12-11); B, C, D planned
+**Status:** part A built (2026-12-11); parts B and C built (2026-12-12); D planned
 
 ## Purpose
 
@@ -14,9 +14,9 @@ Built and agreed one at a time, in this order.
 | Part | Covers | Doc |
 | --- | --- | --- |
 | A | Sign up, verify email, sign in and out, reset password, sessions, profile, email and password change | [sign-up-and-sign-in.md](sign-up-and-sign-in.md) |
-| B | Members, invites, workspace access, transfer admin, leave, workspaces (create, rename, switch) | planned |
-| C | Delete a workspace, a user, an account (grace period, export, scheduled job) | planned |
-| D | Email bounces (Resend webhooks), admin views of accounts, lost admin recovery | planned, needs the audit module |
+| B | Members, roles, invites, workspace access, leave, workspaces (create, rename, delete, switch) | [members-and-workspaces.md](members-and-workspaces.md) (built) |
+| C | Delete a user, an account (grace period, export, scheduled job) | [deleting-accounts-and-users.md](deleting-accounts-and-users.md) (built) |
+| D | Email bounces (Resend webhooks), admin views of accounts, lost owner recovery | planned, needs the audit module |
 
 ## Data
 
@@ -32,10 +32,10 @@ erDiagram
     accounts ||--o{ invites : "part B"
 ```
 
-- **Exactly one admin per account**: a unique index on `account_members (account_id) where role = 'admin'`. Transfer is one transaction.
+- **Roles** (agreed 2026-12-12): each account has exactly one **owner**, the person who signed up, and a user owns at most one account (unique indexes on `account_members` where `role = 'owner'`, by account and by user). Ownership never moves. **Admins** (any number) help run the account; **members** work in the workspaces they are given. See [members-and-workspaces.md](members-and-workspaces.md#roles).
 - **`users` holds only verified people.** A sign-up waits in `pending_signups` until its link is opened (see part A for why).
 - **Billing country and currency** are set at sign-up: Egypt pays in EGP, every other country in USD. Only staff change them (plan 02).
-- **The admin opens every workspace**; a member opens those in `workspace_access`.
+- **The owner and admins open every workspace**; a member opens those in `workspace_access`.
 
 ## Staff and customer isolation
 
@@ -50,7 +50,7 @@ The path picks the guard: `/v1/admin/*` gets the staff guard, every other path t
 
 ## Workspace requests
 
-Workspace data lives under `/v1/workspaces/{workspaceId}/…`. The guard loads the caller's membership of that workspace's account and refuses (`not_found`, so ids cannot be probed) when they cannot open it. Account and billing routes live under `/v1/accounts/{accountId}/…` and check membership, and the admin role where stated. The dashboard keeps the current workspace in its path (`/w/{workspaceId}/…`), so switching is navigation, with no server state.
+Workspace data lives under `/v1/workspaces/{workspaceId}/…`. The guard loads the caller's membership of that workspace's account and refuses (`not_found`, so ids cannot be probed) when they cannot open it. Account and billing routes live under `/v1/accounts/{accountId}/…` and check membership, and the least role stated (owner, admin or member). Workspaces are tenants: each has its own data and work. The dashboard keeps the current workspace in its path (`/w/{workspaceId}/…`), so switching is navigation, with no server state; outside `/w/…` it works in the last workspace opened, shown in the top bar's workspace menu.
 
 ## Emails
 
@@ -59,8 +59,8 @@ Sent by the worker (queue `notifications.send-email`) through the email port (`i
 | Email | Part |
 | --- | --- |
 | Verify email; someone tried to register with your email; password reset; password changed; sign-in blocked; confirm new email; your email was changed (to the old address) | A |
-| Invite; removed from an account; admin transferred | B |
-| Workspace deleted; account deletion started (all members); account deleted; user deleted | C |
+| Invite; removed from an account; your role changed (admin or member); workspace deleted | B |
+| Deletion started (to the owner); account deletion canceled and completed (to members); user deleted (when the user goes) | C |
 
 ## Admin controls (all parts)
 

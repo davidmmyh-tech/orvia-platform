@@ -6,7 +6,8 @@ Orvia: hire your marketing team in minutes.
 
 - Landing is a Next server (SSR) in a container on the VPS, decided 2026-12-11. Pages render per request from CMS content Next caches until a publish revalidates it; a copy change needs no deploy.
 - English is the default at the root; Arabic under `/ar`. No `/en` or `[locale]` segment.
-- Landing: switching language is a full reload (separate root layouts, correct `<html lang/dir>`). Accepted on purpose. Dashboard and admin switch in place.
+- Landing: switching language is a full reload (separate root layouts, correct `<html lang/dir>`). Accepted on purpose. The dashboard switches in place.
+- The super admin is English only, decided 2026-12-12: no catalogs, no language switch, text written in place. Its CMS still edits the landing's English and Arabic content.
 - Tailwind + shadcn/ui in every UI; shadcn components live in `packages/ui`. A component two or more apps use lives there too (`@orvia/ui/app`). No browser-native date, time or file inputs (lint-enforced); files take drag and drop. Details: `frontend` skill.
 - Dashboard and super admin: React.js. Backend: NestJS. The CMS lives in the super admin and feeds `@orvia/content`.
 - Lists of items in a form are summary rows, edited one item at a time; long forms open one section at a time from a locked summary. Never all inputs spread at once. Details: `frontend` skill.

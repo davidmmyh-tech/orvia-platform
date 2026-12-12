@@ -1,0 +1,159 @@
+# Deleting accounts and users (customer accounts, part C)
+
+**Apps:** api, dashboard
+**Status:** built (2026-12-12); the purge can be paused with `account_purge_paused`
+
+## Purpose
+
+A customer can leave Orvia and take their data out. Only an account's owner deletes it: everything stops at once, and the data is deleted after a 14-day grace period in which they can change their mind. The owner's user goes with it, unless they also work in another account. Someone who owns no account deletes their own user at once. Before confirming, the dialog tells the person exactly what will go. Deleting a single workspace is part B.
+
+## Main flow
+
+```mermaid
+sequenceDiagram
+    participant Owner as Dashboard (owner)
+    participant API
+    participant Job as Worker (daily job)
+    participant Mail as Email port
+    Owner->>API: deletion preview
+    API-->>Owner: what goes: account, workspaces, people, your user or not
+    Owner->>API: request deletion (password confirmed)
+    API->>API: account_deletions row, due in 14 days
+    API->>Mail: "deletion started" to the owner, with the date
+    alt within 14 days
+        Owner->>API: cancel deletion
+        API->>Mail: "deletion canceled" to every member
+    else 14 days pass
+        Job->>API: purge due deletions
+        API->>API: delete the account; then the owner's user, if it goes (rules below)
+        Job->>Mail: "account deleted" to everyone who was in it, "user deleted" to the owner if their user went
+    end
+```
+
+- **Only the owner deletes the account** (roles: [members-and-workspaces.md](members-and-workspaces.md#roles)). A user owns at most one account.
+- **Deleting the account keeps the owner's user while they work in another account**, as an admin or a member there. Otherwise their user goes with it.
+- **The user is decided at the purge, not at the request.** The purge deletes the owner's user if they are in no other account by then. So leaving their last other account during the 14 days means the user goes; joining one means it stays.
+- **The account stops at once, not in 14 days.** From the request on, nobody can open its workspaces or change it. The owner can still export and cancel; admins and members can still leave.
+- **Members' users stay.** A member may be in other accounts. After the purge, a member left in no account still signs in, sees "No workspace yet", and can delete their user.
+- **"Delete my user" without an account of one's own is immediate.** Their sign-in and their place in other accounts are all that goes.
+- **"Delete my user" for an owner** schedules their account the same way, and their user goes with it at the purge even if they work in other accounts: they asked for their user to go (`with_user`). If the account is already scheduled, its deletion now takes the user too.
+- **Each purge is one transaction.** The database deletes workspaces, members, access rows and invites with the account (`ON DELETE CASCADE`), then the user if it goes, with their sessions and tokens. Each later feature that stores work or files adds its own step to the purge, with a test.
+
+```mermaid
+stateDiagram-v2
+    [*] --> active
+    active --> scheduled: accounts_requestDeletion
+    scheduled --> active: accounts_cancelDeletion
+    scheduled --> completed: purge job, 14 days later
+    completed --> [*]
+```
+
+## Data
+
+```mermaid
+erDiagram
+    accounts ||--o| account_deletions : "scheduled for"
+```
+
+- **`account_deletions`:** account id, requested by (user id), requested at, due at, status (`scheduled`, `canceled`, `completed`), with user (asked through "Delete my user"), user deleted (yes or no, set by the purge), finished at. Ids and dates only, and no foreign keys, so the row stays after the account and user are gone: it is the record that the deletion happened, and when.
+- **At most one `scheduled` row per account** (a partial unique index). A canceled request stays as `canceled`; asking again adds a new row.
+
+## Routes
+
+### Pages (dashboard)
+
+| Path | Who can open it | Otherwise |
+| --- | --- | --- |
+| `/accounts/{accountId}/settings` (new: export, delete account) | the account's owner | an admin or member: `/`; signed out: `/sign-in?redirect=…` |
+| `/accounts/{accountId}/deletion` (scheduled: the date, what goes, Export, Cancel deletion) | the account's owner, while a deletion is scheduled | nothing scheduled: `/accounts/{accountId}/settings`; an admin or member: `/` |
+| `/settings/profile` (adds "Delete my user") | signed in | part A |
+
+The owner reaches account settings from "Account settings" in the user menu at the foot of the side bar. While a deletion is scheduled, the account's other pages open its deletion page for the owner (`/` for an admin), its workspaces leave the workspace menu, and `/w/{id}` sends to `/`. "Your accounts" on the profile shows the account as being deleted, with its date, and for the owner a link to its deletion page. `/` with no other workspace lists the accounts being deleted, instead of "No workspace yet".
+
+### API
+
+| Endpoint | operationId | Who may call it |
+| --- | --- | --- |
+| `GET /v1/accounts/{accountId}/export` | `accounts_export` | the account's owner, also while a deletion is scheduled |
+| `GET /v1/accounts/{accountId}/deletion` | `accounts_deletion` | the account's owner: the preview, or the scheduled deletion |
+| `POST /v1/accounts/{accountId}/deletion` | `accounts_requestDeletion` | the account's owner, password entered in the last 10 minutes |
+| `DELETE /v1/accounts/{accountId}/deletion` | `accounts_cancelDeletion` | the account's owner, while a deletion is scheduled |
+| `GET /v1/me/deletion` | `me_deletionPreview` | signed in: what "Delete my user" would delete |
+| `DELETE /v1/me` | `me_delete` | signed in, password entered in the last 10 minutes |
+
+**The preview is the API's**, so the dialog and the deletion use the same rule. It lists: the account and its workspaces, how many other people lose access, whether the user goes too (and if not, the accounts that keep it), and the date. "Delete my user" lists the account they own, if any, and the accounts they leave.
+
+`me_delete` deletes the user of someone who owns no account at once. For an owner it schedules their account, as `accounts_requestDeletion` would, with their user.
+
+`auth_me` adds each account's `deletionScheduledFor` (a date, or null) and `workspaceNames` (the names of the workspaces the caller can open there, also while it is being deleted), and leaves out of `workspaces` those of accounts scheduled for deletion. While a deletion is scheduled, every other route under `/v1/accounts/{accountId}/…` and `/v1/workspaces/{workspaceId}/…` answers `account_pending_deletion` (403), except `accounts_export`, `accounts_deletion`, `accounts_cancelDeletion` and `members_leave`.
+
+## Actions
+
+```mermaid
+flowchart LR
+    settings["/accounts/{id}/settings"] -- Export --> file[ZIP download]
+    settings -- "Delete account" --> confirm[dialog: preview, password]
+    profile["/settings/profile"] -- "Delete my user" --> confirm
+    confirm -- "an account scheduled" --> deletion["/accounts/{id}/deletion"]
+    confirm -- "user deleted now" --> signin["/sign-in"]
+    deletion -- Export --> file
+    deletion -- "Cancel deletion" --> ws["/w/{workspaceId}"]
+```
+
+| Action | Where, who | Calls | While waiting | Result, errors |
+| --- | --- | --- | --- | --- |
+| Export data | account settings or deletion page; owner | `accounts_export` | waits, button shows progress | a ZIP file downloads |
+| Delete account | account settings, dialog with the preview and password; owner | `accounts_deletion`, `auth_confirmPassword`, then `accounts_requestDeletion` | waits; dialog cannot close | the deletion page with the date; email to the owner; wrong password under its field |
+| Delete my user | profile, dialog with the preview and password; anyone signed in | `me_deletionPreview`, `auth_confirmPassword`, then `me_delete` | waits; dialog cannot close | owning no account: signed out everywhere, `/sign-in` says the user was deleted, email sent. An owner: their account is scheduled with their user; `/` lists it with its date |
+| Cancel deletion | deletion page; owner | `accounts_cancelDeletion` | waits | the account works again, back to its first workspace; every member emailed; `not_found` when nothing is scheduled |
+| Leave a scheduled account | "Your accounts", confirm; admin or member | `members_leave` | waits | as in part B |
+
+## Rules and edge cases
+
+- **Who:** only an account's owner exports, deletes or cancels it. Anyone can delete their user. Deleting needs the password entered in the last 10 minutes; the dialog always asks for it.
+- **The dialog tells everything before the password:**
+  - the account and each workspace that will be deleted with its work, and how many other people lose access;
+  - that nobody can work in it from now on, and that it is deleted on the date shown unless they cancel;
+  - whether their user goes too: "Your user is deleted with it", or "Your user stays, because you also work in {accounts}";
+  - for "Delete my user", the accounts they leave;
+  - that records the law requires are kept (once plan 02 adds them), and that they can export first.
+- **Invites into an account being deleted** are refused (`account_pending_deletion`) on preview and accept. They work again if the deletion is canceled.
+- **Export** is one ZIP file: `data.json` (the account's country, currency and dates, its workspaces, members with name, email, role and workspaces, and open invites) and a `files/` folder with every file the account's work holds, one folder per workspace id (images, assets, models and any other file later plans store). `data.json` carries an `exportVersion`, raised when its layout changes. No password hashes, tokens or session data. Today the account holds no files, so `files/` is empty and the ZIP is built on request. When the plan that adds file storage lands, export becomes a job: it builds the ZIP in storage, and emails the owner a download link that expires. That plan adds its files to the export and the purge, with tests.
+- **Grace period: 14 days**, counted from the request. Canceling restores everything as it was: nothing is deleted before the purge.
+- **The purge job** runs daily (queue `accounts.purge-deleted`, on the same scheduler as part A's clean-up). It takes each `scheduled` row whose due date has passed, deletes the account (and the user, by the rule above) in one transaction, marks the row `completed`, then sends the emails. One summary log line per run: counts only. A deletion that fails is retried the next day and logged at `error`; the others go on.
+- **Pausing the purge:** the staff flag `account_purge_paused` (off by default, so the purge runs) holds every purge during an incident, with no deploy. Due deletions wait, still scheduled, and run on the first day after it is turned off. Asking and canceling keep working.
+- **Emails,** each in the reader's language:
+  - the owner: deletion started (with the date and how to cancel), and user deleted if their user goes;
+  - admins and members of the account: deletion canceled, account deleted. They get no email when it starts; the account stops for them then and shows as being deleted;
+  - someone deleting their own user at once: user deleted, sent to the address being deleted.
+- **Invites the deleted person sent** to other accounts stay valid; the inviter shows as nobody.
+- **Subscriptions (plan 02):** when billing exists, the request cancels the account's subscription at once, with no refund, and canceling the deletion does not bring it back. Plan 02 adds this step and the financial records kept by law.
+- **Providers:** today the only provider is email, and Orvia stores no contacts there, so there is nothing to delete. Plan 02 adds the payment provider's customer deletion to the purge, and the storage plan its files.
+- **Logs** hold ids only (backend-logging rules), so they need no clean-up. Database backups age out on their normal schedule.
+- **Audit events:** `account.deletion_requested`, `account.deletion_canceled`, `user.deleted` (deleted at once, actor: the user), `account.deleted` (actor: system; notes whether the user went). Ids and dates only.
+- **Arabic:** every page, error and email in English and Arabic; dates through `Intl` in the reader's language.
+
+## Admin controls
+
+- **No flag on asking for deletion.** People can always delete their data, so there is no switch that stops them.
+- **Kill switch for the purge:** `account_purge_paused`, above.
+- **Monitoring and staff view (part D):** deletions scheduled, canceled and completed, and the purge job's last run and failures, in the account views of part D. Staff can see a deletion's status but cannot undo a completed one.
+
+## Decisions
+
+Agreed 2026-12-12:
+
+1. Deleting an account deletes the owner's user too, unless they work in another account (as an admin or a member). The dialog tells everything before confirming. (Changed the same day from "unless they administer another account": a user now owns at most one.)
+2. Members of a deleted account are emailed when it is canceled and when it is deleted, not when it starts.
+3. A staff flag pauses the purge (`account_purge_paused`).
+4. Export includes every file the account's work holds (images, assets, models), next to its data.
+5. Only the owner deletes an account; a user owns at most one, and ownership never moves (members-and-workspaces.md, Roles).
+6. "Delete my user" for an owner takes their user with the account, even while they work in other accounts.
+
+## Links
+
+- Swagger operations: `accounts_deletion`, `accounts_requestDeletion`, `accounts_cancelDeletion`, `accounts_export`, `me_deletionPreview`, `me_delete`
+- Code: `apps/api/src/modules/customer/accounts/domain/account-deletions.ts` (the rules), `jobs/purge-deleted.processor.ts`; dashboard `modules/account` (settings, deletion) and `modules/settings` (Delete my user)
+- Log events: `accounts.deletion_requested`, `accounts.deletion_canceled`, `accounts.account_purged`, `accounts.purge_ran`, `accounts.purge_failed`, `accounts.purge_paused`, `accounts.user_deleted`, `accounts.exported`
+- Plan: `plans/01-customer-accounts.md` (Delete my user; Delete account and data)
+- Part B: [members-and-workspaces.md](members-and-workspaces.md) (deleting one workspace)
