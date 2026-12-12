@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    // The worker's dev build has its own folder: `pnpm dev` runs the API and the worker
+    // watchers side by side, and each one empties its folder when it starts.
+    "outDir": "dist-worker"
+  }
+}

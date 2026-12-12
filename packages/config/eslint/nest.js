@@ -18,7 +18,7 @@ const vendorImports = {
 
 /** ESLint config for the NestJS API. */
 export default defineConfig([
-  globalIgnores(["dist/**", "coverage/**", "src/generated/**"]),
+  globalIgnores(["dist/**", "dist-worker/**", "coverage/**", "src/generated/**"]),
   js.configs.recommended,
   tseslint.configs.recommended,
   {

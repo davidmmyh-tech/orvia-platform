@@ -131,7 +131,7 @@ What to set up now:
 1. **Config module.** `apps/api/src/config/` validates every env var at startup (with zod or `@nestjs/config` + a schema) and exits with a clear message if one is missing or wrong. Code reads config from this module only, never from `process.env` directly.
 2. **`APP_ENV`.** An explicit variable with `local`, `staging` or `production`. Behaviour depends on `APP_ENV` or on flags such as `SWAGGER_ENABLED`, never on `NODE_ENV` (see step 6c).
 3. **Env examples.** A committed `.env.example` in every app that has config (`api`, `dashboard`, `admin`, `landing`), with placeholder values only.
-4. **Local services.** A `docker-compose.yml` at the root with Postgres and Redis, and a root script `pnpm services:up`. Then `pnpm dev` runs every app against them.
+4. **Local services.** A `docker-compose.yml` at the root with Postgres and Redis, and a root script `pnpm services:up`. `pnpm dev` starts them itself, applies migrations, then runs every app and the worker against them.
 5. **Migrations.** Only through Prisma migration files, committed. Deploys run `prisma migrate deploy` before the new API starts. Nobody changes a staging or production database by hand.
 6. **Staging data.** Fake data from a seed script (`pnpm --filter @orvia/api db:seed`), built from the `@orvia/testing` factories. Never copy production data into staging.
 7. **Builds.** Every app builds once per commit. The same artifact goes to staging, then to production.

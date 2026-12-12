@@ -6,7 +6,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "pnpm dev:prepare && turbo run dev dev:worker",
+    "dev:prepare": "pnpm services:up && pnpm --filter @orvia/content build && pnpm --filter @orvia/api db:deploy && pnpm --filter @orvia/api db:generate",
     "dev:landing": "turbo run dev --filter=@orvia/landing",
     "build": "turbo run build",
     "lint": "turbo run lint",
