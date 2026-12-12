@@ -8,7 +8,10 @@ import { ResendVerification } from "../../shared/resend-verification";
 import { useSignIn } from "./use-sign-in";
 
 /** Email and password. UI only; the logic is in useSignIn. */
-export function SignInPage({ onSignedIn, passwordChanged = false }: { onSignedIn: () => void; passwordChanged?: boolean }) {
+/** `notice`: why the visitor is here, after a password change or deleting their user. */
+export type SignInNotice = "password-changed" | "user-deleted";
+
+export function SignInPage({ onSignedIn, notice }: { onSignedIn: () => void; notice?: SignInNotice }) {
   const { t } = useT();
   const { form, submit, pending, problem } = useSignIn({ onSignedIn });
   const { errors } = form.formState;
@@ -16,9 +19,9 @@ export function SignInPage({ onSignedIn, passwordChanged = false }: { onSignedIn
   return (
     <AuthLayout brandName={t("app.name")} title={t("auth.signIn.title")}>
       <div className="space-y-4">
-        {passwordChanged && (
+        {notice && (
           <Alert>
-            <AlertDescription>{t("auth.signIn.passwordChanged")}</AlertDescription>
+            <AlertDescription>{t(notice === "password-changed" ? "auth.signIn.passwordChanged" : "auth.signIn.userDeleted")}</AlertDescription>
           </Alert>
         )}
         <form className="space-y-4" onSubmit={submit} noValidate>

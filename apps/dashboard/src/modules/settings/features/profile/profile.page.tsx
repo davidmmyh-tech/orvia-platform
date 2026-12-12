@@ -12,7 +12,23 @@ import { useProfile } from "./use-profile";
  * Name and language, then sign-in details. The email and password changes and "sign out
  * everywhere" are their own features, passed in by the route. UI only; see useProfile.
  */
-export function ProfilePage({ me, changeEmail, changePassword, signOutEverywhere }: { me: Me; changeEmail: ReactNode; changePassword: ReactNode; signOutEverywhere: ReactNode }) {
+export function ProfilePage({
+  me,
+  changeEmail,
+  changePassword,
+  accounts,
+  deleteUser,
+  signOutEverywhere,
+}: {
+  me: Me;
+  changeEmail: ReactNode;
+  changePassword: ReactNode;
+  /** The accounts card, with Leave. */
+  accounts?: ReactNode;
+  /** Delete my user. */
+  deleteUser?: ReactNode;
+  signOutEverywhere: ReactNode;
+}) {
   const { t } = useT();
   const { form, submit, pending, saved } = useProfile(me);
   const { errors } = form.formState;
@@ -80,7 +96,9 @@ export function ProfilePage({ me, changeEmail, changePassword, signOutEverywhere
         </CardContent>
       </Card>
 
+      {accounts}
       {signOutEverywhere}
+      {deleteUser}
     </div>
   );
 }

@@ -1,0 +1,71 @@
+import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { renderWithRouter } from "@/test/render";
+import type { Me } from "./session";
+import { addTarget, WorkspaceMenu } from "./workspace-menu";
+
+const account = (id: string, role: "owner" | "admin" | "member") => ({ id, role, billingCountry: "EG", currency: "EGP" as const, deletionScheduledFor: null, workspaceNames: [] });
+
+const me = (accounts: ReturnType<typeof account>[], workspaces: { id: string; accountId: string; name: string }[]) =>
+  ({ user: { id: "u1", email: "test-owner-1@example.test", name: "Test Owner", locale: "en" }, accounts, workspaces, pendingInvites: [] }) as unknown as Me;
+
+const both = me(
+  [account("a-own", "owner"), account("a-shared", "member")],
+  [
+    { id: "w1", accountId: "a-own", name: "Test Business" },
+    { id: "w2", accountId: "a-own", name: "Second Brand" },
+    { id: "w3", accountId: "a-shared", name: "Shared Studio" },
+  ],
+);
+
+/** Radix opens menus on a pointer press or Enter; jsdom has no pointer, so use the key. */
+const open = (name: string) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+
+describe("addTarget", () => {
+  it("adds to the current account when the user manages it, else to the one they own", () => {
+    expect(addTarget(both, "a-own")).toBe("a-own");
+    expect(addTarget(both, "a-shared")).toBe("a-own");
+    expect(addTarget(me([account("a-x", "admin")], []), "a-x")).toBe("a-x");
+    expect(addTarget(me([account("a-x", "member")], []), "a-x")).toBeNull();
+  });
+});
+
+describe("WorkspaceMenu", () => {
+  afterEach(() => window.localStorage.clear());
+
+  it("shows the current workspace, lists every workspace by account, and offers to add one", async () => {
+    const { router } = await renderWithRouter(<WorkspaceMenu me={both} currentId="w1" />, "/w/w1");
+    expect(screen.getByRole("button", { name: "Switch workspace" })).toHaveTextContent("Test Business");
+
+    open("Switch workspace");
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Your account")).toBeInTheDocument();
+    expect(within(menu).getByText("Shared with you")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: /Test Business/ })).toHaveAttribute("aria-current", "page");
+
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /Shared Studio/ }));
+    await screen.findByText("page: /w/w3");
+
+    await router.navigate({ to: "/w/$workspaceId", params: { workspaceId: "w1" } });
+    open("Switch workspace");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Add workspace" }));
+    expect(await screen.findByText("page: /accounts/a-own/workspaces?add=true")).toBeInTheDocument();
+  });
+
+  it("offers no add to someone who only has member access", async () => {
+    const member = me([account("a-shared", "member")], [{ id: "w3", accountId: "a-shared", name: "Shared Studio" }]);
+    await renderWithRouter(<WorkspaceMenu me={member} currentId="w3" />, "/w/w3");
+    open("Switch workspace");
+    await screen.findByRole("menu");
+    expect(screen.queryByRole("menuitem", { name: "Add workspace" })).not.toBeInTheDocument();
+  });
+
+  it("works in Arabic", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    await renderWithRouter(<WorkspaceMenu me={both} currentId="w1" />, "/w/w1");
+    open("تبديل مساحة العمل");
+    expect(await screen.findByRole("menuitem", { name: "إضافة مساحة عمل" })).toBeInTheDocument();
+    expect(screen.getByText("حسابك")).toBeInTheDocument();
+  });
+});

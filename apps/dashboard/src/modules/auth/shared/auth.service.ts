@@ -34,3 +34,15 @@ export async function resetPassword(body: { token: string; password: string }): 
 export async function confirmEmailChange(token: string): Promise<void> {
   unwrap(await api.POST("/v1/me/email/confirm", { body: { token } }));
 }
+
+export type InvitePreview = components["schemas"]["InvitePreviewDto"];
+export type AcceptInviteBody = components["schemas"]["AcceptInviteDto"];
+
+export async function previewInvite(token: string, signal?: AbortSignal): Promise<InvitePreview> {
+  return unwrap(await api.POST("/v1/invites/preview", { body: { token }, signal }));
+}
+
+/** Joins the account; signs in unless already signed in as the invited user. Returns the workspace to open. */
+export async function acceptInvite(body: AcceptInviteBody): Promise<string> {
+  return unwrap(await api.POST("/v1/invites/accept", { body })).workspaceId;
+}

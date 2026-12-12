@@ -23,6 +23,12 @@ export const newPassword = z.string().min(MIN_PASSWORD_LENGTH, message("validati
 
 export const personName = requiredText(80);
 
+/** A workspace name: 1 to 80 characters, trimmed. */
+export const workspaceName = requiredText(80);
+
+/** Ids picked from a list of checkboxes: at least one. */
+export const pickedIds = z.array(z.string()).min(1, message("validation.pickOne"));
+
 /** For `.refine(passwordsMatch, passwordMismatch)` on a schema with `password` and `confirm`: the error shows on `confirm`. */
 export const passwordsMatch = (values: { password: string; confirm: string }) => values.password === values.confirm;
 export const passwordMismatch = { path: ["confirm"], ...message("validation.passwordMismatch") };

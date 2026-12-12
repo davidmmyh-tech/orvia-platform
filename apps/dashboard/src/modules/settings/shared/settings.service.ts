@@ -3,12 +3,8 @@ import { api, unwrap } from "@/lib/api";
 
 /** API calls for the profile. Hooks call these, never `api` directly. */
 
-export type Profile = components["schemas"]["MeUserDto"];
-export type UpdateMeBody = components["schemas"]["UpdateMeDto"];
-
-export async function updateMe(body: UpdateMeBody): Promise<Profile> {
-  return unwrap(await api.PATCH("/v1/me", { body }));
-}
+// Profile saves live in lib/session.service: the user menu changes the language too.
+export { type Profile, type UpdateMeBody, updateMe } from "@/lib/session.service";
 
 export async function changePassword(body: { currentPassword: string; newPassword: string }): Promise<void> {
   unwrap(await api.POST("/v1/me/password", { body }));
@@ -20,4 +16,20 @@ export async function requestEmailChange(body: { newEmail: string; password: str
 
 export async function logoutAll(): Promise<void> {
   unwrap(await api.POST("/v1/auth/logout-all"));
+}
+
+export async function leaveAccount(accountId: string): Promise<void> {
+  unwrap(await api.POST("/v1/accounts/{accountId}/leave", { params: { path: { accountId } } }));
+}
+
+export type UserDeletion = components["schemas"]["UserDeletionDto"];
+
+export async function getUserDeletion(signal?: AbortSignal): Promise<UserDeletion> {
+  return unwrap(await api.GET("/v1/me/deletion", { signal }));
+}
+
+/** Confirms the password, then deletes the user (`deleted`) or schedules the accounts they manage (`scheduled`). */
+export async function deleteUser(password: string): Promise<"deleted" | "scheduled"> {
+  unwrap(await api.POST("/v1/auth/password-confirmation", { body: { password } }));
+  return unwrap(await api.DELETE("/v1/me", {})).result;
 }

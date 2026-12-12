@@ -1,20 +1,39 @@
-import { AppShell as Shell, BrandMark, brandLinkClassName, navLinkClassName } from "@orvia/ui/app/app-shell";
+import { AppShell as Shell, BrandMark, brandLinkClassName, sideNavLinkClassName } from "@orvia/ui/app/app-shell";
 import { FullPageError } from "@orvia/ui/app/full-page-error";
-import { Button } from "@orvia/ui/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { createRootRoute, createRoute, Link, Outlet, redirect, useRouter } from "@tanstack/react-router";
+import { createRootRoute, createRoute, Link, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
+import { House, Inbox } from "lucide-react";
 import { useEffect } from "react";
 import { queryClient } from "./lib/api";
+import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
-import { type Me, meQuery, signOut } from "./lib/session";
+import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
+import { UserMenu } from "./lib/user-menu";
+import { WorkspaceMenu } from "./lib/workspace-menu";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute; sign-in and sign-up under the root. */
 export const rootRoute = createRootRoute({ component: Outlet });
 
+/**
+ * The signed-in layout (design/UserDashboard.dc.html): a top bar with the workspace being worked
+ * in, a side bar with the work (home, approvals), and the person's menu at its foot, which also
+ * holds managing the account: Members and Workspaces for the owner and admins of the workspace's
+ * account, its settings for its owner.
+ */
 function AppShell() {
   const { t, setLocale } = useT();
   const router = useRouter();
   const me = useMe();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const last = homeWorkspace(me);
+  const workspaceId = currentWorkspaceId(me, pathname, last);
+  const accountId = currentAccountId(me, pathname, last);
+  const role = me.accounts.find((a) => a.id === accountId)?.role;
+  const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
+  const leave = async () => {
+    await signOut();
+    await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
+  };
 
   // The dashboard opens in the language saved on the profile.
   useEffect(() => {
@@ -23,36 +42,29 @@ function AppShell() {
 
   return (
     <Shell
+      layout="side"
+      navLabel={t("nav.label")}
       brand={
         <Link to="/" className={brandLinkClassName}>
           <BrandMark name={t("app.name")} />
         </Link>
       }
+      topBar={<WorkspaceMenu me={me} currentId={workspaceId} />}
       nav={
         <>
-          <Link to="/approvals" className={navLinkClassName}>
+          {workspaceId && (
+            <Link to="/w/$workspaceId" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <House aria-hidden />
+              {t("nav.home")}
+            </Link>
+          )}
+          <Link to="/approvals" className={sideNavLinkClassName}>
+            <Inbox aria-hidden />
             {t("nav.approvals")}
           </Link>
-          <Link to="/settings/profile" className={navLinkClassName}>
-            {t("nav.profile")}
-          </Link>
         </>
       }
-      actions={
-        <>
-          <span className="hidden truncate text-sm text-muted-foreground sm:inline">{me.user.name}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              await signOut();
-              await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
-            }}
-          >
-            {t("nav.signOut")}
-          </Button>
-        </>
-      }
+      user={(placement) => <UserMenu me={me} managedAccountId={accountId && (role === "owner" || role === "admin") ? accountId : null} ownedAccountId={ownedAccountId} onSignOut={() => void leave()} compact={placement === "corner"} />}
     >
       <Outlet />
     </Shell>

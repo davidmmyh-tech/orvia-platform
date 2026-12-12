@@ -2,10 +2,11 @@ import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { queryClient } from "@/lib/api";
 import { meQuery, safeRedirect } from "@/lib/session";
 import { rootRoute } from "@/root-route";
+import { AcceptInvitePage } from "./features/accept-invite/accept-invite.page";
 import { ConfirmEmailPage } from "./features/confirm-email/confirm-email.page";
 import { ForgotPasswordPage } from "./features/forgot-password/forgot-password.page";
 import { ResetPasswordPage } from "./features/reset-password/reset-password.page";
-import { SignInPage } from "./features/sign-in/sign-in.page";
+import { type SignInNotice, SignInPage } from "./features/sign-in/sign-in.page";
 import { SignUpPage } from "./features/sign-up/sign-up.page";
 import { VerifyEmailPage } from "./features/verify-email/verify-email.page";
 
@@ -15,12 +16,12 @@ const signedOutOnly = (to: string) => async () => {
   if (me) throw redirect({ href: to });
 };
 
-type SignInSearch = { redirect?: string; notice?: "password-changed" };
+type SignInSearch = { redirect?: string; notice?: SignInNotice };
 
 function SignInRoute() {
   const router = useRouter();
   const { redirect: back, notice } = signInRoute.useSearch();
-  return <SignInPage passwordChanged={notice === "password-changed"} onSignedIn={() => router.history.replace(safeRedirect(back))} />;
+  return <SignInPage notice={notice} onSignedIn={() => router.history.replace(safeRedirect(back))} />;
 }
 
 const signInRoute = createRoute({
@@ -28,7 +29,7 @@ const signInRoute = createRoute({
   path: "/sign-in",
   validateSearch: (search: Record<string, unknown>): SignInSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
-    notice: search.notice === "password-changed" ? "password-changed" : undefined,
+    notice: search.notice === "password-changed" || search.notice === "user-deleted" ? search.notice : undefined,
   }),
   beforeLoad: ({ search }) => signedOutOnly(safeRedirect(search.redirect))(),
   component: SignInRoute,
@@ -65,4 +66,12 @@ const resetPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: 
 
 const confirmEmailRoute = createRoute({ getParentRoute: () => rootRoute, path: "/confirm-email", component: ConfirmEmailPage });
 
-export const authRoutes = [signInRoute, signUpRoute, verifyEmailRoute, forgotPasswordRoute, resetPasswordRoute, confirmEmailRoute] as const;
+function AcceptInviteRoute() {
+  const router = useRouter();
+  return <AcceptInvitePage onJoined={(workspaceId) => void router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true })} />;
+}
+
+/** Anyone: the page itself handles signed in, signed out and signed in as someone else (members-and-workspaces.md). */
+const acceptInviteRoute = createRoute({ getParentRoute: () => rootRoute, path: "/invite", component: AcceptInviteRoute });
+
+export const authRoutes = [signInRoute, signUpRoute, verifyEmailRoute, forgotPasswordRoute, resetPasswordRoute, confirmEmailRoute, acceptInviteRoute] as const;

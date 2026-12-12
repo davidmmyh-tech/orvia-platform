@@ -6,6 +6,7 @@ import { SignUpPage } from "./sign-up.page";
 
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a> }));
 
+// getByRole is slow over the country list (every country is an option), so buttons are found by text.
 // The country Select is a Radix popover; jsdom cannot open it, so tests set the value through the hidden native select.
 function fill(labels: Record<"name" | "email" | "password" | "confirm" | "business", string>) {
   fireEvent.change(screen.getByLabelText(labels.name), { target: { value: "Test Owner" } });
@@ -28,7 +29,7 @@ describe("SignUpPage", () => {
     const requests = mockApi({ "POST /v1/auth/register": () => ({ status: 204 }) });
     renderWithApp(<SignUpPage />);
     fill(en);
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    fireEvent.click(screen.getByText("Create account", { selector: "button" }));
 
     expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
     expect(screen.getByText(/We sent a link to owner@example.test/)).toBeInTheDocument();
@@ -39,7 +40,7 @@ describe("SignUpPage", () => {
   it("checks the fields before sending anything", async () => {
     const requests = mockApi({});
     renderWithApp(<SignUpPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    fireEvent.click(screen.getByText("Create account", { selector: "button" }));
     expect((await screen.findAllByText("Fill this in.")).length).toBeGreaterThanOrEqual(3);
     expect(requests).toHaveLength(0);
   });
@@ -48,7 +49,7 @@ describe("SignUpPage", () => {
     mockApi({ "POST /v1/auth/register": () => apiError(403, "signup_closed") });
     renderWithApp(<SignUpPage />);
     fill(en);
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    fireEvent.click(screen.getByText("Create account", { selector: "button" }));
     expect(await screen.findByText("New sign-ups are paused for now. Try again later.")).toBeInTheDocument();
   });
 
@@ -58,7 +59,7 @@ describe("SignUpPage", () => {
     renderWithApp(<SignUpPage />);
     expect(screen.getByRole("heading", { name: "أنشئ حسابك في أورفيا" })).toBeInTheDocument();
     fill({ name: "اسمك", email: "البريد الإلكتروني", password: "كلمة المرور", confirm: "تأكيد كلمة المرور", business: "اسم النشاط التجاري" });
-    fireEvent.click(screen.getByRole("button", { name: "إنشاء الحساب" }));
+    fireEvent.click(screen.getByText("إنشاء الحساب", { selector: "button" }));
 
     expect(await screen.findByRole("heading", { name: "تحقق من بريدك" })).toBeInTheDocument();
     await waitFor(() => expect(document.documentElement).toHaveAttribute("dir", "rtl"));

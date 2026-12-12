@@ -71,7 +71,7 @@ describe("SignInPage (dashboard)", () => {
   });
 
   it("says a reset worked", () => {
-    renderWithApp(<SignInPage onSignedIn={vi.fn()} passwordChanged />);
+    renderWithApp(<SignInPage onSignedIn={vi.fn()} notice="password-changed" />);
     expect(screen.getByText("Your password was changed. Sign in with the new one.")).toBeInTheDocument();
   });
 

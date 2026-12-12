@@ -38,6 +38,7 @@ export const authMessages = defineMessages("auth", {
     "signIn.noAccount": "New to Orvia?",
     "signIn.signUpLink": "Create an account",
     "signIn.passwordChanged": "Your password was changed. Sign in with the new one.",
+    "signIn.userDeleted": "Your user was deleted, and you're signed out. Thank you for working with us.",
 
     "verify.title": "Confirming your email",
     "verify.working": "Setting up your account…",
@@ -66,6 +67,22 @@ export const authMessages = defineMessages("auth", {
     "confirmEmail.toProfile": "Go to your profile",
 
     noToken: "This link is missing its code. Open it from the email again.",
+
+    "invite.title": "Join your team on Orvia",
+    "invite.loading": "Opening your invite…",
+    "invite.from": "{name} invited you to work on {workspaces}.",
+    "invite.fromNobody": "You're invited to work on {workspaces}.",
+    "invite.email": "Invited email",
+    "invite.newIntro": "Choose your name and a password to join.",
+    "invite.existingIntro": "This email already has an Orvia sign-in. Enter its password to join.",
+    "invite.signedInIntro": "You're signed in as this email. Join with one click.",
+    "invite.otherUser": "You're signed in as {email}. This invite is for another email: sign out, then join.",
+    "invite.signOut": "Sign out",
+    "invite.join": "Join",
+    "invite.joining": "Joining…",
+    "invite.failedTitle": "This invite doesn't work anymore",
+    "invite.failed": "It was used, revoked or has expired. Ask the person who invited you for a new one.",
+    "invite.wrongPassword": "That password isn't right.",
   },
   ar: {
     "field.name": "اسمك",
@@ -103,6 +120,7 @@ export const authMessages = defineMessages("auth", {
     "signIn.noAccount": "جديد في أورفيا؟",
     "signIn.signUpLink": "أنشئ حسابًا",
     "signIn.passwordChanged": "تم تغيير كلمة المرور. سجّل الدخول بالكلمة الجديدة.",
+    "signIn.userDeleted": "حُذف مستخدمك، وسُجّل خروجك. شكرًا لعملك معنا.",
 
     "verify.title": "جارٍ تأكيد بريدك",
     "verify.working": "جارٍ إعداد حسابك…",
@@ -131,5 +149,21 @@ export const authMessages = defineMessages("auth", {
     "confirmEmail.toProfile": "انتقل إلى ملفك الشخصي",
 
     noToken: "هذا الرابط ينقصه الرمز. افتحه من الرسالة مرة أخرى.",
+
+    "invite.title": "انضم إلى فريقك في أورفيا",
+    "invite.loading": "جارٍ فتح دعوتك…",
+    "invite.from": "دعاك {name} للعمل على {workspaces}.",
+    "invite.fromNobody": "أنت مدعو للعمل على {workspaces}.",
+    "invite.email": "البريد المدعو",
+    "invite.newIntro": "اختر اسمك وكلمة مرور للانضمام.",
+    "invite.existingIntro": "لهذا البريد حساب في أورفيا بالفعل. أدخل كلمة مروره للانضمام.",
+    "invite.signedInIntro": "أنت مسجّل الدخول بهذا البريد. انضم بنقرة واحدة.",
+    "invite.otherUser": "أنت مسجّل الدخول بالبريد {email}. هذه الدعوة لبريد آخر: سجّل الخروج ثم انضم.",
+    "invite.signOut": "تسجيل الخروج",
+    "invite.join": "انضمام",
+    "invite.joining": "جارٍ الانضمام…",
+    "invite.failedTitle": "هذه الدعوة لم تعد تعمل",
+    "invite.failed": "استُخدمت أو أُلغيت أو انتهت صلاحيتها. اطلب دعوة جديدة ممن دعاك.",
+    "invite.wrongPassword": "كلمة المرور غير صحيحة.",
   },
 });

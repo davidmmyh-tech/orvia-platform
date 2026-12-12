@@ -15,6 +15,14 @@ export async function getMe(signal?: AbortSignal): Promise<Me | null> {
   }
 }
 
+export type Profile = components["schemas"]["MeUserDto"];
+export type UpdateMeBody = components["schemas"]["UpdateMeDto"];
+
+/** Name and language of the signed-in user: the profile page and the user menu's language. */
+export async function updateMe(body: UpdateMeBody): Promise<Profile> {
+  return unwrap(await api.PATCH("/v1/me", { body }));
+}
+
 /** Ends this session on the API. */
 export async function logout(): Promise<void> {
   unwrap(await api.POST("/v1/auth/logout"));

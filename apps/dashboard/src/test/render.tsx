@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { queryClient } from "@/lib/api";
@@ -43,3 +44,24 @@ export const apiError = (status: number, errorCode: string): Reply => ({
 
 /** A success reply in the API's `{ data }` envelope. */
 export const ok = (data: unknown, status = 200): Reply => ({ status, body: { data } });
+
+/**
+ * Renders with the app's providers inside a router at `path`, for components with links. Any
+ * other path renders "page: <path>", so a test can follow a link.
+ */
+export async function renderWithRouter(ui: ReactNode, path = "/") {
+  queryClient.clear();
+  const root = createRootRoute({ component: Outlet });
+  const here = createRoute({ getParentRoute: () => root, path, component: () => <>{ui}</> });
+  const elsewhere = createRoute({ getParentRoute: () => root, path: "$", component: () => <p>page: {router.state.location.href}</p> });
+  const router = createRouter({ routeTree: root.addChildren([here, elsewhere]), history: createMemoryHistory({ initialEntries: [path] }) });
+  const result = render(
+    <I18nProvider>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+  await router.load();
+  return { ...result, router };
+}
