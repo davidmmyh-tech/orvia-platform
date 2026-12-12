@@ -1,0 +1,113 @@
+import { applyDecorators, type CanActivate, createParamDecorator, type ExecutionContext, HttpStatus, Injectable, SetMetadata, UseGuards } from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import { ApiForbiddenResponse, ApiNotFoundResponse, ApiParam } from "@nestjs/swagger";
+import type { Request } from "express";
+import { AppException } from "../../../../common/errors/app-exception";
+import { ErrorCode } from "../../../../common/errors/error-codes";
+import { ErrorResponse } from "../../../../common/errors/error-response";
+import { PrismaService } from "../../../../infra/database/prisma.service";
+import { accountPendingDeletion, notFound } from "./errors";
+import type { Membership } from "./membership";
+import { isUuid } from "./uuid";
+import type { AccountRole } from "../../../../generated/prisma/enums";
+
+/**
+ * The least role a route needs: `owner` (the account's one owner), `admin` (the owner or an
+ * admin) or `member` (anyone in it). In a workspace: the owner and admins open every one, a member
+ * those they were given (customer-accounts/README.md, Roles).
+ */
+export type Need = { scope: "account" | "workspace"; role: AccountRole };
+const RANK: Record<AccountRole, number> = { owner: 3, admin: 2, member: 1 };
+
+/** The owner and admins open every workspace and manage the account. */
+export const manages = (role: AccountRole) => RANK[role] >= RANK.admin;
+const ACCESS = "customer:access";
+const DURING_DELETION = "customer:during-deletion";
+
+/** The route stays open while its account is scheduled for deletion (export, cancel, leave). */
+export const DuringDeletion = () => SetMetadata(DURING_DELETION, true);
+
+
+/**
+ * Checks, from the database on every request, that the signed-in customer may use the account or
+ * workspace in the path (customer-accounts/README.md, Workspace requests). Someone outside it
+ * gets not_found, so ids cannot be probed; a member on an admin route gets forbidden.
+ * Runs after CustomerAuthGuard (global guards run first).
+ */
+@Injectable()
+export class AccountAccessGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const need = this.reflector.get<Need | undefined>(ACCESS, context.getHandler());
+    if (!need) throw new Error("AccountAccessGuard used without @AccountAccess or @WorkspaceAccess");
+    const req = context.switchToHttp().getRequest<Request>();
+    const userId = req.customer?.id;
+    if (!userId) throw new Error("AccountAccessGuard needs a signed-in customer");
+
+    req.membership = need.scope === "account" ? await this.account(userId, req.params.accountId) : await this.workspace(userId, req.params.workspaceId);
+    if (RANK[req.membership.role] < RANK[need.role]) {
+      throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, `Needs the account's ${need.role} role`);
+    }
+    // Scheduled for deletion: nobody works in it (deleting-accounts-and-users.md).
+    if (!this.reflector.get<boolean | undefined>(DURING_DELETION, context.getHandler())) {
+      const pending = await this.prisma.accountDeletion.count({ where: { accountId: req.membership.accountId, status: "scheduled" } });
+      if (pending > 0) throw accountPendingDeletion();
+    }
+    return true;
+  }
+
+  private async account(userId: string, accountId: unknown): Promise<Membership> {
+    if (!isUuid(accountId)) throw notFound();
+    const member = await this.prisma.accountMember.findUnique({ where: { accountId_userId: { accountId, userId } }, select: { id: true, role: true } });
+    if (!member) throw notFound();
+    return { memberId: member.id, accountId, role: member.role };
+  }
+
+  private async workspace(userId: string, workspaceId: unknown): Promise<Membership> {
+    if (!isUuid(workspaceId)) throw notFound();
+    const workspace = await this.prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: { accountId: true, account: { select: { members: { where: { userId }, select: { id: true, role: true, workspaces: { where: { workspaceId }, select: { workspaceId: true } } } } } } },
+    });
+    const member = workspace?.account.members[0];
+    if (!workspace || !member || (!manages(member.role) && member.workspaces.length === 0)) throw notFound();
+    return { memberId: member.id, accountId: workspace.accountId, role: member.role, workspaceId };
+  }
+}
+
+const forbiddenFor: Record<AccountRole, string> = {
+  owner: "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+  admin: "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+  member: "`account_pending_deletion` or `csrf_invalid`",
+};
+
+/** The route's `{accountId}` must be an account the caller belongs to, with at least `role`. */
+export const AccountAccess = (role: AccountRole) =>
+  applyDecorators(
+    SetMetadata(ACCESS, { scope: "account", role } satisfies Need),
+    ApiParam({ name: "accountId", format: "uuid", description: "An account the caller belongs to." }),
+    UseGuards(AccountAccessGuard),
+    ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such account, or the caller is not in it." }),
+    ApiForbiddenResponse({ type: ErrorResponse, description: forbiddenFor[role] }),
+  );
+
+/** The route's `{workspaceId}` must be one the caller can open, with at least `role` in its account. */
+export const WorkspaceAccess = (role: AccountRole) =>
+  applyDecorators(
+    SetMetadata(ACCESS, { scope: "workspace", role } satisfies Need),
+    ApiParam({ name: "workspaceId", format: "uuid", description: "A workspace the caller can open." }),
+    UseGuards(AccountAccessGuard),
+    ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such workspace, or the caller cannot open it." }),
+    ApiForbiddenResponse({ type: ErrorResponse, description: forbiddenFor[role] }),
+  );
+
+/** The caller's membership, on routes with @AccountAccess or @WorkspaceAccess. */
+export const CurrentMember = createParamDecorator((_data: unknown, context: ExecutionContext): Membership => {
+  const membership = context.switchToHttp().getRequest<Request>().membership;
+  if (!membership) throw new Error("CurrentMember used on a route without @AccountAccess or @WorkspaceAccess");
+  return membership;
+});

@@ -21,7 +21,11 @@ describe("Feature flags and audit events (integration)", () => {
     it("lists every declared flag, off until switched", async () => {
       const { browser } = await signedIn("admin");
       const res = await browser.get("/v1/admin/flags").expect(200);
-      expect(res.body.data).toEqual([{ key: "customer_signup", enabled: false, updatedAt: null, updatedById: null }]);
+      expect(res.body.data).toEqual([
+        { key: "customer_signup", enabled: false, updatedAt: null, updatedById: null },
+        { key: "customer_invites", enabled: false, updatedAt: null, updatedById: null },
+        { key: "account_purge_paused", enabled: false, updatedAt: null, updatedById: null },
+      ]);
     });
 
     it("an admin turns a flag on and off; each change is one audit event with the request id", async () => {

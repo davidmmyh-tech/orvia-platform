@@ -7,7 +7,7 @@ import { currencyFor } from "./currency";
 export type CompletedSignup = { userId: string; accountId: string; workspaceId: string };
 
 /**
- * Turns a pending sign-up into the user, their account, its first workspace and the admin
+ * Turns a pending sign-up into the user, their account, its first workspace and the owner
  * membership, and removes every other pending sign-up for that email. Used when the link is
  * opened, and when staff verify by hand. Runs inside the caller's transaction.
  */
@@ -31,7 +31,7 @@ export class SignupCompleter {
     const account = await tx.account.create({
       data: { billingCountry: pending.billingCountry, currency: currencyFor(pending.billingCountry), activatedAt: activate ? now : null, createdAt: now },
     });
-    await tx.accountMember.create({ data: { accountId: account.id, userId: user.id, role: "admin", createdAt: now } });
+    await tx.accountMember.create({ data: { accountId: account.id, userId: user.id, role: "owner", createdAt: now } });
     const workspace = await tx.workspace.create({ data: { accountId: account.id, name: pending.businessName, createdAt: now } });
     return { userId: user.id, accountId: account.id, workspaceId: workspace.id };
   }

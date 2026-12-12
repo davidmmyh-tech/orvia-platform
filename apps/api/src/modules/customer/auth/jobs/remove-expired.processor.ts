@@ -6,7 +6,7 @@ import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
 import { CustomerAuthEvent } from "../domain/auth.events";
 
-/** Removes expired pending sign-ups and links once a day. */
+/** Removes expired pending sign-ups, links and invites once a day. */
 export const REMOVE_EXPIRED_QUEUE = "customer-auth.remove-expired";
 const DAILY_MS = 24 * 60 * 60 * 1000;
 
@@ -31,8 +31,9 @@ export class RemoveExpiredProcessor extends WorkerHost implements OnApplicationB
     const now = this.clock.now();
     const signups = await this.prisma.pendingSignup.deleteMany({ where: { expiresAt: { lte: now } } });
     const tokens = await this.prisma.userToken.deleteMany({ where: { expiresAt: { lte: now } } });
+    const invites = await this.prisma.invite.deleteMany({ where: { expiresAt: { lte: now } } });
     this.logger.info(
-      { event: CustomerAuthEvent.expiredRemoved, jobId: job.id, pendingSignups: signups.count, tokens: tokens.count },
+      { event: CustomerAuthEvent.expiredRemoved, jobId: job.id, pendingSignups: signups.count, tokens: tokens.count, invites: invites.count },
       "Expired sign-ups and links removed",
     );
   }

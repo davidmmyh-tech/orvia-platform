@@ -75,7 +75,7 @@ describe("Customer sign-up and sign-in (integration)", () => {
       const { browser, workspaceId } = await verifiedUser();
       const me = (await browser.get("/v1/auth/me").expect(200)).body.data;
       expect(me.user).toMatchObject({ email: "owner-1@example.test", name: "Test Owner", locale: "en" });
-      expect(me.accounts).toEqual([expect.objectContaining({ role: "admin", billingCountry: "EG", currency: "EGP" })]);
+      expect(me.accounts).toEqual([expect.objectContaining({ role: "owner", billingCountry: "EG", currency: "EGP" })]);
       expect(me.workspaces).toEqual([{ id: workspaceId, accountId: me.accounts[0].id, name: "Test Business 1" }]);
 
       const account = await t.prisma.account.findFirstOrThrow();

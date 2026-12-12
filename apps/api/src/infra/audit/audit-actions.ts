@@ -11,6 +11,20 @@ export const AuditAction = {
   contentRolledBack: "content.rolled_back",
   contentDeployRetried: "content.deploy_retried",
   userEmailVerifiedByStaff: "user.email_verified_by_staff",
+  inviteCreated: "invite.created",
+  inviteRevoked: "invite.revoked",
+  memberJoined: "member.joined",
+  memberAccessChanged: "member.access_changed",
+  memberRemoved: "member.removed",
+  memberLeft: "member.left",
+  memberRoleChanged: "member.role_changed",
+  workspaceCreated: "workspace.created",
+  workspaceRenamed: "workspace.renamed",
+  workspaceDeleted: "workspace.deleted",
+  accountDeletionRequested: "account.deletion_requested",
+  accountDeletionCanceled: "account.deletion_canceled",
+  accountDeleted: "account.deleted",
+  userDeleted: "user.deleted",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -22,6 +36,10 @@ export const AuditTarget = {
   contentEntry: "content_entry",
   landingDeploy: "landing_deploy",
   user: "user",
+  invite: "invite",
+  member: "member",
+  account: "account",
+  workspace: "workspace",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

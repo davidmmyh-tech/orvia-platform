@@ -53,7 +53,7 @@ export async function createTestApp() {
     /** Each test owns its data: empty tables and Redis (sessions, rate limits). */
     reset: async () => {
       await prisma.$executeRawUnsafe(
-        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens CASCADE",
+        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions CASCADE",
       );
       await redis.flushdb();
     },
@@ -105,6 +105,7 @@ export async function newBrowser(testApp: TestApp) {
     post: (path: string, body?: object) => testApp.http().post(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
     patch: (path: string, body?: object) => testApp.http().patch(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
     put: (path: string, body?: object) => testApp.http().put(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
+    delete: (path: string) => testApp.http().delete(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken),
     signIn: async (username: string, password = "test-password-123") => {
       const res = await testApp.http().post("/v1/admin/auth/staff/login").set("Cookie", cookies()).set("x-csrf-token", csrfToken).send({ username, password });
       sessionCookie = cookieValue(res.headers["set-cookie"], "orvia_staff_session") ?? sessionCookie;

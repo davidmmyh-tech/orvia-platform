@@ -7,7 +7,7 @@ import { REDIS } from "../../../../infra/redis/redis.module";
 export const EMAILS_PER_HOUR = 3;
 const WINDOW_MS = 60 * 60 * 1000;
 
-export type QuotaKind = "verify" | "reset" | "notice" | "email_change";
+export type QuotaKind = "verify" | "reset" | "notice" | "email_change" | "invite";
 
 /**
  * Caps the emails one address gets, so nobody can flood an inbox through Orvia. A refused

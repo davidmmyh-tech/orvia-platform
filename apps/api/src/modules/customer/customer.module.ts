@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common
 import { allowedOriginsMiddleware } from "../../common/security/allowed-origins";
 import { isCustomerPath } from "../../common/security/route-groups";
 import { AppConfig } from "../../config/app-config";
+import { AccountsModule } from "./accounts/accounts.module";
 import { CustomerAuthModule } from "./auth/auth.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 
@@ -11,7 +12,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
  * (customer-accounts/README.md, Staff and customer isolation).
  */
 @Module({
-  imports: [CustomerAuthModule, NotificationsModule],
+  imports: [CustomerAuthModule, AccountsModule, NotificationsModule],
 })
 export class CustomerModule implements NestModule {
   constructor(private readonly config: AppConfig) {}

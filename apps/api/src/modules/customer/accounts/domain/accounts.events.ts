@@ -1,0 +1,23 @@
+/** Log event names (backend-logging skill). Ids only: never an email, name or token. */
+export const AccountsEvent = {
+  inviteCreated: "accounts.invite_created",
+  inviteResent: "accounts.invite_resent",
+  inviteRevoked: "accounts.invite_revoked",
+  inviteAccepted: "accounts.invite_accepted",
+  inviteAcceptFailed: "accounts.invite_accept_failed",
+  memberAccessChanged: "accounts.member_access_changed",
+  memberRemoved: "accounts.member_removed",
+  memberLeft: "accounts.member_left",
+  memberRoleChanged: "accounts.member_role_changed",
+  workspaceCreated: "accounts.workspace_created",
+  workspaceRenamed: "accounts.workspace_renamed",
+  workspaceDeleted: "accounts.workspace_deleted",
+  deletionRequested: "accounts.deletion_requested",
+  deletionCanceled: "accounts.deletion_canceled",
+  accountPurged: "accounts.account_purged",
+  purgeFailed: "accounts.purge_failed",
+  purgeRan: "accounts.purge_ran",
+  purgePaused: "accounts.purge_paused",
+  userDeleted: "accounts.user_deleted",
+  exported: "accounts.exported",
+} as const;

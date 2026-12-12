@@ -25,8 +25,20 @@ describe("renderEmail", () => {
   });
 
   it("renders every template in both languages", () => {
-    const params = { name: "Test Owner", link: "http://dashboard.test/l", signInLink: "http://dashboard.test/sign-in", resetLink: "http://dashboard.test/forgot-password" };
-    const templates = ["verify_email", "signup_attempt_existing", "password_reset", "password_changed", "sign_in_blocked", "confirm_email_change", "email_change_existing", "email_changed"] as const;
+    const params = {
+      name: "Test Owner",
+      inviterName: "Test Owner",
+      fromName: "Test Owner",
+      toName: "Test Owner",
+      workspaces: "Test Business 1",
+      workspace: "Test Business 1",
+      dueAt: "2026-12-26T00:00:00.000Z",
+      userGoes: true,
+      link: "http://dashboard.test/l",
+      signInLink: "http://dashboard.test/sign-in",
+      resetLink: "http://dashboard.test/forgot-password",
+    };
+    const templates = ["verify_email", "signup_attempt_existing", "password_reset", "password_changed", "sign_in_blocked", "confirm_email_change", "email_change_existing", "email_changed", "invite", "member_removed", "role_changed", "workspace_deleted", "account_deletion_started", "account_deletion_canceled", "account_deleted", "user_deleted"] as const;
     for (const template of templates) {
       for (const locale of ["en", "ar"] as const) {
         const { subject, text } = renderEmail({ template, to: "owner@example.test", locale, params } as unknown as EmailMessage);

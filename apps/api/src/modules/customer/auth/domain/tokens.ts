@@ -4,6 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 export const VERIFY_TOKEN_MS = 24 * 60 * 60 * 1000;
 export const RESET_TOKEN_MS = 60 * 60 * 1000;
 export const EMAIL_CHANGE_TOKEN_MS = 60 * 60 * 1000;
+/** Invite links work 7 days (members-and-workspaces.md). */
+export const INVITE_TOKEN_MS = 7 * 24 * 60 * 60 * 1000;
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 

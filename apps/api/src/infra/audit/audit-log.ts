@@ -15,6 +15,12 @@ export interface AuditActor {
 /** For a change made by a staff member, or on the server with no one signed in (`actorId` null). */
 export const staffActor = (actorId: string | null): AuditActor => (actorId ? { type: "staff", id: actorId } : { type: "system", id: null });
 
+/** For a change made by a signed-in customer. */
+export const userActor = (userId: string): AuditActor => ({ type: "user", id: userId });
+
+/** A scheduled job acting on its own (the purge of deleted accounts). */
+export const systemActor = (): AuditActor => ({ type: "system", id: null });
+
 /** A flat object of changed fields. Ids and enums only: never secrets, names, emails or content. */
 export type AuditFields = Record<string, string | number | boolean | null>;
 

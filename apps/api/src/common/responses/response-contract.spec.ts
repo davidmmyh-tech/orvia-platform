@@ -4,12 +4,13 @@ import type { OpenAPIObject } from "@nestjs/swagger";
 import { AppModule } from "../../app.module";
 import { buildOpenApiDocument, configureApp } from "../../bootstrap/configure-app";
 
-type Schema = { $ref?: string; type?: string; required?: string[]; properties?: Record<string, unknown> };
+type Schema = { $ref?: string; type?: string; format?: string; required?: string[]; properties?: Record<string, unknown> };
 type Responses = Record<string, { content?: Record<string, { schema?: Schema }> }>;
 
 /**
  * Guards the response contract for every endpoint, present and future:
- * - a 2xx has no body (204) or is `{ data }` (ApiDataResponse / ApiDataListResponse);
+ * - a 2xx has no body (204), is `{ data }` (ApiDataResponse / ApiDataListResponse), or is a file
+ *   download (a binary body in a non-JSON type, sent as a StreamableFile, which is not wrapped);
  * - a 4xx or 5xx is ErrorResponse.
  * Runtime matches it: DataEnvelopeInterceptor wraps successes, AllExceptionsFilter shapes errors.
  * Builds the document the same way as openapi.json; no database or Redis is contacted.
@@ -49,6 +50,8 @@ describe("Response contract", () => {
         .filter(([status, response]) => {
           const schema = schemaOf(response);
           if (status === "204") return schema !== undefined;
+          const file = Object.entries(response.content ?? {}).some(([type, media]) => type !== "application/json" && media.schema?.format === "binary");
+          if (file) return false;
           return !(schema?.type === "object" && schema.required?.includes("data") && schema.properties?.data);
         })
         .map(([status]) => `${name} ${status}`),

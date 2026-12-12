@@ -20,7 +20,7 @@ export class MeAccountDto {
   @ApiProperty({ format: "uuid", example: "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d" })
   id: string;
 
-  @ApiProperty({ description: "The caller's role in this account.", enum: AccountRole, enumName: "AccountRole", example: "admin" })
+  @ApiProperty({ description: "The caller's role in this account.", enum: AccountRole, enumName: "AccountRole", example: "owner" })
   role: AccountRole;
 
   @ApiProperty({ description: "ISO 3166-1 alpha-2.", example: "EG" })
@@ -28,6 +28,12 @@ export class MeAccountDto {
 
   @ApiProperty({ enum: Currency, enumName: "Currency", example: "EGP" })
   currency: Currency;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "Set while the account is scheduled for deletion: the date it is deleted. Its workspaces are left out of `workspaces`." })
+  deletionScheduledFor: Date | null;
+
+  @ApiProperty({ type: [String], description: "Names of the workspaces the caller can open in this account, oldest first, also while it is being deleted: accounts have no name of their own.", example: ["Test Business 1"] })
+  workspaceNames: string[];
 }
 
 export class MeWorkspaceDto {
@@ -49,7 +55,7 @@ export class MeDto {
   @ApiProperty({ type: [MeAccountDto] })
   accounts: MeAccountDto[];
 
-  @ApiProperty({ type: [MeWorkspaceDto], description: "The workspaces the caller can open: all of an account they administer, else those given to them." })
+  @ApiProperty({ type: [MeWorkspaceDto], description: "The workspaces the caller can open: all of an account they administer, else those given to them. None of an account scheduled for deletion." })
   workspaces: MeWorkspaceDto[];
 }
 
@@ -73,16 +79,26 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
   });
 
   const { memberships, ...profile } = user;
+  const deletions = await prisma.accountDeletion.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) }, status: "scheduled" }, select: { accountId: true, dueAt: true } });
+  const dueAt = new Map(deletions.map((d) => [d.accountId, d.dueAt]));
+  const opens = (m: (typeof memberships)[number]) =>
+    // The owner and admins open every workspace.
+    m.role !== "member"
+      ? m.account.workspaces
+      : m.workspaces
+          .map((access) => access.workspace)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+          .map(({ id, accountId, name }) => ({ id, accountId, name }));
   return {
     user: profile,
-    accounts: memberships.map((m) => ({ id: m.account.id, role: m.role, billingCountry: m.account.billingCountry, currency: m.account.currency })),
-    workspaces: memberships.flatMap((m) =>
-      m.role === "admin"
-        ? m.account.workspaces
-        : m.workspaces
-            .map((access) => access.workspace)
-            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-            .map(({ id, accountId, name }) => ({ id, accountId, name })),
-    ),
+    accounts: memberships.map((m) => ({
+      id: m.account.id,
+      role: m.role,
+      billingCountry: m.account.billingCountry,
+      currency: m.account.currency,
+      deletionScheduledFor: dueAt.get(m.account.id) ?? null,
+      workspaceNames: opens(m).map((w) => w.name),
+    })),
+    workspaces: memberships.flatMap((m) => (dueAt.has(m.account.id) ? [] : opens(m))),
   };
 }

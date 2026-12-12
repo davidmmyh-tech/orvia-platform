@@ -19,4 +19,6 @@ export class DashboardLinks {
   confirmEmail = (token: string) => this.url("/confirm-email", token);
   signIn = () => this.url("/sign-in");
   forgotPassword = () => this.url("/forgot-password");
+  invite = (token: string) => this.url("/invite", token);
+  accountDeletion = (accountId: string) => this.url(`/accounts/${accountId}/deletion`);
 }

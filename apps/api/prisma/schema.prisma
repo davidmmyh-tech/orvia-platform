@@ -174,7 +174,10 @@ enum Currency {
 }
 
 enum AccountRole {
-  /// Exactly one per account (partial unique index in the migration).
+  /// Exactly one per account, and a user owns at most one account (partial unique indexes in the
+  /// migration). Never moves to someone else.
+  owner
+  /// Any number. Everything but deleting the account, export and changing roles.
   admin
   member
 
@@ -213,6 +216,7 @@ model Account {
 
   members    AccountMember[]
   workspaces Workspace[]
+  invites    Invite[]
 
   @@map("accounts")
 }
@@ -224,9 +228,10 @@ model AccountMember {
   role      AccountRole
   createdAt DateTime    @map("created_at")
 
-  account   Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workspaces WorkspaceAccess[]
+  account     Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaces  WorkspaceAccess[]
+  invitesSent Invite[]
 
   @@unique([accountId, userId])
   @@index([userId])
@@ -241,12 +246,13 @@ model Workspace {
 
   account Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
   access  WorkspaceAccess[]
+  invites InviteWorkspace[]
 
   @@index([accountId])
   @@map("workspaces")
 }
 
-/// Which workspaces a member (not the admin, who opens all) may open. Filled in part B.
+/// Which workspaces a member (not the admin, who opens all) may open.
 model WorkspaceAccess {
   memberId    String @map("member_id") @db.Uuid
   workspaceId String @map("workspace_id") @db.Uuid
@@ -303,4 +309,70 @@ model UserToken {
   @@unique([userId, kind])
   @@index([expiresAt])
   @@map("user_tokens")
+}
+
+/// An invite to join an account (members-and-workspaces.md). One open invite per email per
+/// account; accepted and revoked invites are deleted, expired ones by the daily job.
+model Invite {
+  id          String   @id @default(uuid()) @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  /// Lowercase and trimmed.
+  email       String
+  /// sha256 of the link token, base64url.
+  tokenHash   String   @unique @map("token_hash")
+  /// The member who sent it, null once they leave the account.
+  invitedById String?  @map("invited_by_id") @db.Uuid
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @map("created_at")
+
+  account    Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  invitedBy  AccountMember?    @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  workspaces InviteWorkspace[]
+
+  @@unique([accountId, email])
+  @@index([expiresAt])
+  @@map("invites")
+}
+
+/// The workspaces an invite gives. At least one.
+model InviteWorkspace {
+  inviteId    String @map("invite_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+
+  invite    Invite    @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([inviteId, workspaceId])
+  @@index([workspaceId])
+  @@map("invite_workspaces")
+}
+
+enum AccountDeletionStatus {
+  scheduled
+  canceled
+  completed
+
+  @@map("account_deletion_status")
+}
+
+/// A request to delete an account (deleting-accounts-and-users.md). Ids and dates only, and no
+/// foreign keys, so the row stays after the account and user are gone: the record that the
+/// deletion happened. At most one `scheduled` row per account (partial unique index in SQL).
+model AccountDeletion {
+  id            String                @id @default(uuid()) @db.Uuid
+  accountId     String                @map("account_id") @db.Uuid
+  requestedById String                @map("requested_by_id") @db.Uuid
+  requestedAt   DateTime              @map("requested_at")
+  dueAt         DateTime              @map("due_at")
+  status        AccountDeletionStatus
+  /// Asked through "Delete my user": the owner's user goes with the account even if they are in
+  /// other accounts. Otherwise it goes only if they are in no other account.
+  withUser      Boolean               @default(false) @map("with_user")
+  /// Set by the purge: whether the requester's user went with the account.
+  userDeleted   Boolean?              @map("user_deleted")
+  finishedAt    DateTime?             @map("finished_at")
+
+  @@index([accountId])
+  @@index([status, dueAt])
+  @@map("account_deletions")
 }

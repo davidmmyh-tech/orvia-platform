@@ -68,7 +68,7 @@ export class SignInService {
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now } }),
       // Verified by staff: the first sign-in starts the trial (sign-up-and-sign-in.md, Verify by hand).
-      this.prisma.account.updateMany({ where: { activatedAt: null, members: { some: { userId: user.id, role: "admin" } } }, data: { activatedAt: now } }),
+      this.prisma.account.updateMany({ where: { activatedAt: null, members: { some: { userId: user.id, role: "owner" } } }, data: { activatedAt: now } }),
     ]);
     this.logger.info({ event: CustomerAuthEvent.loginSucceeded, userId: user.id }, "Customer signed in");
     return token;

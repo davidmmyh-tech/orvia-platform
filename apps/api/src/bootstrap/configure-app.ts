@@ -35,7 +35,7 @@ export function configureApp(app: NestExpressApplication): void {
       origin: origins.length === 0 ? true : origins,
       credentials: true,
       allowedHeaders: ["content-type", CSRF_HEADER, "x-request-id"],
-      exposedHeaders: ["x-request-id"],
+      exposedHeaders: ["x-request-id", "content-disposition"],
     });
   });
   app.setGlobalPrefix("v1", { exclude: UNVERSIONED });

@@ -33,6 +33,14 @@ export const ErrorCode = {
   signup_closed: "signup_closed",
   reauth_required: "reauth_required",
   email_taken: "email_taken",
+  // Members and workspaces (docs/features/customer-accounts/members-and-workspaces.md)
+  already_member: "already_member",
+  owner_cannot_leave: "owner_cannot_leave",
+  invite_for_other_user: "invite_for_other_user",
+  invites_closed: "invites_closed",
+  last_workspace: "last_workspace",
+  // Deleting accounts and users (docs/features/customer-accounts/deleting-accounts-and-users.md)
+  account_pending_deletion: "account_pending_deletion",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

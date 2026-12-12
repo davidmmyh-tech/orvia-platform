@@ -62,7 +62,7 @@ describe("Pending sign-ups, verified by staff (integration)", () => {
     expect(res.headers["set-cookie"]?.toString() ?? "").not.toContain("orvia_customer_session");
     expect(await t.prisma.pendingSignup.count()).toBe(0);
     expect(await t.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } })).toMatchObject({ accountId, name: "Test Business 1" });
-    expect(await t.prisma.accountMember.findFirstOrThrow({ where: { userId } })).toMatchObject({ accountId, role: "admin" });
+    expect(await t.prisma.accountMember.findFirstOrThrow({ where: { userId } })).toMatchObject({ accountId, role: "owner" });
 
     const event = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "user.email_verified_by_staff" } });
     const actor = await t.prisma.staffUser.findUniqueOrThrow({ where: { username: "test-admin-1" } });

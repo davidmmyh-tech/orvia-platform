@@ -2601,6 +2601,60 @@
         "tags": [
           "users"
         ]
+      },
+      "delete": {
+        "description": "Needs the password typed in the last 10 minutes (`auth_confirmPassword`). Someone who owns no account is deleted and signed out at once. For an owner, their account is scheduled for deletion, and their user goes with it, leaving any other account.",
+        "operationId": "me_delete",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UserDeletionResultDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`reauth_required` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Delete my user",
+        "tags": [
+          "accounts"
+        ]
       }
     },
     "/v1/me/password": {
@@ -2661,6 +2715,1515 @@
         "summary": "Change your password",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/members": {
+      "get": {
+        "description": "The owner and admins.",
+        "operationId": "members_list",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The owner, then admins, then members, each by joining date.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MemberDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "List the account's members",
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/members/{memberId}/workspaces": {
+      "put": {
+        "description": "Replaces the list. Applies from the member's next request. Not for the owner or an admin, who open all (`forbidden`).",
+        "operationId": "members_setAccess",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAccessDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "`validation_failed` (empty, repeated or not a workspace of this account: `workspaceIds`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Set which workspaces a member opens",
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/members/{memberId}": {
+      "delete": {
+        "description": "They lose the account at their next request and get an email. Their user stays. Only the owner removes an admin (`forbidden`).",
+        "operationId": "members_remove",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`owner_cannot_leave`: the owner's row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Remove someone from the account",
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/members/{memberId}/role": {
+      "put": {
+        "description": "The owner only. They are emailed. Made a member, they keep every workspace until it is changed.",
+        "operationId": "members_setRole",
+        "parameters": [
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved, or already that role."
+          },
+          "400": {
+            "description": "`validation_failed` (`role`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`owner_cannot_leave`: the owner's row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Make someone an admin or a member",
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/leave": {
+      "post": {
+        "description": "Admins and members. Not the owner (`owner_cannot_leave`), who deletes the account instead.",
+        "operationId": "members_leave",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Left."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`owner_cannot_leave`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Leave the account",
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/invites": {
+      "get": {
+        "description": "Not yet accepted, revoked or expired. Newest first.",
+        "operationId": "invites_list",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open invites.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InviteDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "List open invites",
+        "tags": [
+          "invites"
+        ]
+      },
+      "post": {
+        "description": "Emails a link that works 7 days. Replaces an open invite for the same email. Off with the `customer_invites` flag.",
+        "operationId": "invites_create",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Invited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/InviteDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`email`, `workspaceIds`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`invites_closed`, `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_member`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: 3 invite emails an hour to one address, 30 invites an hour per IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Invite someone by email",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/invites/{inviteId}/resend": {
+      "post": {
+        "description": "A new link and 7 more days; the old link stops working.",
+        "operationId": "invites_resend",
+        "parameters": [
+          {
+            "name": "inviteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sent again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/InviteDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`invites_closed`, `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Send an invite again",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/invites/{inviteId}": {
+      "delete": {
+        "description": "Its link stops working.",
+        "operationId": "invites_revoke",
+        "parameters": [
+          {
+            "name": "inviteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Revoke an invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/v1/invites/preview": {
+      "post": {
+        "description": "Who invited which email to which workspaces, and whether that email has a user.",
+        "operationId": "invites_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The invite.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/InvitePreviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`token_invalid` (used, revoked, expired or unknown) or `validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion` (the account is being deleted) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read an invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/v1/invites/accept": {
+      "post": {
+        "description": "New person: `name`, `password`, `locale`. Existing user: `password`, or nothing when already signed in as them. Signs in (sets orvia_customer_session) unless already signed in. Wrong passwords count toward the sign-in delay.",
+        "operationId": "invites_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Joined.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AcceptedInviteDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`token_invalid` or `validation_failed` (`name`, `password`, `locale`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`: the existing user's password is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`invite_for_other_user` (signed in as someone else), `account_pending_deletion` (the account is being deleted) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`sign_in_delayed` (details `retryAfter`) or `rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Join from an invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/workspaces": {
+      "post": {
+        "description": "The owner and admins open it at once; members only when given access.",
+        "operationId": "workspaces_create",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceNameDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MeWorkspaceDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`name`: 1 to 80 characters, not only spaces)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Add a workspace",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}": {
+      "patch": {
+        "description": "The owner or an admin of the workspace's account.",
+        "operationId": "workspaces_rename",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceNameDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renamed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MeWorkspaceDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`name`: 1 to 80 characters, not only spaces)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Rename a workspace",
+        "tags": [
+          "workspaces"
+        ]
+      },
+      "delete": {
+        "description": "The owner or an admin, with the password typed in the last 10 minutes (`auth_confirmPassword`). Members who could open it are emailed. The last workspace cannot be deleted: delete the account instead.",
+        "operationId": "workspaces_delete",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "description": "`validation_failed` (`name`: 1 to 80 characters, not only spaces)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`reauth_required`, `forbidden` (a member) or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`last_workspace`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Delete a workspace and its work",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/deletion": {
+      "get": {
+        "description": "Before asking: what would go. While scheduled: what will go, and when.",
+        "operationId": "accounts_deletion",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountDeletionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "What deleting the account deletes",
+        "tags": [
+          "accounts"
+        ]
+      },
+      "post": {
+        "description": "Needs the password typed in the last 10 minutes (`auth_confirmPassword`). The owner only. The account stops at once; the owner can cancel until the date. Their user goes with it when they are in no other account.",
+        "operationId": "accounts_requestDeletion",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Scheduled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ScheduledDeletionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Delete the account after 14 days",
+        "tags": [
+          "accounts"
+        ]
+      },
+      "delete": {
+        "description": "The account works again, as it was. Members are emailed. `not_found` when nothing is scheduled.",
+        "operationId": "accounts_cancelDeletion",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Canceled."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Cancel the account's deletion",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/export": {
+      "get": {
+        "description": "A ZIP: `data.json` and a `files/` folder by workspace. The owner only, also while a deletion is scheduled.",
+        "operationId": "accounts_export",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ZIP file.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Download the account's data",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/v1/me/deletion": {
+      "get": {
+        "operationId": "me_deletionPreview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UserDeletionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "What deleting my user deletes",
+        "tags": [
+          "accounts"
         ]
       }
     },
@@ -4085,7 +5648,9 @@
       "FlagKey": {
         "type": "string",
         "enum": [
-          "customer_signup"
+          "customer_signup",
+          "customer_invites",
+          "account_purge_paused"
         ],
         "description": "The admin translates it to a name and description."
       },
@@ -4385,6 +5950,7 @@
       "AccountRole": {
         "type": "string",
         "enum": [
+          "owner",
           "admin",
           "member"
         ],
@@ -4407,7 +5973,7 @@
           },
           "role": {
             "description": "The caller's role in this account.",
-            "example": "admin",
+            "example": "owner",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AccountRole"
@@ -4426,13 +5992,31 @@
                 "$ref": "#/components/schemas/Currency"
               }
             ]
+          },
+          "deletionScheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Set while the account is scheduled for deletion: the date it is deleted. Its workspaces are left out of `workspaces`."
+          },
+          "workspaceNames": {
+            "description": "Names of the workspaces the caller can open in this account, oldest first, also while it is being deleted: accounts have no name of their own.",
+            "example": [
+              "Test Business 1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "id",
           "role",
           "billingCountry",
-          "currency"
+          "currency",
+          "deletionScheduledFor",
+          "workspaceNames"
         ]
       },
       "MeWorkspaceDto": {
@@ -4472,7 +6056,7 @@
             }
           },
           "workspaces": {
-            "description": "The workspaces the caller can open: all of an account they administer, else those given to them.",
+            "description": "The workspaces the caller can open: all of an account they administer, else those given to them. None of an account scheduled for deletion.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MeWorkspaceDto"
@@ -4615,6 +6199,466 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ]
+      },
+      "WorkspaceRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Business 1"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MemberDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The membership's id (not the user's).",
+            "example": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Member"
+          },
+          "email": {
+            "type": "string",
+            "description": "Lowercase.",
+            "example": "member@example.test"
+          },
+          "role": {
+            "example": "member",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRole"
+              }
+            ]
+          },
+          "workspaces": {
+            "description": "The workspaces they open: every workspace for the owner and admins.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRefDto"
+            }
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "workspaces",
+          "joinedAt"
+        ]
+      },
+      "SetAccessDto": {
+        "type": "object",
+        "properties": {
+          "workspaceIds": {
+            "description": "Every workspace the member may open from now on: replaces the current list.",
+            "minItems": 1,
+            "maxItems": 100,
+            "example": [
+              "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "workspaceIds"
+        ]
+      },
+      "SetRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "description": "The new role. Nobody becomes the owner: each account has the one who signed up."
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "InviteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "member@example.test"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRefDto"
+            }
+          },
+          "invitedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who sent it; null once they left the account.",
+            "example": "Test Owner"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "workspaces",
+          "invitedByName",
+          "expiresAt",
+          "createdAt"
+        ]
+      },
+      "CreateInviteDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Stored lowercase and trimmed.",
+            "example": "member@example.test",
+            "maxLength": 254
+          },
+          "workspaceIds": {
+            "description": "The workspaces the person opens once they join.",
+            "minItems": 1,
+            "maxItems": 100,
+            "example": [
+              "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "email",
+          "workspaceIds"
+        ]
+      },
+      "InvitePreviewDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The invited email: the person joins as this email.",
+            "example": "member@example.test"
+          },
+          "invitedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who sent it; null once they left the account.",
+            "example": "Test Owner"
+          },
+          "workspaces": {
+            "description": "The workspaces they open once they join.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRefDto"
+            }
+          },
+          "hasUser": {
+            "type": "boolean",
+            "description": "True when this email already has an Orvia user: they join with its password. False: they choose a name and password."
+          }
+        },
+        "required": [
+          "email",
+          "invitedByName",
+          "workspaces",
+          "hasUser"
+        ]
+      },
+      "InviteTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the link (`#token=`).",
+            "example": "not-a-real-token",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "AcceptedInviteDto": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The first workspace the invite gives, to open next."
+          }
+        },
+        "required": [
+          "workspaceId"
+        ]
+      },
+      "AcceptInviteDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the link (`#token=`).",
+            "example": "not-a-real-token",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "description": "A new person's name.",
+            "example": "Test Member",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "password": {
+            "type": "string",
+            "description": "A new person: the password to set (12 to 128 characters). Existing user: their password.",
+            "example": "not-a-real-password",
+            "maxLength": 128
+          },
+          "locale": {
+            "description": "A new person's language: the page's.",
+            "example": "en",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "WorkspaceNameDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Test Business 2",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "DeletionAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaces": {
+            "description": "Its workspace names, oldest first.",
+            "example": [
+              "Test Business 1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "workspaces"
+        ]
+      },
+      "AccountDeletionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaces": {
+            "description": "Its workspace names, oldest first.",
+            "example": [
+              "Test Business 1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the account is deleted: the scheduled date, else what asking now gives (14 days)."
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Set while a deletion is scheduled."
+          },
+          "memberCount": {
+            "type": "number",
+            "description": "People other than the owner (admins and members) who lose access.",
+            "example": 2
+          },
+          "userGoes": {
+            "type": "boolean",
+            "description": "The owner's user goes with the account: they are in no other account, or asked through `me_delete`."
+          },
+          "staysIn": {
+            "description": "Other accounts they are in, as an admin or a member, which keep their user. Empty when it goes.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletionAccountDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "workspaces",
+          "dueAt",
+          "scheduledFor",
+          "memberCount",
+          "userGoes",
+          "staysIn"
+        ]
+      },
+      "ScheduledDeletionDto": {
+        "type": "object",
+        "properties": {
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "dueAt"
+        ]
+      },
+      "ManagedAccountDeletionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaces": {
+            "description": "Its workspace names, oldest first.",
+            "example": [
+              "Test Business 1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "memberCount": {
+            "type": "number",
+            "example": 2
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "workspaces",
+          "memberCount",
+          "scheduledFor"
+        ]
+      },
+      "UserDeletionDto": {
+        "type": "object",
+        "properties": {
+          "immediate": {
+            "type": "boolean",
+            "description": "True for someone who owns no account: their user is deleted at once."
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the account they own is deleted, if they ask now."
+          },
+          "account": {
+            "nullable": true,
+            "description": "The account they own: deleted after 14 days, and their user with it. Null when they own none.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManagedAccountDeletionDto"
+              }
+            ]
+          },
+          "leaves": {
+            "description": "Other accounts they are in, as an admin or a member, left when their user goes.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletionAccountDto"
+            }
+          }
+        },
+        "required": [
+          "immediate",
+          "dueAt",
+          "account",
+          "leaves"
+        ]
+      },
+      "UserDeletionResultDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "deleted",
+              "scheduled"
+            ],
+            "description": "`deleted`: the user is gone and signed out. `scheduled`: the account they own is scheduled, and their user goes with it."
+          }
+        },
+        "required": [
+          "result"
         ]
       },
       "LivenessDto": {
