@@ -27,6 +27,14 @@ test("staff edit the contact page's English and Arabic content, publish it, and 
   await row.getByRole("link", { name: "Edit" }).click();
   await expect(page).toHaveURL(/\/cms\/contact$/);
 
+  // Start from whatever is there, so a retry (or a second run on the same database) passes too.
+  const versions = page.getByRole("listitem").filter({ hasText: /^Version \d+/ });
+  await expect(versions.first()).toBeVisible();
+  const numberOf = (text: string | null) => Number(/Version (\d+)/.exec(text ?? "")![1]);
+  const liveBefore = numberOf(await versions.filter({ has: page.getByText("Live", { exact: true }) }).textContent());
+  const latest = Math.max(...(await versions.allTextContents()).map(numberOf));
+  const titleBefore = (await published(page)).contact.title;
+
   const title = `Talk to us ${Date.now().toString(36)}`;
   // Sections stay locked until you open them, one at a time.
   await page.getByRole("button", { name: "Edit Main text" }).click();
@@ -35,24 +43,26 @@ test("staff edit the contact page's English and Arabic content, publish it, and 
   await page.getByRole("button", { name: "Done with Main text" }).click();
   await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toHaveText("This draft has changes that aren't live yet.");
+  // The form's own status line: the Orvia loader is a status too, while the versions reload.
+  const draftStatus = page.locator("form").getByRole("status");
+  await expect(draftStatus).toHaveText("This draft has changes that aren't live yet.");
 
   // Saved, not live yet.
   expect((await published(page)).contact.title.en).not.toBe(title);
 
   await page.getByRole("button", { name: "Publish" }).click();
-  await expect(page.getByRole("status")).toHaveText("The draft matches what is live.");
-  await expect(page.getByRole("listitem").filter({ hasText: "Version 2" }).getByText("Live")).toBeVisible();
+  await expect(draftStatus).toHaveText("The draft matches what is live.");
+  await expect(page.getByRole("listitem").filter({ hasText: `Version ${latest + 1}` }).getByText("Live")).toBeVisible();
   expect((await published(page)).contact.title).toEqual({ en: title, ar: "تحدث إلينا" });
 
-  // Roll back to the seeded version.
-  await page.getByRole("listitem").filter({ hasText: "Version 1" }).getByRole("button", { name: "Publish again" }).click();
-  await page.getByRole("button", { name: "Publish version 1" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Version 3" }).getByText("Copy of version 1")).toBeVisible();
+  // Roll back to the version that was live before.
+  await page.getByRole("listitem").filter({ hasText: `Version ${liveBefore}` }).getByRole("button", { name: "Publish again" }).click();
+  await page.getByRole("button", { name: `Publish version ${liveBefore}` }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: `Version ${latest + 2}` }).getByText(`Copy of version ${liveBefore}`)).toBeVisible();
   await page.getByRole("button", { name: "Edit Main text" }).click();
-  await expect(page.getByRole("textbox", { name: "Title (English)", exact: true })).toHaveValue("Contact us");
+  await expect(page.getByRole("textbox", { name: "Title (English)", exact: true })).toHaveValue(titleBefore.en);
   await page.getByRole("button", { name: "Cancel" }).click();
-  expect((await published(page)).contact.title.en).toBe("Contact us");
+  expect((await published(page)).contact.title).toEqual(titleBefore);
 
   // The landing refresh is queued (no worker runs in e2e).
   await page.getByRole("link", { name: "All content" }).click();

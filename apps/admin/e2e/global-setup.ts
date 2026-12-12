@@ -14,7 +14,7 @@ function seedContent(): void {
 /**
  * Every run starts from a fresh install: the e2e database is migrated and emptied, its Redis db
  * flushed, and the CMS content seeded. The first test then runs first-time setup to create the admin.
- * Needs local services up (`pnpm services:up`) and the API built (`pnpm --filter @orvia/api build`).
+ * Needs local services up (`pnpm services:up`); playwright.config.ts builds the API and the admin.
  */
 export default async function globalSetup(): Promise<void> {
   await resetE2eStores({ databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR });

@@ -1,15 +1,24 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_PORT, API_PORT, E2E_DATABASE_URL, E2E_REDIS_URL } from "./e2e/env";
+import { ADMIN_PORT, API_DIR, API_PORT, E2E_DATABASE_URL, E2E_REDIS_URL } from "./e2e/env";
+
+const API_OUT = "dist-e2e-admin";
+/** Building comes first in a server's start, so it needs longer than Playwright's 60s default. */
+const BUILD_TIMEOUT = 180_000;
 
 /**
  * E2E runs on its own API (:4100), admin (:5175), database (orvia_e2e) and Redis db (2), so it never
  * touches your dev servers or data. Each run starts from an empty install (e2e/global-setup.ts).
- * Before: `pnpm services:up` and `pnpm --filter @orvia/api build`.
+ * It runs what ships: the API compiled into its own folder (apps/api/dist-e2e-admin, never the
+ * dist/ your `pnpm dev` runs from) and the admin's production build, both rebuilt each run so
+ * they always match the source. Before: `pnpm services:up`.
  */
 export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.ts",
   retries: process.env.CI ? 2 : 0,
+  // Seven short tests: two browsers finish them in about the same time and leave the CPU to the
+  // dashboard suite running beside this one.
+  workers: 2,
   use: {
     baseURL: `http://localhost:${ADMIN_PORT}`,
     trace: "retain-on-failure",
@@ -21,10 +30,14 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm --filter @orvia/api start",
+      command: `node scripts/build-e2e.mjs ${API_OUT} && node ${API_OUT}/main.js`,
+      cwd: API_DIR,
       url: `http://localhost:${API_PORT}/health`,
+      timeout: BUILD_TIMEOUT,
       // Never reuse a server: one already on this port could point at other data.
       reuseExistingServer: false,
+      // Only warnings and errors (LOG_LEVEL below), shown with the test output: a 500 explains itself.
+      stdout: "pipe",
       env: {
         APP_ENV: "local",
         PORT: String(API_PORT),
@@ -38,9 +51,10 @@ export default defineConfig({
       },
     },
     {
-      // --bypass-lock: runs beside your own `pnpm dev` (another port, another API).
-      command: `pnpm exec vite --port ${ADMIN_PORT} --strictPort --bypass-lock`,
+      // The production build, served as built; its own folder, so it never touches a release build.
+      command: `pnpm exec vite build --outDir dist-e2e --emptyOutDir --logLevel warn && pnpm exec vite preview --outDir dist-e2e --port ${ADMIN_PORT} --strictPort`,
       url: `http://localhost:${ADMIN_PORT}`,
+      timeout: BUILD_TIMEOUT,
       reuseExistingServer: false,
       env: { VITE_API_URL: `http://localhost:${API_PORT}` },
     },

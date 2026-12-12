@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
@@ -59,7 +59,10 @@ export class SimulatedEmailProvider implements EmailProvider {
       this.outbox.push(sent);
       if (this.options.outboxDir) {
         await mkdir(this.options.outboxDir, { recursive: true });
-        await writeFile(path.join(this.options.outboxDir, `${providerMessageId}.json`), JSON.stringify(sent, null, 2));
+        // Written aside, then renamed into place: a reader polling the folder never sees half a file.
+        const file = path.join(this.options.outboxDir, `${providerMessageId}.json`);
+        await writeFile(`${file}.tmp`, JSON.stringify(sent, null, 2));
+        await rename(`${file}.tmp`, file);
       }
       return { providerMessageId };
     });

@@ -47,8 +47,11 @@ test("an admin creates an editor, who signs in and cannot see Staff", async ({ p
   await expect(editorPage).toHaveURL(/\/cms$/);
 
   // Disabling the editor ends their session: the next page they open sends them to sign-in.
+  // The row shows "Disabled" at once (optimistic), so wait for the API to have saved it.
+  const saved = page.waitForResponse((res) => res.request().method() === "PATCH" && res.url().includes("/v1/admin/staff/") && res.ok());
   await page.getByRole("row", { name: new RegExp(editor) }).getByRole("button", { name: "Disable" }).click();
   await expect(page.getByRole("row", { name: new RegExp(editor) }).getByText("Disabled")).toBeVisible();
+  await saved;
   await editorPage.reload();
   await expect(editorPage).toHaveURL(/\/login/);
 

@@ -100,6 +100,33 @@ Run one file or one test:
 
 Do not set `LOG_LEVEL` by hand. The test setup sets it to `silent`.
 
+## Known pitfalls
+
+Mistakes that have cost a run before. Add one when a test fails for a reason that is not a bug.
+
+**API integration**
+- **Clock jumps end sessions.** After `t.clock.advance` past a session's life (days, months), sign the user in again (`browser.signInCustomer(email)`) before the next call, or it answers 401.
+- **The FakeClock moves.** Fixtures advance it, so compare dates to each other (`endsAt - startsAt`, or values from the response), not to a date written in the test.
+- **The database enforces rules too.** A package needs its first version in the same nested `create`; a user owns one account. Insert test data the way the code does, not row by row.
+- **New tables go in `reset`'s TRUNCATE list** (`test/integration/helpers.ts`), or data leaks between tests. **New flags go in the flags list** in `flags-and-audit.int-spec.ts`.
+- **Simulators keep state across tests:** call their `reset()` in `beforeEach`.
+- **Landing refreshes merge while one is queued**, so a second save does not add a deploy row. Check the cleared cache (the public list) instead.
+- **An `async` helper returns a Promise**, so `helper().expect(200)` fails. Pass the expected status into the helper.
+
+**Frontend (dashboard, admin)**
+- A feature never imports another feature, not even in a test: split the test, or move the shared piece to `shared/`.
+- A dialog that refreshes its page's queries on success can unmount before its confirmation shows. Refresh when the dialog closes.
+
+**E2E (Playwright)**
+- **E2E builds what it runs, apart from dev:** each suite compiles the API into `apps/api/dist-e2e-<suite>` and serves its app's production build from `dist-e2e`, fresh each run. Never point e2e at `apps/api/dist`: `nest build` empties it under your running `pnpm dev`.
+- **Run both suites with `pnpm test:e2e --continue`**, so one failure does not stop the other. Workers are fixed (dashboard 3, admin 2): more browsers than that on an 8-core machine beside the dev stack stalled single steps past their waits.
+- **The simulated email outbox is written atomically** (temp file, then rename). Keep it so: the tests poll that folder and once read half a file.
+- **An optimistic UI change is not the save.** Before checking an effect elsewhere (another session, a reload), wait for the API response (`page.waitForResponse`).
+- **The Orvia loader is a `status` too.** Scope a status check to its form or dialog (`page.locator("form").getByRole("status")`), never the whole page.
+- **Match text exactly** (`{ exact: true }`) when a number can be a prefix of another ("1 of 1" in "1 of 10" while a list reloads).
+- **Wait for the page you land on, not text both pages share:** after paying, "Test Starter" is on the plans page and billing; "Active" is only on billing.
+- **Read the starting state instead of assuming a fresh database** (the CMS test reads the live version first), so a retry or a second run passes too.
+
 ## Review checklist
 
 1. Is the test the lowest level that proves the behaviour?

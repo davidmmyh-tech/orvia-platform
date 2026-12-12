@@ -8,7 +8,7 @@ import { nativeInputRules } from "./native-inputs.js";
 
 /** ESLint config for the React apps (dashboard, admin). */
 export default defineConfig([
-  globalIgnores(["dist/**", "coverage/**", "playwright-report/**", "test-results/**"]),
+  globalIgnores(["dist/**", "dist-e2e/**", "coverage/**", "playwright-report/**", "test-results/**"]),
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
