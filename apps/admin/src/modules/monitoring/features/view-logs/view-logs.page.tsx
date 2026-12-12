@@ -1,3 +1,4 @@
+import { errorText } from "@/lib/error-text";
 import { Loader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
@@ -21,8 +22,6 @@ import {
 } from "@orvia/ui/ui/table";
 import { ChevronDown, ChevronUp, RefreshCw, ScrollText } from "lucide-react";
 import { memo, useId, useSyncExternalStore } from "react";
-import { errorKeyOf } from "@orvia/api-client/form";
-import { useT } from "@/lib/i18n";
 import type { LogEntry } from "../../shared/monitoring.service";
 import { formatDateTime, formatNumber } from "../../shared/monitoring-format";
 import { useViewLogs } from "./use-view-logs";
@@ -49,11 +48,11 @@ const detailsIdOf = (id: string, view: "row" | "card") => `log-${view}-${id}`;
 type LineProps = { entry: LogEntry; open: boolean; onToggle: (id: string) => void };
 
 function DetailsButton({ entry, open, onToggle, controls }: LineProps & { controls: string }) {
-  const { t, locale } = useT();
+  const locale = "en";
   const time = formatDateTime(entry.time, locale);
   return (
     <TableAction
-      label={t(open ? "monitoring.logs.hideDetails" : "monitoring.logs.details", { time })}
+      label={open ? `Hide details of the line from ${time}` : `Show details of the line from ${time}`}
       aria-expanded={open}
       aria-controls={open ? controls : undefined}
       onClick={() => onToggle(entry.id)}
@@ -77,7 +76,7 @@ function Message({ entry, withRequestId = false }: { entry: LogEntry; withReques
 
 /** One line as a table row. Memoized: loading an older page does not render the lines above it again. */
 const LogRow = memo(function LogRow({ entry, open, onToggle }: LineProps) {
-  const { t, locale } = useT();
+  const locale = "en";
   const details = detailsOf(entry);
   const badge = LEVEL_BADGE[entry.level];
   const detailsId = detailsIdOf(entry.id, "row");
@@ -88,7 +87,7 @@ const LogRow = memo(function LogRow({ entry, open, onToggle }: LineProps) {
           {formatDateTime(entry.time, locale)}
         </TableCell>
         <TableCell>
-          <Badge variant={badge.variant}>{t(badge.label)}</Badge>
+          <Badge variant={badge.variant}>{badge.label}</Badge>
         </TableCell>
         <TableCell>
           <Message entry={entry} />
@@ -126,7 +125,7 @@ const LogRow = memo(function LogRow({ entry, open, onToggle }: LineProps) {
 
 /** The same line as a card, below 640px. */
 const LogCard = memo(function LogCard({ entry, open, onToggle }: LineProps) {
-  const { t, locale } = useT();
+  const locale = "en";
   const details = detailsOf(entry);
   const badge = LEVEL_BADGE[entry.level];
   const detailsId = detailsIdOf(entry.id, "card");
@@ -134,7 +133,7 @@ const LogCard = memo(function LogCard({ entry, open, onToggle }: LineProps) {
     <TableCard>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Badge variant={badge.variant}>{t(badge.label)}</Badge>
+          <Badge variant={badge.variant}>{badge.label}</Badge>
           <span className="text-[13px] tabular-nums text-muted-foreground">
             {formatDateTime(entry.time, locale)}
           </span>
@@ -159,22 +158,22 @@ const LogCard = memo(function LogCard({ entry, open, onToggle }: LineProps) {
 
 /** The API's recent log lines, newest first: level, search, live updates, older pages on scroll. */
 export function ViewLogsPage() {
-  const { t, locale } = useT();
+  const locale = "en";
   const { endRef, ...logs } = useViewLogs();
   const wide = useIsWide();
   const levelId = useId();
   const searchId = useId();
   const liveId = useId();
-  const emptyKey = logs.searchedFor ? "monitoring.logs.noMatch" : "monitoring.logs.empty";
+  const emptyKey = logs.searchedFor ? "No line matches your search." : "No log lines at this level yet.";
   const showEmpty = !logs.isPending && logs.entries.length === 0;
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{t("monitoring.logs.description")}</p>
+      <p className="text-sm text-muted-foreground">The last 500 lines this API process wrote, newest first, with secrets removed. A restart clears them; the server keeps the full log.</p>
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor={levelId}>{t("monitoring.logs.level")}</Label>
+          <Label htmlFor={levelId}>Show</Label>
           <Select
             value={logs.level}
             onValueChange={(value) => isLogLevel(value) && logs.setLevel(value)}
@@ -185,44 +184,44 @@ export function ViewLogsPage() {
             <SelectContent>
               {LEVEL_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {t(option.label)}
+                  {option.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="min-w-56 flex-1 space-y-1.5">
-          <Label htmlFor={searchId}>{t("monitoring.logs.search")}</Label>
+          <Label htmlFor={searchId}>Search logs</Label>
           <Input
             id={searchId}
             type="search"
             maxLength={200}
             value={logs.search}
-            placeholder={t("monitoring.logs.searchPlaceholder")}
+            placeholder="Message, event or request id"
             onChange={(event) => logs.setSearch(event.target.value)}
           />
         </div>
         <div className="flex min-h-11 items-center gap-2">
           <Switch id={liveId} checked={logs.live} onCheckedChange={logs.setLive} />
-          <Label htmlFor={liveId}>{t("monitoring.logs.live")}</Label>
+          <Label htmlFor={liveId}>Live</Label>
         </div>
         {!logs.live && (
           <Button variant="outline" onClick={logs.refresh} loading={logs.refreshing}>
             <RefreshCw aria-hidden />
-            {t("monitoring.logs.refresh")}
+            Refresh
           </Button>
         )}
       </div>
 
       {logs.error && (
         <Alert variant="destructive">
-          <AlertDescription>{t(errorKeyOf(logs.error))}</AlertDescription>
+          <AlertDescription>{errorText(logs.error)}</AlertDescription>
         </Alert>
       )}
 
       {!logs.isPending && logs.entries.length > 0 && (
         <p className="text-[13px] text-muted-foreground" aria-live="polite">
-          {t("monitoring.logs.shown", { count: formatNumber(logs.entries.length, locale, 0) })}
+          {`Lines shown: ${formatNumber(logs.entries.length, locale, 0)}, newest first`}
         </p>
       )}
 
@@ -234,19 +233,19 @@ export function ViewLogsPage() {
         >
           <TableHeader>
             <TableRow>
-              <TableHead className="w-44">{t("monitoring.logs.column.time")}</TableHead>
-              <TableHead className="w-28">{t("monitoring.logs.column.level")}</TableHead>
-              <TableHead>{t("monitoring.logs.column.message")}</TableHead>
-              <TableHead className="w-40">{t("monitoring.logs.column.request")}</TableHead>
+              <TableHead className="w-44">Time</TableHead>
+              <TableHead className="w-28">Level</TableHead>
+              <TableHead>Message</TableHead>
+              <TableHead className="w-40">Request id</TableHead>
               <TableHead className="w-16 text-end">
-                <span className="sr-only">{t("monitoring.logs.column.details")}</span>
+                <span className="sr-only">Details</span>
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {logs.isPending && <TableLoadingRows columns={5} rows={8} />}
             {showEmpty && (
-              <TableEmpty colSpan={5} icon={<ScrollText aria-hidden />} title={t(emptyKey)} />
+              <TableEmpty colSpan={5} icon={<ScrollText aria-hidden />} title={emptyKey} />
             )}
             {logs.entries.map((entry) => (
               <LogRow
@@ -266,7 +265,7 @@ export function ViewLogsPage() {
             </li>
           )}
           {showEmpty && (
-            <li className="py-6 text-center text-sm text-muted-foreground">{t(emptyKey)}</li>
+            <li className="py-6 text-center text-sm text-muted-foreground">{emptyKey}</li>
           )}
           {logs.entries.map((entry) => (
             <LogCard
@@ -284,15 +283,11 @@ export function ViewLogsPage() {
         <div ref={endRef} className="flex justify-center py-2">
           {logs.hasOlder ? (
             <Button variant="outline" onClick={logs.loadOlder} loading={logs.isLoadingOlder}>
-              {t(
-                logs.isLoadingOlder ? "monitoring.logs.loadingOlder" : "monitoring.logs.loadOlder",
-              )}
+              {(logs.isLoadingOlder ? "Loading older lines…" : "Load older lines")}
             </Button>
           ) : (
             <p className="text-center text-[13px] text-muted-foreground">
-              {t(logs.atLimit ? "monitoring.logs.limit" : "monitoring.logs.end", {
-                count: formatNumber(MAX_LINES, locale, 0),
-              })}
+              {logs.atLimit ? `Showing the newest ${formatNumber(MAX_LINES, locale, 0)} lines. Pick a level or search to reach older ones.` : "No older lines. The API keeps its last 500."}
             </p>
           )}
         </div>

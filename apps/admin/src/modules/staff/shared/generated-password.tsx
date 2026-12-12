@@ -1,16 +1,14 @@
 import { Alert, AlertDescription, AlertTitle } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { useState } from "react";
-import { useT } from "@/lib/i18n";
 
 /** A password the API generated. It exists only in this view: once closed, it cannot be shown again. */
 export function GeneratedPassword({ password }: { password: string }) {
-  const { t } = useT();
   const [copied, setCopied] = useState(false);
 
   return (
     <Alert>
-      <AlertTitle>{t("staff.generated.label")}</AlertTitle>
+      <AlertTitle>Password, shown once</AlertTitle>
       <AlertDescription className="space-y-3">
         <div className="flex items-center gap-2">
           <code
@@ -29,10 +27,10 @@ export function GeneratedPassword({ password }: { password: string }) {
               setCopied(true);
             }}
           >
-            {copied ? t("staff.generated.copied") : t("staff.generated.copy")}
+            {copied ? "Copied" : "Copy"}
           </Button>
         </div>
-        <p>{t("staff.generated.hint")}</p>
+        <p>{"Copy it now and pass it on directly. It can't be shown again."}</p>
       </AlertDescription>
     </Alert>
   );

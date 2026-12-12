@@ -1,4 +1,3 @@
-import type { MessageKey } from "@/lib/i18n";
 import type { StaffRole } from "@/lib/session";
 
 /**
@@ -6,9 +5,9 @@ import type { StaffRole } from "@/lib/session";
  * is a type error here until it has a label. The schema and the select options come from this.
  */
 export const STAFF_ROLE_LABELS = {
-  editor: "staff.role.editor",
-  admin: "staff.role.admin",
-} as const satisfies Record<StaffRole, MessageKey>;
+  editor: "Editor",
+  admin: "Admin",
+} as const satisfies Record<StaffRole, string>;
 
 /** In display order; the first is the default for a new account. */
 export const STAFF_ROLES = Object.keys(STAFF_ROLE_LABELS) as [StaffRole, ...StaffRole[]];

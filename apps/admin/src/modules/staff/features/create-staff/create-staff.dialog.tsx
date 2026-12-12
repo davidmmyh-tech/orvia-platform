@@ -12,14 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
-import { useT } from "@/lib/i18n";
 import { GeneratedPassword } from "../../shared/generated-password";
 import { STAFF_ROLE_LABELS, STAFF_ROLES } from "../../shared/staff-roles";
 import { useCreateStaff } from "./use-create-staff";
 
 /** Creates an account. The admin passes the username and password on to the person directly. UI only; see useCreateStaff. */
 export function CreateStaffDialog() {
-  const { t } = useT();
   const [open, setOpen] = useState(false);
   const { form, submit, pending, created, reset } = useCreateStaff();
   const { errors } = form.formState;
@@ -33,22 +31,22 @@ export function CreateStaffDialog() {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button>{t("staff.create.open")}</Button>
+        <Button>Add staff member</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("staff.create.title")}</DialogTitle>
-          <DialogDescription>{t("staff.description")}</DialogDescription>
+          <DialogTitle>Add a staff member</DialogTitle>
+          <DialogDescription>Create accounts here, then pass the username and password on to each person directly.</DialogDescription>
         </DialogHeader>
 
         {created ? (
           <div className="space-y-4">
-            <p>{t("staff.create.done", { username: created.account.username })}</p>
+            <p>{`Account created for ${created.account.username}.`}</p>
             {created.generatedPassword && (
               <GeneratedPassword password={created.generatedPassword} />
             )}
             <DialogFooter>
-              <Button onClick={() => onOpenChange(false)}>{t("common.done")}</Button>
+              <Button onClick={() => onOpenChange(false)}>Done</Button>
             </DialogFooter>
           </div>
         ) : (
@@ -56,14 +54,14 @@ export function CreateStaffDialog() {
             <FormError error={form.formState.errors.root} />
             <TextField
               id="create-displayName"
-              label={t("staff.field.displayName")}
+              label="Name"
               error={errors.displayName}
               {...form.register("displayName")}
             />
             <TextField
               id="create-username"
-              label={t("staff.field.username")}
-              hint={t("staff.field.usernameHint")}
+              label="Username"
+              hint="3 to 32 characters: a-z, 0-9, dot, dash or underscore."
               error={errors.username}
               dir="ltr"
               autoCapitalize="none"
@@ -74,7 +72,7 @@ export function CreateStaffDialog() {
               control={form.control}
               name="role"
               render={({ field }) => (
-                <Field id="create-role" label={t("staff.column.role")} error={errors.role}>
+                <Field id="create-role" label="Role" error={errors.role}>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger
                       {...fieldAria("create-role", { error: errors.role })}
@@ -85,7 +83,7 @@ export function CreateStaffDialog() {
                     <SelectContent>
                       {STAFF_ROLES.map((role) => (
                         <SelectItem key={role} value={role}>
-                          {t(STAFF_ROLE_LABELS[role])}
+                          {STAFF_ROLE_LABELS[role]}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -95,8 +93,8 @@ export function CreateStaffDialog() {
             />
             <TextField
               id="create-password"
-              label={t("staff.field.password")}
-              hint={t("staff.field.passwordHint")}
+              label="Password (optional)"
+              hint="Leave empty to generate one. At least 12 characters."
               error={errors.password}
               type="password"
               autoComplete="new-password"
@@ -105,10 +103,10 @@ export function CreateStaffDialog() {
             />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                {t("common.cancel")}
+                Cancel
               </Button>
               <Button type="submit" loading={pending}>
-                {t("staff.create.submit")}
+                Create account
               </Button>
             </DialogFooter>
           </form>

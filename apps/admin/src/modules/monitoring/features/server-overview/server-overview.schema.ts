@@ -1,4 +1,3 @@
-import type { MessageKey } from "@/lib/i18n";
 import type { MonitoringOverview, MonitoringSample, RuleId, RuleStatus } from "../../shared/monitoring.service";
 
 /** Pure rules of the overview page: which unit each value has, and what the rules add up to. */
@@ -17,14 +16,14 @@ export const RULE_UNITS = {
 } as const satisfies Record<RuleId, Unit>;
 
 export const RULE_LABELS = {
-  eventLoop: "monitoring.rule.eventLoop",
-  heap: "monitoring.rule.heap",
-  hostMemory: "monitoring.rule.hostMemory",
-  disk: "monitoring.rule.disk",
-  cpu: "monitoring.rule.cpu",
-  serverErrors: "monitoring.rule.serverErrors",
-  database: "monitoring.rule.database",
-} as const satisfies Record<RuleId, MessageKey>;
+  eventLoop: "Event-loop delay (p99)",
+  heap: "Heap use",
+  hostMemory: "Server memory",
+  disk: "Disk space",
+  cpu: "CPU",
+  serverErrors: "Server error rate (from 20 requests a minute)",
+  database: "Database response (no answer counts)",
+} as const satisfies Record<RuleId, string>;
 
 export type OverallState = { state: RuleStatus["state"]; count: number };
 
@@ -39,7 +38,7 @@ export function overallState(rules: RuleStatus[]): OverallState {
 
 export type ChartSpec = {
   id: string;
-  label: MessageKey;
+  label: string;
   value: (sample: MonitoringSample) => number | null;
   unit: Unit | "count";
   rule?: RuleId;
@@ -49,13 +48,13 @@ export type ChartSpec = {
 
 /** The charts of the live history, in reading order. Each has one series and its own scale. */
 export const CHARTS: ChartSpec[] = [
-  { id: "cpu", label: "monitoring.chart.cpu", value: (s) => s.cpuPercent, unit: "percent", rule: "cpu", fullScale: true },
-  { id: "heap", label: "monitoring.chart.heap", value: (s) => s.heapPercent, unit: "percent", rule: "heap", fullScale: true },
-  { id: "hostMemory", label: "monitoring.chart.hostMemory", value: (s) => s.hostMemoryPercent, unit: "percent", rule: "hostMemory", fullScale: true },
-  { id: "eventLoop", label: "monitoring.chart.eventLoop", value: (s) => s.eventLoopLagP99Ms, unit: "ms", rule: "eventLoop" },
-  { id: "requests", label: "monitoring.chart.requests", value: (s) => s.requestsPerMinute, unit: "count" },
-  { id: "errors", label: "monitoring.chart.errors", value: (s) => s.serverErrorRatePercent, unit: "percent", rule: "serverErrors" },
-  { id: "database", label: "monitoring.chart.database", value: (s) => s.dbPingMs, unit: "ms", rule: "database" },
+  { id: "cpu", label: "CPU", value: (s) => s.cpuPercent, unit: "percent", rule: "cpu", fullScale: true },
+  { id: "heap", label: "Heap", value: (s) => s.heapPercent, unit: "percent", rule: "heap", fullScale: true },
+  { id: "hostMemory", label: "Server memory", value: (s) => s.hostMemoryPercent, unit: "percent", rule: "hostMemory", fullScale: true },
+  { id: "eventLoop", label: "Event-loop delay (p99)", value: (s) => s.eventLoopLagP99Ms, unit: "ms", rule: "eventLoop" },
+  { id: "requests", label: "Requests a minute", value: (s) => s.requestsPerMinute, unit: "count" },
+  { id: "errors", label: "Server error rate", value: (s) => s.serverErrorRatePercent, unit: "percent", rule: "serverErrors" },
+  { id: "database", label: "Database response", value: (s) => s.dbPingMs, unit: "ms", rule: "database" },
 ];
 
 export function ruleById(overview: MonitoringOverview | undefined, id: RuleId) {

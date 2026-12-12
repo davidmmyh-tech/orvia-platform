@@ -1,4 +1,3 @@
-import type { MessageKey } from "@/lib/i18n";
 import type { LogEntry, LogLevel } from "../../shared/monitoring.service";
 
 /** Pure rules of the logs view. */
@@ -27,20 +26,20 @@ export const LOAD_AHEAD_PX = 400;
 
 /** The levels you can show, from the lowest. Trace is never written outside debugging. */
 export const LEVEL_OPTIONS = [
-  { value: "debug", label: "monitoring.logs.level.debug" },
-  { value: "info", label: "monitoring.logs.level.info" },
-  { value: "warn", label: "monitoring.logs.level.warn" },
-  { value: "error", label: "monitoring.logs.level.error" },
-] as const satisfies readonly { value: LogLevel; label: MessageKey }[];
+  { value: "debug", label: "Everything" },
+  { value: "info", label: "Info and above" },
+  { value: "warn", label: "Warnings and above" },
+  { value: "error", label: "Errors only" },
+] as const satisfies readonly { value: LogLevel; label: string }[];
 
 export const LEVEL_BADGE = {
-  trace: { variant: "off", label: "monitoring.logs.levelName.trace" },
-  debug: { variant: "off", label: "monitoring.logs.levelName.debug" },
-  info: { variant: "info", label: "monitoring.logs.levelName.info" },
-  warn: { variant: "warn", label: "monitoring.logs.levelName.warn" },
-  error: { variant: "bad", label: "monitoring.logs.levelName.error" },
-  fatal: { variant: "bad", label: "monitoring.logs.levelName.fatal" },
-} as const satisfies Record<LogLevel, { variant: string; label: MessageKey }>;
+  trace: { variant: "off", label: "Trace" },
+  debug: { variant: "off", label: "Debug" },
+  info: { variant: "info", label: "Info" },
+  warn: { variant: "warn", label: "Warning" },
+  error: { variant: "bad", label: "Error" },
+  fatal: { variant: "bad", label: "Fatal" },
+} as const satisfies Record<LogLevel, { variant: string; label: string }>;
 
 export function isLogLevel(value: string): value is (typeof LEVEL_OPTIONS)[number]["value"] {
   return LEVEL_OPTIONS.some((option) => option.value === value);

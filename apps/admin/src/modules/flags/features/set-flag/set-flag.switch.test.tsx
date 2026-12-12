@@ -1,8 +1,6 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useT } from "@/lib/i18n";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { FLAG_LABELS, flagListQuery } from "../../shared/flags-query";
 import { SetFlagSwitch } from "./set-flag.switch";
@@ -18,14 +16,13 @@ function held<T>() {
 
 /** The list as the page holds it: what the cache has, with a switch on each row. */
 function List() {
-  const { t } = useT();
   const { data = [] } = useQuery(flagListQuery);
   return (
     <table>
       <tbody>
         {data.map((flag) => (
           <tr key={flag.key}>
-            <td>{t(FLAG_LABELS[flag.key].name)}</td>
+            <td>{FLAG_LABELS[flag.key].name}</td>
             <td>{flag.updatedAt ?? "Never"}</td>
             <td>
               <SetFlagSwitch flag={flag} />
@@ -88,13 +85,4 @@ describe("SetFlagSwitch", () => {
     expect(within(row()).getByRole("switch")).toHaveAttribute("aria-checked", "false");
   });
 
-  it("works in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "GET /v1/admin/flags": () => ok([{ ...signup, enabled: true }]) });
-    renderPage();
-
-    expect(await screen.findByText("تسجيل العملاء")).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "تفعيل تسجيل العملاء" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText("مفعّلة")).toBeInTheDocument();
-  });
 });

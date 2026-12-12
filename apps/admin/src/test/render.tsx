@@ -3,15 +3,15 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { queryClient } from "@/lib/api";
-import { I18nProvider } from "@/lib/i18n";
+import { EnglishOnlyProvider } from "@orvia/i18n/react";
 
 /** Renders with the app's providers. The shared query client is emptied first. */
 export function renderWithApp(ui: ReactNode) {
   queryClient.clear();
   return render(
-    <I18nProvider>
+    <EnglishOnlyProvider>
       <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
-    </I18nProvider>,
+    </EnglishOnlyProvider>,
   );
 }
 

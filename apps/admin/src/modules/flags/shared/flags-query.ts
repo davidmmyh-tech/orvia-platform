@@ -1,5 +1,4 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { MessageKey } from "@/lib/i18n";
 import { type FlagKey, listFlags } from "./flags.service";
 
 export type { Flag, FlagKey } from "./flags.service";
@@ -10,6 +9,8 @@ export const flagListQuery = queryOptions({
 });
 
 /** Name and description of each flag. A new flag in the API fails the typecheck here until it has text. */
-export const FLAG_LABELS: Record<FlagKey, { name: MessageKey; description: MessageKey }> = {
-  customer_signup: { name: "flags.flag.customer_signup.name", description: "flags.flag.customer_signup.description" },
+export const FLAG_LABELS: Record<FlagKey, { name: string; description: string }> = {
+  customer_signup: { name: "Customer sign-up", description: "New customers can create an account. Off: sign-up is closed; people already signed up keep signing in." },
+  customer_invites: { name: "Customer invites", description: "Account admins can invite people by email. Off: no new invites; invites already sent still work." },
+  account_purge_paused: { name: "Pause account purge", description: "On: accounts past their 14 days are not deleted, and wait. Customers can still ask for and cancel deletions. Turn off to resume; waiting accounts are deleted on the next daily run." },
 };

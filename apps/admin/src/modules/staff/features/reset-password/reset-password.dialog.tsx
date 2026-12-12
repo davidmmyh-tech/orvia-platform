@@ -10,14 +10,12 @@ import {
 } from "@orvia/ui/ui/dialog";
 import { useState } from "react";
 import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { useT } from "@/lib/i18n";
 import { GeneratedPassword } from "../../shared/generated-password";
 import type { StaffAccount } from "../../shared/staff-query";
 import { useResetPassword } from "./use-reset-password";
 
 /** Replaces a password (they cannot be retrieved) and signs the person out everywhere. UI only; see useResetPassword. */
 export function ResetPasswordDialog({ account }: { account: StaffAccount }) {
-  const { t } = useT();
   const [open, setOpen] = useState(false);
   const { form, submit, pending, result, clear } = useResetPassword(account);
   const names = { name: account.displayName };
@@ -32,21 +30,21 @@ export function ResetPasswordDialog({ account }: { account: StaffAccount }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          {t("staff.password.open")}
+          Reset password
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("staff.password.title", names)}</DialogTitle>
-          <DialogDescription>{t("staff.password.description", names)}</DialogDescription>
+          <DialogTitle>{`New password for ${names.name}`}</DialogTitle>
+          <DialogDescription>{`This signs ${names.name} out everywhere. Passwords can't be retrieved, only replaced.`}</DialogDescription>
         </DialogHeader>
 
         {result ? (
           <div className="space-y-4">
-            <p>{t("staff.password.done")}</p>
+            <p>New password set.</p>
             {result.generatedPassword && <GeneratedPassword password={result.generatedPassword} />}
             <DialogFooter>
-              <Button onClick={() => onOpenChange(false)}>{t("common.done")}</Button>
+              <Button onClick={() => onOpenChange(false)}>Done</Button>
             </DialogFooter>
           </div>
         ) : (
@@ -54,8 +52,8 @@ export function ResetPasswordDialog({ account }: { account: StaffAccount }) {
             <FormError error={form.formState.errors.root} />
             <TextField
               id="reset-password"
-              label={t("staff.field.password")}
-              hint={t("staff.field.passwordHint")}
+              label="Password (optional)"
+              hint="Leave empty to generate one. At least 12 characters."
               error={form.formState.errors.password}
               type="password"
               autoComplete="new-password"
@@ -64,10 +62,10 @@ export function ResetPasswordDialog({ account }: { account: StaffAccount }) {
             />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                {t("common.cancel")}
+                Cancel
               </Button>
               <Button type="submit" loading={pending}>
-                {t("staff.password.submit")}
+                Set new password
               </Button>
             </DialogFooter>
           </form>

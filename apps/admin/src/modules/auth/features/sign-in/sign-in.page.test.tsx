@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, renderWithApp } from "@/test/render";
@@ -49,22 +48,20 @@ describe("SignInPage", () => {
     expect(onSignedIn).not.toHaveBeenCalled();
   });
 
-  it("works in Arabic, including the rate-limit message", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+  it("says when there were too many tries", async () => {
     mockApi({ "POST /v1/admin/auth/staff/login": () => apiError(429, "rate_limited") });
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
 
     expect(
-      screen.getByRole("heading", { name: "تسجيل الدخول إلى إدارة أورفيا" }),
+      screen.getByRole("heading", { name: "Sign in to Orvia Admin" }),
     ).toBeInTheDocument();
     fillAndSubmit("test-editor-1", "test-password-123", {
-      username: "اسم المستخدم",
-      password: "كلمة المرور",
-      submit: "تسجيل الدخول",
+      username: "Username",
+      password: "Password",
+      submit: "Sign in",
     });
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 
   it("sends nothing when a field is empty, and says which", async () => {

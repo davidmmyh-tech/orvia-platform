@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
@@ -22,9 +21,9 @@ const en = {
   submit: "Create admin account",
 };
 
-function fill(values: Partial<Record<keyof typeof en, string>>, labels = en) {
+function fill(values: Partial<Record<keyof typeof en, string>>) {
   for (const [field, value] of Object.entries(values)) {
-    fireEvent.change(screen.getByLabelText(labels[field as keyof typeof en]), {
+    fireEvent.change(screen.getByLabelText(en[field as keyof typeof en]), {
       target: { value },
     });
   }
@@ -61,6 +60,16 @@ describe("SetupPage", () => {
       displayName: "Test Owner",
       password: "owner-password-123",
     });
+  });
+
+  it("says when setup is already done", async () => {
+    mockApi({ "POST /v1/admin/auth/setup": () => apiError(409, "setup_done") });
+    renderWithApp(<SetupPage status={server} onDone={vi.fn()} />);
+
+    fill({ ...account, token: "a-setup-token" });
+    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+
+    expect(await screen.findByText("Setup is already done. Sign in instead.")).toBeInTheDocument();
   });
 
   it("asks for the setup token on a server, and says when it is wrong", async () => {
@@ -114,26 +123,4 @@ describe("SetupPage", () => {
     expect(screen.queryByRole("button", { name: en.submit })).not.toBeInTheDocument();
   });
 
-  it("works in Arabic, right to left, including errors", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "POST /v1/admin/auth/setup": () => apiError(409, "setup_done") });
-    renderWithApp(<SetupPage status={server} onDone={vi.fn()} />);
-
-    expect(screen.getByRole("heading", { name: "إعداد إدارة أورفيا" })).toBeInTheDocument();
-    expect(document.documentElement).toHaveAttribute("dir", "rtl");
-    const ar = {
-      token: "رمز الإعداد",
-      name: "اسمك",
-      username: "اسم المستخدم",
-      password: "كلمة المرور",
-      confirm: "تأكيد كلمة المرور",
-      submit: "إنشاء حساب المسؤول",
-    };
-    fill({ ...account, token: "a-setup-token" }, ar);
-    fireEvent.click(screen.getByRole("button", { name: ar.submit }));
-
-    expect(
-      await screen.findByText("تم الإعداد بالفعل. سجّل الدخول بدلًا من ذلك."),
-    ).toBeInTheDocument();
-  });
 });

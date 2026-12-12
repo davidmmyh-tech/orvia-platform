@@ -1,5 +1,4 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useT } from "@/lib/i18n";
 import { formatTime } from "../../shared/monitoring-format";
 
 /**
@@ -52,7 +51,7 @@ function useWidth() {
 }
 
 export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
-  const { t, locale } = useT();
+  const locale = "en";
   const { ref, width } = useWidth();
   const [active, setActive] = useState<number | null>(null);
 
@@ -101,7 +100,7 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
     setActive(Math.max(0, Math.min(points.length - 1, moves[event.key]!)));
   };
 
-  const summary = last ? t("monitoring.chart.summary", { label, value: format(last.value!) }) : t("monitoring.chart.noData", { label });
+  const summary = last ? `${label}: now ${format(last.value!)}` : `${label}: no data yet`;
 
   return (
     <div ref={ref} dir="ltr" className="relative">
@@ -167,7 +166,7 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
           className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs shadow-md"
           style={{ left: Math.min(Math.max(x(active), 60), width - 60) }}
         >
-          <div className="text-sm font-semibold text-foreground">{shown.value === null ? t("monitoring.chart.gap") : format(shown.value)}</div>
+          <div className="text-sm font-semibold text-foreground">{shown.value === null ? "No data" : format(shown.value)}</div>
           <div className="text-muted-foreground">{formatTime(shown.at, locale)}</div>
         </div>
       )}

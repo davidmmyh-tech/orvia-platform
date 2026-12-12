@@ -1,3 +1,4 @@
+import { errorText } from "@/lib/error-text";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import {
@@ -12,8 +13,6 @@ import {
 } from "@orvia/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { errorKeyOf } from "@orvia/api-client/form";
-import { useT } from "@/lib/i18n";
 import { ENTRY_LABELS } from "../../shared/cms-labels";
 import { entriesQuery } from "../../shared/cms-queries";
 import type { ContentEntrySummary } from "../../shared/cms.service";
@@ -27,49 +26,49 @@ type Props = {
 
 /** Every CMS entry and whether its draft is live. Any signed-in staff member. */
 export function EntryListPage({ editLink, footer }: Props) {
-  const { t, locale } = useT();
+  const locale = "en";
   const entries = useQuery(entriesQuery);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
   const statusOf = (entry: ContentEntrySummary) => {
-    if (entry.publishedVersion === null) return <Badge variant="off">{t("cms.status.neverPublished")}</Badge>;
-    if (entry.hasUnpublishedChanges) return <Badge variant="warn">{t("cms.status.unpublished")}</Badge>;
-    return <Badge variant="ok">{t("cms.status.published")}</Badge>;
+    if (entry.publishedVersion === null) return <Badge variant="off">Never published</Badge>;
+    if (entry.hasUnpublishedChanges) return <Badge variant="warn">Unpublished changes</Badge>;
+    return <Badge variant="ok">Published</Badge>;
   };
 
   return (
     <section className="space-y-6">
       <div className="space-y-1">
-        <h1 className="font-display text-3xl font-semibold">{t("cms.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("cms.description")}</p>
+        <h1 className="font-display text-3xl font-semibold">Content</h1>
+        <p className="text-sm text-muted-foreground">Edit the landing page, pricing, contact and legal pages. Changes go live when you publish them.</p>
       </div>
 
       {entries.isError && (
         <Alert variant="destructive">
-          <AlertDescription>{t(errorKeyOf(entries.error))}</AlertDescription>
+          <AlertDescription>{errorText(entries.error)}</AlertDescription>
         </Alert>
       )}
 
       <Table aria-busy={entries.isPending || undefined}>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("cms.column.entry")}</TableHead>
-            <TableHead>{t("cms.column.status")}</TableHead>
-            <TableHead>{t("cms.column.version")}</TableHead>
-            <TableHead>{t("cms.column.updated")}</TableHead>
-            <TableHead className="text-end">{t("cms.column.actions")}</TableHead>
+            <TableHead>Page</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Live version</TableHead>
+            <TableHead>Draft saved</TableHead>
+            <TableHead className="text-end">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {entries.isPending && <TableLoadingRows columns={5} />}
           {entries.data?.map((entry) => (
             <TableRow key={entry.key}>
-              <TableRowHeader className="font-semibold">{t(ENTRY_LABELS[entry.key])}</TableRowHeader>
+              <TableRowHeader className="font-semibold">{ENTRY_LABELS[entry.key]}</TableRowHeader>
               <TableCell>{statusOf(entry)}</TableCell>
               <TableCell>{entry.publishedVersion ?? "—"}</TableCell>
               <TableCell>
                 {entry.draftUpdatedByName
-                  ? t("cms.savedBy", { time: dateFormat.format(new Date(entry.draftUpdatedAt)), name: entry.draftUpdatedByName })
+                  ? `${dateFormat.format(new Date(entry.draftUpdatedAt))} by ${entry.draftUpdatedByName}`
                   : dateFormat.format(new Date(entry.draftUpdatedAt))}
               </TableCell>
               <TableCell className="text-end">{editLink(entry)}</TableCell>

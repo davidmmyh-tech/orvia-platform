@@ -16,54 +16,52 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { queryClient } from "./lib/api";
-import { useT } from "./lib/i18n";
 import { sessionQuery, signOut } from "./lib/session";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute, sign-in under the root. */
 export const rootRoute = createRootRoute({ component: Outlet });
 
 function AppShell() {
-  const { t } = useT();
   const router = useRouter();
   const { staff } = signedInRoute.useRouteContext();
 
   return (
     <Shell
       layout="side"
-      navLabel={t("nav.label")}
+      navLabel="Admin sections"
       brand={
-        <Link to="/" className={brandLinkClassName} aria-label={t("app.name")}>
-          <BrandMark name={t("app.brand")} subtitle={t("app.area")} />
+        <Link to="/" className={brandLinkClassName} aria-label="Orvia Admin">
+          <BrandMark name="Orvia" subtitle="Super admin" />
         </Link>
       }
       nav={
         <>
           <Link to="/cms" className={sideNavLinkClassName}>
             <FileText aria-hidden />
-            {t("nav.content")}
+            Content
           </Link>
           {staff.role === "admin" && (
             <Link to="/monitoring" className={sideNavLinkClassName}>
               <Activity aria-hidden />
-              {t("nav.monitoring")}
+              Monitoring
             </Link>
           )}
           {staff.role === "admin" && (
             <Link to="/staff" className={sideNavLinkClassName}>
               <Users aria-hidden />
-              {t("nav.staff")}
+              Staff
             </Link>
           )}
           {staff.role === "admin" && (
             <Link to="/users/pending" search={{ email: undefined }} className={sideNavLinkClassName}>
               <UserCheck aria-hidden />
-              {t("nav.signups")}
+              Sign-ups
             </Link>
           )}
           {staff.role === "admin" && (
             <Link to="/flags" className={sideNavLinkClassName}>
               <ToggleRight aria-hidden />
-              {t("nav.flags")}
+              Feature flags
             </Link>
           )}
         </>
@@ -79,7 +77,7 @@ function AppShell() {
               await router.navigate({ to: "/login", search: { redirect: undefined } });
             }}
           >
-            {t("auth.signOut")}
+            Sign out
           </Button>
         </>
       }
@@ -91,11 +89,10 @@ function AppShell() {
 
 /** The session check could not reach the API. */
 function ApiUnreachable() {
-  const { t } = useT();
   const router = useRouter();
   return (
     <FullPageError
-      message={t("monitoring.apiHealth.unreachable")}
+      message="The API cannot be reached"
       onRetry={() => void router.invalidate()}
     />
   );

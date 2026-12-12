@@ -3,7 +3,6 @@ import { Button } from "@orvia/ui/ui/button";
 import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { MIN_PASSWORD_LENGTH } from "@/lib/form/fields";
 import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { useT } from "@/lib/i18n";
 import type { SetupStatus } from "../../shared/setup-query";
 import { useSetup } from "./use-setup";
 
@@ -12,18 +11,17 @@ import { useSetup } from "./use-setup";
  * UI only; the logic is in useSetup.
  */
 export function SetupPage({ status, onDone }: { status: SetupStatus; onDone: () => void }) {
-  const { t } = useT();
 
   return (
     <AuthLayout
       wide
-      brandName={t("app.name")}
-      title={t("auth.setup.title")}
-      description={status.status === "open" ? t("auth.setup.intro") : undefined}
+      brandName="Orvia Admin"
+      title="Set up Orvia Admin"
+      description={status.status === "open" ? "Create the first admin account. You'll use it to add the rest of your team." : undefined}
     >
       {status.status === "closed" ? (
         <Alert>
-          <AlertDescription>{t("auth.setup.closed")}</AlertDescription>
+          <AlertDescription>{"Setup isn't open on this server. Set SETUP_TOKEN on the API and restart it, or create the first admin with the staff:create command."}</AlertDescription>
         </Alert>
       ) : (
         <SetupForm status={status} onDone={onDone} />
@@ -33,7 +31,6 @@ export function SetupPage({ status, onDone }: { status: SetupStatus; onDone: () 
 }
 
 function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void }) {
-  const { t } = useT();
   const { form, submit, pending } = useSetup({ status, onDone });
   const { errors } = form.formState;
 
@@ -43,8 +40,8 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
       {status.tokenRequired && (
         <TextField
           id="setupToken"
-          label={t("auth.setup.token")}
-          hint={t("auth.setup.tokenHint")}
+          label="Setup token"
+          hint="The SETUP_TOKEN value set on the API server."
           error={errors.setupToken}
           type="password"
           autoComplete="off"
@@ -54,15 +51,15 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
       )}
       <TextField
         id="displayName"
-        label={t("auth.setup.displayName")}
+        label="Your name"
         error={errors.displayName}
         autoComplete="name"
         {...form.register("displayName")}
       />
       <TextField
         id="username"
-        label={t("auth.setup.username")}
-        hint={t("auth.setup.usernameHint")}
+        label="Username"
+        hint="3 to 32 characters: a-z, 0-9, dot, dash or underscore."
         error={errors.username}
         autoComplete="username"
         autoCapitalize="none"
@@ -72,8 +69,8 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
       />
       <TextField
         id="password"
-        label={t("auth.setup.password")}
-        hint={t("auth.setup.passwordHint")}
+        label="Password"
+        hint="At least 12 characters. It can't be recovered, only reset on the server."
         error={errors.password}
         type="password"
         autoComplete="new-password"
@@ -83,7 +80,7 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
       />
       <TextField
         id="confirm"
-        label={t("auth.setup.confirmPassword")}
+        label="Confirm password"
         error={errors.confirm}
         type="password"
         autoComplete="new-password"
@@ -91,7 +88,7 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
         {...form.register("confirm")}
       />
       <Button type="submit" className="w-full" loading={pending}>
-        {pending ? t("auth.setup.submitting") : t("auth.setup.submit")}
+        {pending ? "Creating account…" : "Create admin account"}
       </Button>
     </form>
   );

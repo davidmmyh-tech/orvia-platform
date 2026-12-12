@@ -59,7 +59,7 @@ export function useEditEntry(entryKey: ContentKey, entry: ContentEntry) {
     publish: () => {
       form.clearErrors();
       const empty = emptyFieldErrors(form.getValues());
-      if (empty.length > 0) return showErrors(empty, "cms.editor.fillBeforePublish");
+      if (empty.length > 0) return showErrors(empty, "Fill in every field, in English and Arabic, before you publish.");
       publish.mutate();
     },
     saving: save.isPending,

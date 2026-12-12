@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, ok, renderWithApp } from "@/test/render";
@@ -41,11 +40,10 @@ describe("PendingSignupsPage", () => {
     expect(new URL(requests[0]!.url).searchParams.get("email")).toBe("owner-1@example.test");
   });
 
-  it("says when nothing is waiting, in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+  it("says when nothing is waiting", async () => {
     mockApi({ "GET /v1/admin/pending-signups": () => ok([]) });
     renderWithApp(<PendingSignupsPage email="owner-1@example.test" onSearch={vi.fn()} action={() => null} />);
-    expect(await screen.findByText(/لا توجد تسجيلات بانتظار owner-1@example.test/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "التسجيلات المعلّقة" })).toBeInTheDocument();
+    expect(await screen.findByText(/No sign-ups are waiting for owner-1@example.test/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pending sign-ups" })).toBeInTheDocument();
   });
 });

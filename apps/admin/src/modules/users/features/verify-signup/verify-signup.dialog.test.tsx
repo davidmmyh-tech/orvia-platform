@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
@@ -33,12 +32,11 @@ describe("VerifySignupDialog", () => {
     expect(await screen.findByText("Verified. owner-1@example.test can sign in now.")).toBeInTheDocument();
   });
 
-  it("says when the sign-up is gone, in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+  it("says when the sign-up is gone", async () => {
     mockApi({ "POST /v1/admin/pending-signups/p1/verify": () => apiError(404, "not_found") });
     renderWithApp(<VerifySignupDialog signup={signup} />);
-    fireEvent.click(screen.getByRole("button", { name: "تأكيد" }));
-    fireEvent.click(screen.getByRole("button", { name: "تأكيد التسجيل" }));
-    expect(await screen.findByText("لم نعثر على ما تبحث عنه.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify sign-up" }));
+    expect(await screen.findByText("We couldn't find that.")).toBeInTheDocument();
   });
 });

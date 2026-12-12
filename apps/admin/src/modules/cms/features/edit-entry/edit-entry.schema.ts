@@ -3,7 +3,6 @@ import { type ContentKey, contentSchemas, emptyStringPaths } from "@orvia/conten
 import type { FieldErrors, Resolver } from "react-hook-form";
 import type { z } from "zod";
 import { errorKeyOf } from "@orvia/api-client/form";
-import type { MessageKey } from "@/lib/i18n";
 
 /**
  * The entry editor's rules. Pure: no React. The form is built from the entry's zod schema
@@ -121,13 +120,13 @@ export function itemTitle(node: FieldNode, value: unknown, locale: "en" | "ar"):
 }
 
 /** The message under a field, for a rule from zod or from the API's `details`. */
-export function ruleMessage(rule: string): MessageKey {
+export function ruleMessage(rule: string): string {
   if (rule === "required") return "validation.required";
   if (rule === "tooLong" || rule === "too_big") return "validation.tooLong";
   return "validation.invalid";
 }
 
-export type FieldError = { path: string; message: MessageKey };
+export type FieldError = { path: string; message: string };
 
 /** Turns field errors into React Hook Form's nested error object. */
 export function toFormErrors(errors: FieldError[]): FieldErrors<ContentValues> {
@@ -162,7 +161,7 @@ export function emptyFieldErrors(values: ContentValues): FieldError[] {
  * Where a failed save or publish shows: `validation_failed` details under their fields
  * (paths such as `hero.headline.ar`), anything else on the form's own line.
  */
-export function placeContentError(error: unknown): { fields: FieldError[]; root: MessageKey | null } {
+export function placeContentError(error: unknown): { fields: FieldError[]; root: string | null } {
   if (error instanceof ApiError && error.errorCode === "validation_failed" && error.details.length > 0) {
     return { fields: error.details.map((detail) => ({ path: detail.field, message: ruleMessage(detail.rule) })), root: null };
   }

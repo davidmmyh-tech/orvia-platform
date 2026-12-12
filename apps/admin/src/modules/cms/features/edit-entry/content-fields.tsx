@@ -9,7 +9,7 @@ import { Switch } from "@orvia/ui/ui/switch";
 import { Textarea } from "@orvia/ui/ui/textarea";
 import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { Controller, get, useFieldArray, useFormContext, useFormState, useWatch } from "react-hook-form";
-import { useT } from "@/lib/i18n";
+import { fieldLabel, optionLabel } from "../../shared/cms-labels";
 import { ContentSummary } from "./content-summary";
 import { type ContentValues, type FieldNode, itemTitle } from "./edit-entry.schema";
 import { type PieceEditor, usePieceEditor } from "./use-piece-editor";
@@ -23,13 +23,9 @@ import { type PieceEditor, usePieceEditor } from "./use-piece-editor";
 
 const idOf = (path: string) => `cms-${path.replaceAll(".", "-")}`;
 
-/** The field's name in the reader's language; unknown names show as they are. */
+/** The field's name; unknown names show as they are. */
 function useFieldLabel() {
-  const { t, has } = useT();
-  return (name: string) => {
-    const key = `cms.field.${name}`;
-    return has(key) ? t(key) : name;
-  };
+  return fieldLabel;
 }
 
 function ErrorText({ id, error }: { id: string; error?: { message?: string } }) {
@@ -62,10 +58,9 @@ function TextControl({ path, long, ...props }: { path: string; long: boolean; "a
 }
 
 function LocalizedField({ path, label, long }: { path: string; label: string; long: boolean }) {
-  const { t } = useT();
   const languages = [
-    { lang: "en", dir: "ltr", name: t("cms.editor.english") },
-    { lang: "ar", dir: "rtl", name: t("cms.editor.arabic") },
+    { lang: "en", dir: "ltr", name: "English" },
+    { lang: "ar", dir: "rtl", name: "Arabic" },
   ] as const;
   return (
     <fieldset className="space-y-2">
@@ -135,13 +130,8 @@ function BooleanField({ path, label }: { path: string; label: string }) {
 }
 
 function EnumField({ path, label, options }: { path: string; label: string; options: string[] }) {
-  const { t, has } = useT();
   const { control } = useFormContext<ContentValues>();
   const id = idOf(path);
-  const optionLabel = (option: string) => {
-    const key = `cms.option.${option}`;
-    return has(key) ? t(key) : option;
-  };
   return (
     <Controller
       control={control}
@@ -175,43 +165,40 @@ function useHasErrors(paths: string[]) {
 
 /** Done and Cancel for an open piece. Without a session (opened by an error), only Done. */
 function OpenActions({ editor, id, paths, label }: { editor: PieceEditor; id: string; paths: string[]; label: string }) {
-  const { t } = useT();
   const { trigger } = useFormContext<ContentValues>();
   const ownSession = editor.isOpen(id);
   return (
     <div className="flex gap-2">
       {ownSession && (
         <Button type="button" variant="ghost" size="sm" onClick={editor.cancel}>
-          {t("cms.editor.cancel")}
+          Cancel
         </Button>
       )}
       <Button
         type="button"
         variant="outline"
         size="sm"
-        aria-label={t("cms.editor.doneLabel", { label })}
+        aria-label={`Done with ${label}`}
         onClick={() => void (ownSession ? editor.done() : trigger(paths))}
       >
         <Check aria-hidden />
-        {t("cms.editor.done")}
+        Done
       </Button>
     </div>
   );
 }
 
 function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
-  const { t } = useT();
   return (
-    <Button type="button" variant="outline" size="sm" aria-label={t("cms.editor.editLabel", { label })} onClick={onClick}>
+    <Button type="button" variant="outline" size="sm" aria-label={`Edit ${label}`} onClick={onClick}>
       <Pencil aria-hidden />
-      {t("cms.editor.edit")}
+      Edit
     </Button>
   );
 }
 
 function NeedsFix() {
-  const { t } = useT();
-  return <Badge variant="bad">{t("cms.editor.needsFix")}</Badge>;
+  return <Badge variant="bad">Needs a fix</Badge>;
 }
 
 type ArrayNode = Extract<FieldNode, { kind: "array" }>;
@@ -221,7 +208,7 @@ type ArrayNode = Extract<FieldNode, { kind: "array" }>;
  * New items open straight away, and Cancel takes a new item away again.
  */
 function ArrayField({ path, name, node }: { path: string; name: string; node: ArrayNode }) {
-  const { t, locale } = useT();
+  const locale = "en";
   const labelOf = useFieldLabel();
   const { control } = useFormContext<ContentValues>();
   // keyName: content items have their own `id` field (agents, plans).
@@ -241,7 +228,7 @@ function ArrayField({ path, name, node }: { path: string; name: string; node: Ar
 
   return (
     <div className="space-y-2">
-      {fields.length === 0 && <p className="text-sm text-muted-foreground">{t("cms.editor.noItems")}</p>}
+      {fields.length === 0 && <p className="text-sm text-muted-foreground">Nothing here yet.</p>}
       {fields.length > 0 && (
         <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {fields.map((field, index) => {
@@ -253,7 +240,7 @@ function ArrayField({ path, name, node }: { path: string; name: string; node: Ar
                 name={name}
                 node={node.item}
                 number={index + 1}
-                label={t("cms.editor.item", { label: itemLabel, n: String(index + 1) })}
+                label={`${itemLabel} ${String(index + 1)}`}
                 title={itemTitle(node.item, values?.[index], locale)}
                 editor={editor}
                 locked={editing}
@@ -268,7 +255,7 @@ function ArrayField({ path, name, node }: { path: string; name: string; node: Ar
       )}
       <Button type="button" variant="outline" size="sm" disabled={full || editing} onClick={add}>
         <Plus aria-hidden />
-        {t("cms.editor.add", { label: itemLabel })}
+        {`Add ${itemLabel}`}
       </Button>
     </div>
   );
@@ -302,7 +289,6 @@ function ItemRow({
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
 }) {
-  const { t } = useT();
   const hasErrors = useHasErrors([path]);
   const open = editor.isOpen(path) || hasErrors;
 
@@ -332,17 +318,17 @@ function ItemRow({
         {title ? (
           <span className="block truncate text-sm font-medium">{title}</span>
         ) : (
-          <span className="block text-sm text-muted-foreground italic">{t("cms.editor.empty")}</span>
+          <span className="block text-sm text-muted-foreground italic">Empty</span>
         )}
       </div>
       <div className="flex shrink-0 items-center">
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" aria-label={t("cms.editor.moveUp", { label })} disabled={locked || first} onClick={() => onMove(-1)}>
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" aria-label={`Move ${label} up`} disabled={locked || first} onClick={() => onMove(-1)}>
           <ArrowUp aria-hidden />
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" aria-label={t("cms.editor.moveDown", { label })} disabled={locked || last} onClick={() => onMove(1)}>
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" aria-label={`Move ${label} down`} disabled={locked || last} onClick={() => onMove(1)}>
           <ArrowDown aria-hidden />
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-tone-bad-foreground" aria-label={t("cms.editor.remove", { label })} disabled={locked} onClick={onRemove}>
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-tone-bad-foreground" aria-label={`Remove ${label}`} disabled={locked} onClick={onRemove}>
           <Trash2 aria-hidden />
         </Button>
         <span aria-hidden className="mx-1.5 h-6 w-px bg-border" />
@@ -375,14 +361,13 @@ function ObjectFields({ path, node }: { path: string; node: Extract<FieldNode, {
 }
 
 function NodeField({ path, name, node, label }: { path: string; name: string; node: FieldNode; label?: string }) {
-  const { t } = useT();
   const labelOf = useFieldLabel();
   const text = label ?? labelOf(name);
   switch (node.kind) {
     case "localized":
       return <LocalizedField path={path} label={text} long={node.long} />;
     case "text":
-      return <PlainField path={path} label={text} long={node.long} hint={name === "href" ? t("cms.hint.href") : undefined} />;
+      return <PlainField path={path} label={text} long={node.long} hint={name === "href" ? "#section, /page, https:// or mailto: links." : undefined} />;
     case "number":
       return <NumberField path={path} label={text} />;
     case "boolean":
@@ -434,7 +419,6 @@ function Section({ id, title, path, node, editor }: { id: string; title: string;
  * row per item and open one item at a time. Plain top-level fields come first, as one section.
  */
 export function ContentFields({ node }: { node: FieldNode }) {
-  const { t } = useT();
   const labelOf = useFieldLabel();
   const editor = usePieceEditor();
   if (node.kind !== "object") return <NodeField path="" name="" node={node} />;
@@ -444,7 +428,7 @@ export function ContentFields({ node }: { node: FieldNode }) {
 
   return (
     <div className="space-y-6">
-      {plain.length > 0 && <Section id="@general" title={t("cms.editor.general")} path="" node={{ kind: "object", fields: plain }} editor={editor} />}
+      {plain.length > 0 && <Section id="@general" title="Main text" path="" node={{ kind: "object", fields: plain }} editor={editor} />}
       {groups.map(([name, child]) =>
         child.kind === "object" ? (
           <Section key={name} id={name} title={labelOf(name)} path={name} node={child} editor={editor} />

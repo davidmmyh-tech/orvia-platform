@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockApi, ok, renderWithApp } from "@/test/render";
@@ -96,10 +95,9 @@ describe("ViewLogsPage", () => {
   });
 
   it("says so when there are no lines at that level", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ "GET /v1/admin/monitoring/logs": () => ok({ items: [], nextCursor: null }) });
     renderWithApp(<ViewLogsPage />);
-    expect(await within(await screen.findByRole("table")).findByText("لا توجد أسطر بهذا المستوى بعد.")).toBeInTheDocument();
+    expect(await within(await screen.findByRole("table")).findByText("No log lines at this level yet.")).toBeInTheDocument();
   });
 
   it("stops growing at 200 lines and points to the level and search for older ones", async () => {

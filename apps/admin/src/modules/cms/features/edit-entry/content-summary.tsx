@@ -1,5 +1,5 @@
 import { useWatch } from "react-hook-form";
-import { useT } from "@/lib/i18n";
+import { fieldLabel, optionLabel } from "../../shared/cms-labels";
 import { type ContentValues, type FieldNode, itemTitle } from "./edit-entry.schema";
 
 /**
@@ -10,17 +10,11 @@ import { type ContentValues, type FieldNode, itemTitle } from "./edit-entry.sche
  */
 
 function useLabels() {
-  const { t, has } = useT();
-  const labelOr = (key: string, fallback: string) => (has(key) ? t(key) : fallback);
-  return {
-    field: (name: string) => labelOr(`cms.field.${name}`, name),
-    option: (option: string) => labelOr(`cms.option.${option}`, option),
-  };
+  return { field: fieldLabel, option: optionLabel };
 }
 
 function Empty() {
-  const { t } = useT();
-  return <span className="text-muted-foreground italic">{t("cms.editor.empty")}</span>;
+  return <span className="text-muted-foreground italic">Empty</span>;
 }
 
 function Text({ value, lang, long }: { value: unknown; lang?: "en" | "ar"; long?: boolean }) {
@@ -47,15 +41,15 @@ function LanguageLine({ tag, value, lang, long }: { tag: string; value: unknown;
 const MAX_CHIPS = 6;
 
 function Value({ node, value, name }: { node: FieldNode; value: unknown; name: string }) {
-  const { t, locale } = useT();
+  const locale = "en";
   const labels = useLabels();
   switch (node.kind) {
     case "localized": {
       const v = (value ?? {}) as { en?: unknown; ar?: unknown };
       return (
         <div className="space-y-1.5">
-          <LanguageLine tag={t("cms.editor.english")} value={v.en} lang="en" long={node.long} />
-          <LanguageLine tag={t("cms.editor.arabic")} value={v.ar} lang="ar" long={node.long} />
+          <LanguageLine tag="English" value={v.en} lang="en" long={node.long} />
+          <LanguageLine tag="Arabic" value={v.ar} lang="ar" long={node.long} />
         </div>
       );
     }
@@ -64,7 +58,7 @@ function Value({ node, value, name }: { node: FieldNode; value: unknown; name: s
     case "number":
       return typeof value === "number" ? <span className="tabular-nums">{new Intl.NumberFormat(locale).format(value)}</span> : <Empty />;
     case "boolean":
-      return <span>{t(value === true ? "cms.editor.yes" : "cms.editor.no")}</span>;
+      return <span>{(value === true ? "Yes" : "No")}</span>;
     case "enum":
       return <span>{labels.option(String(value))}</span>;
     case "fixed":
@@ -73,7 +67,7 @@ function Value({ node, value, name }: { node: FieldNode; value: unknown; name: s
       const items = Array.isArray(value) ? value : [];
       if (items.length === 0) return <Empty />;
       const titles = items.map(
-        (item, index) => itemTitle(node.item, item, locale) ?? t("cms.editor.item", { label: labels.field(name), n: String(index + 1) }),
+        (item, index) => itemTitle(node.item, item, locale) ?? `${labels.field(name)} ${String(index + 1)}`,
       );
       return (
         <ul className="flex flex-wrap gap-1.5">
@@ -84,7 +78,7 @@ function Value({ node, value, name }: { node: FieldNode; value: unknown; name: s
           ))}
           {titles.length > MAX_CHIPS && (
             <li className="rounded-full px-1 py-1 text-xs text-muted-foreground">
-              {t("cms.editor.more", { n: String(titles.length - MAX_CHIPS) })}
+              {`+${String(titles.length - MAX_CHIPS)} more`}
             </li>
           )}
         </ul>

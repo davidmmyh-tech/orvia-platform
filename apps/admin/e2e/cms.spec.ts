@@ -17,7 +17,7 @@ const published = async (page: Page) => {
   return ((await res.json()) as { data: { contact: { title: { en: string; ar: string } } } }).data;
 };
 
-test("staff edit the contact page in English and Arabic, publish it, and roll it back", async ({ page }) => {
+test("staff edit the contact page's English and Arabic content, publish it, and roll it back", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Content" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Content" })).toBeVisible();
@@ -58,12 +58,4 @@ test("staff edit the contact page in English and Arabic, publish it, and roll it
   await page.getByRole("link", { name: "All content" }).click();
   await expect(page.getByRole("heading", { name: "Landing refreshes" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Queued" }).first()).toBeVisible();
-
-  // The same screens in Arabic.
-  await page.getByRole("button", { name: "Language" }).click();
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { level: 1, name: "المحتوى" })).toBeVisible();
-  await page.getByRole("row", { name: /صفحة التواصل/ }).getByRole("link", { name: "تحرير" }).click();
-  await page.getByRole("button", { name: "تعديل النص الرئيسي" }).click();
-  await expect(page.getByRole("textbox", { name: "العنوان (العربية)", exact: true })).toHaveAttribute("dir", "rtl");
 });

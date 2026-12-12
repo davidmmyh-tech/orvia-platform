@@ -3,7 +3,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { queryClient, setOnSessionLost } from "./lib/api";
-import { I18nProvider } from "./lib/i18n";
+import { EnglishOnlyProvider } from "@orvia/i18n/react";
 import { router } from "./router";
 import "./styles.css";
 
@@ -15,10 +15,10 @@ setOnSessionLost(() => {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <I18nProvider>
+    <EnglishOnlyProvider>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
-    </I18nProvider>
+    </EnglishOnlyProvider>
   </StrictMode>,
 );

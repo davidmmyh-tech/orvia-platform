@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockApi, ok, renderWithApp } from "@/test/render";
@@ -105,11 +104,4 @@ describe("ServerOverviewPage", () => {
     expect(screen.getByText("No requests yet.")).toBeInTheDocument();
   });
 
-  it("reads in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mock(overview());
-    renderWithApp(<ServerOverviewPage />);
-    expect(await screen.findByText("كل القيم ضمن حدودها.")).toBeInTheDocument();
-    expect(screen.getByText("أبطأ المسارات")).toBeInTheDocument();
-  });
 });

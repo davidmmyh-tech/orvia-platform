@@ -1,26 +1,103 @@
 import type { ContentKey } from "@orvia/content/schemas";
-import type { MessageKey } from "@/lib/i18n";
 import type { LandingDeploy } from "./cms.service";
 
-export const ENTRY_LABELS: Record<ContentKey, MessageKey> = {
-  landing: "cms.entry.landing",
-  pricing: "cms.entry.pricing",
-  contact: "cms.entry.contact",
-  "legal.privacy": "cms.entry.legal.privacy",
-  "legal.terms": "cms.entry.legal.terms",
+export const ENTRY_LABELS: Record<ContentKey, string> = {
+  landing: "Landing page",
+  pricing: "Pricing",
+  contact: "Contact page",
+  "legal.privacy": "Privacy policy",
+  "legal.terms": "Terms of service",
 };
 
-export const DEPLOY_STATUS_LABELS: Record<LandingDeploy["status"], MessageKey> = {
-  queued: "cms.deploys.status.queued",
-  running: "cms.deploys.status.running",
-  succeeded: "cms.deploys.status.succeeded",
-  failed: "cms.deploys.status.failed",
-  skipped: "cms.deploys.status.skipped",
+export const DEPLOY_STATUS_LABELS: Record<LandingDeploy["status"], string> = {
+  queued: "Queued",
+  running: "Running",
+  succeeded: "Done",
+  failed: "Failed",
+  skipped: "Skipped",
 };
 
 /** Text for a deploy's errorCode: `hook_timeout`, `hook_unreachable` or `hook_status_<status>`. */
-export function deployReason(errorCode: string): { key: MessageKey; values?: Record<string, string> } {
-  if (errorCode === "hook_timeout" || errorCode === "hook_unreachable") return { key: `cms.deploys.reason.${errorCode}` };
+export function deployReason(errorCode: string): string {
+  if (errorCode === "hook_timeout") return "The landing didn't answer in time.";
+  if (errorCode === "hook_unreachable") return "The landing couldn't be reached.";
   const status = /^hook_status_(\d{3})$/.exec(errorCode)?.[1];
-  return status ? { key: "cms.deploys.reason.status", values: { status } } : { key: "cms.deploys.reason.unknown" };
+  return status ? `The landing answered ${status}.` : "The call to the landing failed.";
 }
+
+/** Names of the content fields in the editor; a field missing here shows its own name. */
+const FIELD_LABELS: Record<string, string> = {
+  siteName: "Site name",
+  nav: "Menu link",
+  label: "Label",
+  href: "Link",
+  cta: "Button",
+  languageSwitch: "Language switch",
+  themeSwitch: "Theme switch",
+  toDark: "Switch to dark",
+  toLight: "Switch to light",
+  hero: "Hero",
+  eyebrow: "Eyebrow",
+  headline: "Headline",
+  subheadline: "Subheadline",
+  primaryCta: "Main button",
+  secondaryCta: "Second button",
+  room: "Team room preview",
+  title: "Title",
+  live: "Live label",
+  tasks: "Task",
+  agent: "Agent",
+  task: "Task",
+  status: "Status",
+  tone: "Tone",
+  approval: "Approval card",
+  from: "From",
+  draft: "Draft",
+  approve: "Approve button",
+  requestChanges: "Request changes button",
+  how: "How it works",
+  steps: "Step",
+  body: "Text",
+  team: "The team",
+  subtitle: "Subtitle",
+  agents: "Agent",
+  id: "Id",
+  name: "Name",
+  summary: "Summary",
+  closing: "Closing",
+  footer: "Footer",
+  copyright: "Copyright",
+  links: "Link",
+  badge: "Highlight badge",
+  plans: "Plan",
+  price: "Price (USD)",
+  currency: "Currency",
+  period: "Period",
+  description: "Description",
+  features: "Feature",
+  highlighted: "Highlighted",
+  updated: "Last updated",
+  intro: "Introduction",
+  sections: "Section",
+  heading: "Heading",
+  paragraphs: "Paragraph",
+  channels: "Channel",
+  value: "Value",
+  note: "Note",
+};
+
+/** Names of select options in the editor; an option missing here shows as it is. */
+const OPTION_LABELS: Record<string, string> = {
+  strategist: "Strategist",
+  copywriter: "Copywriter",
+  designer: "Designer",
+  "web-builder": "Web builder",
+  social: "Social",
+  analyst: "Analyst",
+  done: "Done",
+  working: "Working",
+  queued: "Queued",
+};
+
+export const fieldLabel = (name: string): string => FIELD_LABELS[name] ?? name;
+export const optionLabel = (option: string): string => OPTION_LABELS[option] ?? option;

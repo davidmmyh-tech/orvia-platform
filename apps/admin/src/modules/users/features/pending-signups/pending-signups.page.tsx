@@ -1,4 +1,4 @@
-import { errorKeyOf } from "@orvia/api-client/form";
+import { errorText } from "@/lib/error-text";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Input } from "@orvia/ui/ui/input";
@@ -6,7 +6,6 @@ import { Label } from "@orvia/ui/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { useT } from "@/lib/i18n";
 import { pendingSignupsQuery } from "../../shared/pending-signups-query";
 import type { PendingSignup } from "../../shared/users.service";
 
@@ -20,7 +19,7 @@ type Props = {
 
 /** Search by exact email, then one row per waiting sign-up. Staff admins only (the route and the API check). */
 export function PendingSignupsPage({ email, onSearch, action }: Props) {
-  const { t, locale } = useT();
+  const locale = "en";
   const [typed, setTyped] = useState(email);
   const signups = useQuery(pendingSignupsQuery(email));
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
@@ -29,8 +28,8 @@ export function PendingSignupsPage({ email, onSearch, action }: Props) {
   return (
     <section className="space-y-6">
       <div className="space-y-1">
-        <h1 className="font-display text-3xl font-semibold">{t("users.pending.title")}</h1>
-        <p className="max-w-prose text-sm text-muted-foreground">{t("users.pending.description")}</p>
+        <h1 className="font-display text-3xl font-semibold">Pending sign-ups</h1>
+        <p className="max-w-prose text-sm text-muted-foreground">Sign-ups still waiting for their email link. Search by the exact email to verify one by hand, for a customer whose email never arrived.</p>
       </div>
 
       <form
@@ -42,32 +41,32 @@ export function PendingSignupsPage({ email, onSearch, action }: Props) {
         }}
       >
         <div className="flex-1 space-y-1.5">
-          <Label htmlFor="pending-email">{t("users.pending.email")}</Label>
+          <Label htmlFor="pending-email">Email</Label>
           <Input id="pending-email" type="email" dir="ltr" autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />
         </div>
-        <Button type="submit">{t("users.pending.search")}</Button>
+        <Button type="submit">Search</Button>
       </form>
 
       {signups.isError && (
         <Alert variant="destructive">
-          <AlertDescription>{t(errorKeyOf(signups.error))}</AlertDescription>
+          <AlertDescription>{errorText(signups.error)}</AlertDescription>
         </Alert>
       )}
 
       {!email ? (
-        <p className="text-sm text-muted-foreground">{t("users.pending.start")}</p>
+        <p className="text-sm text-muted-foreground">Enter an email to see its sign-ups.</p>
       ) : signups.data?.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("users.pending.empty", { email })}</p>
+        <p className="text-sm text-muted-foreground">{`No sign-ups are waiting for ${email}. It may be verified already, or the link expired.`}</p>
       ) : (
         <Table aria-busy={signups.isPending || undefined}>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("users.pending.column.person")}</TableHead>
-              <TableHead>{t("users.pending.column.business")}</TableHead>
-              <TableHead>{t("users.pending.column.created")}</TableHead>
-              <TableHead>{t("users.pending.column.expires")}</TableHead>
+              <TableHead>Person</TableHead>
+              <TableHead>Business</TableHead>
+              <TableHead>Signed up</TableHead>
+              <TableHead>Link expires</TableHead>
               <TableHead>
-                <span className="sr-only">{t("users.pending.column.action")}</span>
+                <span className="sr-only">Action</span>
               </TableHead>
             </TableRow>
           </TableHeader>

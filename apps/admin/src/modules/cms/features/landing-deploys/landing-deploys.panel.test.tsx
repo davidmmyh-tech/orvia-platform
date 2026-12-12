@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LandingDeploy } from "../../shared/cms.service";
@@ -41,12 +40,4 @@ describe("LandingDeploysPanel", () => {
     expect(requests.some((request) => request.method === "POST")).toBe(true);
   });
 
-  it("works in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "GET /v1/admin/content/deploys": () => ok([deploy({ status: "failed", errorCode: "hook_timeout" })]) });
-    renderWithApp(<LandingDeploysPanel />);
-
-    expect(await screen.findByText("لم تستجب الصفحة الرئيسية في الوقت المحدد.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeInTheDocument();
-  });
 });

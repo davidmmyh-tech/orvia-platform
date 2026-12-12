@@ -1,3 +1,4 @@
+import { errorText } from "@/lib/error-text";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import {
   Table,
@@ -11,8 +12,6 @@ import {
 } from "@orvia/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { errorKeyOf } from "@orvia/api-client/form";
-import { useT } from "@/lib/i18n";
 import { type Flag, FLAG_LABELS, flagListQuery } from "../../shared/flags-query";
 
 type Props = {
@@ -22,29 +21,29 @@ type Props = {
 
 /** Every feature flag the API knows. Admin only (the route and the API both check). */
 export function FlagListPage({ control }: Props) {
-  const { t, locale } = useT();
+  const locale = "en";
   const flags = useQuery(flagListQuery);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
   return (
     <section className="space-y-6">
       <div className="space-y-1">
-        <h1 className="font-display text-3xl font-semibold">{t("flags.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("flags.description")}</p>
+        <h1 className="font-display text-3xl font-semibold">Feature flags</h1>
+        <p className="text-sm text-muted-foreground">Switch features on or off for everyone, without a deploy. Every change is recorded.</p>
       </div>
 
       {flags.isError && (
         <Alert variant="destructive">
-          <AlertDescription>{t(errorKeyOf(flags.error))}</AlertDescription>
+          <AlertDescription>{errorText(flags.error)}</AlertDescription>
         </Alert>
       )}
 
       <Table aria-busy={flags.isPending || undefined}>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("flags.column.flag")}</TableHead>
-            <TableHead>{t("flags.column.status")}</TableHead>
-            <TableHead>{t("flags.column.changed")}</TableHead>
+            <TableHead>Feature</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Last changed</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -52,11 +51,11 @@ export function FlagListPage({ control }: Props) {
           {flags.data?.map((flag) => (
             <TableRow key={flag.key}>
               <TableRowHeader>
-                <span className="block font-semibold">{t(FLAG_LABELS[flag.key].name)}</span>
-                <span className="block max-w-prose text-sm text-muted-foreground">{t(FLAG_LABELS[flag.key].description)}</span>
+                <span className="block font-semibold">{FLAG_LABELS[flag.key].name}</span>
+                <span className="block max-w-prose text-sm text-muted-foreground">{FLAG_LABELS[flag.key].description}</span>
               </TableRowHeader>
               <TableCell>{control(flag)}</TableCell>
-              <TableCell>{flag.updatedAt ? dateFormat.format(new Date(flag.updatedAt)) : t("flags.never")}</TableCell>
+              <TableCell>{flag.updatedAt ? dateFormat.format(new Date(flag.updatedAt)) : "Never"}</TableCell>
             </TableRow>
           ))}
         </TableBody>

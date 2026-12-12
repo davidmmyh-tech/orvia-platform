@@ -22,7 +22,7 @@ test("signed out, you are sent to sign-in and back to the page you asked for", a
   await expect(page.getByRole("heading", { level: 1, name: "Staff" })).toBeVisible();
 });
 
-test("an admin creates an editor, who signs in in Arabic and cannot see Staff", async ({ page, browser }) => {
+test("an admin creates an editor, who signs in and cannot see Staff", async ({ page, browser }) => {
   await page.goto("/login");
   await signIn(page, admin().username, admin().password);
   await page.getByRole("link", { name: "Staff" }).click();
@@ -37,14 +37,12 @@ test("an admin creates an editor, who signs in in Arabic and cannot see Staff", 
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("cell", { name: editor })).toBeVisible();
 
-  // The editor, on their own device, in Arabic.
+  // The editor, on their own device.
   const editorPage = await (await browser.newContext()).newPage();
   await editorPage.goto("/login");
-  await editorPage.getByRole("button", { name: "Language" }).click();
-  await expect(editorPage.locator("html")).toHaveAttribute("dir", "rtl");
-  await signIn(editorPage, editor, password, { username: "اسم المستخدم", password: "كلمة المرور", submit: "تسجيل الدخول" });
+  await signIn(editorPage, editor, password);
   await expect(editorPage).toHaveURL(/\/cms$/);
-  await expect(editorPage.getByRole("link", { name: "الفريق الداخلي" })).toHaveCount(0);
+  await expect(editorPage.getByRole("link", { name: "Staff" })).toHaveCount(0);
   await editorPage.goto("/staff");
   await expect(editorPage).toHaveURL(/\/cms$/);
 

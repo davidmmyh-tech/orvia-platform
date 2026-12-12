@@ -1,7 +1,6 @@
 import { Button } from "@orvia/ui/ui/button";
 import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { useT } from "@/lib/i18n";
 import { useSignIn } from "./use-sign-in";
 
 /**
@@ -9,17 +8,16 @@ import { useSignIn } from "./use-sign-in";
  * an admin sets a new one (docs/features/staff-login.md). UI only; the logic is in useSignIn.
  */
 export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
-  const { t } = useT();
   const { form, submit, pending } = useSignIn({ onSignedIn });
   const { errors } = form.formState;
 
   return (
-    <AuthLayout brandName={t("app.name")} title={t("auth.signIn.title")}>
+    <AuthLayout brandName="Orvia Admin" title="Sign in to Orvia Admin">
       <form className="space-y-4" onSubmit={submit} noValidate>
         <FormError error={form.formState.errors.root} />
         <TextField
           id="username"
-          label={t("auth.signIn.username")}
+          label="Username"
           error={errors.username}
           autoComplete="username"
           autoCapitalize="none"
@@ -29,7 +27,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
         />
         <TextField
           id="password"
-          label={t("auth.signIn.password")}
+          label="Password"
           error={errors.password}
           type="password"
           autoComplete="current-password"
@@ -37,9 +35,9 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
           {...form.register("password")}
         />
         <Button type="submit" className="w-full" loading={pending}>
-          {pending ? t("auth.signIn.submitting") : t("auth.signIn.submit")}
+          {pending ? "Signing in…" : "Sign in"}
         </Button>
-        <p className="text-center text-sm text-muted-foreground">{t("auth.signIn.help")}</p>
+        <p className="text-center text-sm text-muted-foreground">Forgot your password? Ask an admin to set a new one.</p>
       </form>
     </AuthLayout>
   );

@@ -1,4 +1,3 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
@@ -30,13 +29,4 @@ describe("FlagListPage", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
-  it("works in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "GET /v1/admin/flags": () => ok([signup]) });
-    renderPage();
-
-    expect(screen.getByRole("heading", { name: "مفاتيح الميزات" })).toBeInTheDocument();
-    expect(await screen.findByText("تسجيل العملاء")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "آخر تغيير" })).toBeInTheDocument();
-  });
 });

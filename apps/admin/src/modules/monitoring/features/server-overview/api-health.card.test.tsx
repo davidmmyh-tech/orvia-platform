@@ -1,18 +1,17 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "@/lib/i18n";
+import { EnglishOnlyProvider } from "@orvia/i18n/react";
 import { ApiHealthCard } from "./api-health.card";
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <I18nProvider>
+    <EnglishOnlyProvider>
       <QueryClientProvider client={client}>
         <ApiHealthCard />
       </QueryClientProvider>
-    </I18nProvider>,
+    </EnglishOnlyProvider>,
   );
 }
 
@@ -49,8 +48,7 @@ describe("ApiHealthCard", () => {
     expect(screen.getByText("Database")).toBeInTheDocument();
   });
 
-  it("shows which service is down, in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+  it("shows which service is down", async () => {
     mockReadiness(503, {
       statusCode: 503,
       errorCode: "service_unavailable",
@@ -59,8 +57,8 @@ describe("ApiHealthCard", () => {
       details: [{ field: "database", rule: "down" }],
     });
     renderPage();
-    expect(await screen.findByText("خدمة واحدة على الأقل متوقفة")).toBeInTheDocument();
-    expect(screen.getByText("متوقفة")).toBeInTheDocument();
+    expect(await screen.findByText("At least one service is down")).toBeInTheDocument();
+    expect(screen.getByText("Down")).toBeInTheDocument();
   });
 
   it("says when the API cannot be reached", async () => {

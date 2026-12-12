@@ -1,5 +1,4 @@
 import { localContent } from "@orvia/content";
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContentEntry } from "../../shared/cms.service";
@@ -158,15 +157,4 @@ describe("EditEntryPage", () => {
     expect(screen.queryByText("Phone")).not.toBeInTheDocument();
   });
 
-  it("works in Arabic, right to left", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ [`GET ${ENTRY}`]: () => ok(entry()) });
-    render();
-
-    expect(await screen.findByRole("heading", { name: "صفحة التواصل" })).toBeInTheDocument();
-    expect(document.documentElement).toHaveAttribute("dir", "rtl");
-    fireEvent.click(await screen.findByRole("button", { name: "تعديل النص الرئيسي" }));
-    expect(await screen.findByRole("textbox", { name: "العنوان (العربية)" })).toHaveAttribute("dir", "rtl");
-    expect(screen.getByRole("button", { name: "حفظ المسودة" })).toBeDisabled();
-  });
 });
