@@ -1,0 +1,193 @@
+import { errorKeyOf } from "@orvia/api-client/form";
+import { PageLoader } from "@orvia/ui/app/loader";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { Button } from "@orvia/ui/ui/button";
+import { Card, CardContent } from "@orvia/ui/ui/card";
+import { Link } from "@tanstack/react-router";
+import { useT } from "@/lib/i18n";
+import type { Subscription } from "../../shared/billing.service";
+import { SubscriptionStatusBadge } from "../../shared/status-badge";
+import { TestBadge } from "../../shared/test-badge";
+import { useBillingFormat } from "../../shared/use-billing-format";
+import { CancelPlanDialog } from "./cancel-plan.dialog";
+import { PlanLimits } from "./plan-limits";
+import { useBillingOverview } from "./use-billing-overview";
+
+/** The account's plan: package, period, renewal and state. Everyone in the account reads it; only the owner acts. UI only. */
+export function BillingPage({ accountId, isOwner }: { accountId: string; isOwner: boolean }) {
+  const { t } = useT();
+  const { state } = useBillingOverview(accountId);
+
+  if (state.isPending) return <PageLoader label={t("billing.loading")} />;
+  if (state.error) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{t(errorKeyOf(state.error))}</AlertDescription>
+      </Alert>
+    );
+  }
+  const subscription = state.data.subscription;
+  const live = subscription != null && subscription.status !== "canceled";
+
+  return (
+    <section className="max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display text-3xl font-semibold">{t("billing.title")}</h1>
+        {isOwner && (
+          <Button asChild variant="outline">
+            <Link to="/accounts/$accountId/billing/payments" params={{ accountId }}>
+              {t("billing.payments")}
+            </Link>
+          </Button>
+        )}
+      </div>
+      {!isOwner && <p className="text-muted-foreground">{t("billing.readOnly")}</p>}
+      {live ? (
+        <PlanCard accountId={accountId} subscription={subscription} isOwner={isOwner} />
+      ) : (
+        <NoPlan accountId={accountId} isOwner={isOwner} ended={subscription} />
+      )}
+    </section>
+  );
+}
+
+function NoPlan({
+  accountId,
+  isOwner,
+  ended,
+}: {
+  accountId: string;
+  isOwner: boolean;
+  ended: Subscription | null;
+}) {
+  const { t } = useT();
+  const { date } = useBillingFormat();
+  return (
+    <Card>
+      <CardContent className="space-y-3 pt-6">
+        <h2 className="text-xl font-semibold">{t("billing.none.title")}</h2>
+        {ended?.endReason && (
+          <p className="text-muted-foreground">
+            {ended.canceledAt && `${t("billing.ended", { date: date(ended.canceledAt) })} `}
+            {t(`billing.endReason.${ended.endReason}`)}
+          </p>
+        )}
+        <p>{isOwner ? t("billing.none.owner") : t("billing.none.other")}</p>
+        {isOwner && (
+          <Button asChild>
+            <Link to="/accounts/$accountId/billing/plans" params={{ accountId }}>
+              {t("billing.choose")}
+            </Link>
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function PlanCard({
+  accountId,
+  subscription,
+  isOwner,
+}: {
+  accountId: string;
+  subscription: Subscription;
+  isOwner: boolean;
+}) {
+  const { t } = useT();
+  const { money, date, text } = useBillingFormat();
+  const { cancel, resume, undoChange, nameOf } = useBillingOverview(accountId);
+  const period = subscription.currentPeriod;
+  const name = period ? text(period.name) : subscription.package.key;
+  const change = subscription.scheduledChange;
+  const error = resume.error ?? undoChange.error;
+
+  return (
+    <Card>
+      <CardContent className="space-y-6 pt-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-xl font-semibold">{name}</h2>
+          <SubscriptionStatusBadge status={subscription.status} />
+          <TestBadge simulated={subscription.simulated} />
+        </div>
+        {period && (
+          <p className="text-lg">
+            {money(period.amount, period.currency)}{" "}
+            <span className="text-muted-foreground">{t(`billing.per.${period.period}`)}</span>
+          </p>
+        )}
+        {subscription.status === "pending_payment" && <p>{t("billing.pending")}</p>}
+        {subscription.status === "past_due" && subscription.nextRetryAt && (
+          <Alert variant="warning">
+            <AlertDescription>
+              {t("billing.pastDue", { date: date(subscription.nextRetryAt) })}
+            </AlertDescription>
+          </Alert>
+        )}
+        {period && subscription.status !== "pending_payment" && (
+          <p className="font-semibold">
+            {subscription.cancelAtPeriodEnd
+              ? t("billing.ends", { date: date(period.endsAt) })
+              : t("billing.renews", { date: date(period.endsAt) })}
+          </p>
+        )}
+        {change && period && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+            <p>
+              {t("billing.scheduled", {
+                date: date(period.endsAt),
+                package: nameOf(change.package.id)
+                  ? text(nameOf(change.package.id)!)
+                  : change.package.key,
+                period: t(`billing.period.${change.period}`),
+              })}
+            </p>
+            {isOwner && (
+              <Button
+                variant="outline"
+                size="sm"
+                loading={undoChange.isPending}
+                onClick={() => undoChange.mutate()}
+              >
+                {t("billing.scheduled.undo")}
+              </Button>
+            )}
+          </div>
+        )}
+        {subscription.simulated && (
+          <p className="text-[13px] text-muted-foreground">{t("billing.test.note")}</p>
+        )}
+        {period && <PlanLimits limits={period.limits} />}
+        {error != null && (
+          <Alert variant="destructive">
+            <AlertDescription>{t(errorKeyOf(error))}</AlertDescription>
+          </Alert>
+        )}
+        {isOwner && subscription.status !== "pending_payment" && (
+          <div className="flex flex-wrap gap-3">
+            {subscription.cancelAtPeriodEnd ? (
+              <Button loading={resume.isPending} onClick={() => resume.mutate()}>
+                {t("billing.resume")}
+              </Button>
+            ) : (
+              <>
+                <Button asChild>
+                  <Link to="/accounts/$accountId/billing/plans" params={{ accountId }}>
+                    {t("billing.change")}
+                  </Link>
+                </Button>
+                {period && (
+                  <CancelPlanDialog
+                    packageName={name}
+                    endsOn={date(period.endsAt)}
+                    cancel={cancel}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

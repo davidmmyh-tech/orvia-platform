@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { currentAccountId, currentWorkspaceId } from "./current-account";
 import type { Me } from "./session";
 
-const account = (id: string, role: "owner" | "admin" | "member") => ({ id, role, billingCountry: "EG", currency: "EGP" as const, deletionScheduledFor: null, workspaceNames: [], suspension: null });
+const account = (id: string, role: "owner" | "admin" | "member") => ({ id, role, billingCountry: "EG", currency: "EGP" as const, deletionScheduledFor: null, workspaceNames: [], suspension: null, region: "egypt" as const, subscription: null });
 
 const me: Me = {
   user: { id: "u1", email: "owner@example.test", name: "Test Owner", locale: "en", emailSuppressed: false, recoveryRequestWaiting: false },

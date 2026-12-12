@@ -33,6 +33,8 @@ export default defineConfig({
         CORS_ORIGINS: `http://localhost:${ADMIN_PORT}`,
         SWAGGER_ENABLED: "false",
         LOG_LEVEL: "warn",
+        // The simulators (email, payments) need this switch; without it the API needs real providers.
+        SIMULATIONS_ENABLED: "true",
       },
     },
     {

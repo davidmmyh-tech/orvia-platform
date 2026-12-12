@@ -23,12 +23,19 @@ const RANK: Record<AccountRole, number> = { owner: 3, admin: 2, member: 1 };
 export const manages = (role: AccountRole) => RANK[role] >= RANK.admin;
 const ACCESS = "customer:access";
 const DURING_DELETION = "customer:during-deletion";
+const WHEN_SUSPENDED = "customer:when-suspended";
 
 /**
  * The route stays open while its account is scheduled for deletion or suspended by staff: export,
  * the deletion routes and leave. People can always take their data out, delete it, or go.
  */
 export const DuringDeletion = () => SetMetadata(DURING_DELETION, true);
+
+/**
+ * The route stays open while staff have suspended the account, but not while it is being deleted:
+ * billing, so a payment problem can be fixed (subscriptions-and-payments.md, Rules and edge cases).
+ */
+export const WhenSuspended = () => SetMetadata(WHEN_SUSPENDED, true);
 
 
 /**
@@ -64,7 +71,7 @@ export class AccountAccessGuard implements CanActivate {
         this.prisma.accountSuspension.count({ where: { accountId, liftedAt: null } }),
       ]);
       if (pending > 0) throw accountPendingDeletion();
-      if (suspended > 0) throw accountSuspended();
+      if (suspended > 0 && !this.reflector.get<boolean | undefined>(WHEN_SUSPENDED, context.getHandler())) throw accountSuspended();
     }
     return true;
   }

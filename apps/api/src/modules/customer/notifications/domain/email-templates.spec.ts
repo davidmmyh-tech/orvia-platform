@@ -50,4 +50,34 @@ describe("renderEmail", () => {
       }
     }
   });
+
+  it("renders every billing email in both languages, with the amount and the test label", () => {
+    const params = {
+      name: "Test Owner",
+      packageName: "Test starter",
+      period: "month_3",
+      amount: 34_900,
+      currency: "EGP",
+      receiptNumber: "2026-000001",
+      endsOn: "2026-04-05T09:00:00.000Z",
+      renewsOn: "2026-04-05T09:00:00.000Z",
+      retryOn: "2026-04-06T09:00:00.000Z",
+      reason: "renewal_failed",
+      test: true,
+      link: "http://dashboard.test/l",
+    };
+    const templates = ["subscription_started", "payment_received", "payment_failed", "renewal_changing", "subscription_ending", "subscription_canceled", "refund_requested", "refund_refunded", "refund_refused"] as const;
+    for (const template of templates) {
+      for (const locale of ["en", "ar"] as const) {
+        const { subject, text } = renderEmail({ template, to: "owner@example.test", locale, params } as unknown as EmailMessage);
+        expect(subject.length).toBeGreaterThan(0);
+        expect(text).toContain("Test Owner");
+      }
+    }
+    const started = renderEmail({ template: "subscription_started", to: "owner@example.test", locale: "en", params } as unknown as EmailMessage).text;
+    expect(started).toContain("EGP");
+    expect(started).toContain("349");
+    expect(started).toContain("TEST: no money was taken");
+    expect(renderEmail({ template: "payment_failed", to: "o@example.test", locale: "en", params: { ...params, retryOn: null } } as unknown as EmailMessage).text).toContain("plan has ended");
+  });
 });

@@ -13,6 +13,8 @@ const apiEnv = {
   REDIS_URL: E2E_REDIS_URL,
   DASHBOARD_URL,
   CORS_ORIGINS: DASHBOARD_URL,
+  // E2E runs on the simulators (email, payments), which need this switch.
+  SIMULATIONS_ENABLED: "true",
   EMAIL_PROVIDER: "simulated",
   EMAIL_OUTBOX_DIR: OUTBOX_DIR,
   SWAGGER_ENABLED: "false",

@@ -4,6 +4,7 @@ import { CustomerAuthModule } from "../auth/auth.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { AccountAccessGuard } from "./domain/account-access.guard";
 import { AccountDeletions } from "./domain/account-deletions";
+import { AccountLifecycle } from "./domain/account-lifecycle";
 import { AccountDeletionController } from "./features/account-deletion/account-deletion.controller";
 import { DeleteMeController } from "./features/delete-me/delete-me.controller";
 import { AccountExport } from "./features/export/account-export";
@@ -17,7 +18,8 @@ import { MembersService } from "./features/members/members.service";
 import { WorkspacesController } from "./features/workspaces/workspaces.controller";
 
 /** Public surface for other modules (they import only this file). */
-export { AccountAccess, CurrentMember, DuringDeletion, WorkspaceAccess } from "./domain/account-access.guard";
+export { AccountAccess, CurrentMember, DuringDeletion, WhenSuspended, WorkspaceAccess } from "./domain/account-access.guard";
+export { AccountLifecycle } from "./domain/account-lifecycle";
 export type { Membership } from "./domain/membership";
 export { AccountDeletions } from "./domain/account-deletions";
 export { accountPendingDeletion } from "./domain/errors";
@@ -31,7 +33,7 @@ export { accountPendingDeletion } from "./domain/errors";
 @Module({
   imports: [CustomerAuthModule, FlagsModule, NotificationsModule],
   controllers: [MembersController, InvitesController, AcceptInviteController, WorkspacesController, AccountDeletionController, ExportController, DeleteMeController],
-  providers: [AccountAccessGuard, MembersService, InvitesService, AcceptInviteService, AccountDeletions, AccountExport],
-  exports: [AccountAccessGuard],
+  providers: [AccountAccessGuard, MembersService, InvitesService, AcceptInviteService, AccountDeletions, AccountExport, AccountLifecycle],
+  exports: [AccountAccessGuard, AccountLifecycle],
 })
 export class AccountsModule {}

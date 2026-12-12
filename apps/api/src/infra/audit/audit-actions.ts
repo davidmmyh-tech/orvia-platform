@@ -44,6 +44,9 @@ export const AuditAction = {
   packagesReordered: "package.reordered",
   vatNoteUpdated: "vat_note.updated",
   pricingTextUpdated: "pricing_text.updated",
+  refundRequestApproved: "refund_request.approved",
+  refundRequestRefused: "refund_request.refused",
+  accountBillingCountryChanged: "account.billing_country_changed",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -68,6 +71,7 @@ export const AuditTarget = {
   vatNote: "vat_note",
   /** The landing pricing section's text (target id `landing`). */
   pricingText: "pricing_text",
+  refundRequest: "refund_request",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

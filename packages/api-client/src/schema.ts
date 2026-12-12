@@ -1259,6 +1259,334 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payments
+         * @description Charges and refunds of every account, newest first, 50 a page, filtered by provider, slot, status or kind. Simulated ones are labelled.
+         */
+        get: operations["adminPayments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Billing numbers
+         * @description Per day for 30 days, and now: subscriptions, payments per slot, refunds, revenue per currency (never one sum), stuck payments and the jobs' last runs.
+         */
+        get: operations["billingOverview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refund requests
+         * @description Waiting ones first, oldest first; then the last 200 decided.
+         */
+        get: operations["refundRequests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/refund-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One refund request
+         * @description With the payment, the period it bought and how much of it has passed, and what is left to refund.
+         */
+        get: operations["refundRequests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/refund-requests/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund
+         * @description Refunds the amount staff typed through the provider that took the payment, as a new payment row, and cancels the subscription it paid for at once. The owner is emailed. Recorded as `refund_request.approved`.
+         */
+        post: operations["refundRequests_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/refund-requests/{requestId}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuse
+         * @description Nothing is refunded and the subscription is unchanged. The owner is emailed, without staff's reason. Recorded as `refund_request.refused`.
+         */
+        post: operations["refundRequests_refuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's billing
+         * @description Read-only: subscription, paid periods with their locked terms, payments, saved cards (brand and last digits only) and refund requests.
+         */
+        get: operations["customerAccounts_getBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/billing-country": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the billing country
+         * @description With a reason. The paid period keeps its region; the next renewal uses the new one (currency, price, payment slot, and a saved card from that slot). Recorded as `account.billing_country_changed`.
+         */
+        put: operations["customerAccounts_setBillingCountry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's plan
+         * @description Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with the account's region and whether new subscriptions are open.
+         */
+        get: operations["subscriptions_get"];
+        put?: never;
+        /**
+         * Subscribe and pay
+         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription.
+         */
+        post: operations["subscriptions_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/scheduled-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the plan from the next renewal
+         * @description The owner only, while active and not ending. Replaces an earlier change; choosing the current package and period clears it. No proration.
+         */
+        put: operations["subscriptions_scheduleChange"];
+        post?: never;
+        /**
+         * Keep the current plan at renewal
+         * @description The owner only.
+         */
+        delete: operations["subscriptions_clearScheduledChange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the plan when its paid period ends
+         * @description The owner only, while active. It stays active until then; clears any scheduled change. Nothing is refunded.
+         */
+        post: operations["subscriptions_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep renewing
+         * @description The owner only, before the period ends: undoes cancel.
+         */
+        post: operations["subscriptions_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's payments
+         * @description The owner only; also while suspended or being deleted. Charges and refunds, newest first; simulated ones are labelled.
+         */
+        get: operations["payments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One payment's receipt
+         * @description The owner only, with the region's VAT note.
+         */
+        get: operations["payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/payments/{paymentId}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a refund
+         * @description The owner only, on a succeeded charge. Staff decide by hand; nothing is refunded by itself. The owner is emailed.
+         */
+        post: operations["refunds_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/events/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Payment provider events
+         * @description Public, for the named provider only, signed its own way. A confirmed or failed payment settles it once; a lost chargeback is recorded as a refund and ends the subscription. A repeated event changes nothing.
+         */
+        post: operations["payments_receiveEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/accounts/{accountId}/members": {
         parameters: {
             query?: never;
@@ -2286,7 +2614,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -2804,6 +3132,24 @@ export interface components {
              */
             since: string;
         };
+        /**
+         * @description From the billing country: which prices the account pays (subscriptions-and-payments.md).
+         * @enum {string}
+         */
+        PriceRegion: "egypt" | "global";
+        /** @enum {string} */
+        SubscriptionStatus: "pending_payment" | "active" | "past_due" | "canceled";
+        MeSubscriptionDto: {
+            /** @example active */
+            status: components["schemas"]["SubscriptionStatus"];
+            /**
+             * @description The package's key.
+             * @example starter
+             */
+            packageKey: string;
+            /** @description Paid with simulated money: label it "test". */
+            simulated: boolean;
+        };
         MeAccountDto: {
             /**
              * Format: uuid
@@ -2834,8 +3180,12 @@ export interface components {
              *     ]
              */
             workspaceNames: string[];
-            /** @description Set while staff have suspended the account: its workspaces stay listed, but only export, deletion and leave work. */
+            /** @description Set while staff have suspended the account: its workspaces stay listed, but only export, deletion, leave and billing work. */
             suspension: components["schemas"]["MeSuspensionDto"] | null;
+            /** @description From the billing country: which prices the account pays (subscriptions-and-payments.md). */
+            region: components["schemas"]["PriceRegion"];
+            /** @description The live subscription (pending_payment, active or past_due); null when there is none. */
+            subscription: components["schemas"]["MeSubscriptionDto"] | null;
         };
         MeWorkspaceDto: {
             /**
@@ -3132,8 +3482,6 @@ export interface components {
             cap: number | null;
         };
         /** @enum {string} */
-        PriceRegion: "egypt" | "global";
-        /** @enum {string} */
         BillingPeriod: "month_1" | "month_3" | "month_6" | "month_12";
         PriceDto: {
             region: components["schemas"]["PriceRegion"];
@@ -3302,6 +3650,437 @@ export interface components {
             text: {
                 [key: string]: unknown;
             };
+        };
+        /** @enum {string} */
+        PaymentKind: "charge" | "refund";
+        /** @enum {string} */
+        PaymentStatus: "pending" | "succeeded" | "failed";
+        CardDto: {
+            /** @example visa */
+            brand: string;
+            /** @example 4242 */
+            last4: string;
+        };
+        LocalizedTextDto: {
+            /** @example Test starter */
+            en: string;
+            /** @example بداية اختبار */
+            ar: string;
+        };
+        /** @enum {string} */
+        RefundRequestStatus: "requested" | "refunded" | "refused";
+        RefundRequestStateDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["RefundRequestStatus"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        PaymentPurpose: "subscription_start" | "renewal";
+        AdminPaymentDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["PaymentKind"];
+            status: components["schemas"]["PaymentStatus"];
+            /** @example 34900 */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description Succeeded charges and refunds.
+             * @example 2026-000001
+             */
+            receiptNumber: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            settledAt: string | null;
+            /** @description Simulated money: label it "test". */
+            simulated: boolean;
+            card: components["schemas"]["CardDto"] | null;
+            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            failureCode: string | null;
+            /** @description Charges: the package paid for. */
+            packageName: components["schemas"]["LocalizedTextDto"] | null;
+            period: components["schemas"]["BillingPeriod"] | null;
+            /**
+             * Format: date-time
+             * @description The paid period it bought.
+             */
+            periodStartsAt: string | null;
+            /** Format: date-time */
+            periodEndsAt: string | null;
+            /**
+             * Format: uuid
+             * @description Refunds: the payment refunded.
+             */
+            refundOfId: string | null;
+            /**
+             * @description Charges: the sum refunded so far.
+             * @example 0
+             */
+            refunded: number;
+            /** @description Charges: the latest refund request. */
+            refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
+            /**
+             * Format: uuid
+             * @description Null once the account is deleted: the record stays.
+             */
+            accountId: string | null;
+            slot: components["schemas"]["PriceRegion"];
+            /** @example simulated */
+            provider: string;
+            purpose: components["schemas"]["PaymentPurpose"] | null;
+        };
+        AdminPaymentsPageDto: {
+            items: components["schemas"]["AdminPaymentDto"][];
+            /** @example 120 */
+            total: number;
+            /** @example 1 */
+            page: number;
+            /** @example 50 */
+            pageSize: number;
+        };
+        BillingSeriesDto: {
+            /** @example subscriptions_started */
+            name: string;
+            values: number[];
+        };
+        RevenueSeriesDto: {
+            currency: components["schemas"]["Currency"];
+            /** @description Per day: succeeded charges minus refunds, in the smallest unit. Never summed across currencies. */
+            values: number[];
+            /** @description Simulated money only. */
+            simulated: boolean;
+        };
+        BillingOverviewDto: {
+            /** @description The last 30 days, oldest first (YYYY-MM-DD, UTC). */
+            days: string[];
+            /** @description Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded_egypt, payments_failed_egypt, payments_succeeded_global, payments_failed_global, refunds_requested, refunds_decided. */
+            series: components["schemas"]["BillingSeriesDto"][];
+            /** @description One series per currency (and real or simulated). */
+            revenue: components["schemas"]["RevenueSeriesDto"][];
+            /** @description Subscriptions active now. */
+            active: number;
+            pastDue: number;
+            pendingPayment: number;
+            /** @description Payments pending for over 30 minutes: the reconciliation job asks their provider. */
+            stuckPayments: number;
+            openRefundRequests: number;
+            /** Format: date-time */
+            renewalsLastRunAt: string | null;
+            /** Format: date-time */
+            reconcileLastRunAt: string | null;
+        };
+        RefundRequestSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["RefundRequestStatus"];
+            /** @description The owner's words. */
+            reason: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** Format: uuid */
+            accountId: string | null;
+            /** Format: uuid */
+            paymentId: string;
+            receiptNumber: string | null;
+            /** @description What the payment charged. */
+            paid: number;
+            currency: components["schemas"]["Currency"];
+            /** @description Refunded: the amount staff chose. */
+            amount: number | null;
+            simulated: boolean;
+        };
+        RefundPeriodDto: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /**
+             * @description How much of the period has passed, 0 to 1.
+             * @example 0.4
+             */
+            used: number;
+        };
+        RefundRequestDetailDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["RefundRequestStatus"];
+            /** @description The owner's words. */
+            reason: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** Format: uuid */
+            accountId: string | null;
+            /** Format: uuid */
+            paymentId: string;
+            receiptNumber: string | null;
+            /** @description What the payment charged. */
+            paid: number;
+            currency: components["schemas"]["Currency"];
+            /** @description Refunded: the amount staff chose. */
+            amount: number | null;
+            simulated: boolean;
+            payment: components["schemas"]["AdminPaymentDto"];
+            /** @description The period the payment bought. */
+            period: components["schemas"]["RefundPeriodDto"] | null;
+            /** @description What is left to refund of the payment. */
+            refundable: number;
+            /** @description Its subscription now. A refund cancels it at once. */
+            subscriptionStatus: components["schemas"]["SubscriptionStatus"] | null;
+            /** @description Refused: staff's reason. */
+            staffReason: string | null;
+            /** @description Who decided (staff display name). */
+            decidedBy: string | null;
+        };
+        ApproveRefundDto: {
+            /**
+             * @description In the payment's smallest unit; at most what is left of it (`refund_too_large`).
+             * @example 4900
+             */
+            amount: number;
+        };
+        RefuseRefundDto: {
+            /**
+             * @description Staff's reason. The owner never sees it.
+             * @example The period was fully used.
+             */
+            reason: string;
+        };
+        SubscriptionPeriodDto: {
+            /**
+             * @description 1 for the first paid period.
+             * @example 1
+             */
+            number: number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            period: components["schemas"]["BillingPeriod"];
+            region: components["schemas"]["PriceRegion"];
+            /**
+             * @description What was paid for it, in the smallest unit.
+             * @example 34900
+             */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+            /** @description The package's name when the period was bought. */
+            name: components["schemas"]["LocalizedTextDto"];
+            /** @description The limits bought, as packages store them (users, workspaces, aiCredits). */
+            limits: {
+                [key: string]: unknown;
+            };
+            rolloverEnabled: boolean;
+            rolloverCap: number | null;
+        };
+        ScheduledChangeDto: {
+            package: components["schemas"]["PackageRefDto"];
+            period: components["schemas"]["BillingPeriod"];
+        };
+        /** @enum {string} */
+        SubscriptionEndReason: "payment_failed" | "canceled_by_owner" | "renewal_failed" | "package_ended" | "refunded" | "chargeback" | "account_deleted";
+        SubscriptionDto: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["SubscriptionStatus"];
+            /** @description The package it is on (and renews into, unless a change is scheduled). */
+            package: components["schemas"]["PackageRefDto"];
+            period: components["schemas"]["BillingPeriod"];
+            /** @description The paid period now running, or the last one. Null before the first payment. */
+            currentPeriod: components["schemas"]["SubscriptionPeriodDto"] | null;
+            /** @description Ends when the paid period ends instead of renewing. */
+            cancelAtPeriodEnd: boolean;
+            /** @description Applied at the next renewal. */
+            scheduledChange: components["schemas"]["ScheduledChangeDto"] | null;
+            /**
+             * Format: date-time
+             * @description past_due: when the renewal charge is tried again.
+             */
+            nextRetryAt: string | null;
+            /** @description Paid with simulated money: label it "test". */
+            simulated: boolean;
+            /** @description pending_payment with a real provider: where the owner pays. Always null with the simulator. */
+            checkoutUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            canceledAt: string | null;
+            endReason: components["schemas"]["SubscriptionEndReason"] | null;
+        };
+        SavedCardDto: {
+            slot: components["schemas"]["PriceRegion"];
+            /** @example visa */
+            brand: string;
+            /** @example 4242 */
+            last4: string;
+            /** @example EG */
+            country: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        AccountBillingDto: {
+            /** @example EG */
+            billingCountry: string;
+            /** @description From the billing country; a renewal uses the region at that moment. */
+            region: components["schemas"]["PriceRegion"];
+            subscription: components["schemas"]["SubscriptionDto"] | null;
+            /** @description Every paid period of the account's subscriptions, newest first. */
+            periods: components["schemas"]["SubscriptionPeriodDto"][];
+            /** @description Newest first. */
+            payments: components["schemas"]["AdminPaymentDto"][];
+            savedCards: components["schemas"]["SavedCardDto"][];
+            refundRequests: components["schemas"]["RefundRequestSummaryDto"][];
+        };
+        SetBillingCountryDto: {
+            /**
+             * @description ISO 3166-1 alpha-2, upper case. Egypt (EG) is the egypt region; every other country, global.
+             * @example SA
+             */
+            country: string;
+            /**
+             * @description Why, for the audit record.
+             * @example The business moved to Saudi Arabia.
+             */
+            reason: string;
+        };
+        SubscriptionStateDto: {
+            /** @description The live subscription, else the last one that ended, else null. */
+            subscription: components["schemas"]["SubscriptionDto"] | null;
+            /** @description The account's region now, from its billing country: the prices to show. */
+            region: components["schemas"]["PriceRegion"];
+            /** @description New subscriptions are open (flag customer_subscriptions). */
+            subscriptionsOpen: boolean;
+            /** @description The region's payment slot is running (not disabled): paying is possible. */
+            paymentsOpen: boolean;
+            /** @description The region's slot runs the simulator: a payment now is a test, and no money moves. */
+            simulated: boolean;
+        };
+        StartSubscriptionDto: {
+            /**
+             * Format: uuid
+             * @description An active package.
+             */
+            packageId: string;
+            /** @description A period the package sells in the account's region. */
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * Format: uuid
+             * @description Made by the client once per attempt: the same key again answers the same subscription instead of starting another.
+             */
+            startKey: string;
+        };
+        ScheduleChangeDto: {
+            /**
+             * Format: uuid
+             * @description An active package; may be the current one, with another period.
+             */
+            packageId: string;
+            period: components["schemas"]["BillingPeriod"];
+        };
+        PaymentDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["PaymentKind"];
+            status: components["schemas"]["PaymentStatus"];
+            /** @example 34900 */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description Succeeded charges and refunds.
+             * @example 2026-000001
+             */
+            receiptNumber: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            settledAt: string | null;
+            /** @description Simulated money: label it "test". */
+            simulated: boolean;
+            card: components["schemas"]["CardDto"] | null;
+            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            failureCode: string | null;
+            /** @description Charges: the package paid for. */
+            packageName: components["schemas"]["LocalizedTextDto"] | null;
+            period: components["schemas"]["BillingPeriod"] | null;
+            /**
+             * Format: date-time
+             * @description The paid period it bought.
+             */
+            periodStartsAt: string | null;
+            /** Format: date-time */
+            periodEndsAt: string | null;
+            /**
+             * Format: uuid
+             * @description Refunds: the payment refunded.
+             */
+            refundOfId: string | null;
+            /**
+             * @description Charges: the sum refunded so far.
+             * @example 0
+             */
+            refunded: number;
+            /** @description Charges: the latest refund request. */
+            refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
+        };
+        ReceiptDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["PaymentKind"];
+            status: components["schemas"]["PaymentStatus"];
+            /** @example 34900 */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description Succeeded charges and refunds.
+             * @example 2026-000001
+             */
+            receiptNumber: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            settledAt: string | null;
+            /** @description Simulated money: label it "test". */
+            simulated: boolean;
+            card: components["schemas"]["CardDto"] | null;
+            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            failureCode: string | null;
+            /** @description Charges: the package paid for. */
+            packageName: components["schemas"]["LocalizedTextDto"] | null;
+            period: components["schemas"]["BillingPeriod"] | null;
+            /**
+             * Format: date-time
+             * @description The paid period it bought.
+             */
+            periodStartsAt: string | null;
+            /** Format: date-time */
+            periodEndsAt: string | null;
+            /**
+             * Format: uuid
+             * @description Refunds: the payment refunded.
+             */
+            refundOfId: string | null;
+            /**
+             * @description Charges: the sum refunded so far.
+             * @example 0
+             */
+            refunded: number;
+            /** @description Charges: the latest refund request. */
+            refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
+            /** @description The region's VAT note, shown on the receipt. */
+            vatNote: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        RequestRefundDto: {
+            /**
+             * @description Why the owner asks, in their words. Staff read it.
+             * @example We stopped using it this month.
+             */
+            reason: string;
         };
         WorkspaceRefDto: {
             /**
@@ -3571,6 +4350,11 @@ export interface components {
             currency: components["schemas"]["Currency"];
         };
         PublicPackageDto: {
+            /**
+             * Format: uuid
+             * @description What subscribing names (subscriptions_start).
+             */
+            id: string;
             /** @example starter */
             key: string;
             name: components["schemas"]["PackageNameDto"];
@@ -7212,6 +7996,1067 @@ export interface operations {
             };
             /** @description `forbidden` (editors) or `csrf_invalid` */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adminPayments_list: {
+        parameters: {
+            query?: {
+                /** @description Only this provider's payments. */
+                provider?: string;
+                /** @description Only this slot (region). */
+                slot?: components["schemas"]["PriceRegion"];
+                status?: components["schemas"]["PaymentStatus"];
+                kind?: components["schemas"]["PaymentKind"];
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminPaymentsPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    billingOverview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BillingOverviewDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refundRequests_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RefundRequestSummaryDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refundRequests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RefundRequestDetailDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refundRequests_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRefundDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RefundRequestDetailDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`amount`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refund_too_large`, `conflict` (already decided). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable`: the provider that took it is off or down. Nothing changed; try again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refundRequests_refuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefuseRefundDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RefundRequestDetailDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: already decided. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_getBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountBillingDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_setBillingCountry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBillingCountryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountBillingDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`country`, `reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionStateDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSubscriptionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_scheduleChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleChangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_unavailable`, `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_clearScheduledChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReceiptDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refunds_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestRefundDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RefundRequestStateDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refund_request_open` (one open request per payment), `refund_too_large` (already fully refunded). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payments_receiveEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The provider's name, as stored on its payments. */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Received (also repeats, and events Orvia ignores). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `bad_request`: no body. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: signature missing, wrong or too old. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no slot runs this provider. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

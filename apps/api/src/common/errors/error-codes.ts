@@ -52,6 +52,16 @@ export const ErrorCode = {
   package_key_taken: "package_key_taken",
   package_version_conflict: "package_version_conflict",
   package_not_publishable: "package_not_publishable",
+  // Subscriptions and payments (docs/features/billing/subscriptions-and-payments.md)
+  subscriptions_closed: "subscriptions_closed",
+  subscription_exists: "subscription_exists",
+  subscription_state_invalid: "subscription_state_invalid",
+  package_unavailable: "package_unavailable",
+  card_region_mismatch: "card_region_mismatch",
+  payment_failed: "payment_failed",
+  payments_unavailable: "payments_unavailable",
+  refund_request_open: "refund_request_open",
+  refund_too_large: "refund_too_large",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

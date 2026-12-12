@@ -22,4 +22,6 @@ export class DashboardLinks {
   invite = (token: string) => this.url("/invite", token);
   accountDeletion = (accountId: string) => this.url(`/accounts/${accountId}/deletion`);
   confirmRecovery = (token: string) => this.url("/recover-account/confirm", token);
+  billing = (accountId: string) => this.url(`/accounts/${accountId}/billing`);
+  receipt = (accountId: string, paymentId: string) => this.url(`/accounts/${accountId}/billing/payments/${paymentId}`);
 }

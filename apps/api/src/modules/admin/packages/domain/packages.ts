@@ -364,6 +364,7 @@ export class Packages {
       packages: rows.map((row) => {
         const content = contentOf(this.currentOf(row), row.card);
         return {
+          id: row.id,
           key: row.key,
           name: content.name,
           description: content.description,

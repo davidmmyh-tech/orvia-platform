@@ -8,9 +8,27 @@ import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL, OUTBOX_DIR } from "./env";
  * flags turned on (they are off on a new install).
  * Needs local services up (`pnpm services:up`) and the API built (`pnpm --filter @orvia/api build`).
  */
+/** One active package with its first version, written together: the database checks the current version exists. */
+const TEST_PACKAGE = `BEGIN;
+INSERT INTO packages (id, key, status, sort_order, current_version, created_at, published_at, card)
+  VALUES ('00000000-0000-4000-8000-0000000000e1', 'e2e-starter', 'active', 1, 1, now(), now(),
+  '{"features":[{"en":"Test feature","ar":"ميزة اختبار"}],"cta":{"en":"Start","ar":"ابدأ"},"highlighted":false}');
+INSERT INTO package_versions (id, package_id, version, name, description, limits, created_at)
+  VALUES ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000e1', 1,
+  '{"en":"Test Starter","ar":"باقة الاختبار"}', '{"en":"A test package.","ar":"باقة اختبار."}',
+  '{"users":{"unlimited":false,"max":3},"workspaces":{"unlimited":false,"max":1},"aiCredits":{"unlimited":false,"max":500}}', now());
+INSERT INTO package_prices (version_id, region, period, amount, currency) VALUES
+  ('00000000-0000-4000-8000-0000000000e2', 'egypt', 'month_1', 34900, 'EGP'),
+  ('00000000-0000-4000-8000-0000000000e2', 'global', 'month_1', 4900, 'USD');
+COMMIT;`;
+
 export default async function globalSetup(): Promise<void> {
   const stores = { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR };
   await resetE2eStores(stores);
-  runSql(stores, `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now());`);
+  runSql(
+    stores,
+    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now());`,
+  );
+  runSql(stores, TEST_PACKAGE);
   rmSync(OUTBOX_DIR, { recursive: true, force: true });
 }

@@ -1,0 +1,42 @@
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { queryClient } from "@/lib/api";
+import {
+  getAccountBilling,
+  getBillingOverview,
+  getRefundRequest,
+  listPayments,
+  listRefundRequests,
+  type PaymentsFilter,
+} from "./billing.service";
+
+export const paymentsQuery = (filter: PaymentsFilter) =>
+  queryOptions({
+    queryKey: ["billing", "payments", filter],
+    queryFn: ({ signal }) => listPayments(filter, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const billingOverviewQuery = queryOptions({
+  queryKey: ["billing", "overview"],
+  queryFn: ({ signal }) => getBillingOverview(signal),
+});
+
+export const refundRequestsQuery = queryOptions({
+  queryKey: ["billing", "refund-requests"],
+  queryFn: ({ signal }) => listRefundRequests(signal),
+});
+
+export const refundRequestQuery = (requestId: string) =>
+  queryOptions({
+    queryKey: ["billing", "refund-requests", requestId],
+    queryFn: ({ signal }) => getRefundRequest(requestId, signal),
+  });
+
+export const accountBillingQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ["billing", "accounts", accountId],
+    queryFn: ({ signal }) => getAccountBilling(accountId, signal),
+  });
+
+/** After a decision or a change: every billing list and number. */
+export const refreshBilling = () => queryClient.invalidateQueries({ queryKey: ["billing"] });

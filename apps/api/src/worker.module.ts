@@ -3,6 +3,7 @@ import type { Redis } from "ioredis";
 import { InfraModule } from "./infra/infra.module";
 import { ContentJobsModule } from "./modules/admin/content/content.jobs.module";
 import { AccountsJobsModule } from "./modules/customer/accounts/accounts.jobs.module";
+import { BillingJobsModule } from "./modules/customer/billing/billing.jobs.module";
 import { CustomerAuthJobsModule } from "./modules/customer/auth/auth.jobs.module";
 import { NotificationsJobsModule } from "./modules/customer/notifications/notifications.jobs.module";
 import { REDIS } from "./infra/redis/redis.module";
@@ -16,7 +17,7 @@ const HEARTBEAT_EVERY_MS = 15_000;
  * added here through its `<module>.jobs.module.ts` (SETUP.md step 0.7).
  */
 @Module({
-  imports: [InfraModule, ContentJobsModule, NotificationsJobsModule, CustomerAuthJobsModule, AccountsJobsModule],
+  imports: [InfraModule, ContentJobsModule, NotificationsJobsModule, CustomerAuthJobsModule, AccountsJobsModule, BillingJobsModule],
 })
 export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdown {
   private timer?: NodeJS.Timeout;

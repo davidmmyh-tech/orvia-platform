@@ -1,5 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { AccountRole, AccountSuspensionReason, Currency, Locale } from "../../../../generated/prisma/enums";
+import { regionForCountry } from "@orvia/content";
+import { AccountRole, AccountSuspensionReason, Currency, Locale, PriceRegion, SubscriptionStatus } from "../../../../generated/prisma/enums";
 import type { PrismaService } from "../../../../infra/database/prisma.service";
 import { emailHash } from "../../notifications/notifications.module";
 
@@ -38,6 +39,17 @@ export class MeSuspensionDto {
   since: Date;
 }
 
+export class MeSubscriptionDto {
+  @ApiProperty({ enum: SubscriptionStatus, enumName: "SubscriptionStatus", example: "active" })
+  status: SubscriptionStatus;
+
+  @ApiProperty({ description: "The package's key.", example: "starter" })
+  packageKey: string;
+
+  @ApiProperty({ description: "Paid with simulated money: label it \"test\"." })
+  simulated: boolean;
+}
+
 export class MeAccountDto {
   @ApiProperty({ format: "uuid", example: "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d" })
   id: string;
@@ -57,8 +69,14 @@ export class MeAccountDto {
   @ApiProperty({ type: [String], description: "Names of the workspaces the caller can open in this account, oldest first, also while it is being deleted: accounts have no name of their own.", example: ["Test Business 1"] })
   workspaceNames: string[];
 
-  @ApiProperty({ type: MeSuspensionDto, nullable: true, description: "Set while staff have suspended the account: its workspaces stay listed, but only export, deletion and leave work." })
+  @ApiProperty({ type: MeSuspensionDto, nullable: true, description: "Set while staff have suspended the account: its workspaces stay listed, but only export, deletion, leave and billing work." })
   suspension: MeSuspensionDto | null;
+
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", description: "From the billing country: which prices the account pays (subscriptions-and-payments.md)." })
+  region: PriceRegion;
+
+  @ApiProperty({ type: MeSubscriptionDto, nullable: true, description: "The live subscription (pending_payment, active or past_due); null when there is none." })
+  subscription: MeSubscriptionDto | null;
 }
 
 export class MeWorkspaceDto {
@@ -112,6 +130,11 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
   const dueAt = new Map(deletions.map((d) => [d.accountId, d.dueAt]));
   const suspensions = await prisma.accountSuspension.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) }, liftedAt: null }, select: { accountId: true, reason: true, message: true, suspendedAt: true } });
   const suspended = new Map(suspensions.map((s) => [s.accountId, { reason: s.reason, message: s.message, since: s.suspendedAt }]));
+  const subscriptions = await prisma.subscription.findMany({
+    where: { accountId: { in: memberships.map((m) => m.account.id) }, status: { in: ["pending_payment", "active", "past_due"] } },
+    select: { accountId: true, status: true, package: { select: { key: true } }, payments: { where: { kind: "charge" }, orderBy: { createdAt: "desc" }, take: 1, select: { simulated: true } } },
+  });
+  const live = new Map(subscriptions.map((s) => [s.accountId, { status: s.status, packageKey: s.package.key, simulated: s.payments[0]?.simulated ?? false }]));
   const opens = (m: (typeof memberships)[number]) =>
     // The owner and admins open every workspace.
     m.role !== "member"
@@ -130,6 +153,8 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
       deletionScheduledFor: dueAt.get(m.account.id) ?? null,
       workspaceNames: opens(m).map((w) => w.name),
       suspension: suspended.get(m.account.id) ?? null,
+      region: regionForCountry(m.account.billingCountry),
+      subscription: live.get(m.account.id) ?? null,
     })),
     workspaces: memberships.flatMap((m) => (dueAt.has(m.account.id) ? [] : opens(m))),
   };

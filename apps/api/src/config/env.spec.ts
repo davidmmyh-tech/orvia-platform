@@ -1,20 +1,43 @@
 import { validateEnv } from "./env";
 
+/** A local install as .env.example sets it up: simulators on. */
 const base = {
   APP_ENV: "local",
   DATABASE_URL: "postgresql://orvia:orvia@localhost:5432/orvia",
   REDIS_URL: "redis://localhost:6379",
+  SIMULATIONS_ENABLED: "true",
 };
-/** Production refuses simulated email. */
-const resend = { EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <test@example.test>", RESEND_API_KEY: "re_test_key", EMAIL_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==" };
+/** Production: simulations off (their default), so payment slots default to disabled. */
+const noSimulations = { SIMULATIONS_ENABLED: undefined };
+const resend = {
+  EMAIL_PROVIDER: "resend",
+  EMAIL_FROM: "Test <test@example.test>",
+  RESEND_API_KEY: "re_test_key",
+  EMAIL_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==",
+};
 /** Outside local the dashboard address must be https. */
 const dashboard = { DASHBOARD_URL: "https://app.example.com" };
+const origins = {
+  CORS_ORIGINS: "https://app.example.com",
+  ADMIN_ORIGINS: "https://app.example.com",
+};
 
 describe("validateEnv", () => {
   it("requires the webhook secret with resend outside local, in Resend's shape", () => {
-    const prod = { ...base, ...resend, ...dashboard, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
-    expect(() => validateEnv({ ...prod, EMAIL_WEBHOOK_SECRET: "" })).toThrow(/EMAIL_WEBHOOK_SECRET: required/);
-    expect(() => validateEnv({ ...prod, EMAIL_WEBHOOK_SECRET: "not-a-secret" })).toThrow(/EMAIL_WEBHOOK_SECRET/);
+    const prod = {
+      ...base,
+      ...resend,
+      ...noSimulations,
+      ...dashboard,
+      ...origins,
+      APP_ENV: "production",
+    };
+    expect(() => validateEnv({ ...prod, EMAIL_WEBHOOK_SECRET: "" })).toThrow(
+      /EMAIL_WEBHOOK_SECRET: required/,
+    );
+    expect(() => validateEnv({ ...prod, EMAIL_WEBHOOK_SECRET: "not-a-secret" })).toThrow(
+      /EMAIL_WEBHOOK_SECRET/,
+    );
     expect(validateEnv(prod).EMAIL_WEBHOOK_SECRET).toBe(resend.EMAIL_WEBHOOK_SECRET);
   });
 
@@ -30,38 +53,112 @@ describe("validateEnv", () => {
   });
 
   it("requires https CORS origins outside local", () => {
-    expect(() => validateEnv({ ...base, APP_ENV: "production", CORS_ORIGINS: "http://app.example.com" })).toThrow(
-      /CORS_ORIGINS: must be https/,
-    );
-    const prod = { ...base, ...resend, ...dashboard, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
+    expect(() =>
+      validateEnv({ ...base, APP_ENV: "production", CORS_ORIGINS: "http://app.example.com" }),
+    ).toThrow(/CORS_ORIGINS: must be https/);
+    const prod = {
+      ...base,
+      ...resend,
+      ...noSimulations,
+      ...dashboard,
+      ...origins,
+      APP_ENV: "production",
+    };
     expect(validateEnv(prod).CORS_ORIGINS).toEqual(["https://app.example.com"]);
   });
 
   it("requires ADMIN_ORIGINS outside local, each also in CORS_ORIGINS", () => {
-    const prod = { ...base, ...resend, ...dashboard, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com,https://admin.example.com" };
+    const prod = {
+      ...base,
+      ...resend,
+      ...noSimulations,
+      ...dashboard,
+      APP_ENV: "production",
+      CORS_ORIGINS: "https://app.example.com,https://admin.example.com",
+    };
     expect(() => validateEnv(prod)).toThrow(/ADMIN_ORIGINS: required outside local/);
-    expect(() => validateEnv({ ...prod, ADMIN_ORIGINS: "https://other.example.com" })).toThrow(/ADMIN_ORIGINS: each must also be in CORS_ORIGINS/);
-    expect(validateEnv({ ...prod, ADMIN_ORIGINS: "https://admin.example.com" }).ADMIN_ORIGINS).toEqual(["https://admin.example.com"]);
+    expect(() => validateEnv({ ...prod, ADMIN_ORIGINS: "https://other.example.com" })).toThrow(
+      /ADMIN_ORIGINS: each must also be in CORS_ORIGINS/,
+    );
+    expect(
+      validateEnv({ ...prod, ADMIN_ORIGINS: "https://admin.example.com" }).ADMIN_ORIGINS,
+    ).toEqual(["https://admin.example.com"]);
   });
 
-  it("uses the simulated email provider by default, empty values meaning unset", () => {
+  it("uses the simulators by default while simulations are on, empty values meaning unset", () => {
     const env = validateEnv({ ...base, EMAIL_FROM: "", RESEND_API_KEY: "" });
-    expect(env.EMAIL_PROVIDER).toBe("simulated");
+    expect(env).toMatchObject({
+      SIMULATIONS_ENABLED: true,
+      EMAIL_PROVIDER: "simulated",
+      PAYMENTS_EGYPT_PROVIDER: "simulated",
+      PAYMENTS_GLOBAL_PROVIDER: "simulated",
+    });
     expect(env.RESEND_API_KEY).toBeUndefined();
   });
 
-  it("requires the sender and API key with resend", () => {
-    expect(() => validateEnv({ ...base, EMAIL_PROVIDER: "resend" })).toThrow(/EMAIL_FROM: required[\s\S]*RESEND_API_KEY: required/);
-    expect(() => validateEnv({ ...base, EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <a@example.test>", RESEND_API_KEY: "not-a-key" })).toThrow(
-      /RESEND_API_KEY/,
+  it("runs no simulator while simulations are off: payments disabled, email required, simulated refused", () => {
+    const off = { ...base, SIMULATIONS_ENABLED: "false" };
+    expect(() => validateEnv(off)).toThrow(
+      /EMAIL_PROVIDER: required unless SIMULATIONS_ENABLED=true/,
     );
-    const env = validateEnv({ ...base, EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <a@example.test>", RESEND_API_KEY: "re_test_key" });
+    expect(validateEnv({ ...off, ...resend })).toMatchObject({
+      SIMULATIONS_ENABLED: false,
+      PAYMENTS_EGYPT_PROVIDER: "disabled",
+      PAYMENTS_GLOBAL_PROVIDER: "disabled",
+    });
+    expect(() =>
+      validateEnv({ ...off, EMAIL_PROVIDER: "simulated", PAYMENTS_EGYPT_PROVIDER: "simulated" }),
+    ).toThrow(
+      /EMAIL_PROVIDER: simulated needs SIMULATIONS_ENABLED=true[\s\S]*PAYMENTS_EGYPT_PROVIDER: simulated needs SIMULATIONS_ENABLED=true/,
+    );
+    // Off is the default: a config that never mentions the switch simulates nothing.
+    expect(() =>
+      validateEnv({ ...base, ...noSimulations, ...resend, PAYMENTS_GLOBAL_PROVIDER: "simulated" }),
+    ).toThrow(/PAYMENTS_GLOBAL_PROVIDER: simulated needs/);
+  });
+
+  it("requires the sender and API key with resend", () => {
+    expect(() => validateEnv({ ...base, EMAIL_PROVIDER: "resend" })).toThrow(
+      /EMAIL_FROM: required[\s\S]*RESEND_API_KEY: required/,
+    );
+    expect(() =>
+      validateEnv({
+        ...base,
+        EMAIL_PROVIDER: "resend",
+        EMAIL_FROM: "Test <a@example.test>",
+        RESEND_API_KEY: "not-a-key",
+      }),
+    ).toThrow(/RESEND_API_KEY/);
+    const env = validateEnv({
+      ...base,
+      EMAIL_PROVIDER: "resend",
+      EMAIL_FROM: "Test <a@example.test>",
+      RESEND_API_KEY: "re_test_key",
+    });
     expect(env.EMAIL_PROVIDER).toBe("resend");
   });
 
+  it("refuses simulations in production, and so every simulator", () => {
+    const prod = { ...base, ...resend, ...dashboard, ...origins, APP_ENV: "production" };
+    expect(() => validateEnv(prod)).toThrow(/SIMULATIONS_ENABLED: must be off in production/);
+    expect(() =>
+      validateEnv({ ...prod, ...noSimulations, PAYMENTS_EGYPT_PROVIDER: "simulated" }),
+    ).toThrow(/PAYMENTS_EGYPT_PROVIDER: simulated needs SIMULATIONS_ENABLED=true/);
+    expect(validateEnv({ ...prod, ...noSimulations })).toMatchObject({
+      SIMULATIONS_ENABLED: false,
+      PAYMENTS_EGYPT_PROVIDER: "disabled",
+      PAYMENTS_GLOBAL_PROVIDER: "disabled",
+    });
+  });
+
   it("refuses simulated email in production", () => {
-    const prod = { ...base, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
-    expect(() => validateEnv(prod)).toThrow(/EMAIL_PROVIDER: must be resend in production/);
+    const prod = { ...base, ...noSimulations, ...origins, APP_ENV: "production" };
+    expect(() => validateEnv(prod)).toThrow(
+      /EMAIL_PROVIDER: required unless SIMULATIONS_ENABLED=true/,
+    );
+    expect(() => validateEnv({ ...prod, EMAIL_PROVIDER: "simulated" })).toThrow(
+      /EMAIL_PROVIDER: simulated needs SIMULATIONS_ENABLED=true/,
+    );
   });
 
   it("reads SWAGGER_ENABLED as a boolean string", () => {
@@ -91,8 +188,10 @@ describe("DASHBOARD_URL", () => {
   });
 
   it("must be https outside local", () => {
-    const prod = { ...base, ...resend, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
-    expect(() => validateEnv({ ...prod, DASHBOARD_URL: "http://app.example.com" })).toThrow(/DASHBOARD_URL: must be https/);
+    const prod = { ...base, ...resend, ...noSimulations, ...origins, APP_ENV: "production" };
+    expect(() => validateEnv({ ...prod, DASHBOARD_URL: "http://app.example.com" })).toThrow(
+      /DASHBOARD_URL: must be https/,
+    );
     expect(validateEnv({ ...prod, ...dashboard }).DASHBOARD_URL).toBe("https://app.example.com");
   });
 });

@@ -1,7 +1,7 @@
 # Subscriptions and payments (billing, part C)
 
 **Apps:** api, dashboard, admin
-**Status:** planned (doc first, 2026-12-12)
+**Status:** built (2026-12-12), with the simulator in both slots; no real provider yet
 
 ## Purpose
 
@@ -71,13 +71,15 @@ flowchart TD
 - **Seven days before** a renewal whose price or limits differ from the current period's, the owner is emailed what changes.
 - A package archived without a replacement ends the subscription at period end; the owner is emailed seven days before.
 - The simulator's charge succeeds unless a test tells it otherwise.
+- **No card to charge** (none saved in the account's current region, after a billing country change) or a **disabled slot** fails the renewal like a declined card: `past_due` and the same retries.
+- **Jobs:** renewals run daily (they also expire first payments pending over 24 hours and send the 7-day emails); reconciliation runs every 10 minutes. Both record their last run, shown to staff.
 
 ## Payments
 
 ### The port and its slots
 
 - **Port** (`infra/providers/payments/`, plan 04's layout): `createCheckout`, `chargeSavedPaymentMethod`, `refund`, `parseEvent`, `getPayment`. Only adapters touch a vendor (lint-enforced); every adapter, the simulator included, passes the payment contract tests.
-- **Two fixed slots:** `egypt` and `global`. Config sets each slot's adapter: `simulated`, `disabled`, or later a real provider's name. **Production refuses `simulated`** at start-up, so it runs with `disabled` until a provider is integrated; a disabled slot refuses to start payments (`payments_unavailable`) and the rest of the app works.
+- **Two fixed slots:** `egypt` and `global`. Config sets each slot's adapter: `simulated`, `disabled`, or later a real provider's name. **`simulated` needs `SIMULATIONS_ENABLED=true`**, the one switch for every simulator, which is off by default and refused in production; with it off an unset slot is `disabled`, so production runs with `disabled` until a provider is integrated; a disabled slot refuses to start payments (`payments_unavailable`) and the rest of the app works.
 - **The simulator is a function, not a page:** it confirms at once and returns a fake saved card (`test`, with the slot's country). Tests set it to fail, stay pending or report a foreign card.
 - **Events:** each provider has its own endpoint, `POST /v1/payments/events/{provider}`, with its own signature check. The simulator signs its events too, so tests go through the same path. Events are matched to the payment by provider and payment id, and each provider event id is handled once.
 
@@ -92,7 +94,7 @@ flowchart TD
 
 - **Pending never activates.** Only a confirmed payment moves a subscription to `active`.
 - **Reconciliation:** a job asks the provider (`getPayment`) about any payment pending for 30 minutes, so a lost event never leaves a subscription stuck.
-- **Card country check:** on an `egypt` payment, a card the provider reports as issued outside Egypt is refused (`card_region_mismatch`); the owner can ask support to move the account to the global region. Checked when a card is first used or saved; renewals reuse a checked card.
+- **Card country check:** on an `egypt` payment, a card the provider reports as issued outside Egypt is refused (`card_region_mismatch`): the payment is voided (refunded in full through the same adapter), marked failed, and the card is not saved. The owner can ask support to move the account to the global region. Checked when a card is first used; renewals reuse a checked card. A real gateway should authorize before capturing, so nothing is taken (see `docs/later-decisions.md`).
 - **Billing country** is changed only by staff, with a reason; it takes effect at the next renewal.
 - **Money never mixes:** reports show totals per currency; nothing converts.
 - **Cards only** for now; wallets come with a chosen gateway.
@@ -109,7 +111,7 @@ stateDiagram-v2
 ```
 
 - **By request only.** The owner asks from a payment, with a reason. One open request per payment.
-- **No amount is calculated.** Staff see the payment, its period and how much of it has passed, and what the account used in it; they type the amount (up to what is left of the payment) or refuse, with a reason the owner does not see. How time and use set the amount is decided later.
+- **No amount is calculated.** Staff see the payment, its period and how much of it has passed (what the account used in it comes with usage, part B); they type the amount (up to what is left of the payment) or refuse, with a reason the owner does not see. How time and use set the amount is decided later.
 - **Approving** refunds through the adapter that took the payment and writes a refund row. A refund of a subscription payment **cancels the subscription at once**; access ends then.
 - A lost chargeback (reported by a provider's event) cancels the same way, recorded as a refund row.
 
@@ -122,9 +124,9 @@ stateDiagram-v2
 | dashboard | `/accounts/{accountId}/billing` (package, period, renewal date, state) | members of the account; actions for the owner | not a member: home |
 | dashboard | `/accounts/{accountId}/billing/plans` (choose package and period, subscribe or schedule a change) | the owner | others: `/accounts/{accountId}/billing` |
 | dashboard | `/accounts/{accountId}/billing/payments` and `…/payments/{paymentId}` (receipt, Request a refund) | the owner | others: `/accounts/{accountId}/billing` |
-| admin | `/billing/payments` (all payments, by provider, region, state) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
+| admin | `/billing/payments` (the billing numbers, then all payments, by slot and state) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/billing/refunds` (requests waiting first) and `/billing/refunds/{requestId}` | staff, `admin` | as above |
-| admin | `/accounts/{accountId}` (part D page) gains a Billing section: subscription, periods, payments, billing country | staff, `admin` | as part D |
+| admin | `/accounts/{accountId}` (part D page) gains a Billing section: subscription, periods, payments, saved cards, refund requests, billing country | staff, `admin` | as part D |
 
 **API**
 
@@ -141,13 +143,15 @@ stateDiagram-v2
 | `POST /v1/accounts/{accountId}/payments/{paymentId}/refund-request` | `refunds_request` | owner |
 | `POST /v1/payments/events/{provider}` | `payments_receiveEvent` | the provider, signed (public route, signature checked) |
 | `GET /v1/admin/payments` | `adminPayments_list` | staff, `admin` |
+| `GET /v1/admin/billing/overview` | `billingOverview_get` | staff, `admin` |
+| `GET /v1/admin/customer-accounts/{accountId}/billing` | `customerAccounts_getBilling` | staff, `admin` |
 | `GET /v1/admin/refund-requests` | `refundRequests_list` | staff, `admin` |
 | `GET /v1/admin/refund-requests/{requestId}` | `refundRequests_get` | staff, `admin` |
 | `POST /v1/admin/refund-requests/{requestId}/approve` | `refundRequests_approve` | staff, `admin` |
 | `POST /v1/admin/refund-requests/{requestId}/refuse` | `refundRequests_refuse` | staff, `admin` |
 | `PUT /v1/admin/customer-accounts/{accountId}/billing-country` | `customerAccounts_setBillingCountry` | staff, `admin` |
 
-`customerAccounts_get` (part D) adds the subscription, its periods and payments. `auth_me` adds, on each account, its subscription state and package key, so the dashboard knows what to show without another call.
+The account's billing is its own call (`customerAccounts_getBilling`), so the part D account page loads without it. `auth_me` adds, on each account, its region and its subscription's state and package key, so the dashboard knows what to show without another call. `subscriptions_get` also says whether new subscriptions are open, whether the region can take payments, and whether its slot is the simulator (the plan page labels the payment "test" before it is made).
 
 ## Actions
 
@@ -174,11 +178,12 @@ flowchart LR
 | Request a refund | receipt, dialog: reason; owner | `refunds_request` | waits; dialog cannot close | "We received your request"; `refund_request_open` |
 | Decide a refund | admin `/billing/refunds/{id}`, Approve (amount) or Refuse (reason) dialog; `admin` | `refundRequests_approve` / `_refuse` | waits; dialog cannot close | refunded (subscription canceled) or refused, owner emailed; `refund_too_large`, `conflict` (already decided), `payments_unavailable` |
 | Change billing country | admin `/accounts/{id}`, dialog: country, reason; `admin` | `customerAccounts_setBillingCountry` | waits | takes effect at the next renewal; `validation_failed` |
+| Watch payments | admin `/billing/payments`, slot and state filters, pages; `admin` | `billingOverview_get`, `adminPayments_list` | loading rows | numbers, then payments newest first |
 
 ## Rules and edge cases
 
 - **The owner pays.** Admins and members see the package, its state and renewal date; every write and the payments are the owner's (`forbidden` for others).
-- **Suspended accounts** (plan 01, part D) can still see billing, pay and subscribe, so a payment problem can be fixed; renewals keep charging. Suspension never changes the subscription.
+- **Suspended accounts** (plan 01, part D) can still see billing, pay and subscribe, so a payment problem can be fixed; renewals keep charging. Suspension never changes the subscription. Billing routes open during a suspension (`@WhenSuspended()`), not during a deletion.
 - **An account being deleted** cancels its subscription at once with no refund (plan 01, part C); billing writes are refused (`account_pending_deletion`), receipts stay readable until the purge.
 - **Double submit:** starting a subscription while one is live is refused (`subscription_exists`); the start call is idempotent per request.
 - **Webhook security:** the event endpoints skip session and CSRF, and are protected by the provider's signature, a size limit and the event-id rule.
@@ -189,7 +194,9 @@ flowchart LR
 ## Admin controls
 
 - **Flag `customer_subscriptions`** (off by default): off, starting a subscription answers `subscriptions_closed`; existing subscriptions keep renewing.
-- **Monitoring** (part D's `/accounts` numbers, per day for 30 days): subscriptions started, renewed, past due and canceled; payments succeeded and failed per slot; refunds requested and decided; revenue **per currency**; payments pending over 30 minutes.
+- **Kill switch per slot:** set a slot's provider to `disabled` (config); paying in that region is refused (`payments_unavailable`) and the plan page says so.
+- **Monitoring** (top of `/billing/payments`, per day for 30 days): subscriptions started, renewed, past due and canceled; payments succeeded and failed per slot; refunds requested and decided; revenue **per currency**, marked when it includes test payments; live counts by state; payments pending over 30 minutes; refund requests waiting; when the renewal and reconciliation jobs last ran.
+- **Recovery:** stuck payments are reconciled every 10 minutes and failed after 24 hours; past-due subscriptions retry on their own. Refunds are decided by hand from `/billing/refunds`.
 
 ## Audit and log events
 

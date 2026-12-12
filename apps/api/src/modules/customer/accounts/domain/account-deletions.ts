@@ -8,6 +8,7 @@ import type { Locale } from "../../../../generated/prisma/enums";
 import { FeatureFlags } from "../../../admin/flags/flags.module";
 import { DashboardLinks, UserSessionStore } from "../../auth/auth.module";
 import { Notifications } from "../../notifications/notifications.module";
+import { AccountLifecycle } from "./account-lifecycle";
 import { AccountsEvent } from "./accounts.events";
 import { notFound } from "./errors";
 import { joinNames } from "./workspace-names";
@@ -60,6 +61,7 @@ export class AccountDeletions {
     private readonly counters: DailyCounters,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
+    private readonly lifecycle: AccountLifecycle,
   ) {
     this.logger.setContext(AccountDeletions.name);
   }
@@ -107,6 +109,8 @@ export class AccountDeletions {
       const row = await tx.accountDeletion.create({ data: { accountId, requestedById: user.id, requestedAt: this.clock.now(), dueAt, status: "scheduled", withUser } });
       await this.audit.record({ actor: userActor(user.id), action: AuditAction.accountDeletionRequested, target: { type: AuditTarget.account, id: accountId }, after: { deletionId: row.id, dueAt: dueAt.toISOString(), withUser } }, tx);
     });
+    // Other modules end what they hold for the account (billing: its subscription, at once).
+    await this.lifecycle.deletionScheduled(accountId);
     const preview = await this.preview(user.id, accountId);
     await this.notifications.send(
       {

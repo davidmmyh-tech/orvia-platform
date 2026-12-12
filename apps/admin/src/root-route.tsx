@@ -4,7 +4,19 @@ import {
   brandLinkClassName,
   sideNavLinkClassName,
 } from "@orvia/ui/app/app-shell";
-import { Activity, Building2, FileText, KeyRound, MailX, Package, ToggleRight, UserCheck, Users } from "lucide-react";
+import {
+  Activity,
+  Building2,
+  CreditCard,
+  FileText,
+  KeyRound,
+  MailX,
+  Package,
+  ToggleRight,
+  Undo2,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import { FullPageError } from "@orvia/ui/app/full-page-error";
 import { Button } from "@orvia/ui/ui/button";
 import {
@@ -53,7 +65,11 @@ function AppShell() {
             </Link>
           )}
           {staff.role === "admin" && (
-            <Link to="/users/pending" search={{ email: undefined }} className={sideNavLinkClassName}>
+            <Link
+              to="/users/pending"
+              search={{ email: undefined }}
+              className={sideNavLinkClassName}
+            >
               <UserCheck aria-hidden />
               Sign-ups
             </Link>
@@ -70,12 +86,28 @@ function AppShell() {
               Packages
             </Link>
           )}
+          {staff.role === "admin" && (
+            <Link to="/billing/payments" search={{}} className={sideNavLinkClassName}>
+              <CreditCard aria-hidden />
+              Payments
+            </Link>
+          )}
+          {staff.role === "admin" && (
+            <Link to="/billing/refunds" className={sideNavLinkClassName}>
+              <Undo2 aria-hidden />
+              Refunds
+            </Link>
+          )}
           <Link to="/recovery" search={{ status: undefined }} className={sideNavLinkClassName}>
             <KeyRound aria-hidden />
             Recovery
           </Link>
           {staff.role === "admin" && (
-            <Link to="/emails/suppressions" search={{ email: undefined }} className={sideNavLinkClassName}>
+            <Link
+              to="/emails/suppressions"
+              search={{ email: undefined }}
+              className={sideNavLinkClassName}
+            >
               <MailX aria-hidden />
               Suppressions
             </Link>
@@ -113,10 +145,7 @@ function AppShell() {
 function ApiUnreachable() {
   const router = useRouter();
   return (
-    <FullPageError
-      message="The API cannot be reached"
-      onRetry={() => void router.invalidate()}
-    />
+    <FullPageError message="The API cannot be reached" onRetry={() => void router.invalidate()} />
   );
 }
 

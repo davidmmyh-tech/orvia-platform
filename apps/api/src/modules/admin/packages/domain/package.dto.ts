@@ -364,6 +364,9 @@ export class PublicLimitsDto {
 }
 
 export class PublicPackageDto {
+  @ApiProperty({ format: "uuid", description: "What subscribing names (subscriptions_start)." })
+  id: string;
+
   @ApiProperty({ example: "starter" })
   key: string;
 

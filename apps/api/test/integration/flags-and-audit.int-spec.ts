@@ -26,6 +26,7 @@ describe("Feature flags and audit events (integration)", () => {
         { key: "customer_invites", enabled: false, updatedAt: null, updatedById: null },
         { key: "account_purge_paused", enabled: false, updatedAt: null, updatedById: null },
         { key: "account_recovery", enabled: false, updatedAt: null, updatedById: null },
+        { key: "customer_subscriptions", enabled: false, updatedAt: null, updatedById: null },
       ]);
     });
 

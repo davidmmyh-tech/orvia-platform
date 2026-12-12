@@ -29,6 +29,7 @@ export const localPackages: PublicPackages = {
   },
   packages: [
     {
+      id: "00000000-0000-4000-8000-000000000001",
       key: "starter",
       name: { en: "Starter", ar: "البداية" },
       description: { en: "One specialist for a focused job.", ar: "متخصص واحد لمهمة محددة." },
@@ -51,6 +52,7 @@ export const localPackages: PublicPackages = {
       },
     },
     {
+      id: "00000000-0000-4000-8000-000000000002",
       key: "team",
       name: { en: "Team", ar: "الفريق" },
       description: { en: "A small team that plans and ships together.", ar: "فريق صغير يخطط وينفذ معًا." },
@@ -75,6 +77,7 @@ export const localPackages: PublicPackages = {
       },
     },
     {
+      id: "00000000-0000-4000-8000-000000000003",
       key: "studio",
       name: { en: "Studio", ar: "الاستوديو" },
       description: { en: "The whole team, for growing brands.", ar: "الفريق كاملًا للعلامات النامية." },

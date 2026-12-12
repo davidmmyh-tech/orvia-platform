@@ -1,0 +1,117 @@
+import { errorKeyOf } from "@orvia/api-client/form";
+import { PageLoader } from "@orvia/ui/app/loader";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { Card, CardContent } from "@orvia/ui/ui/card";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { useT } from "@/lib/i18n";
+import { receiptQuery } from "../../shared/billing-queries";
+import type { Receipt } from "../../shared/billing.service";
+import { TestBadge } from "../../shared/test-badge";
+import { useBillingFormat } from "../../shared/use-billing-format";
+
+/** A refund can be asked for a paid charge with money left on it, and no request yet. */
+export const canAskRefund = (receipt: Receipt) =>
+  receipt.kind === "charge" &&
+  receipt.status === "succeeded" &&
+  receipt.refundRequest == null &&
+  receipt.refunded < receipt.amount;
+
+/** One payment's receipt, with the region's VAT note and the test label. The owner only. UI only. */
+export function ReceiptPage({
+  accountId,
+  paymentId,
+  refund,
+}: {
+  accountId: string;
+  paymentId: string;
+  refund: ReactNode;
+}) {
+  const { t } = useT();
+  const { money, date, text } = useBillingFormat();
+  const receipt = useQuery(receiptQuery(accountId, paymentId));
+
+  if (receipt.isPending) return <PageLoader label={t("billing.loading")} />;
+  if (receipt.error) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{t(errorKeyOf(receipt.error))}</AlertDescription>
+      </Alert>
+    );
+  }
+  const r = receipt.data;
+  const rows: [string, string][] = [[t("billing.payments.date"), date(r.settledAt ?? r.createdAt)]];
+  if (r.packageName && r.period)
+    rows.push([
+      t("billing.payments.what"),
+      t("billing.receipt.for", {
+        package: text(r.packageName),
+        period: t(`billing.period.${r.period}`),
+      }),
+    ]);
+  if (r.periodStartsAt && r.periodEndsAt)
+    rows.push([
+      "",
+      t("billing.receipt.dates", { start: date(r.periodStartsAt), end: date(r.periodEndsAt) }),
+    ]);
+  if (r.card)
+    rows.push(["", t("billing.receipt.card", { brand: r.card.brand, last4: r.card.last4 })]);
+
+  return (
+    <section className="max-w-2xl space-y-6">
+      <div className="space-y-1">
+        <Link
+          to="/accounts/$accountId/billing/payments"
+          params={{ accountId }}
+          className="text-[13px] font-semibold underline-offset-4 hover:underline"
+        >
+          {t("billing.receipt.back")}
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-3xl font-semibold">
+            {r.receiptNumber
+              ? t("billing.receipt.title", { number: r.receiptNumber })
+              : t("billing.receipt.untitled")}
+          </h1>
+          <TestBadge simulated={r.simulated} />
+        </div>
+      </div>
+      <Card>
+        <CardContent className="space-y-4 pt-6">
+          <p className="text-3xl font-semibold">
+            {r.kind === "refund" ? `−${money(r.amount, r.currency)}` : money(r.amount, r.currency)}
+          </p>
+          {r.status === "failed" && (
+            <Alert variant="destructive">
+              <AlertDescription>{t("billing.receipt.failed")}</AlertDescription>
+            </Alert>
+          )}
+          <dl className="space-y-1">
+            {rows.map(([label, value]) => (
+              <div key={value} className="flex flex-wrap gap-2">
+                {label && <dt className="text-muted-foreground">{label}:</dt>}
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {r.refunded > 0 && (
+            <p>{t("billing.receipt.refunded", { amount: money(r.refunded, r.currency) })}</p>
+          )}
+          {r.vatNote && <p className="text-[13px] text-muted-foreground">{text(r.vatNote)}</p>}
+          {r.simulated && (
+            <p className="text-[13px] text-muted-foreground">{t("billing.test.note")}</p>
+          )}
+          {r.refundRequest && (
+            <p className="font-semibold">
+              {t(`billing.refund.state.${r.refundRequest.status}`, {
+                date: date(r.refundRequest.createdAt),
+              })}
+            </p>
+          )}
+          {canAskRefund(r) && refund}
+        </CardContent>
+      </Card>
+    </section>
+  );
+}

@@ -5,6 +5,7 @@ import { isAdminPath } from "../../common/security/route-groups";
 import { AppConfig } from "../../config/app-config";
 import { AuditModule } from "./audit/audit.module";
 import { AuthModule } from "./auth/auth.module";
+import { AdminBillingModule } from "./billing/billing.module";
 import { ContentModule } from "./content/content.module";
 import { FlagsModule } from "./flags/flags.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
@@ -15,7 +16,7 @@ import { UsersModule } from "./users/users.module";
 /** URL prefix of every staff route, after the global `v1`. */
 export const ADMIN_PREFIX = "admin";
 
-const modules = [AuthModule, StaffModule, ContentModule, MonitoringModule, AuditModule, FlagsModule, UsersModule, PackagesModule];
+const modules = [AuthModule, StaffModule, ContentModule, MonitoringModule, AuditModule, FlagsModule, UsersModule, PackagesModule, AdminBillingModule];
 
 /**
  * Everything the admin app calls, served under /v1/admin/* to staff only, and only from the

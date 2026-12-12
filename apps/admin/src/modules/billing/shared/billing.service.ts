@@ -1,0 +1,90 @@
+import type { components } from "@orvia/api-client";
+import { api, unwrap } from "@/lib/api";
+
+/** API calls of the billing module. Hooks and queries call these, never `api` directly. */
+
+export type AdminPayment = components["schemas"]["AdminPaymentDto"];
+export type PaymentsPage = components["schemas"]["AdminPaymentsPageDto"];
+/** adminPayments_list's query. */
+export type PaymentsFilter = { slot?: components["schemas"]["PriceRegion"]; status?: components["schemas"]["PaymentStatus"]; page?: number };
+export type BillingOverview = components["schemas"]["BillingOverviewDto"];
+export type RefundRequestSummary = components["schemas"]["RefundRequestSummaryDto"];
+export type RefundRequestDetail = components["schemas"]["RefundRequestDetailDto"];
+export type AccountBilling = components["schemas"]["AccountBillingDto"];
+export type PriceRegion = components["schemas"]["PriceRegion"];
+
+export async function listPayments(
+  filter: PaymentsFilter,
+  signal?: AbortSignal,
+): Promise<PaymentsPage> {
+  return unwrap(await api.GET("/v1/admin/payments", { params: { query: filter }, signal }));
+}
+
+export async function getBillingOverview(signal?: AbortSignal): Promise<BillingOverview> {
+  return unwrap(await api.GET("/v1/admin/billing/overview", { signal }));
+}
+
+export async function listRefundRequests(signal?: AbortSignal): Promise<RefundRequestSummary[]> {
+  return unwrap(await api.GET("/v1/admin/refund-requests", { signal }));
+}
+
+export async function getRefundRequest(
+  requestId: string,
+  signal?: AbortSignal,
+): Promise<RefundRequestDetail> {
+  return unwrap(
+    await api.GET("/v1/admin/refund-requests/{requestId}", {
+      params: { path: { requestId } },
+      signal,
+    }),
+  );
+}
+
+/** `amount` in the smallest unit, at most what is left to refund. */
+export async function approveRefund(
+  requestId: string,
+  amount: number,
+): Promise<RefundRequestDetail> {
+  return unwrap(
+    await api.POST("/v1/admin/refund-requests/{requestId}/approve", {
+      params: { path: { requestId } },
+      body: { amount },
+    }),
+  );
+}
+
+export async function refuseRefund(
+  requestId: string,
+  reason: string,
+): Promise<RefundRequestDetail> {
+  return unwrap(
+    await api.POST("/v1/admin/refund-requests/{requestId}/refuse", {
+      params: { path: { requestId } },
+      body: { reason },
+    }),
+  );
+}
+
+export async function getAccountBilling(
+  accountId: string,
+  signal?: AbortSignal,
+): Promise<AccountBilling> {
+  return unwrap(
+    await api.GET("/v1/admin/customer-accounts/{accountId}/billing", {
+      params: { path: { accountId } },
+      signal,
+    }),
+  );
+}
+
+export async function setBillingCountry(
+  accountId: string,
+  body: { country: string; reason: string },
+): Promise<AccountBilling> {
+  return unwrap(
+    await api.PUT("/v1/admin/customer-accounts/{accountId}/billing-country", {
+      params: { path: { accountId } },
+      body,
+    }),
+  );
+}

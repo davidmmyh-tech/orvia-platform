@@ -12,6 +12,8 @@ export const FLAG_KEYS = [
   "account_purge_paused",
   /** Lost owner recovery requests (docs/features/customer-accounts/admin-views-bounces-and-recovery.md). Off: new requests are refused; waiting ones can still be decided. */
   "account_recovery",
+  /** Starting subscriptions (docs/features/billing/subscriptions-and-payments.md). Off: new subscriptions are refused; existing ones keep renewing. */
+  "customer_subscriptions",
 ] as const;
 
 export type FlagKey = (typeof FLAG_KEYS)[number];

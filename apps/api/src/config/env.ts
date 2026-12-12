@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EMAIL_PROVIDER_NAMES } from "../infra/providers/email/email-provider.port";
+import { PAYMENT_ADAPTER_NAMES } from "../infra/providers/payments/payment-provider.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
@@ -53,8 +54,16 @@ export const envSchema = z
     LANDING_REVALIDATE_URL: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
     /** Shared with the landing; sent as x-revalidate-secret. */
     LANDING_REVALIDATE_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
-    /** Who sends email: `simulated` (sends nothing; local and tests) or `resend`. Production requires resend. */
-    EMAIL_PROVIDER: z.enum(EMAIL_PROVIDER_NAMES).default("simulated"),
+    /**
+     * The one switch for every simulator (email, payments): off, no simulator can be configured or
+     * built, so nothing fake can stand in for a real service. Refused in production. On locally and in tests.
+     */
+    SIMULATIONS_ENABLED: z.stringbool().default(false),
+    /**
+     * Who sends email: `simulated` (sends nothing; needs SIMULATIONS_ENABLED) or `resend`.
+     * Unset: `simulated` with simulations on, else required. Production requires resend.
+     */
+    EMAIL_PROVIDER: optional(z.enum(EMAIL_PROVIDER_NAMES)),
     /** Sender, for example `Orvia <hello@mail.example.com>`, on a domain verified in Resend. Required with resend. */
     EMAIL_FROM: optional(z.string().min(3)),
     EMAIL_REPLY_TO: optional(z.email()),
@@ -68,6 +77,15 @@ export const envSchema = z
      * Never logged.
      */
     EMAIL_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_[A-Za-z0-9+/=]{16,}$/, "must be whsec_ followed by base64")),
+    /**
+     * The adapter in each payment slot (docs/features/billing/subscriptions-and-payments.md):
+     * `simulated` (takes no money; needs SIMULATIONS_ENABLED) or `disabled` (refuses to start payments).
+     * Unset: `simulated` with simulations on, else `disabled`.
+     */
+    PAYMENTS_EGYPT_PROVIDER: optional(z.enum(PAYMENT_ADAPTER_NAMES)),
+    PAYMENTS_GLOBAL_PROVIDER: optional(z.enum(PAYMENT_ADAPTER_NAMES)),
+    /** Signs simulated payment events. Unset: POST /v1/payments/events/simulated refuses everything. Never logged. */
+    PAYMENTS_SIMULATOR_SECRET: optional(z.string().min(32)),
   })
   .superRefine((env, ctx) => {
     if (env.LANDING_REVALIDATE_URL && !env.LANDING_REVALIDATE_SECRET) {
@@ -78,7 +96,17 @@ export const envSchema = z
         if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "required with EMAIL_PROVIDER=resend" });
       }
     }
-    if (env.APP_ENV === "production" && env.EMAIL_PROVIDER !== "resend") {
+    // Nothing simulated runs unless simulations are switched on, and they never are in production.
+    if (env.APP_ENV === "production" && env.SIMULATIONS_ENABLED) {
+      ctx.addIssue({ code: "custom", path: ["SIMULATIONS_ENABLED"], message: "must be off in production" });
+    }
+    for (const key of ["EMAIL_PROVIDER", "PAYMENTS_EGYPT_PROVIDER", "PAYMENTS_GLOBAL_PROVIDER"] as const) {
+      if (env[key] === "simulated" && !env.SIMULATIONS_ENABLED) ctx.addIssue({ code: "custom", path: [key], message: "simulated needs SIMULATIONS_ENABLED=true" });
+    }
+    if (!env.EMAIL_PROVIDER && !env.SIMULATIONS_ENABLED) {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "required unless SIMULATIONS_ENABLED=true" });
+    }
+    if (env.APP_ENV === "production" && env.EMAIL_PROVIDER && env.EMAIL_PROVIDER !== "resend") {
       ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "must be resend in production" });
     }
     if (env.APP_ENV === "local") return;
@@ -104,6 +132,16 @@ export const envSchema = z
         ctx.addIssue({ code: "custom", path: ["ADMIN_ORIGINS"], message: "each must also be in CORS_ORIGINS" });
       }
     }
+  })
+  // Unset providers: the simulator when simulations are on; otherwise payments are disabled (email was required above).
+  .transform((env) => {
+    const fallback = env.SIMULATIONS_ENABLED ? "simulated" : "disabled";
+    return {
+      ...env,
+      EMAIL_PROVIDER: env.EMAIL_PROVIDER ?? "simulated",
+      PAYMENTS_EGYPT_PROVIDER: env.PAYMENTS_EGYPT_PROVIDER ?? fallback,
+      PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? fallback,
+    };
   });
 
 export type Env = z.infer<typeof envSchema>;

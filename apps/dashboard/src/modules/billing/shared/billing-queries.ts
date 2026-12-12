@@ -1,0 +1,36 @@
+import { queryOptions } from "@tanstack/react-query";
+import { queryClient } from "@/lib/api";
+import { meQuery } from "@/lib/session";
+import { getReceipt, getSubscription, listPackages, listPayments } from "./billing.service";
+
+export const subscriptionQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ["accounts", accountId, "subscription"],
+    queryFn: ({ signal }) => getSubscription(accountId, signal),
+  });
+
+export const packagesQuery = queryOptions({
+  queryKey: ["packages"],
+  queryFn: ({ signal }) => listPackages(signal),
+});
+
+export const paymentsQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ["accounts", accountId, "payments"],
+    queryFn: ({ signal }) => listPayments(accountId, signal),
+  });
+
+export const receiptQuery = (accountId: string, paymentId: string) =>
+  queryOptions({
+    queryKey: ["accounts", accountId, "payments", paymentId],
+    queryFn: ({ signal }) => getReceipt(accountId, paymentId, signal),
+  });
+
+/** After a billing change: the subscription, payments, and `me` (it carries the subscription state). */
+export async function refreshBilling(accountId: string): Promise<void> {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "subscription"] }),
+    queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "payments"] }),
+    queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
+  ]);
+}

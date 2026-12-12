@@ -21,7 +21,7 @@ export const DAILY_COUNTERS = [
 export type DailyCounter = (typeof DAILY_COUNTERS)[number];
 
 /** Moments the admin shows, such as the purge job's last run. */
-export type LastRun = "purge_ran";
+export type LastRun = "purge_ran" | "renewals_ran" | "reconcile_ran";
 
 const KEEP_S = 31 * 24 * 60 * 60;
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);

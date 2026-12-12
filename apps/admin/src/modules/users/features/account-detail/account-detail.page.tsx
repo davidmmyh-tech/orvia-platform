@@ -10,10 +10,12 @@ type Props = {
   accountId: string;
   /** Suspend or lift, for the active state. */
   suspensionAction: (suspended: boolean) => ReactNode;
+  /** The account's billing section (billing module). */
+  billing?: ReactNode;
 };
 
 /** One account, read-only except suspending. Staff admins only (the route and the API check). */
-export function AccountDetailPage({ accountId, suspensionAction }: Props) {
+export function AccountDetailPage({ accountId, suspensionAction, billing }: Props) {
   const account = useQuery(customerAccountQuery(accountId));
 
   if (account.isError) {
@@ -32,5 +34,10 @@ export function AccountDetailPage({ accountId, suspensionAction }: Props) {
       </Table>
     );
   }
-  return <AccountDetail account={account.data} suspensionAction={suspensionAction} />;
+  return (
+    <div className="space-y-10">
+      <AccountDetail account={account.data} suspensionAction={suspensionAction} />
+      {billing}
+    </div>
+  );
 }

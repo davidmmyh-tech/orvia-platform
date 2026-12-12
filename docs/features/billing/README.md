@@ -1,7 +1,7 @@
 # Billing: packages, subscriptions and payments
 
 **Apps:** api, admin, dashboard, landing
-**Status:** part A built (2026-12-12); part C planned
+**Status:** parts A and C built (2026-12-12); C runs on the simulator until a provider is chosen
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Built and agreed one at a time, in this order.
 | Part | Covers | Doc |
 | --- | --- | --- |
 | A | Packages, prices (one source), limits as data, VAT notes, and everything the landing's pricing section shows (each package's card, the section's text), edited under Packages | [packages-and-prices.md](packages-and-prices.md) (built) |
-| C | Subscriptions, the payment port with two provider slots (simulated), subscribing, renewals, cancel, receipts, refund requests | [subscriptions-and-payments.md](subscriptions-and-payments.md) (planned) |
+| C | Subscriptions, the payment port with two provider slots (simulated), subscribing, renewals, cancel, receipts, refund requests | [subscriptions-and-payments.md](subscriptions-and-payments.md) |
 | B | Trial and limits enforced (`entitlements`) | later |
 | D | Add-ons, usage, AI credits and their balances | later |
 

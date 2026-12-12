@@ -5,6 +5,7 @@ import { createI18n } from "@orvia/i18n/react";
 import { accountMessages } from "@/modules/account/messages";
 import { approvalsMessages } from "@/modules/approvals/messages";
 import { authMessages } from "@/modules/auth/messages";
+import { billingMessages } from "@/modules/billing/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
 
@@ -22,6 +23,7 @@ const navMessages = defineMessages("nav", {
     members: "Members",
     workspaces: "Workspaces",
     account: "Account settings",
+    billing: "Billing",
     profile: "Your profile",
     language: "Language",
     userMenu: "Your menu",
@@ -41,6 +43,7 @@ const navMessages = defineMessages("nav", {
     members: "الأعضاء",
     workspaces: "مساحات العمل",
     account: "إعدادات الحساب",
+    billing: "الفوترة",
     profile: "ملفك الشخصي",
     language: "اللغة",
     userMenu: "قائمتك",
@@ -95,6 +98,6 @@ const statusMessages = defineMessages("status", {
   },
 });
 
-export const { I18nProvider, useT, messages } = createI18n(appMessages, navMessages, statusMessages, accountMessages, approvalsMessages, authMessages, settingsMessages, workspaceMessages);
+export const { I18nProvider, useT, messages } = createI18n(appMessages, navMessages, statusMessages, accountMessages, approvalsMessages, authMessages, billingMessages, settingsMessages, workspaceMessages);
 
 export type MessageKey = KeysOf<typeof messages>;

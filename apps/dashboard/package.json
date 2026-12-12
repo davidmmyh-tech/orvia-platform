@@ -20,6 +20,7 @@
     "@hookform/resolvers": "^7.0.13",
     "@orvia/api-client": "workspace:*",
     "@orvia/brand": "workspace:*",
+    "@orvia/content": "workspace:*",
     "@orvia/i18n": "workspace:*",
     "@orvia/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.7",

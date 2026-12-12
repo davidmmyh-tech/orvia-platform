@@ -1,4 +1,5 @@
-import type { AccountSuspensionReason, Locale } from "../../../../generated/prisma/enums";
+import { formatMoney } from "@orvia/content";
+import type { AccountSuspensionReason, BillingPeriod, Currency, Locale, SubscriptionEndReason } from "../../../../generated/prisma/enums";
 
 /**
  * Customer emails, in English and Arabic. The one place the backend writes display text
@@ -37,6 +38,20 @@ export type EmailParams = {
   /** To the owner, when staff suspend the account (by hand). `message`: staff's words, as written. */
   account_suspended: { name: string; reason: AccountSuspensionReason; message: string | null };
   account_suspension_lifted: { name: string };
+  /**
+   * Billing (subscriptions-and-payments.md, Emails). To the owner. `packageName` in the reader's
+   * language; amounts in the smallest unit; dates ISO. `test`: simulated money, labelled as such.
+   */
+  subscription_started: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; endsOn: string; test: boolean; link: string };
+  payment_received: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; endsOn: string; test: boolean; link: string };
+  /** `retryOn`: the next try, or null after the last one (the subscription then ends). */
+  payment_failed: { name: string; packageName: string; retryOn: string | null; link: string };
+  renewal_changing: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; amount: number; currency: Currency; link: string };
+  subscription_ending: { name: string; packageName: string; endsOn: string; link: string };
+  subscription_canceled: { name: string; packageName: string; reason: SubscriptionEndReason; link: string };
+  refund_requested: { name: string; receiptNumber: string };
+  refund_refunded: { name: string; receiptNumber: string; amount: number; currency: Currency; test: boolean };
+  refund_refused: { name: string; receiptNumber: string };
 };
 
 const day = (iso: string, locale: Locale) => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
@@ -62,6 +77,35 @@ const SUSPENSION_REASON: Record<Locale, Record<AccountSuspensionReason, string>>
     terms_violation: "استُخدم بطريقة لا تسمح بها شروطنا.",
     security_review: "نراجع أمانه.",
     other: "يحتاج فريقنا إلى التحدث معك.",
+  },
+};
+
+const PERIOD_NAME: Record<Locale, Record<BillingPeriod, string>> = {
+  en: { month_1: "1 month", month_3: "3 months", month_6: "6 months", month_12: "12 months" },
+  ar: { month_1: "شهر واحد", month_3: "3 أشهر", month_6: "6 أشهر", month_12: "12 شهرًا" },
+};
+const TEST_EN = "TEST: no money was taken. Orvia isn't taking real payments yet.";
+const TEST_AR = "تجربة: لم يُخصم أي مبلغ. لا تستقبل أورفيا مدفوعات حقيقية بعد.";
+
+/** Why a subscription ended, in the reader's language. */
+const END_REASON: Record<Locale, Record<SubscriptionEndReason, string>> = {
+  en: {
+    payment_failed: "its first payment didn't go through.",
+    canceled_by_owner: "it was set to end with its paid period.",
+    renewal_failed: "we couldn't take the renewal payment after several tries.",
+    package_ended: "its package is no longer offered.",
+    refunded: "a payment for it was refunded.",
+    chargeback: "a payment for it was reversed by the card's bank.",
+    account_deleted: "the account is being deleted.",
+  },
+  ar: {
+    payment_failed: "لم تتم دفعته الأولى.",
+    canceled_by_owner: "ضُبط لينتهي مع نهاية مدته المدفوعة.",
+    renewal_failed: "لم نتمكن من تحصيل دفعة التجديد بعد عدة محاولات.",
+    package_ended: "لم تعد باقته متاحة.",
+    refunded: "استُرد مبلغ دفعة له.",
+    chargeback: "ألغى بنك البطاقة دفعة له.",
+    account_deleted: "الحساب قيد الحذف.",
   },
 };
 
@@ -370,6 +414,106 @@ const catalog: Catalog = {
       subject: "غيّر مالك حسابك في أورفيا بريده الإلكتروني",
       paragraphs: [`مرحبًا ${p.name}،`, `يسجّل ${p.ownerName} الدخول الآن إلى حسابكم في أورفيا ببريد مختلف. وصولك ومساحات عملك كما هي.`],
     }),
+  },
+  subscription_started: {
+    en: (p) => ({
+      subject: `You're subscribed to Orvia ${p.packageName}`,
+      paragraphs: [`Hi ${p.name},`, `Your account is on ${p.packageName} for ${PERIOD_NAME.en[p.period]}, paid until ${day(p.endsOn, "en")}. It renews then, unless you cancel.`, `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`, ...(p.test ? [TEST_EN] : [])],
+      button: { label: "See billing", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: `اشتركت في أورفيا ${p.packageName}`,
+      paragraphs: [`مرحبًا ${p.name}،`, `حسابك الآن على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}، مدفوعة حتى ${day(p.endsOn, "ar")}. يتجدد حينها ما لم تلغه.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
+      button: { label: "عرض الفوترة", link: p.link },
+    }),
+  },
+  payment_received: {
+    en: (p) => ({
+      subject: "Your Orvia plan renewed",
+      paragraphs: [`Hi ${p.name},`, `We renewed ${p.packageName} for ${PERIOD_NAME.en[p.period]}. It's paid until ${day(p.endsOn, "en")}.`, `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`, ...(p.test ? [TEST_EN] : [])],
+      button: { label: "See the receipt", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "تجددت خطتك في أورفيا",
+      paragraphs: [`مرحبًا ${p.name}،`, `جددنا ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}. وهي مدفوعة حتى ${day(p.endsOn, "ar")}.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
+      button: { label: "عرض الإيصال", link: p.link },
+    }),
+  },
+  payment_failed: {
+    en: (p) => ({
+      subject: "We couldn't renew your Orvia plan",
+      paragraphs: [
+        `Hi ${p.name},`,
+        p.retryOn
+          ? `The renewal payment for ${p.packageName} didn't go through. Your team keeps working, and we'll try again on ${day(p.retryOn, "en")}.`
+          : `The renewal payment for ${p.packageName} didn't go through after several tries, so the plan has ended.`,
+      ],
+      button: { label: "See billing", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "لم نتمكن من تجديد خطتك في أورفيا",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        p.retryOn
+          ? `لم تتم دفعة تجديد ${p.packageName}. يواصل فريقك العمل، وسنحاول مرة أخرى في ${day(p.retryOn, "ar")}.`
+          : `لم تتم دفعة تجديد ${p.packageName} بعد عدة محاولات، لذلك انتهت الخطة.`,
+      ],
+      button: { label: "عرض الفوترة", link: p.link },
+    }),
+  },
+  renewal_changing: {
+    en: (p) => ({
+      subject: "Your Orvia plan changes at renewal",
+      paragraphs: [`Hi ${p.name},`, `On ${day(p.renewsOn, "en")}, your plan renews as ${p.packageName} for ${PERIOD_NAME.en[p.period]} at ${formatMoney(p.amount, p.currency, "en")}. Its price or limits differ from your current period. You can change or cancel it before then.`],
+      button: { label: "See billing", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "تتغير خطتك في أورفيا عند التجديد",
+      paragraphs: [`مرحبًا ${p.name}،`, `في ${day(p.renewsOn, "ar")}، تتجدد خطتك على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]} بسعر ${formatMoney(p.amount, p.currency, "ar")}. يختلف سعرها أو حدودها عن مدتك الحالية. يمكنك تغييرها أو إلغاؤها قبل ذلك.`],
+      button: { label: "عرض الفوترة", link: p.link },
+    }),
+  },
+  subscription_ending: {
+    en: (p) => ({
+      subject: "Your Orvia plan ends soon",
+      paragraphs: [`Hi ${p.name},`, `${p.packageName} is no longer offered, so your plan ends on ${day(p.endsOn, "en")}. Choose another plan before then to keep your team working.`],
+      button: { label: "Choose a plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "تنتهي خطتك في أورفيا قريبًا",
+      paragraphs: [`مرحبًا ${p.name}،`, `لم تعد ${p.packageName} متاحة، لذلك تنتهي خطتك في ${day(p.endsOn, "ar")}. اختر خطة أخرى قبل ذلك ليواصل فريقك العمل.`],
+      button: { label: "اختيار خطة", link: p.link },
+    }),
+  },
+  subscription_canceled: {
+    en: (p) => ({
+      subject: "Your Orvia plan has ended",
+      paragraphs: [`Hi ${p.name},`, `Your ${p.packageName} plan has ended because ${END_REASON.en[p.reason]}`, "Your data stays. You can subscribe again at any time."],
+      button: { label: "See billing", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "انتهت خطتك في أورفيا",
+      paragraphs: [`مرحبًا ${p.name}،`, `انتهت خطة ${p.packageName} لأن الاشتراك ${END_REASON.ar[p.reason]}`, "تبقى بياناتك كما هي. يمكنك الاشتراك مجددًا في أي وقت."],
+      button: { label: "عرض الفوترة", link: p.link },
+    }),
+  },
+  refund_requested: {
+    en: (p) => ({ subject: "We received your refund request", paragraphs: [`Hi ${p.name},`, `We received your request for a refund of receipt ${p.receiptNumber}. Our team will look at it and email you the decision.`] }),
+    ar: (p) => ({ subject: "استلمنا طلب الاسترداد", paragraphs: [`مرحبًا ${p.name}،`, `استلمنا طلبك لاسترداد مبلغ الإيصال ${p.receiptNumber}. سيراجعه فريقنا ويراسلك بالقرار.`] }),
+  },
+  refund_refunded: {
+    en: (p) => ({
+      subject: "Your refund is on its way",
+      paragraphs: [`Hi ${p.name},`, `We refunded ${formatMoney(p.amount, p.currency, "en")} of receipt ${p.receiptNumber} to the card you paid with. Banks can take a few days to show it. The plan it paid for has ended.`, ...(p.test ? [TEST_EN] : [])],
+    }),
+    ar: (p) => ({
+      subject: "استرداد مبلغك في الطريق",
+      paragraphs: [`مرحبًا ${p.name}،`, `رددنا ${formatMoney(p.amount, p.currency, "ar")} من الإيصال ${p.receiptNumber} إلى البطاقة التي دفعت بها. قد تستغرق البنوك بضعة أيام لإظهاره. وانتهت الخطة التي دُفع لها.`, ...(p.test ? [TEST_AR] : [])],
+    }),
+  },
+  refund_refused: {
+    en: (p) => ({ subject: "About your refund request", paragraphs: [`Hi ${p.name},`, `We looked at your request for a refund of receipt ${p.receiptNumber} and can't refund it. Reply to this email if you'd like to talk it through.`] }),
+    ar: (p) => ({ subject: "بخصوص طلب الاسترداد", paragraphs: [`مرحبًا ${p.name}،`, `راجعنا طلبك لاسترداد مبلغ الإيصال ${p.receiptNumber} ولا يمكننا رده. رد على هذه الرسالة إن أردت مناقشته.`] }),
   },
   role_changed: {
     en: (p) => ({

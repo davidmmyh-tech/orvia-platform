@@ -14,7 +14,7 @@ import {
 } from "@orvia/ui/ui/dropdown-menu";
 import type { Locale } from "@orvia/i18n";
 import { Link } from "@tanstack/react-router";
-import { Building2, ChevronsUpDown, Globe, LayoutGrid, LogOut, UserRound, Users } from "lucide-react";
+import { Building2, ChevronsUpDown, CreditCard, Globe, LayoutGrid, LogOut, UserRound, Users } from "lucide-react";
 import { useT } from "./i18n";
 import type { Me } from "./session";
 import { useLanguage } from "./use-language";
@@ -41,8 +41,8 @@ type Props = {
 
 /**
  * The signed-in person's menu, at the foot of the side bar: who they are, their profile and
- * language (saved on the profile); managing the account (members and workspaces for its owner and
- * admins, settings for its owner); and sign out.
+ * language (saved on the profile); managing the account (members, workspaces and billing for its
+ * owner and admins, settings for its owner); and sign out.
  */
 export function UserMenu({ me, managedAccountId, ownedAccountId, onSignOut, compact = false }: Props) {
   const { t } = useT();
@@ -115,6 +115,12 @@ export function UserMenu({ me, managedAccountId, ownedAccountId, onSignOut, comp
                     <Link to="/accounts/$accountId/workspaces" params={{ accountId: managedAccountId }}>
                       <LayoutGrid aria-hidden />
                       {t("nav.workspaces")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/accounts/$accountId/billing" params={{ accountId: managedAccountId }}>
+                      <CreditCard aria-hidden />
+                      {t("nav.billing")}
                     </Link>
                   </DropdownMenuItem>
                 </>

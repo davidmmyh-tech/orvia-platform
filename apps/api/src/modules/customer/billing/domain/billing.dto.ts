@@ -1,0 +1,250 @@
+import { ApiProperty } from "@nestjs/swagger";
+import { IsIn, IsInt, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
+import { BillingPeriod, Currency, PaymentKind, PaymentPurpose, PaymentStatus, PriceRegion, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "../../../../generated/prisma/enums";
+
+const PERIODS = Object.values(BillingPeriod);
+
+export class LocalizedTextDto {
+  @ApiProperty({ example: "Test starter" }) en: string;
+  @ApiProperty({ example: "بداية اختبار" }) ar: string;
+}
+
+// ---- Requests ----
+
+export class StartSubscriptionDto {
+  @ApiProperty({ format: "uuid", description: "An active package." })
+  @IsUUID()
+  packageId: string;
+
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", description: "A period the package sells in the account's region." })
+  @IsIn(PERIODS)
+  period: BillingPeriod;
+
+  @ApiProperty({ format: "uuid", description: "Made by the client once per attempt: the same key again answers the same subscription instead of starting another." })
+  @IsUUID()
+  startKey: string;
+}
+
+export class ScheduleChangeDto {
+  @ApiProperty({ format: "uuid", description: "An active package; may be the current one, with another period." })
+  @IsUUID()
+  packageId: string;
+
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" })
+  @IsIn(PERIODS)
+  period: BillingPeriod;
+}
+
+export class RequestRefundDto {
+  @ApiProperty({ description: "Why the owner asks, in their words. Staff read it.", minLength: 1, maxLength: 1000, example: "We stopped using it this month." })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  reason: string;
+}
+
+export class ApproveRefundDto {
+  @ApiProperty({ description: "In the payment's smallest unit; at most what is left of it (`refund_too_large`).", minimum: 1, example: 4_900 })
+  @IsInt()
+  @Min(1)
+  @Max(100_000_000)
+  amount: number;
+}
+
+export class RefuseRefundDto {
+  @ApiProperty({ description: "Staff's reason. The owner never sees it.", minLength: 1, maxLength: 1000, example: "The period was fully used." })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  reason: string;
+}
+
+export class SetBillingCountryDto {
+  @ApiProperty({ description: "ISO 3166-1 alpha-2, upper case. Egypt (EG) is the egypt region; every other country, global.", example: "SA", pattern: "^[A-Z]{2}$" })
+  @Matches(/^[A-Z]{2}$/)
+  country: string;
+
+  @ApiProperty({ description: "Why, for the audit record.", minLength: 1, maxLength: 500, example: "The business moved to Saudi Arabia." })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  reason: string;
+}
+
+// ---- Responses ----
+
+export class PackageRefDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ example: "starter" }) key: string;
+  @ApiProperty({ type: LocalizedTextDto, description: "The package's current name." }) name: LocalizedTextDto;
+}
+
+export class SubscriptionPeriodDto {
+  @ApiProperty({ description: "1 for the first paid period.", example: 1 }) number: number;
+  @ApiProperty({ format: "date-time" }) startsAt: string;
+  @ApiProperty({ format: "date-time" }) endsAt: string;
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
+  @ApiProperty({ description: "What was paid for it, in the smallest unit.", example: 34_900 }) amount: number;
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+  @ApiProperty({ type: LocalizedTextDto, description: "The package's name when the period was bought." }) name: LocalizedTextDto;
+  @ApiProperty({ type: "object", additionalProperties: true, description: "The limits bought, as packages store them (users, workspaces, aiCredits)." }) limits: Record<string, unknown>;
+  @ApiProperty() rolloverEnabled: boolean;
+  @ApiProperty({ type: Number, nullable: true }) rolloverCap: number | null;
+}
+
+export class ScheduledChangeDto {
+  @ApiProperty({ type: PackageRefDto }) package: PackageRefDto;
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
+}
+
+export class SubscriptionDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: SubscriptionStatus, enumName: "SubscriptionStatus" }) status: SubscriptionStatus;
+  @ApiProperty({ type: PackageRefDto, description: "The package it is on (and renews into, unless a change is scheduled)." }) package: PackageRefDto;
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
+  @ApiProperty({ type: SubscriptionPeriodDto, nullable: true, description: "The paid period now running, or the last one. Null before the first payment." }) currentPeriod: SubscriptionPeriodDto | null;
+  @ApiProperty({ description: "Ends when the paid period ends instead of renewing." }) cancelAtPeriodEnd: boolean;
+  @ApiProperty({ type: ScheduledChangeDto, nullable: true, description: "Applied at the next renewal." }) scheduledChange: ScheduledChangeDto | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "past_due: when the renewal charge is tried again." }) nextRetryAt: string | null;
+  @ApiProperty({ description: "Paid with simulated money: label it \"test\"." }) simulated: boolean;
+  @ApiProperty({ type: String, nullable: true, description: "pending_payment with a real provider: where the owner pays. Always null with the simulator." }) checkoutUrl: string | null;
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) canceledAt: string | null;
+  @ApiProperty({ enum: SubscriptionEndReason, enumName: "SubscriptionEndReason", nullable: true }) endReason: SubscriptionEndReason | null;
+}
+
+export class SubscriptionStateDto {
+  @ApiProperty({ type: SubscriptionDto, nullable: true, description: "The live subscription, else the last one that ended, else null." }) subscription: SubscriptionDto | null;
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", description: "The account's region now, from its billing country: the prices to show." }) region: PriceRegion;
+  @ApiProperty({ description: "New subscriptions are open (flag customer_subscriptions)." }) subscriptionsOpen: boolean;
+  @ApiProperty({ description: "The region's payment slot is running (not disabled): paying is possible." }) paymentsOpen: boolean;
+  @ApiProperty({ description: "The region's slot runs the simulator: a payment now is a test, and no money moves." }) simulated: boolean;
+}
+
+export class CardDto {
+  @ApiProperty({ example: "visa" }) brand: string;
+  @ApiProperty({ example: "4242" }) last4: string;
+}
+
+export class RefundRequestStateDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: RefundRequestStatus, enumName: "RefundRequestStatus" }) status: RefundRequestStatus;
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+}
+
+export class PaymentDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: PaymentKind, enumName: "PaymentKind" }) kind: PaymentKind;
+  @ApiProperty({ enum: PaymentStatus, enumName: "PaymentStatus" }) status: PaymentStatus;
+  @ApiProperty({ example: 34_900 }) amount: number;
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+  @ApiProperty({ type: String, nullable: true, description: "Succeeded charges and refunds.", example: "2026-000001" }) receiptNumber: string | null;
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) settledAt: string | null;
+  @ApiProperty({ description: "Simulated money: label it \"test\"." }) simulated: boolean;
+  @ApiProperty({ type: CardDto, nullable: true }) card: CardDto | null;
+  @ApiProperty({ type: String, nullable: true, description: "Failed: the provider's reason, such as card_declined or card_region_mismatch." }) failureCode: string | null;
+  @ApiProperty({ type: LocalizedTextDto, nullable: true, description: "Charges: the package paid for." }) packageName: LocalizedTextDto | null;
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", nullable: true }) period: BillingPeriod | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "The paid period it bought." }) periodStartsAt: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) periodEndsAt: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Refunds: the payment refunded." }) refundOfId: string | null;
+  @ApiProperty({ description: "Charges: the sum refunded so far.", example: 0 }) refunded: number;
+  @ApiProperty({ type: RefundRequestStateDto, nullable: true, description: "Charges: the latest refund request." }) refundRequest: RefundRequestStateDto | null;
+}
+
+export class ReceiptDto extends PaymentDto {
+  @ApiProperty({ type: LocalizedTextDto, nullable: true, description: "The region's VAT note, shown on the receipt." }) vatNote: LocalizedTextDto | null;
+}
+
+export class AdminPaymentDto extends PaymentDto {
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Null once the account is deleted: the record stays." }) accountId: string | null;
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) slot: PriceRegion;
+  @ApiProperty({ example: "simulated" }) provider: string;
+  @ApiProperty({ enum: PaymentPurpose, enumName: "PaymentPurpose", nullable: true }) purpose: PaymentPurpose | null;
+}
+
+export class AdminPaymentsPageDto {
+  @ApiProperty({ type: [AdminPaymentDto] }) items: AdminPaymentDto[];
+  @ApiProperty({ example: 120 }) total: number;
+  @ApiProperty({ example: 1 }) page: number;
+  @ApiProperty({ example: 50 }) pageSize: number;
+}
+
+export class RefundRequestSummaryDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: RefundRequestStatus, enumName: "RefundRequestStatus" }) status: RefundRequestStatus;
+  @ApiProperty({ description: "The owner's words." }) reason: string;
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) decidedAt: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) accountId: string | null;
+  @ApiProperty({ format: "uuid" }) paymentId: string;
+  @ApiProperty({ type: String, nullable: true }) receiptNumber: string | null;
+  @ApiProperty({ description: "What the payment charged." }) paid: number;
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+  @ApiProperty({ type: Number, nullable: true, description: "Refunded: the amount staff chose." }) amount: number | null;
+  @ApiProperty() simulated: boolean;
+}
+
+export class RefundPeriodDto {
+  @ApiProperty({ format: "date-time" }) startsAt: string;
+  @ApiProperty({ format: "date-time" }) endsAt: string;
+  @ApiProperty({ description: "How much of the period has passed, 0 to 1.", example: 0.4 }) used: number;
+}
+
+export class RefundRequestDetailDto extends RefundRequestSummaryDto {
+  @ApiProperty({ type: AdminPaymentDto }) payment: AdminPaymentDto;
+  @ApiProperty({ type: RefundPeriodDto, nullable: true, description: "The period the payment bought." }) period: RefundPeriodDto | null;
+  @ApiProperty({ description: "What is left to refund of the payment." }) refundable: number;
+  @ApiProperty({ enum: SubscriptionStatus, enumName: "SubscriptionStatus", nullable: true, description: "Its subscription now. A refund cancels it at once." }) subscriptionStatus: SubscriptionStatus | null;
+  @ApiProperty({ type: String, nullable: true, description: "Refused: staff's reason." }) staffReason: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "Who decided (staff display name)." }) decidedBy: string | null;
+}
+
+export class SavedCardDto {
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) slot: PriceRegion;
+  @ApiProperty({ example: "visa" }) brand: string;
+  @ApiProperty({ example: "4242" }) last4: string;
+  @ApiProperty({ example: "EG" }) country: string;
+  @ApiProperty({ format: "date-time" }) savedAt: string;
+}
+
+export class AccountBillingDto {
+  @ApiProperty({ example: "EG" }) billingCountry: string;
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", description: "From the billing country; a renewal uses the region at that moment." }) region: PriceRegion;
+  @ApiProperty({ type: SubscriptionDto, nullable: true }) subscription: SubscriptionDto | null;
+  @ApiProperty({ type: [SubscriptionPeriodDto], description: "Every paid period of the account's subscriptions, newest first." }) periods: SubscriptionPeriodDto[];
+  @ApiProperty({ type: [AdminPaymentDto], description: "Newest first." }) payments: AdminPaymentDto[];
+  @ApiProperty({ type: [SavedCardDto] }) savedCards: SavedCardDto[];
+  @ApiProperty({ type: [RefundRequestSummaryDto] }) refundRequests: RefundRequestSummaryDto[];
+}
+
+export class BillingSeriesDto {
+  @ApiProperty({ example: "subscriptions_started" }) name: string;
+  @ApiProperty({ type: [Number] }) values: number[];
+}
+
+export class RevenueSeriesDto {
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+  @ApiProperty({ type: [Number], description: "Per day: succeeded charges minus refunds, in the smallest unit. Never summed across currencies." }) values: number[];
+  @ApiProperty({ description: "Simulated money only." }) simulated: boolean;
+}
+
+export class BillingOverviewDto {
+  @ApiProperty({ type: [String], description: "The last 30 days, oldest first (YYYY-MM-DD, UTC)." }) days: string[];
+  @ApiProperty({
+    type: [BillingSeriesDto],
+    description:
+      "Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded_egypt, payments_failed_egypt, payments_succeeded_global, payments_failed_global, refunds_requested, refunds_decided.",
+  })
+  series: BillingSeriesDto[];
+  @ApiProperty({ type: [RevenueSeriesDto], description: "One series per currency (and real or simulated)." }) revenue: RevenueSeriesDto[];
+  @ApiProperty({ description: "Subscriptions active now." }) active: number;
+  @ApiProperty() pastDue: number;
+  @ApiProperty() pendingPayment: number;
+  @ApiProperty({ description: "Payments pending for over 30 minutes: the reconciliation job asks their provider." }) stuckPayments: number;
+  @ApiProperty() openRefundRequests: number;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) renewalsLastRunAt: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) reconcileLastRunAt: string | null;
+}

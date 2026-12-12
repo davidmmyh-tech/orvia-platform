@@ -179,6 +179,8 @@ export type Price = z.infer<typeof priceSchema>;
 
 /** An active package as the public sees it: its current version. */
 export const publicPackageSchema = z.strictObject({
+  /** What subscribing names (the dashboard's plan page). */
+  id: z.uuid(),
   key: packageKeySchema,
   name: localizedTextSchema(40),
   description: localizedTextSchema(200),

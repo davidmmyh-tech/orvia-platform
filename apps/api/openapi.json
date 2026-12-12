@@ -5146,6 +5146,1592 @@
         ]
       }
     },
+    "/v1/admin/payments": {
+      "get": {
+        "description": "Charges and refunds of every account, newest first, 50 a page, filtered by provider, slot, status or kind. Simulated ones are labelled.",
+        "operationId": "adminPayments_list",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": false,
+            "in": "query",
+            "description": "Only this provider's payments.",
+            "schema": {
+              "example": "simulated",
+              "type": "string"
+            }
+          },
+          {
+            "name": "slot",
+            "required": false,
+            "in": "query",
+            "description": "Only this slot (region).",
+            "schema": {
+              "$ref": "#/components/schemas/PriceRegion"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PaymentStatus"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PaymentKind"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminPaymentsPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Payments",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/billing/overview": {
+      "get": {
+        "description": "Per day for 30 days, and now: subscriptions, payments per slot, refunds, revenue per currency (never one sum), stuck payments and the jobs' last runs.",
+        "operationId": "billingOverview_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BillingOverviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Billing numbers",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/refund-requests": {
+      "get": {
+        "description": "Waiting ones first, oldest first; then the last 200 decided.",
+        "operationId": "refundRequests_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RefundRequestSummaryDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Refund requests",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/refund-requests/{requestId}": {
+      "get": {
+        "description": "With the payment, the period it bought and how much of it has passed, and what is left to refund.",
+        "operationId": "refundRequests_get",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RefundRequestDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "One refund request",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/refund-requests/{requestId}/approve": {
+      "post": {
+        "description": "Refunds the amount staff typed through the provider that took the payment, as a new payment row, and cancels the subscription it paid for at once. The owner is emailed. Recorded as `refund_request.approved`.",
+        "operationId": "refundRequests_approve",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RefundRequestDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`amount`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refund_too_large`, `conflict` (already decided).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`payments_unavailable`: the provider that took it is off or down. Nothing changed; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Refund",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/refund-requests/{requestId}/refuse": {
+      "post": {
+        "description": "Nothing is refunded and the subscription is unchanged. The owner is emailed, without staff's reason. Recorded as `refund_request.refused`.",
+        "operationId": "refundRequests_refuse",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefuseRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RefundRequestDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: already decided.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Refuse",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/billing": {
+      "get": {
+        "description": "Read-only: subscription, paid periods with their locked terms, payments, saved cards (brand and last digits only) and refund requests.",
+        "operationId": "customerAccounts_getBilling",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountBillingDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "An account's billing",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/billing-country": {
+      "put": {
+        "description": "With a reason. The paid period keeps its region; the next renewal uses the new one (currency, price, payment slot, and a saved card from that slot). Recorded as `account.billing_country_changed`.",
+        "operationId": "customerAccounts_setBillingCountry",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBillingCountryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountBillingDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`country`, `reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Change the billing country",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/subscription": {
+      "get": {
+        "description": "Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with the account's region and whether new subscriptions are open.",
+        "operationId": "subscriptions_get",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The account's plan",
+        "tags": [
+          "billing"
+        ]
+      },
+      "post": {
+        "description": "The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription.",
+        "operationId": "subscriptions_start",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSubscriptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Subscribe and pay",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/subscription/scheduled-change": {
+      "put": {
+        "description": "The owner only, while active and not ending. Replaces an earlier change; choosing the current package and period clears it. No proration.",
+        "operationId": "subscriptions_scheduleChange",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_unavailable`, `subscription_state_invalid`: not allowed in the subscription's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Change the plan from the next renewal",
+        "tags": [
+          "billing"
+        ]
+      },
+      "delete": {
+        "description": "The owner only.",
+        "operationId": "subscriptions_clearScheduledChange",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`subscription_state_invalid`: not allowed in the subscription's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Keep the current plan at renewal",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/subscription/cancel": {
+      "post": {
+        "description": "The owner only, while active. It stays active until then; clears any scheduled change. Nothing is refunded.",
+        "operationId": "subscriptions_cancel",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`subscription_state_invalid`: not allowed in the subscription's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "End the plan when its paid period ends",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/subscription/resume": {
+      "post": {
+        "description": "The owner only, before the period ends: undoes cancel.",
+        "operationId": "subscriptions_resume",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`subscription_state_invalid`: not allowed in the subscription's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Keep renewing",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/payments": {
+      "get": {
+        "description": "The owner only; also while suspended or being deleted. Charges and refunds, newest first; simulated ones are labelled.",
+        "operationId": "payments_list",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PaymentDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The account's payments",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/payments/{paymentId}": {
+      "get": {
+        "description": "The owner only, with the region's VAT note.",
+        "operationId": "payments_get",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ReceiptDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "One payment's receipt",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/payments/{paymentId}/refund-request": {
+      "post": {
+        "description": "The owner only, on a succeeded charge. Staff decide by hand; nothing is refunded by itself. The owner is emailed.",
+        "operationId": "refunds_request",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RefundRequestStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refund_request_open` (one open request per payment), `refund_too_large` (already fully refunded).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Ask for a refund",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/payments/events/{provider}": {
+      "post": {
+        "description": "Public, for the named provider only, signed its own way. A confirmed or failed payment settles it once; a lost chargeback is recorded as a refund and ends the subscription. A repeated event changes nothing.",
+        "operationId": "payments_receiveEvent",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "description": "The provider's name, as stored on its payments.",
+            "schema": {
+              "example": "simulated",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Received (also repeats, and events Orvia ignores)."
+          },
+          "400": {
+            "description": "`bad_request`: no body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: signature missing, wrong or too old.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no slot runs this provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Payment provider events",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
     "/v1/accounts/{accountId}/members": {
       "get": {
         "description": "The owner and admins.",
@@ -8119,7 +9705,8 @@
           "customer_signup",
           "customer_invites",
           "account_purge_paused",
-          "account_recovery"
+          "account_recovery",
+          "customer_subscriptions"
         ],
         "description": "The admin translates it to a name and description."
       },
@@ -9330,6 +10917,50 @@
           "since"
         ]
       },
+      "PriceRegion": {
+        "type": "string",
+        "enum": [
+          "egypt",
+          "global"
+        ],
+        "description": "From the billing country: which prices the account pays (subscriptions-and-payments.md)."
+      },
+      "SubscriptionStatus": {
+        "type": "string",
+        "enum": [
+          "pending_payment",
+          "active",
+          "past_due",
+          "canceled"
+        ]
+      },
+      "MeSubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "example": "active",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionStatus"
+              }
+            ]
+          },
+          "packageKey": {
+            "type": "string",
+            "description": "The package's key.",
+            "example": "starter"
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Paid with simulated money: label it \"test\"."
+          }
+        },
+        "required": [
+          "status",
+          "packageKey",
+          "simulated"
+        ]
+      },
       "MeAccountDto": {
         "type": "object",
         "properties": {
@@ -9378,11 +11009,29 @@
           },
           "suspension": {
             "nullable": true,
-            "description": "Set while staff have suspended the account: its workspaces stay listed, but only export, deletion and leave work.",
+            "description": "Set while staff have suspended the account: its workspaces stay listed, but only export, deletion, leave and billing work.",
             "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MeSuspensionDto"
+              }
+            ]
+          },
+          "region": {
+            "description": "From the billing country: which prices the account pays (subscriptions-and-payments.md).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "subscription": {
+            "nullable": true,
+            "description": "The live subscription (pending_payment, active or past_due); null when there is none.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeSubscriptionDto"
               }
             ]
           }
@@ -9394,7 +11043,9 @@
           "currency",
           "deletionScheduledFor",
           "workspaceNames",
-          "suspension"
+          "suspension",
+          "region",
+          "subscription"
         ]
       },
       "MeWorkspaceDto": {
@@ -10015,13 +11666,6 @@
           "cap"
         ]
       },
-      "PriceRegion": {
-        "type": "string",
-        "enum": [
-          "egypt",
-          "global"
-        ]
-      },
       "BillingPeriod": {
         "type": "string",
         "enum": [
@@ -10523,6 +12167,1365 @@
         },
         "required": [
           "text"
+        ]
+      },
+      "PaymentKind": {
+        "type": "string",
+        "enum": [
+          "charge",
+          "refund"
+        ]
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "succeeded",
+          "failed"
+        ]
+      },
+      "CardDto": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "example": "visa"
+          },
+          "last4": {
+            "type": "string",
+            "example": "4242"
+          }
+        },
+        "required": [
+          "brand",
+          "last4"
+        ]
+      },
+      "LocalizedTextDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "example": "Test starter"
+          },
+          "ar": {
+            "type": "string",
+            "example": "بداية اختبار"
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "RefundRequestStatus": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "refunded",
+          "refused"
+        ]
+      },
+      "RefundRequestStateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRequestStatus"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "createdAt"
+        ]
+      },
+      "PaymentPurpose": {
+        "type": "string",
+        "enum": [
+          "subscription_start",
+          "renewal"
+        ]
+      },
+      "AdminPaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "example": 34900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "Succeeded charges and refunds.",
+            "example": "2026-000001"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Simulated money: label it \"test\"."
+          },
+          "card": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardDto"
+              }
+            ]
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Failed: the provider's reason, such as card_declined or card_region_mismatch."
+          },
+          "packageName": {
+            "nullable": true,
+            "description": "Charges: the package paid for.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "period": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "periodStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The paid period it bought."
+          },
+          "periodEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "refundOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Refunds: the payment refunded."
+          },
+          "refunded": {
+            "type": "number",
+            "description": "Charges: the sum refunded so far.",
+            "example": 0
+          },
+          "refundRequest": {
+            "nullable": true,
+            "description": "Charges: the latest refund request.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRequestStateDto"
+              }
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null once the account is deleted: the record stays."
+          },
+          "slot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "example": "simulated"
+          },
+          "purpose": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPurpose"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "amount",
+          "currency",
+          "receiptNumber",
+          "createdAt",
+          "settledAt",
+          "simulated",
+          "card",
+          "failureCode",
+          "packageName",
+          "period",
+          "periodStartsAt",
+          "periodEndsAt",
+          "refundOfId",
+          "refunded",
+          "refundRequest",
+          "accountId",
+          "slot",
+          "provider",
+          "purpose"
+        ]
+      },
+      "AdminPaymentsPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 120
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 50
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "BillingSeriesDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "subscriptions_started"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ]
+      },
+      "RevenueSeriesDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "values": {
+            "description": "Per day: succeeded charges minus refunds, in the smallest unit. Never summed across currencies.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Simulated money only."
+          }
+        },
+        "required": [
+          "currency",
+          "values",
+          "simulated"
+        ]
+      },
+      "BillingOverviewDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "description": "The last 30 days, oldest first (YYYY-MM-DD, UTC).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "series": {
+            "description": "Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded_egypt, payments_failed_egypt, payments_succeeded_global, payments_failed_global, refunds_requested, refunds_decided.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingSeriesDto"
+            }
+          },
+          "revenue": {
+            "description": "One series per currency (and real or simulated).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueSeriesDto"
+            }
+          },
+          "active": {
+            "type": "number",
+            "description": "Subscriptions active now."
+          },
+          "pastDue": {
+            "type": "number"
+          },
+          "pendingPayment": {
+            "type": "number"
+          },
+          "stuckPayments": {
+            "type": "number",
+            "description": "Payments pending for over 30 minutes: the reconciliation job asks their provider."
+          },
+          "openRefundRequests": {
+            "type": "number"
+          },
+          "renewalsLastRunAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reconcileLastRunAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "days",
+          "series",
+          "revenue",
+          "active",
+          "pastDue",
+          "pendingPayment",
+          "stuckPayments",
+          "openRefundRequests",
+          "renewalsLastRunAt",
+          "reconcileLastRunAt"
+        ]
+      },
+      "RefundRequestSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRequestStatus"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "The owner's words."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "paid": {
+            "type": "number",
+            "description": "What the payment charged."
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Refunded: the amount staff chose."
+          },
+          "simulated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "reason",
+          "createdAt",
+          "decidedAt",
+          "accountId",
+          "paymentId",
+          "receiptNumber",
+          "paid",
+          "currency",
+          "amount",
+          "simulated"
+        ]
+      },
+      "RefundPeriodDto": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "used": {
+            "type": "number",
+            "description": "How much of the period has passed, 0 to 1.",
+            "example": 0.4
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt",
+          "used"
+        ]
+      },
+      "RefundRequestDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRequestStatus"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "The owner's words."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "paid": {
+            "type": "number",
+            "description": "What the payment charged."
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Refunded: the amount staff chose."
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/AdminPaymentDto"
+          },
+          "period": {
+            "nullable": true,
+            "description": "The period the payment bought.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundPeriodDto"
+              }
+            ]
+          },
+          "refundable": {
+            "type": "number",
+            "description": "What is left to refund of the payment."
+          },
+          "subscriptionStatus": {
+            "nullable": true,
+            "description": "Its subscription now. A refund cancels it at once.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionStatus"
+              }
+            ]
+          },
+          "staffReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Refused: staff's reason."
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who decided (staff display name)."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "reason",
+          "createdAt",
+          "decidedAt",
+          "accountId",
+          "paymentId",
+          "receiptNumber",
+          "paid",
+          "currency",
+          "amount",
+          "simulated",
+          "payment",
+          "period",
+          "refundable",
+          "subscriptionStatus",
+          "staffReason",
+          "decidedBy"
+        ]
+      },
+      "ApproveRefundDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "In the payment's smallest unit; at most what is left of it (`refund_too_large`).",
+            "minimum": 1,
+            "example": 4900
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "RefuseRefundDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Staff's reason. The owner never sees it.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "The period was fully used."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "SubscriptionPeriodDto": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number",
+            "description": "1 for the first paid period.",
+            "example": 1
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "region": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "What was paid for it, in the smallest unit.",
+            "example": 34900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "name": {
+            "description": "The package's name when the period was bought.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The limits bought, as packages store them (users, workspaces, aiCredits)."
+          },
+          "rolloverEnabled": {
+            "type": "boolean"
+          },
+          "rolloverCap": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "number",
+          "startsAt",
+          "endsAt",
+          "period",
+          "region",
+          "amount",
+          "currency",
+          "name",
+          "limits",
+          "rolloverEnabled",
+          "rolloverCap"
+        ]
+      },
+      "ScheduledChangeDto": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "$ref": "#/components/schemas/PackageRefDto"
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          }
+        },
+        "required": [
+          "package",
+          "period"
+        ]
+      },
+      "SubscriptionEndReason": {
+        "type": "string",
+        "enum": [
+          "payment_failed",
+          "canceled_by_owner",
+          "renewal_failed",
+          "package_ended",
+          "refunded",
+          "chargeback",
+          "account_deleted"
+        ]
+      },
+      "SubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionStatus"
+              }
+            ]
+          },
+          "package": {
+            "description": "The package it is on (and renews into, unless a change is scheduled).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackageRefDto"
+              }
+            ]
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "currentPeriod": {
+            "nullable": true,
+            "description": "The paid period now running, or the last one. Null before the first payment.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPeriodDto"
+              }
+            ]
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean",
+            "description": "Ends when the paid period ends instead of renewing."
+          },
+          "scheduledChange": {
+            "nullable": true,
+            "description": "Applied at the next renewal.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScheduledChangeDto"
+              }
+            ]
+          },
+          "nextRetryAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "past_due: when the renewal charge is tried again."
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Paid with simulated money: label it \"test\"."
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "pending_payment with a real provider: where the owner pays. Always null with the simulator."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canceledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionEndReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "package",
+          "period",
+          "currentPeriod",
+          "cancelAtPeriodEnd",
+          "scheduledChange",
+          "nextRetryAt",
+          "simulated",
+          "checkoutUrl",
+          "createdAt",
+          "canceledAt",
+          "endReason"
+        ]
+      },
+      "SavedCardDto": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "brand": {
+            "type": "string",
+            "example": "visa"
+          },
+          "last4": {
+            "type": "string",
+            "example": "4242"
+          },
+          "country": {
+            "type": "string",
+            "example": "EG"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slot",
+          "brand",
+          "last4",
+          "country",
+          "savedAt"
+        ]
+      },
+      "AccountBillingDto": {
+        "type": "object",
+        "properties": {
+          "billingCountry": {
+            "type": "string",
+            "example": "EG"
+          },
+          "region": {
+            "description": "From the billing country; a renewal uses the region at that moment.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "subscription": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionDto"
+              }
+            ]
+          },
+          "periods": {
+            "description": "Every paid period of the account's subscriptions, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionPeriodDto"
+            }
+          },
+          "payments": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentDto"
+            }
+          },
+          "savedCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedCardDto"
+            }
+          },
+          "refundRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundRequestSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "billingCountry",
+          "region",
+          "subscription",
+          "periods",
+          "payments",
+          "savedCards",
+          "refundRequests"
+        ]
+      },
+      "SetBillingCountryDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2, upper case. Egypt (EG) is the egypt region; every other country, global.",
+            "example": "SA",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record.",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "The business moved to Saudi Arabia."
+          }
+        },
+        "required": [
+          "country",
+          "reason"
+        ]
+      },
+      "SubscriptionStateDto": {
+        "type": "object",
+        "properties": {
+          "subscription": {
+            "nullable": true,
+            "description": "The live subscription, else the last one that ended, else null.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionDto"
+              }
+            ]
+          },
+          "region": {
+            "description": "The account's region now, from its billing country: the prices to show.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "subscriptionsOpen": {
+            "type": "boolean",
+            "description": "New subscriptions are open (flag customer_subscriptions)."
+          },
+          "paymentsOpen": {
+            "type": "boolean",
+            "description": "The region's payment slot is running (not disabled): paying is possible."
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "The region's slot runs the simulator: a payment now is a test, and no money moves."
+          }
+        },
+        "required": [
+          "subscription",
+          "region",
+          "subscriptionsOpen",
+          "paymentsOpen",
+          "simulated"
+        ]
+      },
+      "StartSubscriptionDto": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An active package."
+          },
+          "period": {
+            "description": "A period the package sells in the account's region.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "startKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the client once per attempt: the same key again answers the same subscription instead of starting another."
+          }
+        },
+        "required": [
+          "packageId",
+          "period",
+          "startKey"
+        ]
+      },
+      "ScheduleChangeDto": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An active package; may be the current one, with another period."
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          }
+        },
+        "required": [
+          "packageId",
+          "period"
+        ]
+      },
+      "PaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "example": 34900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "Succeeded charges and refunds.",
+            "example": "2026-000001"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Simulated money: label it \"test\"."
+          },
+          "card": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardDto"
+              }
+            ]
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Failed: the provider's reason, such as card_declined or card_region_mismatch."
+          },
+          "packageName": {
+            "nullable": true,
+            "description": "Charges: the package paid for.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "period": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "periodStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The paid period it bought."
+          },
+          "periodEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "refundOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Refunds: the payment refunded."
+          },
+          "refunded": {
+            "type": "number",
+            "description": "Charges: the sum refunded so far.",
+            "example": 0
+          },
+          "refundRequest": {
+            "nullable": true,
+            "description": "Charges: the latest refund request.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRequestStateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "amount",
+          "currency",
+          "receiptNumber",
+          "createdAt",
+          "settledAt",
+          "simulated",
+          "card",
+          "failureCode",
+          "packageName",
+          "period",
+          "periodStartsAt",
+          "periodEndsAt",
+          "refundOfId",
+          "refunded",
+          "refundRequest"
+        ]
+      },
+      "ReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentKind"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "example": 34900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "Succeeded charges and refunds.",
+            "example": "2026-000001"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Simulated money: label it \"test\"."
+          },
+          "card": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardDto"
+              }
+            ]
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Failed: the provider's reason, such as card_declined or card_region_mismatch."
+          },
+          "packageName": {
+            "nullable": true,
+            "description": "Charges: the package paid for.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "period": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "periodStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The paid period it bought."
+          },
+          "periodEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "refundOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Refunds: the payment refunded."
+          },
+          "refunded": {
+            "type": "number",
+            "description": "Charges: the sum refunded so far.",
+            "example": 0
+          },
+          "refundRequest": {
+            "nullable": true,
+            "description": "Charges: the latest refund request.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundRequestStateDto"
+              }
+            ]
+          },
+          "vatNote": {
+            "nullable": true,
+            "description": "The region's VAT note, shown on the receipt.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "amount",
+          "currency",
+          "receiptNumber",
+          "createdAt",
+          "settledAt",
+          "simulated",
+          "card",
+          "failureCode",
+          "packageName",
+          "period",
+          "periodStartsAt",
+          "periodEndsAt",
+          "refundOfId",
+          "refunded",
+          "refundRequest",
+          "vatNote"
+        ]
+      },
+      "RequestRefundDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why the owner asks, in their words. Staff read it.",
+            "minLength": 1,
+            "maxLength": 1000,
+            "example": "We stopped using it this month."
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "WorkspaceRefDto": {
@@ -11141,6 +14144,11 @@
       "PublicPackageDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "What subscribing names (subscriptions_start)."
+          },
           "key": {
             "type": "string",
             "example": "starter"
@@ -11168,6 +14176,7 @@
           }
         },
         "required": [
+          "id",
           "key",
           "name",
           "description",

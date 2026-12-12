@@ -6,7 +6,7 @@ import { ProfilePage } from "./profile.page";
 
 const me: Me = {
   user: { id: "u1", email: "owner@example.test", name: "Test Owner", locale: "en", emailSuppressed: false, recoveryRequestWaiting: false },
-  accounts: [{ id: "a1", role: "owner", billingCountry: "EG", currency: "EGP", deletionScheduledFor: null, workspaceNames: [], suspension: null }],
+  accounts: [{ id: "a1", role: "owner", billingCountry: "EG", currency: "EGP", deletionScheduledFor: null, workspaceNames: [], suspension: null, region: "egypt", subscription: null }],
   workspaces: [{ id: "w1", accountId: "a1", name: "Test Business 1" }],
 };
 
