@@ -13,6 +13,7 @@ export const validationMessages = defineMessages("validation", {
     passwordMismatch: "The passwords don't match.",
     invalid: "Check this field.",
     email: "Enter an email address, like name@example.com.",
+    pickOne: "Choose at least one.",
   },
   ar: {
     required: "هذا الحقل مطلوب.",
@@ -22,6 +23,7 @@ export const validationMessages = defineMessages("validation", {
     passwordMismatch: "كلمتا المرور غير متطابقتين.",
     invalid: "تحقق من هذا الحقل.",
     email: "أدخل بريدًا إلكترونيًا، مثل name@example.com.",
+    pickOne: "اختر واحدًا على الأقل.",
   },
 });
 

@@ -32,6 +32,11 @@ export const errorMessages = defineMessages("error", {
     signup_closed: "New sign-ups are paused for now. Try again later.",
     reauth_required: "Enter your password again to continue.",
     email_taken: "That email now belongs to another account.",
+    already_member: "That person is already in this account.",
+    owner_cannot_leave: "The owner stays with the account. To end it, delete the account.",
+    invite_for_other_user: "This invite is for another email. Sign out, then open the link again.",
+    last_workspace: "An account keeps at least one workspace. To remove everything, delete the account.",
+    invites_closed: "Invites are paused for now. Try again later.",
     unknown: "Something went wrong. Try again.",
   },
   ar: {
@@ -61,6 +66,11 @@ export const errorMessages = defineMessages("error", {
     signup_closed: "التسجيل الجديد متوقف مؤقتًا. حاول لاحقًا.",
     reauth_required: "أدخل كلمة المرور مجددًا للمتابعة.",
     email_taken: "هذا البريد مرتبط الآن بحساب آخر.",
+    already_member: "هذا الشخص موجود بالفعل في هذا الحساب.",
+    owner_cannot_leave: "يبقى المالك مع الحساب. لإنهائه، احذف الحساب.",
+    invite_for_other_user: "هذه الدعوة لبريد آخر. سجّل الخروج، ثم افتح الرابط مجددًا.",
+    last_workspace: "يحتفظ الحساب بمساحة عمل واحدة على الأقل. لحذف كل شيء، احذف الحساب.",
+    invites_closed: "الدعوات متوقفة مؤقتًا. حاول لاحقًا.",
     unknown: "حدث خطأ. حاول مرة أخرى.",
   },
 });

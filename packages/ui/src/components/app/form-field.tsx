@@ -8,12 +8,14 @@ import { Label } from "../ui/label";
 /** A form error, from React Hook Form or elsewhere: its message is a translation key. */
 export type FormMessage = { message?: string };
 
-/** The text of a form error: its key translated, or a generic message for anything unknown. */
+/** The text of a form error: its key translated; anything unknown is a generic message, or, in an English-only app, the message itself. */
 export function useFormMessage(error?: FormMessage): string | undefined {
-  const { t, has } = useI18n<SharedKey>();
+  const { t, has, canSwitch } = useI18n<SharedKey>();
   if (!error) return undefined;
   const key = error.message ?? "";
-  return has(key) ? t(key) : t("validation.invalid");
+  if (has(key)) return t(key);
+  // An English-only app (the admin) writes its own messages as English text.
+  return !canSwitch && key ? key : t("validation.invalid");
 }
 
 /** ids and aria wiring for a control inside a Field. */

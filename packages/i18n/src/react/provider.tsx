@@ -15,6 +15,8 @@ export type I18nValue<Keys extends string = string> = {
   locale: Locale;
   dir: "ltr" | "rtl";
   setLocale: (locale: Locale) => void;
+  /** False in an English-only app (the admin): the language switch hides itself. */
+  canSwitch: boolean;
   t: Translator<Keys>;
   /** Whether a key has text (for keys that come from data, such as a form error). */
   has: (key: string) => key is Keys;
@@ -35,31 +37,39 @@ function savedLocale(): Locale {
 export function MessagesProvider({
   messages,
   children,
+  englishOnly = false,
 }: {
   messages: Messages<string>;
   children: ReactNode;
+  /** Always English, never saved or switched (the admin, decided 2026-12-12). */
+  englishOnly?: boolean;
 }) {
-  const [locale, setLocaleState] = useState<Locale>(savedLocale);
+  const [locale, setLocaleState] = useState<Locale>(() => (englishOnly ? "en" : savedLocale()));
 
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = dirFor(locale);
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
-    setLocaleState(next);
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      if (englishOnly) return;
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      setLocaleState(next);
+    },
+    [englishOnly],
+  );
 
   const value = useMemo<I18nValue>(
     () => ({
       locale,
       dir: dirFor(locale),
       setLocale,
+      canSwitch: !englishOnly,
       t: createTranslator(messages, locale),
       has: (key: string): key is string => key in messages[locale],
     }),
-    [locale, messages, setLocale],
+    [locale, messages, setLocale, englishOnly],
   );
 
   return <I18nContext value={value}>{children}</I18nContext>;

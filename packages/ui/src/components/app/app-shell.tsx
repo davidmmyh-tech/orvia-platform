@@ -35,6 +35,17 @@ export function BrandMark({ name, subtitle }: { name: string; subtitle?: string 
 
 type ShellProps = {
   brand: ReactNode;
+  /**
+   * Side layout: a slim bar across the top of the page, beside the side bar, such as the
+   * dashboard's workspace menu. Without it there is no top bar (admin).
+   */
+  topBar?: ReactNode;
+  /**
+   * Side layout: the signed-in person's menu (settings, language, sign out), at the foot of the
+   * side bar ("foot"), and in the corner of the folded bar on small screens ("corner"). Replaces
+   * `actions` and the language switch there.
+   */
+  user?: (placement: "corner" | "foot") => ReactNode;
   nav?: ReactNode;
   /** Label of the nav landmark (side layout). */
   navLabel?: string;
@@ -42,8 +53,9 @@ type ShellProps = {
   children: ReactNode;
   /**
    * header: brand, nav and actions in a top bar (dashboard).
-   * side: a 240px side bar with the nav as a column and the actions at its foot (admin,
-   * design/AdminDashboard.dc.html). Below 1024px the side bar folds into a top bar.
+   * side: a 240px side bar with the nav as a column and the actions at its foot (admin and
+   * dashboard, design/AdminDashboard.dc.html and UserDashboard.dc.html). Below 1024px the side bar
+   * folds into a top bar.
    */
   layout?: "header" | "side";
 };
@@ -56,7 +68,7 @@ export function AppShell({ layout = "header", ...props }: ShellProps) {
   return layout === "side" ? <SideShell {...props} /> : <HeaderShell {...props} />;
 }
 
-function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout">) {
+function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout" | "topBar" | "user">) {
   return (
     <div className="min-h-dvh">
       <header className="border-b border-border bg-card">
@@ -74,30 +86,37 @@ function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout
   );
 }
 
-function SideShell({ brand, nav, navLabel, actions, children }: Omit<ShellProps, "layout">) {
+function SideShell({ brand, topBar, user, nav, navLabel, actions, children }: Omit<ShellProps, "layout">) {
+  const fallback = (
+    <>
+      {actions}
+      <LanguageSwitch />
+    </>
+  );
   return (
     <div className="min-h-dvh lg:flex">
       <aside className="flex flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
         <div className="flex items-center justify-between gap-3 px-2">
           {brand}
-          <div className="flex items-center gap-2 lg:hidden">
-            {actions}
-            <LanguageSwitch />
-          </div>
+          <div className="flex items-center gap-2 lg:hidden">{user ? user("corner") : fallback}</div>
         </div>
         {nav && (
           <nav aria-label={navLabel} className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
             {nav}
           </nav>
         )}
-        <div className="mt-auto hidden flex-col gap-3 border-t border-border px-2 pt-4 lg:flex">
-          {actions}
-          <LanguageSwitch />
-        </div>
+        <div className={user ? "mt-auto hidden border-t border-border pt-3 lg:block" : "mt-auto hidden flex-col gap-3 border-t border-border px-2 pt-4 lg:flex"}>{user ? user("foot") : fallback}</div>
       </aside>
-      <main className="min-w-0 flex-1 px-6 pt-7 pb-12 lg:px-8">
-        <div className="mx-auto max-w-6xl">{children}</div>
-      </main>
+      <div className="min-w-0 flex-1">
+        {topBar && (
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-8">
+            {topBar}
+          </header>
+        )}
+        <main className="px-6 pt-7 pb-12 lg:px-8">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }
