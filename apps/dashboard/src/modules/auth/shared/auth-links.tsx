@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 /** "Question? Link" under an auth form. */
-export function AuthFooterLink({ question, to, children }: { question?: string; to: "/sign-in" | "/sign-up" | "/forgot-password"; children: ReactNode }) {
+export function AuthFooterLink({ question, to, children }: { question?: string; to: "/sign-in" | "/sign-up" | "/forgot-password" | "/recover-account"; children: ReactNode }) {
   return (
     <p className="text-center text-sm text-muted-foreground">
       {question}{" "}

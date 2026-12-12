@@ -15,7 +15,7 @@ export function useProfile(me: Me) {
   const save = useMutation({
     mutationFn: (values: ProfileValues) => updateMe(values),
     onSuccess: (profile) => {
-      queryClient.setQueryData(meQuery.queryKey, (old) => (old ? { ...old, user: profile } : old));
+      queryClient.setQueryData(meQuery.queryKey, (old) => (old ? { ...old, user: { ...old.user, ...profile } } : old));
       setLocale(profile.locale);
       form.reset({ name: profile.name, locale: profile.locale });
     },

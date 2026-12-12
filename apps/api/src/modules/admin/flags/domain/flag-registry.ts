@@ -10,6 +10,8 @@ export const FLAG_KEYS = [
   "customer_invites",
   /** Pauses the daily purge of deleted accounts (docs/features/customer-accounts/deleting-accounts-and-users.md). On: due deletions wait; asking and canceling still work. */
   "account_purge_paused",
+  /** Lost owner recovery requests (docs/features/customer-accounts/admin-views-bounces-and-recovery.md). Off: new requests are refused; waiting ones can still be decided. */
+  "account_recovery",
 ] as const;
 
 export type FlagKey = (typeof FLAG_KEYS)[number];

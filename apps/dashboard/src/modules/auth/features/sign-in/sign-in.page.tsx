@@ -52,6 +52,9 @@ export function SignInPage({ onSignedIn, notice }: { onSignedIn: () => void; not
         </form>
         {problem?.kind === "notVerified" && <ResendVerification email={problem.email} />}
         <AuthFooterLink to="/forgot-password">{t("auth.signIn.forgot")}</AuthFooterLink>
+        <AuthFooterLink question={t("auth.signIn.lostEmail")} to="/recover-account">
+          {t("auth.signIn.recoverLink")}
+        </AuthFooterLink>
         <AuthFooterLink question={t("auth.signIn.noAccount")} to="/sign-up">
           {t("auth.signIn.signUpLink")}
         </AuthFooterLink>

@@ -5,6 +5,7 @@ import { AppConfig } from "../../config/app-config";
 import { AccountsModule } from "./accounts/accounts.module";
 import { CustomerAuthModule } from "./auth/auth.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { RecoveryModule } from "./recovery/recovery.module";
 
 /**
  * Everything the dashboard calls as a signed-in (or signing-in) customer, under /v1 outside
@@ -12,7 +13,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
  * (customer-accounts/README.md, Staff and customer isolation).
  */
 @Module({
-  imports: [CustomerAuthModule, AccountsModule, NotificationsModule],
+  imports: [CustomerAuthModule, AccountsModule, NotificationsModule, RecoveryModule],
 })
 export class CustomerModule implements NestModule {
   constructor(private readonly config: AppConfig) {}

@@ -27,3 +27,8 @@ export async function updateMe(body: UpdateMeBody): Promise<Profile> {
 export async function logout(): Promise<void> {
   unwrap(await api.POST("/v1/auth/logout"));
 }
+
+/** "This wasn't me": cancels a recovery request linked to the account the user owns. */
+export async function cancelRecovery(): Promise<void> {
+  unwrap(await api.DELETE("/v1/me/account-recovery"));
+}

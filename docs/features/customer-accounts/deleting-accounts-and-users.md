@@ -116,7 +116,7 @@ flowchart LR
   - that nobody can work in it from now on, and that it is deleted on the date shown unless they cancel;
   - whether their user goes too: "Your user is deleted with it", or "Your user stays, because you also work in {accounts}";
   - for "Delete my user", the accounts they leave;
-  - that records the law requires are kept (once plan 02 adds them), and that they can export first.
+  - that records the law requires are kept (once plan 05 adds them), and that they can export first.
 - **Invites into an account being deleted** are refused (`account_pending_deletion`) on preview and accept. They work again if the deletion is canceled.
 - **Export** is one ZIP file: `data.json` (the account's country, currency and dates, its workspaces, members with name, email, role and workspaces, and open invites) and a `files/` folder with every file the account's work holds, one folder per workspace id (images, assets, models and any other file later plans store). `data.json` carries an `exportVersion`, raised when its layout changes. No password hashes, tokens or session data. Today the account holds no files, so `files/` is empty and the ZIP is built on request. When the plan that adds file storage lands, export becomes a job: it builds the ZIP in storage, and emails the owner a download link that expires. That plan adds its files to the export and the purge, with tests.
 - **Grace period: 14 days**, counted from the request. Canceling restores everything as it was: nothing is deleted before the purge.
@@ -127,8 +127,8 @@ flowchart LR
   - admins and members of the account: deletion canceled, account deleted. They get no email when it starts; the account stops for them then and shows as being deleted;
   - someone deleting their own user at once: user deleted, sent to the address being deleted.
 - **Invites the deleted person sent** to other accounts stay valid; the inviter shows as nobody.
-- **Subscriptions (plan 02):** when billing exists, the request cancels the account's subscription at once, with no refund, and canceling the deletion does not bring it back. Plan 02 adds this step and the financial records kept by law.
-- **Providers:** today the only provider is email, and Orvia stores no contacts there, so there is nothing to delete. Plan 02 adds the payment provider's customer deletion to the purge, and the storage plan its files.
+- **Subscriptions (plan 05):** when billing exists, the request cancels the account's subscription at once, with no refund, and canceling the deletion does not bring it back. Plan 05 adds this step and the financial records kept by law.
+- **Providers:** today the only provider is email, and Orvia stores no contacts there, so there is nothing to delete. Plan 05 adds the payment provider's customer deletion to the purge, and the storage plan its files.
 - **Logs** hold ids only (backend-logging rules), so they need no clean-up. Database backups age out on their normal schedule.
 - **Audit events:** `account.deletion_requested`, `account.deletion_canceled`, `user.deleted` (deleted at once, actor: the user), `account.deleted` (actor: system; notes whether the user went). Ids and dates only.
 - **Arabic:** every page, error and email in English and Arabic; dates through `Intl` in the reader's language.

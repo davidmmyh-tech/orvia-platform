@@ -46,3 +46,16 @@ export async function previewInvite(token: string, signal?: AbortSignal): Promis
 export async function acceptInvite(body: AcceptInviteBody): Promise<string> {
   return unwrap(await api.POST("/v1/invites/accept", { body })).workspaceId;
 }
+
+export type RecoveryRequestBody = components["schemas"]["RequestRecoveryDto"];
+export type RecoveryAnswers = components["schemas"]["RecoveryAnswersDto"];
+
+/** Asks for account recovery: a confirm link goes to the new address. */
+export async function requestRecovery(body: RecoveryRequestBody): Promise<void> {
+  unwrap(await api.POST("/v1/auth/account-recovery", { body }));
+}
+
+/** Opens the recovery confirm link: the request goes to staff. */
+export async function confirmRecovery(token: string): Promise<void> {
+  unwrap(await api.POST("/v1/auth/account-recovery/confirm", { body: { token } }));
+}

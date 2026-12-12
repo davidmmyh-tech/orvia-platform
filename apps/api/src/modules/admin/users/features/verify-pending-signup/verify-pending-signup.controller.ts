@@ -6,6 +6,7 @@ import { ApiDataResponse } from "../../../../../common/responses/api-data-respon
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
 import { Clock } from "../../../../../infra/clock/clock";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
+import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
 import { SignupCompleter } from "../../../../customer/auth/auth.module";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
 import { UsersEvent } from "../../domain/users.events";
@@ -19,6 +20,7 @@ export class VerifyPendingSignupController {
     private readonly prisma: PrismaService,
     private readonly completer: SignupCompleter,
     private readonly audit: AuditLog,
+    private readonly counters: DailyCounters,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -58,6 +60,7 @@ export class VerifyPendingSignupController {
     if (!created) throw new NotFoundException("Pending sign-up not found");
 
     this.logger.info({ event: UsersEvent.pendingSignupVerified, actorId: actor.id, pendingSignupId, userId: created.userId }, "Sign-up verified by staff");
+    await this.counters.add("signups_verified");
     return created;
   }
 }

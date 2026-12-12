@@ -41,6 +41,13 @@ export const ErrorCode = {
   last_workspace: "last_workspace",
   // Deleting accounts and users (docs/features/customer-accounts/deleting-accounts-and-users.md)
   account_pending_deletion: "account_pending_deletion",
+  // Admin views, email bounces and owner recovery (docs/features/customer-accounts/admin-views-bounces-and-recovery.md)
+  recovery_closed: "recovery_closed",
+  recovery_unconfirmed: "recovery_unconfirmed",
+  recovery_limit: "recovery_limit",
+  recovery_cooldown: "recovery_cooldown",
+  recovery_stale: "recovery_stale",
+  account_suspended: "account_suspended",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

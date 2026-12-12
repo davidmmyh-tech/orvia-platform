@@ -23,6 +23,7 @@ import { createEmailProvider } from "./email/email-provider.registry";
             EMAIL_REPLY_TO: config.get("EMAIL_REPLY_TO"),
             RESEND_API_KEY: config.get("RESEND_API_KEY"),
             EMAIL_OUTBOX_DIR: config.get("EMAIL_OUTBOX_DIR"),
+            EMAIL_WEBHOOK_SECRET: config.get("EMAIL_WEBHOOK_SECRET"),
           },
           logger,
         );

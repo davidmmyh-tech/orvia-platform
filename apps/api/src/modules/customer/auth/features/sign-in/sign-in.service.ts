@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
+import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
 import { AppException, RetryLaterException } from "../../../../../common/errors/app-exception";
 import { ErrorCode } from "../../../../../common/errors/error-codes";
 import { PasswordHasher } from "../../../../../common/security/password";
@@ -22,6 +23,7 @@ export class SignInService {
     private readonly limiter: SignInLimiter,
     private readonly notifications: Notifications,
     private readonly links: DashboardLinks,
+    private readonly counters: DailyCounters,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -50,6 +52,8 @@ export class SignInService {
       const reason: LoginFailureReason = user ? "wrong_password" : matches ? "not_verified" : "unknown_email";
       const { blockStarted } = await this.limiter.fail(email, ip);
       this.logger.warn({ event: CustomerAuthEvent.loginFailed, reason, userId: user?.id }, "Customer sign-in failed");
+      await this.counters.add("sign_in_failed");
+      if (blockStarted) await this.counters.add("sign_in_blocked");
       if (blockStarted && user) {
         this.logger.warn({ event: CustomerAuthEvent.loginBlocked, userId: user.id }, "Customer sign-in blocked for one IP");
         await this.notifications.send(

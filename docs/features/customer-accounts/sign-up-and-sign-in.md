@@ -33,7 +33,7 @@ sequenceDiagram
 ```
 
 - **Why `pending_signups`:** if sign-up created the user at once, a stranger could register someone else's email with a password the stranger knows, wait for the owner to sign up and click the link, and then share that user. Each attempt keeps its own password; only the attempt whose link is opened becomes the user, so the owner's own password always wins.
-- **Opening the link is the first sign-in.** It sets `accounts.activated_at`, which starts the trial (plan 02).
+- **Opening the link is the first sign-in.** It sets `accounts.activated_at`, which starts the trial (plan 05).
 - **Tokens:** 32 random bytes, only a SHA-256 hash stored, single use. Verification: 24 hours. Reset and email change: 1 hour. A new token of the same kind ends the previous one.
 - **Tokens travel in the URL fragment** (`#token=…`), never the query string, so they stay out of server logs and `Referer` headers. The page sends the token in the request body, then removes it from the address bar.
 - **Expired** pending sign-ups and tokens are removed by a daily job.

@@ -6,7 +6,7 @@ import { AppException } from "../../../../common/errors/app-exception";
 import { ErrorCode } from "../../../../common/errors/error-codes";
 import { ErrorResponse } from "../../../../common/errors/error-response";
 import { PrismaService } from "../../../../infra/database/prisma.service";
-import { accountPendingDeletion, notFound } from "./errors";
+import { accountPendingDeletion, accountSuspended, notFound } from "./errors";
 import type { Membership } from "./membership";
 import { isUuid } from "./uuid";
 import type { AccountRole } from "../../../../generated/prisma/enums";
@@ -24,7 +24,10 @@ export const manages = (role: AccountRole) => RANK[role] >= RANK.admin;
 const ACCESS = "customer:access";
 const DURING_DELETION = "customer:during-deletion";
 
-/** The route stays open while its account is scheduled for deletion (export, cancel, leave). */
+/**
+ * The route stays open while its account is scheduled for deletion or suspended by staff: export,
+ * the deletion routes and leave. People can always take their data out, delete it, or go.
+ */
 export const DuringDeletion = () => SetMetadata(DURING_DELETION, true);
 
 
@@ -52,10 +55,16 @@ export class AccountAccessGuard implements CanActivate {
     if (RANK[req.membership.role] < RANK[need.role]) {
       throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, `Needs the account's ${need.role} role`);
     }
-    // Scheduled for deletion: nobody works in it (deleting-accounts-and-users.md).
+    // Scheduled for deletion or suspended by staff: nobody works in it (deleting-accounts-and-users.md,
+    // admin-views-bounces-and-recovery.md).
     if (!this.reflector.get<boolean | undefined>(DURING_DELETION, context.getHandler())) {
-      const pending = await this.prisma.accountDeletion.count({ where: { accountId: req.membership.accountId, status: "scheduled" } });
+      const accountId = req.membership.accountId;
+      const [pending, suspended] = await Promise.all([
+        this.prisma.accountDeletion.count({ where: { accountId, status: "scheduled" } }),
+        this.prisma.accountSuspension.count({ where: { accountId, liftedAt: null } }),
+      ]);
       if (pending > 0) throw accountPendingDeletion();
+      if (suspended > 0) throw accountSuspended();
     }
     return true;
   }
@@ -80,9 +89,9 @@ export class AccountAccessGuard implements CanActivate {
 }
 
 const forbiddenFor: Record<AccountRole, string> = {
-  owner: "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
-  admin: "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
-  member: "`account_pending_deletion` or `csrf_invalid`",
+  owner: "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+  admin: "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+  member: "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
 };
 
 /** The route's `{accountId}` must be an account the caller belongs to, with at least `role`. */

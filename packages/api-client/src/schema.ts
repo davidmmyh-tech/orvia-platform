@@ -466,6 +466,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/customer-accounts/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer numbers
+         * @description Staff admins. Per day for the last 30 days, and totals now.
+         */
+        get: operations["customerAccounts_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer accounts
+         * @description Staff admins. Newest first, 25 a page; search by an owner's exact email, or part of a workspace or owner name.
+         */
+        get: operations["customerAccounts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One customer account
+         * @description Staff admins. Members, workspaces, open invites, deletions, suspensions and the last 50 audit events. Read-only.
+         */
+        get: operations["customerAccounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Suspend an account
+         * @description Staff admins, by hand. Nobody works in the account until it is lifted; its people see the reason (and the message, as written). Export, deletion and leaving still work. Emails the owner. Recorded as `account.suspended`.
+         */
+        put: operations["customerAccounts_suspend"];
+        post?: never;
+        /**
+         * Lift a suspension
+         * @description Staff admins. The account works again; the owner is emailed. Recorded as `account.suspension_lifted`.
+         */
+        delete: operations["customerAccounts_liftSuspension"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/recovery-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recovery requests
+         * @description Any staff member. Oldest first, 25 a page; by default those waiting for staff (waiting and linked).
+         */
+        get: operations["recoveryRequests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/recovery-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One recovery request
+         * @description Any staff member. The answers as written, and the linked account's basic details.
+         */
+        get: operations["recoveryRequests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/recovery-requests/{requestId}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link a request to an account
+         * @description Staff admins. Only a confirmed request (`waiting`), to an account not being deleted, at most 3 a week per account. Warns the owner's current address; approval opens 24 hours later.
+         */
+        put: operations["recoveryRequests_link"];
+        post?: never;
+        /**
+         * Unlink a request
+         * @description Staff admins, for a wrong link: back to `waiting`.
+         */
+        delete: operations["recoveryRequests_unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/recovery-requests/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a recovery request
+         * @description Staff admins, 24 hours after linking at the earliest. The owner's sign-in email becomes the new address, every session ends, and a set-password link (24 hours) goes there. Members and the old address are told. Recorded as `account_recovery.approved`.
+         */
+        post: operations["recoveryRequests_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/recovery-requests/{requestId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a recovery request
+         * @description Staff admins. The person is told "we could not verify your request", never why. Recorded as `account_recovery.rejected`.
+         */
+        post: operations["recoveryRequests_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/email-suppressions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is this address suppressed?
+         * @description Staff admins. Exact address only: suppressions are stored as hashes, so they cannot be listed.
+         */
+        get: operations["emailSuppressions_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Lift a suppression
+         * @description Staff admins, when the person fixed their mailbox. Emails go out again. The provider may keep its own list: lift it there too. Recorded as `email_suppression.removed`.
+         */
+        delete: operations["emailSuppressions_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -742,6 +954,86 @@ export interface paths {
          */
         post: operations["users_changePassword"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email provider events
+         * @description Public, for the email provider only: signed with the webhook secret (`svix-id`, `svix-timestamp`, `svix-signature`), at most 5 minutes old. A permanent bounce or a complaint suppresses the address; an address taken off the provider's list is lifted. Repeated events change nothing.
+         */
+        post: operations["webhooks_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/account-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to recover an account
+         * @description Public. For an owner who lost both their email and password. Stores the questionnaire and emails a confirm link (24 hours) to the new address; staff review it once confirmed. Answers the same whether or not any account matches.
+         */
+        post: operations["auth_requestRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/account-recovery/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the new address of a recovery request
+         * @description Public, with the link's token. The request then waits for staff; when its old email is an owner's, it is linked to that account and the owner's address is warned.
+         */
+        post: operations["auth_confirmRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/account-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * This wasn't me
+         * @description The signed-in owner cancels every recovery request linked to them (`auth_me` `recoveryRequestWaiting`). Recorded as `account_recovery.canceled`.
+         */
+        delete: operations["me_cancelRecovery"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1754,7 +2046,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -1835,6 +2127,331 @@ export interface components {
              */
             workspaceId: string;
         };
+        DailySeriesDto: {
+            /** @example signups_requested */
+            name: string;
+            /** @description One value per day of `days`. */
+            values: number[];
+        };
+        CustomerOverviewDto: {
+            /**
+             * @description The last 30 days, oldest first (YYYY-MM-DD, UTC).
+             * @example [
+             *       "2026-01-05"
+             *     ]
+             */
+            days: string[];
+            /** @description Per day: signups_requested, signups_verified, sign_in_failed, sign_in_blocked, emails_sent, emails_failed, emails_suppressed, bounces, complaints, invites_sent, invites_accepted, deletions_requested, deletions_completed, recovery_requests, purge_failed. */
+            series: components["schemas"]["DailySeriesDto"][];
+            /** @example 12 */
+            accounts: number;
+            /** @example 30 */
+            members: number;
+            /** @example 1 */
+            deletionsScheduled: number;
+            /** @example 0 */
+            suspended: number;
+            /**
+             * @description Recovery requests waiting for staff (waiting or linked).
+             * @example 1
+             */
+            recoveryWaiting: number;
+            /**
+             * Format: date-time
+             * @description When the oldest of them was confirmed.
+             */
+            recoveryOldestAt: string | null;
+            /**
+             * Format: date-time
+             * @description The account purge job's last run.
+             */
+            purgeLastRunAt: string | null;
+        };
+        /** @enum {string} */
+        Currency: "EGP" | "USD";
+        CustomerAccountSummaryDto: {
+            /**
+             * Format: uuid
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            id: string;
+            /** @example Test Owner */
+            ownerName: string;
+            /** @example owner@example.test */
+            ownerEmail: string;
+            /**
+             * @description Oldest first.
+             * @example [
+             *       "Test Business 1"
+             *     ]
+             */
+            workspaceNames: string[];
+            /**
+             * @description Everyone in the account, the owner included.
+             * @example 3
+             */
+            memberCount: number;
+            /**
+             * @description ISO 3166-1 alpha-2.
+             * @example EG
+             */
+            billingCountry: string;
+            /** @example EGP */
+            currency: components["schemas"]["Currency"];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Set while a deletion is scheduled.
+             */
+            deletionScheduledFor: string | null;
+            /**
+             * @description Staff suspended it and have not lifted it.
+             * @example false
+             */
+            suspended: boolean;
+        };
+        CustomerAccountPageDto: {
+            /** @description This page's items. */
+            items: components["schemas"]["CustomerAccountSummaryDto"][];
+            /**
+             * @description Pass it back for the next page; null on the last page.
+             * @example 1042
+             */
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        AccountRole: "owner" | "admin" | "member";
+        CustomerMemberDto: {
+            /** Format: uuid */
+            userId: string;
+            /** @example Test Member */
+            name: string;
+            /** @example member-1@example.test */
+            email: string;
+            /** @example member */
+            role: components["schemas"]["AccountRole"];
+            /** Format: date-time */
+            joinedAt: string;
+            /** Format: date-time */
+            lastSignInAt: string | null;
+            /**
+             * @description Emails to this address stopped (bounce or complaint).
+             * @example false
+             */
+            emailSuppressed: boolean;
+        };
+        CustomerWorkspaceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Test Business 1 */
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CustomerInviteDto: {
+            /** @example new-member@example.test */
+            email: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @enum {string} */
+        AccountDeletionStatus: "scheduled" | "canceled" | "completed";
+        CustomerDeletionDto: {
+            /** @example scheduled */
+            status: components["schemas"]["AccountDeletionStatus"];
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        /** @enum {string} */
+        AccountSuspensionReason: "payment_issue" | "terms_violation" | "security_review" | "other";
+        CustomerSuspensionDto: {
+            /** @example payment_issue */
+            reason: components["schemas"]["AccountSuspensionReason"];
+            /** @description Shown to the customer as written. */
+            message: string | null;
+            /** Format: date-time */
+            suspendedAt: string;
+            /** @example Test admin-1 */
+            suspendedBy: string;
+            /** Format: date-time */
+            liftedAt: string | null;
+            liftedBy: string | null;
+        };
+        CustomerAccountDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example EG */
+            billingCountry: string;
+            /** @example EGP */
+            currency: components["schemas"]["Currency"];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description The owner's first sign-in.
+             */
+            activatedAt: string | null;
+            /** @description The owner first, then by join date. */
+            members: components["schemas"]["CustomerMemberDto"][];
+            workspaces: components["schemas"]["CustomerWorkspaceDto"][];
+            openInvites: components["schemas"]["CustomerInviteDto"][];
+            /** @description Newest first. */
+            deletions: components["schemas"]["CustomerDeletionDto"][];
+            /** @description Newest first; the first is active when its liftedAt is null. */
+            suspensions: components["schemas"]["CustomerSuspensionDto"][];
+            /** @description The last 50 audit events about the account, its workspaces, its members and recovery requests. Newest first. */
+            recentActivity: components["schemas"]["AuditEventDto"][];
+        };
+        SuspendAccountDto: {
+            /**
+             * @description Why. Shown to the account's people, translated.
+             * @example payment_issue
+             */
+            reason: components["schemas"]["AccountSuspensionReason"];
+            /**
+             * @description Optional words to the customer, shown as written. No internal notes.
+             * @example Contact support to update your billing details.
+             */
+            message: string | null;
+        };
+        /** @enum {string} */
+        AccountRecoveryStatus: "unconfirmed" | "waiting" | "linked" | "approved" | "rejected" | "canceled" | "expired";
+        RecoveryRequestSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example waiting */
+            status: components["schemas"]["AccountRecoveryStatus"];
+            /** @example Test Owner */
+            name: string;
+            /** @example new-owner@example.test */
+            newEmail: string;
+            /**
+             * @description Null: they don't remember it.
+             * @example owner@example.test
+             */
+            oldEmail: string | null;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            confirmedAt: string | null;
+            /** Format: uuid */
+            accountId: string | null;
+            /**
+             * Format: date-time
+             * @description Linked: when an admin may approve (24 hours after linking).
+             */
+            approvableAt: string | null;
+        };
+        RecoveryRequestPageDto: {
+            /** @description This page's items. */
+            items: components["schemas"]["RecoveryRequestSummaryDto"][];
+            /**
+             * @description Pass it back for the next page; null on the last page.
+             * @example 1042
+             */
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        RecoveryQuestion: "businessName" | "signUpDate" | "billingCountry" | "billingCurrency" | "subscription" | "workspaceCount" | "workspaceNames" | "workspaceBrands" | "memberCount" | "memberNames" | "pendingInvites" | "lastInvited" | "lastPayment" | "card" | "lastInvoice" | "lastSignIn" | "lastWorkspaceChange" | "lastInviteSent" | "lastMemberChange" | "lastExport" | "lastBillingChange";
+        RecoveryAnswerDto: {
+            /** @example businessName */
+            question: components["schemas"]["RecoveryQuestion"];
+            /** @description As written. Null: "I don't remember". */
+            answer: string | null;
+        };
+        /** @enum {string} */
+        AccountRecoveryRejection: "no_account" | "not_convinced" | "other";
+        RecoveryRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example waiting */
+            status: components["schemas"]["AccountRecoveryStatus"];
+            /** @example Test Owner */
+            name: string;
+            /** @example new-owner@example.test */
+            newEmail: string;
+            /**
+             * @description Null: they don't remember it.
+             * @example owner@example.test
+             */
+            oldEmail: string | null;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            confirmedAt: string | null;
+            /** Format: uuid */
+            accountId: string | null;
+            /**
+             * Format: date-time
+             * @description Linked: when an admin may approve (24 hours after linking).
+             */
+            approvableAt: string | null;
+            /** @example en */
+            locale: components["schemas"]["Locale"];
+            /** @description Every question, in the form's order. */
+            answers: components["schemas"]["RecoveryAnswerDto"][];
+            /** Format: date-time */
+            linkedAt: string | null;
+            /** @description The staff member who linked it; null when linked by its old email, or not linked. */
+            linkedBy: string | null;
+            /**
+             * @description Linked by its old email, at confirmation.
+             * @example false
+             */
+            linkedAutomatically: boolean;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedBy: string | null;
+            rejection: components["schemas"]["AccountRecoveryRejection"] | null;
+            /** @description Why the admin approved or rejected. */
+            staffNote: string | null;
+            /**
+             * @description Requests linked to this account in the last 7 days (the limit is 3). 0 when not linked.
+             * @example 1
+             */
+            linkedThisWeek: number;
+            /** @description The linked account's basic details, for the review. */
+            account: components["schemas"]["CustomerAccountDetailDto"] | null;
+        };
+        LinkRecoveryDto: {
+            /**
+             * Format: uuid
+             * @description The account the answers describe.
+             */
+            accountId: string;
+        };
+        ApproveRecoveryDto: {
+            /**
+             * @description Why the admin is convinced. Kept with the request.
+             * @example Answers match the workspaces, team and sign-up month.
+             */
+            note: string;
+        };
+        RejectRecoveryDto: {
+            /** @example not_convinced */
+            reason: components["schemas"]["AccountRecoveryRejection"];
+            /** @description For staff only; the person never sees it. */
+            note: string | null;
+        };
+        /** @enum {string} */
+        EmailSuppressionReason: "bounced" | "complained";
+        SuppressionDto: {
+            /** @example owner@example.test */
+            email: string;
+            /** @example true */
+            suppressed: boolean;
+            /** @example bounced */
+            reason: components["schemas"]["EmailSuppressionReason"] | null;
+            /** Format: date-time */
+            since: string | null;
+        };
         RegisterDto: {
             /**
              * @description Your name.
@@ -1901,7 +2518,7 @@ export interface components {
              */
             password: string;
         };
-        MeUserDto: {
+        MeSignedInUserDto: {
             /**
              * Format: uuid
              * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
@@ -1919,14 +2536,34 @@ export interface components {
              * @example en
              */
             locale: components["schemas"]["Locale"];
+            /**
+             * @description Emails to this address stopped: it bounced or marked our email as spam. The dashboard asks the user to change it.
+             * @example false
+             */
+            emailSuppressed: boolean;
+            /**
+             * @description Someone asked to recover this owner's access and the request is linked to their account: the dashboard offers "This wasn't me".
+             * @example false
+             */
+            recoveryRequestWaiting: boolean;
         };
-        /**
-         * @description The caller's role in this account.
-         * @enum {string}
-         */
-        AccountRole: "owner" | "admin" | "member";
-        /** @enum {string} */
-        Currency: "EGP" | "USD";
+        MeSuspensionDto: {
+            /**
+             * @description Why, as a key the dashboard translates.
+             * @example payment_issue
+             */
+            reason: components["schemas"]["AccountSuspensionReason"];
+            /**
+             * @description Words from Orvia's team to the customer, shown as written (English).
+             * @example Contact support to update your billing details.
+             */
+            message: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-01-05T09:00:00.000Z
+             */
+            since: string;
+        };
         MeAccountDto: {
             /**
              * Format: uuid
@@ -1957,6 +2594,8 @@ export interface components {
              *     ]
              */
             workspaceNames: string[];
+            /** @description Set while staff have suspended the account: its workspaces stay listed, but only export, deletion and leave work. */
+            suspension: components["schemas"]["MeSuspensionDto"] | null;
         };
         MeWorkspaceDto: {
             /**
@@ -1973,7 +2612,7 @@ export interface components {
             name: string;
         };
         MeDto: {
-            user: components["schemas"]["MeUserDto"];
+            user: components["schemas"]["MeSignedInUserDto"];
             accounts: components["schemas"]["MeAccountDto"][];
             /** @description The workspaces the caller can open: all of an account they administer, else those given to them. None of an account scheduled for deletion. */
             workspaces: components["schemas"]["MeWorkspaceDto"][];
@@ -2023,6 +2662,25 @@ export interface components {
              */
             token: string;
         };
+        MeUserDto: {
+            /**
+             * Format: uuid
+             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
+             */
+            id: string;
+            /**
+             * @description Lowercase.
+             * @example owner@example.test
+             */
+            email: string;
+            /** @example Test Owner */
+            name: string;
+            /**
+             * @description The language of the dashboard and of emails.
+             * @example en
+             */
+            locale: components["schemas"]["Locale"];
+        };
         UpdateMeDto: {
             /** @example Test Owner */
             name?: string;
@@ -2043,6 +2701,143 @@ export interface components {
              * @example not-a-real-password
              */
             newPassword: string;
+        };
+        RecoveryAnswersDto: {
+            /**
+             * @description The account's business name (its first workspace). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            businessName: string | null;
+            /**
+             * @description When they signed up (month and year). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            signUpDate: string | null;
+            /**
+             * @description The billing country. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            billingCountry: string | null;
+            /**
+             * @description The billing currency. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            billingCurrency: string | null;
+            /**
+             * @description Subscription status and renewal date. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            subscription: string | null;
+            /**
+             * @description How many workspaces. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            workspaceCount: string | null;
+            /**
+             * @description Each workspace's name. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            workspaceNames: string | null;
+            /**
+             * @description Each workspace's brand name and language. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            workspaceBrands: string | null;
+            /**
+             * @description How many people are in the account. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            memberCount: string | null;
+            /**
+             * @description Their names. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            memberNames: string | null;
+            /**
+             * @description How many invites are waiting. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            pendingInvites: string | null;
+            /**
+             * @description The name of the last person invited. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastInvited: string | null;
+            /**
+             * @description Last payment date and amount. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastPayment: string | null;
+            /**
+             * @description Card brand and last four digits. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            card: string | null;
+            /**
+             * @description Last invoice number. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastInvoice: string | null;
+            /**
+             * @description Last sign-in date. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastSignIn: string | null;
+            /**
+             * @description Last workspace created or renamed (name and date). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastWorkspaceChange: string | null;
+            /**
+             * @description Last invite sent (to whom). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastInviteSent: string | null;
+            /**
+             * @description Last member removed or role changed. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastMemberChange: string | null;
+            /**
+             * @description Last data export. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastExport: string | null;
+            /**
+             * @description Last change to billing details. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastBillingChange: string | null;
+        };
+        RequestRecoveryDto: {
+            /**
+             * @description Your name.
+             * @example Test Owner
+             */
+            name: string;
+            /**
+             * @description The address to sign in with from now on. Any case; stored lowercase.
+             * @example new-owner@example.test
+             */
+            newEmail: string;
+            /**
+             * @description The email they signed up with. Null: they don't remember it (the main case).
+             * @example owner@example.test
+             */
+            oldEmail: string | null;
+            /**
+             * @description The language the page is in; the emails to the new address use it.
+             * @example en
+             */
+            locale: components["schemas"]["Locale"];
+            answers: components["schemas"]["RecoveryAnswersDto"];
+        };
+        ConfirmRecoveryDto: {
+            /**
+             * @description The token from the link (`#token=`).
+             * @example not-a-real-token
+             */
+            token: string;
         };
         WorkspaceRefDto: {
             /**
@@ -3522,6 +4317,720 @@ export interface operations {
             };
         };
     };
+    customerAccounts_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerOverviewDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_list: {
+        parameters: {
+            query?: {
+                /** @description A workspace or owner name (part of it, any case), or an owner's exact email. */
+                q?: string;
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerAccountPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` or `bad_request` (invalid cursor) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerAccountDetailDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendAccountDto"];
+            };
+        };
+        responses: {
+            /** @description Suspended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: already suspended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_liftSuspension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lifted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: not suspended. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recoveryRequests_list: {
+        parameters: {
+            query?: {
+                /** @description Default: those waiting for staff (waiting and linked). */
+                status?: components["schemas"]["AccountRecoveryStatus"];
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecoveryRequestPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` or `bad_request` (invalid cursor) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recoveryRequests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecoveryRequestDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recoveryRequests_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRecoveryDto"];
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors), `account_pending_deletion` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such request or account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `recovery_unconfirmed`, `recovery_limit` or `conflict` (not waiting). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recoveryRequests_unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: not linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recoveryRequests_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRecoveryDto"];
+            };
+        };
+        responses: {
+            /** @description Approved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed`: a note is required. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `recovery_cooldown` (details: `approvableAt`), `recovery_stale`, `email_taken` or `conflict` (not linked). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recoveryRequests_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRecoveryDto"];
+            };
+        };
+        responses: {
+            /** @description Rejected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: not waiting or linked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    emailSuppressions_get: {
+        parameters: {
+            query: {
+                /** @description The exact address, any case. */
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SuppressionDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    emailSuppressions_remove: {
+        parameters: {
+            query: {
+                /** @description The exact address, any case. */
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lifted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: not suppressed. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     auth_register: {
         parameters: {
             query?: never;
@@ -4210,6 +5719,189 @@ export interface operations {
             };
         };
     };
+    webhooks_email: {
+        parameters: {
+            query?: never;
+            header: {
+                "svix-signature": string;
+                "svix-timestamp": string;
+                "svix-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Received (also for events Orvia ignores). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `bad_request`: no body. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: signature missing, wrong or too old. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_requestRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestRecoveryDto"];
+            };
+        };
+        responses: {
+            /** @description Received; a confirm link is on its way to the new address. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed`: every question needs an answer, or null for "I don't remember". */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `recovery_closed` (flag `account_recovery` off) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited`: 5 a day per IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_confirmRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRecoveryDto"];
+            };
+        };
+        responses: {
+            /** @description Confirmed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `token_invalid` or `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    me_cancelRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canceled. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no request is linked to you. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     members_list: {
         parameters: {
             query?: never;
@@ -4242,7 +5934,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4304,7 +5996,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4353,7 +6045,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4424,7 +6116,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4481,7 +6173,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4542,7 +6234,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4610,7 +6302,7 @@ export interface operations {
             /**
              * @description `invites_closed`, `forbidden` or `csrf_invalid`
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
             403: {
                 headers: {
@@ -4685,7 +6377,7 @@ export interface operations {
             /**
              * @description `invites_closed`, `forbidden` or `csrf_invalid`
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
             403: {
                 headers: {
@@ -4744,7 +6436,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4915,7 +6607,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4975,7 +6667,7 @@ export interface operations {
             /**
              * @description `reauth_required`, `forbidden` (a member) or `csrf_invalid`
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
             403: {
                 headers: {
@@ -5050,7 +6742,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5101,7 +6793,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5153,7 +6845,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5201,7 +6893,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5251,7 +6943,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid` */
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;

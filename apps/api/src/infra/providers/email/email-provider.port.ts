@@ -13,7 +13,24 @@ export const EmailOperation = { send: "email.send" } as const;
 /** Codes this capability adds to ProviderErrorCode. */
 export const EmailErrorCode = {
   invalidRecipient: "email_invalid_recipient",
+  /** A webhook whose signature is missing, wrong or too old. Thrown as ProviderRejected. */
+  webhookRefused: "email_webhook_refused",
 } as const;
+
+/** A webhook request as it arrived: the exact bytes (signatures cover them) and its headers, lower-cased. */
+export interface IncomingWebhook {
+  rawBody: Buffer;
+  headers: Record<string, string | undefined>;
+}
+
+/**
+ * What the provider told us, in our words (admin-views-bounces-and-recovery.md, Email bounces).
+ * `bounced` is a permanent bounce only: a temporary one is `ignored`. `unsuppressed`: the address
+ * was taken off the provider's own suppression list.
+ */
+export type EmailWebhookEvent =
+  | { kind: "bounced" | "complained" | "unsuppressed"; eventId: string; recipients: string[] }
+  | { kind: "ignored"; eventId: string };
 
 export interface OutgoingEmail {
   /** One recipient per email, so one person's address never shows in another's message. */
@@ -39,4 +56,9 @@ export interface SentEmail {
 export interface EmailProvider {
   readonly name: EmailProviderName;
   send(email: OutgoingEmail): Promise<SentEmail>;
+  /**
+   * Checks a webhook's signature and reads it. Throws ProviderRejected(`email_webhook_refused`)
+   * when the signature is missing or wrong, or the request is older than 5 minutes (replay).
+   */
+  readWebhook(request: IncomingWebhook): EmailWebhookEvent;
 }

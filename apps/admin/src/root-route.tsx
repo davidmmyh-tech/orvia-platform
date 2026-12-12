@@ -4,7 +4,7 @@ import {
   brandLinkClassName,
   sideNavLinkClassName,
 } from "@orvia/ui/app/app-shell";
-import { Activity, FileText, ToggleRight, UserCheck, Users } from "lucide-react";
+import { Activity, Building2, FileText, KeyRound, MailX, ToggleRight, UserCheck, Users } from "lucide-react";
 import { FullPageError } from "@orvia/ui/app/full-page-error";
 import { Button } from "@orvia/ui/ui/button";
 import {
@@ -56,6 +56,22 @@ function AppShell() {
             <Link to="/users/pending" search={{ email: undefined }} className={sideNavLinkClassName}>
               <UserCheck aria-hidden />
               Sign-ups
+            </Link>
+          )}
+          {staff.role === "admin" && (
+            <Link to="/accounts" search={{ q: undefined }} className={sideNavLinkClassName}>
+              <Building2 aria-hidden />
+              Accounts
+            </Link>
+          )}
+          <Link to="/recovery" search={{ status: undefined }} className={sideNavLinkClassName}>
+            <KeyRound aria-hidden />
+            Recovery
+          </Link>
+          {staff.role === "admin" && (
+            <Link to="/emails/suppressions" search={{ email: undefined }} className={sideNavLinkClassName}>
+              <MailX aria-hidden />
+              Suppressions
             </Link>
           )}
           {staff.role === "admin" && (

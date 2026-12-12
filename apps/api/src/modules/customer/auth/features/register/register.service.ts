@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
+import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
 import { PasswordHasher } from "../../../../../common/security/password";
 import { Clock } from "../../../../../infra/clock/clock";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
@@ -22,6 +23,7 @@ export class RegisterService {
     private readonly notifications: Notifications,
     private readonly quota: EmailQuota,
     private readonly links: DashboardLinks,
+    private readonly counters: DailyCounters,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -68,6 +70,7 @@ export class RegisterService {
     });
     if (await this.quota.take("verify", email)) await this.sendVerification(pending.id, email, body.name.trim(), body.locale, token, hash);
     this.logger.info({ event: CustomerAuthEvent.signupRequested, pendingSignupId: pending.id }, "Sign-up requested");
+    await this.counters.add("signups_requested");
   }
 
   /** A new link for the latest pending sign-up of this email; the old link stops working. */

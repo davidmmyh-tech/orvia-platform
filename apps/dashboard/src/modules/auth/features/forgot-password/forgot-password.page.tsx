@@ -24,6 +24,9 @@ export function ForgotPasswordPage() {
             </Button>
           </form>
         )}
+        <AuthFooterLink question={t("auth.signIn.lostEmail")} to="/recover-account">
+          {t("auth.signIn.recoverLink")}
+        </AuthFooterLink>
         <AuthFooterLink to="/sign-in">{t("auth.forgot.back")}</AuthFooterLink>
       </div>
     </AuthLayout>

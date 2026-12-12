@@ -1,7 +1,7 @@
 # Customer accounts
 
 **Apps:** api, dashboard, admin
-**Status:** part A built (2026-12-11); parts B and C built (2026-12-12); D planned
+**Status:** part A built (2026-12-11); parts B, C and D built (2026-12-12)
 
 ## Purpose
 
@@ -16,7 +16,7 @@ Built and agreed one at a time, in this order.
 | A | Sign up, verify email, sign in and out, reset password, sessions, profile, email and password change | [sign-up-and-sign-in.md](sign-up-and-sign-in.md) |
 | B | Members, roles, invites, workspace access, leave, workspaces (create, rename, delete, switch) | [members-and-workspaces.md](members-and-workspaces.md) (built) |
 | C | Delete a user, an account (grace period, export, scheduled job) | [deleting-accounts-and-users.md](deleting-accounts-and-users.md) (built) |
-| D | Email bounces (Resend webhooks), admin views of accounts, lost owner recovery | planned, needs the audit module |
+| D | Email bounces (Resend webhooks), admin views of accounts, lost owner recovery, suspending an account | [admin-views-bounces-and-recovery.md](admin-views-bounces-and-recovery.md) |
 
 ## Data
 
@@ -34,7 +34,7 @@ erDiagram
 
 - **Roles** (agreed 2026-12-12): each account has exactly one **owner**, the person who signed up, and a user owns at most one account (unique indexes on `account_members` where `role = 'owner'`, by account and by user). Ownership never moves. **Admins** (any number) help run the account; **members** work in the workspaces they are given. See [members-and-workspaces.md](members-and-workspaces.md#roles).
 - **`users` holds only verified people.** A sign-up waits in `pending_signups` until its link is opened (see part A for why).
-- **Billing country and currency** are set at sign-up: Egypt pays in EGP, every other country in USD. Only staff change them (plan 02).
+- **Billing country and currency** are set at sign-up: Egypt pays in EGP, every other country in USD. Only staff change them (plan 05).
 - **The owner and admins open every workspace**; a member opens those in `workspace_access`.
 
 ## Staff and customer isolation
@@ -61,11 +61,13 @@ Sent by the worker (queue `notifications.send-email`) through the email port (`i
 | Verify email; someone tried to register with your email; password reset; password changed; sign-in blocked; confirm new email; your email was changed (to the old address) | A |
 | Invite; removed from an account; your role changed (admin or member); workspace deleted | B |
 | Deletion started (to the owner); account deletion canceled and completed (to members); user deleted (when the user goes) | C |
+| Recovery: confirm new address, someone asked to recover your access, approved (set password), not verified; the owner's email changed (to members); account paused and working again (to the owner) | D |
 
 ## Admin controls (all parts)
 
 - **Kill switch:** flag `customer_signup`. Off: sign-up answers `signup_closed`; people already signed up still sign in. Declared in the flags module, off by default.
-- **Monitoring (part D):** sign-ups pending and verified per day, sign-in failures and blocks, emails sent and failed, deletions in their grace period.
+- **Kill switch:** flag `account_recovery`. Off: recovery requests answer `recovery_closed`; staff still decide waiting ones.
+- **Monitoring and suspension (part D):** the admin's `/accounts` page; see [admin-views-bounces-and-recovery.md](admin-views-bounces-and-recovery.md).
 
 ## Open questions
 

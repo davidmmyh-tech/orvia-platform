@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
+import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
 import { Clock } from "../../../../../infra/clock/clock";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
 import { CustomerAuthEvent } from "../../domain/auth.events";
@@ -14,6 +15,7 @@ export class VerifyEmailService {
     private readonly prisma: PrismaService,
     private readonly completer: SignupCompleter,
     private readonly sessions: UserSessionStore,
+    private readonly counters: DailyCounters,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -33,6 +35,7 @@ export class VerifyEmailService {
 
     const sessionToken = await this.sessions.create(created.userId);
     this.logger.info({ event: CustomerAuthEvent.emailVerified, userId: created.userId, accountId: created.accountId }, "Email verified, account created");
+    await this.counters.add("signups_verified");
     return { sessionToken, workspaceId: created.workspaceId };
   }
 }

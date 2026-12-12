@@ -1,0 +1,36 @@
+import { errorText } from "@/lib/error-text";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { Table, TableBody, TableLoadingRows } from "@orvia/ui/ui/table";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { AccountDetail } from "../../shared/account-detail";
+import { customerAccountQuery } from "../../shared/customers-queries";
+
+type Props = {
+  accountId: string;
+  /** Suspend or lift, for the active state. */
+  suspensionAction: (suspended: boolean) => ReactNode;
+};
+
+/** One account, read-only except suspending. Staff admins only (the route and the API check). */
+export function AccountDetailPage({ accountId, suspensionAction }: Props) {
+  const account = useQuery(customerAccountQuery(accountId));
+
+  if (account.isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{errorText(account.error)}</AlertDescription>
+      </Alert>
+    );
+  }
+  if (!account.data) {
+    return (
+      <Table aria-busy>
+        <TableBody>
+          <TableLoadingRows columns={3} />
+        </TableBody>
+      </Table>
+    );
+  }
+  return <AccountDetail account={account.data} suspensionAction={suspensionAction} />;
+}

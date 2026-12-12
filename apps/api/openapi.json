@@ -1876,6 +1876,1012 @@
         ]
       }
     },
+    "/v1/admin/customer-accounts/overview": {
+      "get": {
+        "description": "Staff admins. Per day for the last 30 days, and totals now.",
+        "operationId": "customerAccounts_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerOverviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Customer numbers",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts": {
+      "get": {
+        "description": "Staff admins. Newest first, 25 a page; search by an owner's exact email, or part of a workspace or owner name.",
+        "operationId": "customerAccounts_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "A workspace or owner name (part of it, any case), or an owner's exact email.",
+            "schema": {
+              "maxLength": 100,
+              "example": "Test Business",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccountPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` or `bad_request` (invalid cursor)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Customer accounts",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}": {
+      "get": {
+        "description": "Staff admins. Members, workspaces, open invites, deletions, suspensions and the last 50 audit events. Read-only.",
+        "operationId": "customerAccounts_get",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccountDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "One customer account",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/suspension": {
+      "put": {
+        "description": "Staff admins, by hand. Nobody works in the account until it is lifted; its people see the reason (and the message, as written). Export, deletion and leaving still work. Emails the owner. Recorded as `account.suspended`.",
+        "operationId": "customerAccounts_suspend",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Suspended."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: already suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Suspend an account",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      },
+      "delete": {
+        "description": "Staff admins. The account works again; the owner is emailed. Recorded as `account.suspension_lifted`.",
+        "operationId": "customerAccounts_liftSuspension",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Lifted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: not suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Lift a suspension",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/recovery-requests": {
+      "get": {
+        "description": "Any staff member. Oldest first, 25 a page; by default those waiting for staff (waiting and linked).",
+        "operationId": "recoveryRequests_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Default: those waiting for staff (waiting and linked).",
+            "schema": {
+              "$ref": "#/components/schemas/AccountRecoveryStatus"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RecoveryRequestPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` or `bad_request` (invalid cursor)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Recovery requests",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/recovery-requests/{requestId}": {
+      "get": {
+        "description": "Any staff member. The answers as written, and the linked account's basic details.",
+        "operationId": "recoveryRequests_get",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RecoveryRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "One recovery request",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/recovery-requests/{requestId}/account": {
+      "put": {
+        "description": "Staff admins. Only a confirmed request (`waiting`), to an account not being deleted, at most 3 a week per account. Warns the owner's current address; approval opens 24 hours later.",
+        "operationId": "recoveryRequests_link",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Linked."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors), `account_pending_deletion` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such request or account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`recovery_unconfirmed`, `recovery_limit` or `conflict` (not waiting).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Link a request to an account",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      },
+      "delete": {
+        "description": "Staff admins, for a wrong link: back to `waiting`.",
+        "operationId": "recoveryRequests_unlink",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Unlinked."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: not linked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Unlink a request",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/recovery-requests/{requestId}/approve": {
+      "post": {
+        "description": "Staff admins, 24 hours after linking at the earliest. The owner's sign-in email becomes the new address, every session ends, and a set-password link (24 hours) goes there. Members and the old address are told. Recorded as `account_recovery.approved`.",
+        "operationId": "recoveryRequests_approve",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Approved."
+          },
+          "400": {
+            "description": "`validation_failed`: a note is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`recovery_cooldown` (details: `approvableAt`), `recovery_stale`, `email_taken` or `conflict` (not linked).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Approve a recovery request",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/recovery-requests/{requestId}/reject": {
+      "post": {
+        "description": "Staff admins. The person is told \"we could not verify your request\", never why. Recorded as `account_recovery.rejected`.",
+        "operationId": "recoveryRequests_reject",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Rejected."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: not waiting or linked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Reject a recovery request",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/email-suppressions": {
+      "get": {
+        "description": "Staff admins. Exact address only: suppressions are stored as hashes, so they cannot be listed.",
+        "operationId": "emailSuppressions_get",
+        "parameters": [
+          {
+            "name": "email",
+            "required": true,
+            "in": "query",
+            "description": "The exact address, any case.",
+            "schema": {
+              "maxLength": 254,
+              "example": "owner@example.test",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SuppressionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Is this address suppressed?",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      },
+      "delete": {
+        "description": "Staff admins, when the person fixed their mailbox. Emails go out again. The provider may keep its own list: lift it there too. Recorded as `email_suppression.removed`.",
+        "operationId": "emailSuppressions_remove",
+        "parameters": [
+          {
+            "name": "email",
+            "required": true,
+            "in": "query",
+            "description": "The exact address, any case.",
+            "schema": {
+              "maxLength": 254,
+              "example": "owner@example.test",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Lifted."
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: not suppressed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Lift a suppression",
+        "tags": [
+          "users",
+          "admin"
+        ]
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "description": "Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
@@ -2718,6 +3724,230 @@
         ]
       }
     },
+    "/v1/webhooks/email": {
+      "post": {
+        "description": "Public, for the email provider only: signed with the webhook secret (`svix-id`, `svix-timestamp`, `svix-signature`), at most 5 minutes old. A permanent bounce or a complaint suppresses the address; an address taken off the provider's list is lifted. Repeated events change nothing.",
+        "operationId": "webhooks_email",
+        "parameters": [
+          {
+            "name": "svix-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "svix-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "svix-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Received (also for events Orvia ignores)."
+          },
+          "400": {
+            "description": "`bad_request`: no body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: signature missing, wrong or too old.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Email provider events",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/v1/auth/account-recovery": {
+      "post": {
+        "description": "Public. For an owner who lost both their email and password. Stores the questionnaire and emails a confirm link (24 hours) to the new address; staff review it once confirmed. Answers the same whether or not any account matches.",
+        "operationId": "auth_requestRecovery",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Received; a confirm link is on its way to the new address."
+          },
+          "400": {
+            "description": "`validation_failed`: every question needs an answer, or null for \"I don't remember\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`recovery_closed` (flag `account_recovery` off) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: 5 a day per IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask to recover an account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/account-recovery/confirm": {
+      "post": {
+        "description": "Public, with the link's token. The request then waits for staff; when its old email is an owner's, it is linked to that account and the owner's address is warned.",
+        "operationId": "auth_confirmRecovery",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRecoveryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Confirmed."
+          },
+          "400": {
+            "description": "`token_invalid` or `validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm the new address of a recovery request",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/me/account-recovery": {
+      "delete": {
+        "description": "The signed-in owner cancels every recovery request linked to them (`auth_me` `recoveryRequestWaiting`). Recorded as `account_recovery.canceled`.",
+        "operationId": "me_cancelRecovery",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Canceled."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no request is linked to you.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "This wasn't me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/v1/accounts/{accountId}/members": {
       "get": {
         "description": "The owner and admins.",
@@ -2766,7 +3996,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2855,7 +4085,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2924,7 +4154,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3023,7 +4253,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3094,7 +4324,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3183,7 +4413,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3277,7 +4507,7 @@
             }
           },
           "403": {
-            "description": "`invites_closed`, `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`invites_closed`, `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3381,7 +4611,7 @@
             }
           },
           "403": {
-            "description": "`invites_closed`, `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`invites_closed`, `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3460,7 +4690,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3698,7 +4928,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3794,7 +5024,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3863,7 +5093,7 @@
             }
           },
           "403": {
-            "description": "`reauth_required`, `forbidden` (a member) or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`reauth_required`, `forbidden` (a member) or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3949,7 +5179,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4023,7 +5253,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4082,7 +5312,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4151,7 +5381,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (not the owner), `account_pending_deletion` or `csrf_invalid`",
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5650,7 +6880,8 @@
         "enum": [
           "customer_signup",
           "customer_invites",
-          "account_purge_paused"
+          "account_purge_paused",
+          "account_recovery"
         ],
         "description": "The admin translates it to a name and description."
       },
@@ -5793,6 +7024,878 @@
           "workspaceId"
         ]
       },
+      "DailySeriesDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "signups_requested"
+          },
+          "values": {
+            "description": "One value per day of `days`.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ]
+      },
+      "CustomerOverviewDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "description": "The last 30 days, oldest first (YYYY-MM-DD, UTC).",
+            "example": [
+              "2026-01-05"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "series": {
+            "description": "Per day: signups_requested, signups_verified, sign_in_failed, sign_in_blocked, emails_sent, emails_failed, emails_suppressed, bounces, complaints, invites_sent, invites_accepted, deletions_requested, deletions_completed, recovery_requests, purge_failed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailySeriesDto"
+            }
+          },
+          "accounts": {
+            "type": "number",
+            "example": 12
+          },
+          "members": {
+            "type": "number",
+            "example": 30
+          },
+          "deletionsScheduled": {
+            "type": "number",
+            "example": 1
+          },
+          "suspended": {
+            "type": "number",
+            "example": 0
+          },
+          "recoveryWaiting": {
+            "type": "number",
+            "description": "Recovery requests waiting for staff (waiting or linked).",
+            "example": 1
+          },
+          "recoveryOldestAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the oldest of them was confirmed."
+          },
+          "purgeLastRunAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The account purge job's last run."
+          }
+        },
+        "required": [
+          "days",
+          "series",
+          "accounts",
+          "members",
+          "deletionsScheduled",
+          "suspended",
+          "recoveryWaiting",
+          "recoveryOldestAt",
+          "purgeLastRunAt"
+        ]
+      },
+      "Currency": {
+        "type": "string",
+        "enum": [
+          "EGP",
+          "USD"
+        ]
+      },
+      "CustomerAccountSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d"
+          },
+          "ownerName": {
+            "type": "string",
+            "example": "Test Owner"
+          },
+          "ownerEmail": {
+            "type": "string",
+            "example": "owner@example.test"
+          },
+          "workspaceNames": {
+            "description": "Oldest first.",
+            "example": [
+              "Test Business 1"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "memberCount": {
+            "type": "number",
+            "description": "Everyone in the account, the owner included.",
+            "example": 3
+          },
+          "billingCountry": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2.",
+            "example": "EG"
+          },
+          "currency": {
+            "example": "EGP",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletionScheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Set while a deletion is scheduled."
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Staff suspended it and have not lifted it.",
+            "example": false
+          }
+        },
+        "required": [
+          "id",
+          "ownerName",
+          "ownerEmail",
+          "workspaceNames",
+          "memberCount",
+          "billingCountry",
+          "currency",
+          "createdAt",
+          "deletionScheduledFor",
+          "suspended"
+        ]
+      },
+      "CustomerAccountPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "This page's items.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAccountSummaryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it back for the next page; null on the last page.",
+            "example": "1042"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AccountRole": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "admin",
+          "member"
+        ]
+      },
+      "CustomerMemberDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Member"
+          },
+          "email": {
+            "type": "string",
+            "example": "member-1@example.test"
+          },
+          "role": {
+            "example": "member",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRole"
+              }
+            ]
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "emailSuppressed": {
+            "type": "boolean",
+            "description": "Emails to this address stopped (bounce or complaint).",
+            "example": false
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "email",
+          "role",
+          "joinedAt",
+          "lastSignInAt",
+          "emailSuppressed"
+        ]
+      },
+      "CustomerWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Business 1"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt"
+        ]
+      },
+      "CustomerInviteDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "new-member@example.test"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "email",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
+      "AccountDeletionStatus": {
+        "type": "string",
+        "enum": [
+          "scheduled",
+          "canceled",
+          "completed"
+        ]
+      },
+      "CustomerDeletionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "example": "scheduled",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountDeletionStatus"
+              }
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "requestedAt",
+          "dueAt",
+          "finishedAt"
+        ]
+      },
+      "AccountSuspensionReason": {
+        "type": "string",
+        "enum": [
+          "payment_issue",
+          "terms_violation",
+          "security_review",
+          "other"
+        ]
+      },
+      "CustomerSuspensionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "example": "payment_issue",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountSuspensionReason"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown to the customer as written."
+          },
+          "suspendedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suspendedBy": {
+            "type": "string",
+            "example": "Test admin-1"
+          },
+          "liftedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "liftedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reason",
+          "message",
+          "suspendedAt",
+          "suspendedBy",
+          "liftedAt",
+          "liftedBy"
+        ]
+      },
+      "CustomerAccountDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billingCountry": {
+            "type": "string",
+            "example": "EG"
+          },
+          "currency": {
+            "example": "EGP",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "activatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The owner's first sign-in."
+          },
+          "members": {
+            "description": "The owner first, then by join date.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerMemberDto"
+            }
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerWorkspaceDto"
+            }
+          },
+          "openInvites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerInviteDto"
+            }
+          },
+          "deletions": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerDeletionDto"
+            }
+          },
+          "suspensions": {
+            "description": "Newest first; the first is active when its liftedAt is null.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerSuspensionDto"
+            }
+          },
+          "recentActivity": {
+            "description": "The last 50 audit events about the account, its workspaces, its members and recovery requests. Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEventDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "billingCountry",
+          "currency",
+          "createdAt",
+          "activatedAt",
+          "members",
+          "workspaces",
+          "openInvites",
+          "deletions",
+          "suspensions",
+          "recentActivity"
+        ]
+      },
+      "SuspendAccountDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "Why. Shown to the account's people, translated.",
+            "example": "payment_issue",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountSuspensionReason"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional words to the customer, shown as written. No internal notes.",
+            "example": "Contact support to update your billing details.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason",
+          "message"
+        ]
+      },
+      "AccountRecoveryStatus": {
+        "type": "string",
+        "enum": [
+          "unconfirmed",
+          "waiting",
+          "linked",
+          "approved",
+          "rejected",
+          "canceled",
+          "expired"
+        ]
+      },
+      "RecoveryRequestSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "example": "waiting",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRecoveryStatus"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Owner"
+          },
+          "newEmail": {
+            "type": "string",
+            "example": "new-owner@example.test"
+          },
+          "oldEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: they don't remember it.",
+            "example": "owner@example.test"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approvableAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Linked: when an admin may approve (24 hours after linking)."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "name",
+          "newEmail",
+          "oldEmail",
+          "requestedAt",
+          "confirmedAt",
+          "accountId",
+          "approvableAt"
+        ]
+      },
+      "RecoveryRequestPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "This page's items.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecoveryRequestSummaryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it back for the next page; null on the last page.",
+            "example": "1042"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "RecoveryQuestion": {
+        "type": "string",
+        "enum": [
+          "businessName",
+          "signUpDate",
+          "billingCountry",
+          "billingCurrency",
+          "subscription",
+          "workspaceCount",
+          "workspaceNames",
+          "workspaceBrands",
+          "memberCount",
+          "memberNames",
+          "pendingInvites",
+          "lastInvited",
+          "lastPayment",
+          "card",
+          "lastInvoice",
+          "lastSignIn",
+          "lastWorkspaceChange",
+          "lastInviteSent",
+          "lastMemberChange",
+          "lastExport",
+          "lastBillingChange"
+        ]
+      },
+      "RecoveryAnswerDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "example": "businessName",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecoveryQuestion"
+              }
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "nullable": true,
+            "description": "As written. Null: \"I don't remember\"."
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ]
+      },
+      "AccountRecoveryRejection": {
+        "type": "string",
+        "enum": [
+          "no_account",
+          "not_convinced",
+          "other"
+        ]
+      },
+      "RecoveryRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "example": "waiting",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRecoveryStatus"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Owner"
+          },
+          "newEmail": {
+            "type": "string",
+            "example": "new-owner@example.test"
+          },
+          "oldEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null: they don't remember it.",
+            "example": "owner@example.test"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approvableAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Linked: when an admin may approve (24 hours after linking)."
+          },
+          "locale": {
+            "example": "en",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          },
+          "answers": {
+            "description": "Every question, in the form's order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecoveryAnswerDto"
+            }
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "linkedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "The staff member who linked it; null when linked by its old email, or not linked."
+          },
+          "linkedAutomatically": {
+            "type": "boolean",
+            "description": "Linked by its old email, at confirmation.",
+            "example": false
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "rejection": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRecoveryRejection"
+              }
+            ]
+          },
+          "staffNote": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the admin approved or rejected."
+          },
+          "linkedThisWeek": {
+            "type": "number",
+            "description": "Requests linked to this account in the last 7 days (the limit is 3). 0 when not linked.",
+            "example": 1
+          },
+          "account": {
+            "nullable": true,
+            "description": "The linked account's basic details, for the review.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerAccountDetailDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "name",
+          "newEmail",
+          "oldEmail",
+          "requestedAt",
+          "confirmedAt",
+          "accountId",
+          "approvableAt",
+          "locale",
+          "answers",
+          "linkedAt",
+          "linkedBy",
+          "linkedAutomatically",
+          "decidedAt",
+          "decidedBy",
+          "rejection",
+          "staffNote",
+          "linkedThisWeek",
+          "account"
+        ]
+      },
+      "LinkRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The account the answers describe."
+          }
+        },
+        "required": [
+          "accountId"
+        ]
+      },
+      "ApproveRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Why the admin is convinced. Kept with the request.",
+            "example": "Answers match the workspaces, team and sign-up month.",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "RejectRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "example": "not_convinced",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountRecoveryRejection"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "For staff only; the person never sees it.",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason",
+          "note"
+        ]
+      },
+      "EmailSuppressionReason": {
+        "type": "string",
+        "enum": [
+          "bounced",
+          "complained"
+        ]
+      },
+      "SuppressionDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "owner@example.test"
+          },
+          "suppressed": {
+            "type": "boolean",
+            "example": true
+          },
+          "reason": {
+            "nullable": true,
+            "example": "bounced",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmailSuppressionReason"
+              }
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "email",
+          "suppressed",
+          "reason",
+          "since"
+        ]
+      },
       "RegisterDto": {
         "type": "object",
         "properties": {
@@ -5913,7 +8016,7 @@
           "password"
         ]
       },
-      "MeUserDto": {
+      "MeSignedInUserDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -5938,29 +8041,55 @@
                 "$ref": "#/components/schemas/Locale"
               }
             ]
+          },
+          "emailSuppressed": {
+            "type": "boolean",
+            "description": "Emails to this address stopped: it bounced or marked our email as spam. The dashboard asks the user to change it.",
+            "example": false
+          },
+          "recoveryRequestWaiting": {
+            "type": "boolean",
+            "description": "Someone asked to recover this owner's access and the request is linked to their account: the dashboard offers \"This wasn't me\".",
+            "example": false
           }
         },
         "required": [
           "id",
           "email",
           "name",
-          "locale"
+          "locale",
+          "emailSuppressed",
+          "recoveryRequestWaiting"
         ]
       },
-      "AccountRole": {
-        "type": "string",
-        "enum": [
-          "owner",
-          "admin",
-          "member"
-        ],
-        "description": "The caller's role in this account."
-      },
-      "Currency": {
-        "type": "string",
-        "enum": [
-          "EGP",
-          "USD"
+      "MeSuspensionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "Why, as a key the dashboard translates.",
+            "example": "payment_issue",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountSuspensionReason"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Words from Orvia's team to the customer, shown as written (English).",
+            "example": "Contact support to update your billing details."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-05T09:00:00.000Z"
+          }
+        },
+        "required": [
+          "reason",
+          "message",
+          "since"
         ]
       },
       "MeAccountDto": {
@@ -6008,6 +8137,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "suspension": {
+            "nullable": true,
+            "description": "Set while staff have suspended the account: its workspaces stay listed, but only export, deletion and leave work.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeSuspensionDto"
+              }
+            ]
           }
         },
         "required": [
@@ -6016,7 +8155,8 @@
           "billingCountry",
           "currency",
           "deletionScheduledFor",
-          "workspaceNames"
+          "workspaceNames",
+          "suspension"
         ]
       },
       "MeWorkspaceDto": {
@@ -6047,7 +8187,7 @@
         "type": "object",
         "properties": {
           "user": {
-            "$ref": "#/components/schemas/MeUserDto"
+            "$ref": "#/components/schemas/MeSignedInUserDto"
           },
           "accounts": {
             "type": "array",
@@ -6158,6 +8298,40 @@
           "token"
         ]
       },
+      "MeUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f"
+          },
+          "email": {
+            "type": "string",
+            "description": "Lowercase.",
+            "example": "owner@example.test"
+          },
+          "name": {
+            "type": "string",
+            "example": "Test Owner"
+          },
+          "locale": {
+            "description": "The language of the dashboard and of emails.",
+            "example": "en",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "locale"
+        ]
+      },
       "UpdateMeDto": {
         "type": "object",
         "properties": {
@@ -6199,6 +8373,261 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ]
+      },
+      "RecoveryAnswersDto": {
+        "type": "object",
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The account's business name (its first workspace). Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "signUpDate": {
+            "type": "string",
+            "nullable": true,
+            "description": "When they signed up (month and year). Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "billingCountry": {
+            "type": "string",
+            "nullable": true,
+            "description": "The billing country. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "billingCurrency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The billing currency. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "subscription": {
+            "type": "string",
+            "nullable": true,
+            "description": "Subscription status and renewal date. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "workspaceCount": {
+            "type": "string",
+            "nullable": true,
+            "description": "How many workspaces. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "workspaceNames": {
+            "type": "string",
+            "nullable": true,
+            "description": "Each workspace's name. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "workspaceBrands": {
+            "type": "string",
+            "nullable": true,
+            "description": "Each workspace's brand name and language. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "memberCount": {
+            "type": "string",
+            "nullable": true,
+            "description": "How many people are in the account. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "memberNames": {
+            "type": "string",
+            "nullable": true,
+            "description": "Their names. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "pendingInvites": {
+            "type": "string",
+            "nullable": true,
+            "description": "How many invites are waiting. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastInvited": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of the last person invited. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastPayment": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last payment date and amount. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "card": {
+            "type": "string",
+            "nullable": true,
+            "description": "Card brand and last four digits. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastInvoice": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last invoice number. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastSignIn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last sign-in date. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastWorkspaceChange": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last workspace created or renamed (name and date). Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastInviteSent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last invite sent (to whom). Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastMemberChange": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last member removed or role changed. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastExport": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last data export. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lastBillingChange": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last change to billing details. Null: \"I don't remember\".",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "businessName",
+          "signUpDate",
+          "billingCountry",
+          "billingCurrency",
+          "subscription",
+          "workspaceCount",
+          "workspaceNames",
+          "workspaceBrands",
+          "memberCount",
+          "memberNames",
+          "pendingInvites",
+          "lastInvited",
+          "lastPayment",
+          "card",
+          "lastInvoice",
+          "lastSignIn",
+          "lastWorkspaceChange",
+          "lastInviteSent",
+          "lastMemberChange",
+          "lastExport",
+          "lastBillingChange"
+        ]
+      },
+      "RequestRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Your name.",
+            "example": "Test Owner",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "newEmail": {
+            "type": "string",
+            "description": "The address to sign in with from now on. Any case; stored lowercase.",
+            "example": "new-owner@example.test",
+            "maxLength": 254
+          },
+          "oldEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "The email they signed up with. Null: they don't remember it (the main case).",
+            "example": "owner@example.test",
+            "maxLength": 254
+          },
+          "locale": {
+            "description": "The language the page is in; the emails to the new address use it.",
+            "example": "en",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              }
+            ]
+          },
+          "answers": {
+            "$ref": "#/components/schemas/RecoveryAnswersDto"
+          }
+        },
+        "required": [
+          "name",
+          "newEmail",
+          "oldEmail",
+          "locale",
+          "answers"
+        ]
+      },
+      "ConfirmRecoveryDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the link (`#token=`).",
+            "example": "not-a-real-token",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token"
         ]
       },
       "WorkspaceRefDto": {

@@ -8,3 +8,5 @@ process.env.REDIS_URL ??= "redis://localhost:6379/1";
 process.env.ADMIN_ORIGINS ??= "http://admin.test";
 // The dashboard; customer routes refuse other origins, and email links point here.
 process.env.DASHBOARD_URL ??= "http://dashboard.test";
+// Signs simulated email webhooks (admin-views-bounces-and-recovery.int-spec.ts). Fake.
+process.env.EMAIL_WEBHOOK_SECRET ??= "whsec_dGVzdC13ZWJob29rLXNlY3JldC1ub3QtcmVhbA==";

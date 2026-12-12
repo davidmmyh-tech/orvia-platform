@@ -20,6 +20,7 @@ import { WorkspacesController } from "./features/workspaces/workspaces.controlle
 export { AccountAccess, CurrentMember, DuringDeletion, WorkspaceAccess } from "./domain/account-access.guard";
 export type { Membership } from "./domain/membership";
 export { AccountDeletions } from "./domain/account-deletions";
+export { accountPendingDeletion } from "./domain/errors";
 
 /**
  * Members and roles, invites, workspace access and workspaces

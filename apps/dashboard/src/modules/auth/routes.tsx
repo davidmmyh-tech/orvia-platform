@@ -5,6 +5,8 @@ import { rootRoute } from "@/root-route";
 import { AcceptInvitePage } from "./features/accept-invite/accept-invite.page";
 import { ConfirmEmailPage } from "./features/confirm-email/confirm-email.page";
 import { ForgotPasswordPage } from "./features/forgot-password/forgot-password.page";
+import { RecoverAccountPage } from "./features/recover-account/recover-account.page";
+import { RecoverConfirmPage } from "./features/recover-account/recover-confirm.page";
 import { ResetPasswordPage } from "./features/reset-password/reset-password.page";
 import { type SignInNotice, SignInPage } from "./features/sign-in/sign-in.page";
 import { SignUpPage } from "./features/sign-up/sign-up.page";
@@ -74,4 +76,10 @@ function AcceptInviteRoute() {
 /** Anyone: the page itself handles signed in, signed out and signed in as someone else (members-and-workspaces.md). */
 const acceptInviteRoute = createRoute({ getParentRoute: () => rootRoute, path: "/invite", component: AcceptInviteRoute });
 
-export const authRoutes = [signInRoute, signUpRoute, verifyEmailRoute, forgotPasswordRoute, resetPasswordRoute, confirmEmailRoute, acceptInviteRoute] as const;
+/** Lost owner recovery (admin-views-bounces-and-recovery.md): signed out only, the person has no sign-in left. */
+const recoverAccountRoute = createRoute({ getParentRoute: () => rootRoute, path: "/recover-account", beforeLoad: signedOutOnly("/"), component: RecoverAccountPage });
+
+/** Anyone: the link comes from the new address. */
+const recoverConfirmRoute = createRoute({ getParentRoute: () => rootRoute, path: "/recover-account/confirm", component: RecoverConfirmPage });
+
+export const authRoutes = [signInRoute, signUpRoute, verifyEmailRoute, forgotPasswordRoute, resetPasswordRoute, confirmEmailRoute, acceptInviteRoute, recoverAccountRoute, recoverConfirmRoute] as const;

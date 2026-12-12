@@ -6,11 +6,18 @@ const base = {
   REDIS_URL: "redis://localhost:6379",
 };
 /** Production refuses simulated email. */
-const resend = { EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <test@example.test>", RESEND_API_KEY: "re_test_key" };
+const resend = { EMAIL_PROVIDER: "resend", EMAIL_FROM: "Test <test@example.test>", RESEND_API_KEY: "re_test_key", EMAIL_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==" };
 /** Outside local the dashboard address must be https. */
 const dashboard = { DASHBOARD_URL: "https://app.example.com" };
 
 describe("validateEnv", () => {
+  it("requires the webhook secret with resend outside local, in Resend's shape", () => {
+    const prod = { ...base, ...resend, ...dashboard, APP_ENV: "production", CORS_ORIGINS: "https://app.example.com", ADMIN_ORIGINS: "https://app.example.com" };
+    expect(() => validateEnv({ ...prod, EMAIL_WEBHOOK_SECRET: "" })).toThrow(/EMAIL_WEBHOOK_SECRET: required/);
+    expect(() => validateEnv({ ...prod, EMAIL_WEBHOOK_SECRET: "not-a-secret" })).toThrow(/EMAIL_WEBHOOK_SECRET/);
+    expect(validateEnv(prod).EMAIL_WEBHOOK_SECRET).toBe(resend.EMAIL_WEBHOOK_SECRET);
+  });
+
   it("accepts a minimal local config and applies defaults", () => {
     const env = validateEnv(base);
     expect(env.PORT).toBe(4000);

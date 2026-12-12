@@ -16,6 +16,9 @@ export const lastWorkspace = () => new AppException(ErrorCode.last_workspace, Ht
 /** The account is scheduled for deletion: nobody works in it until the owner cancels. */
 export const accountPendingDeletion = () => new AppException(ErrorCode.account_pending_deletion, HttpStatus.FORBIDDEN, "Account scheduled for deletion");
 
+/** Staff suspended the account: nobody works in it until they lift it. `auth_me` gives the reason. */
+export const accountSuspended = () => new AppException(ErrorCode.account_suspended, HttpStatus.FORBIDDEN, "Account suspended");
+
 /** A workspace id that is not one of the account's. */
 export const unknownWorkspaces = () =>
   new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Unknown workspace", [{ field: "workspaceIds", rule: "workspaceOfAccount" }]);

@@ -1,6 +1,9 @@
 import { Module } from "@nestjs/common";
 import { ListAuditEventsController } from "./features/list-audit-events/list-audit-events.controller";
 
+/** Public surface for other modules (they import only this file). */
+export { AuditEventDto, toAuditEvent } from "./domain/audit-event.dto";
+
 /**
  * The admin's read of audit events (docs/features/feature-flags-and-audit.md). Modules write
  * them through AuditLog (infra/audit), injected anywhere.

@@ -1,4 +1,4 @@
-import type { Locale } from "../../../../generated/prisma/enums";
+import type { AccountSuspensionReason, Locale } from "../../../../generated/prisma/enums";
 
 /**
  * Customer emails, in English and Arabic. The one place the backend writes display text
@@ -24,6 +24,19 @@ export type EmailParams = {
   account_deletion_canceled: { name: string; workspaces: string };
   account_deleted: { name: string; workspaces: string };
   user_deleted: { name: string };
+  /** Lost owner recovery (admin-views-bounces-and-recovery.md). To the new address: confirm it. */
+  recovery_confirm: { name: string; link: string };
+  /** To the owner's current address, when a request is linked to their account. */
+  recovery_requested: { name: string; link: string };
+  /** To the new address: approved, set a password (link: 24 hours). */
+  recovery_approved: { name: string; link: string };
+  /** To the new address: rejected. Never the reason. */
+  recovery_not_verified: { name: string };
+  /** To the account's other members: the owner now signs in with another address. */
+  owner_email_changed: { name: string; ownerName: string };
+  /** To the owner, when staff suspend the account (by hand). `message`: staff's words, as written. */
+  account_suspended: { name: string; reason: AccountSuspensionReason; message: string | null };
+  account_suspension_lifted: { name: string };
 };
 
 const day = (iso: string, locale: Locale) => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
@@ -35,6 +48,22 @@ export type EmailMessage = { [K in EmailTemplate]: { template: K; to: string; lo
 
 type Copy = { subject: string; paragraphs: string[]; button?: { label: string; link: string } };
 type Catalog = { [K in EmailTemplate]: Record<Locale, (p: EmailParams[K]) => Copy> };
+
+/** Why staff paused an account, in the reader's language. */
+const SUSPENSION_REASON: Record<Locale, Record<AccountSuspensionReason, string>> = {
+  en: {
+    payment_issue: "there's a problem with a payment.",
+    terms_violation: "it was used in a way our terms don't allow.",
+    security_review: "we're checking its security.",
+    other: "our team needs to talk with you.",
+  },
+  ar: {
+    payment_issue: "هناك مشكلة في دفعة.",
+    terms_violation: "استُخدم بطريقة لا تسمح بها شروطنا.",
+    security_review: "نراجع أمانه.",
+    other: "يحتاج فريقنا إلى التحدث معك.",
+  },
+};
 
 const IGNORE_EN = "If this wasn't you, you can ignore this email.";
 const IGNORE_AR = "إذا لم تكن أنت، يمكنك تجاهل هذه الرسالة.";
@@ -228,6 +257,118 @@ const catalog: Catalog = {
     ar: (p) => ({
       subject: "حُذفت مساحة عمل كنت تستخدمها في أورفيا",
       paragraphs: [`مرحبًا ${p.name}،`, `حذف أحد من يديرون الحساب ${p.workspace} مع عملها، فلم يعد لديك وصول إليها. تبقى مساحات عملك الأخرى وتسجيل دخولك كما هي.`, "إذا كنت تظن أن هذا خطأ، تواصل مع من يدير ذلك الحساب."],
+    }),
+  },
+  recovery_confirm: {
+    en: (p) => ({
+      subject: "Confirm this address for your Orvia recovery request",
+      paragraphs: [
+        `Hi ${p.name},`,
+        "Confirm this is your address so our team can review your request. The link works for 24 hours.",
+        "Once confirmed, we review your answers by hand. You'll hear from us at this address.",
+        IGNORE_EN,
+      ],
+      button: { label: "Confirm this address", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "أكّد هذا العنوان لطلب الاستعادة في أورفيا",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        "أكّد أن هذا عنوانك ليراجع فريقنا طلبك. يعمل الرابط لمدة 24 ساعة.",
+        "بعد التأكيد، نراجع إجاباتك يدويًا، وسنراسلك على هذا العنوان.",
+        IGNORE_AR,
+      ],
+      button: { label: "تأكيد هذا العنوان", link: p.link },
+    }),
+  },
+  recovery_requested: {
+    en: (p) => ({
+      subject: "Someone asked to recover your Orvia account",
+      paragraphs: [
+        `Hi ${p.name},`,
+        "Someone asked our team to move your Orvia sign-in to a new email address. Nothing changes for at least 24 hours, and only after our team approves it.",
+        "If this was you, there's nothing to do. If it wasn't, sign in and choose This wasn't me, or reply to this email.",
+      ],
+      button: { label: "Sign in", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "طلب أحدهم استعادة حسابك في أورفيا",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        "طلب أحدهم من فريقنا نقل تسجيل دخولك في أورفيا إلى بريد إلكتروني جديد. لن يتغير شيء قبل 24 ساعة على الأقل، ولا يتغير إلا بعد موافقة فريقنا.",
+        "إذا كنت أنت، فلا شيء عليك. وإن لم تكن أنت، سجّل الدخول واختر «لست أنا»، أو رد على هذه الرسالة.",
+      ],
+      button: { label: "تسجيل الدخول", link: p.link },
+    }),
+  },
+  recovery_approved: {
+    en: (p) => ({
+      subject: "Your Orvia account is yours again",
+      paragraphs: [
+        `Hi ${p.name},`,
+        "We approved your request. Your Orvia account now signs in with this address. Set a password to get back in. The link works for 24 hours.",
+        "Your account, workspaces and team are as they were.",
+      ],
+      button: { label: "Set a password", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "عاد حسابك في أورفيا إليك",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        "وافقنا على طلبك. يسجّل حسابك في أورفيا الدخول الآن بهذا العنوان. عيّن كلمة مرور للعودة. يعمل الرابط لمدة 24 ساعة.",
+        "حسابك ومساحات عملك وفريقك كما هي.",
+      ],
+      button: { label: "تعيين كلمة مرور", link: p.link },
+    }),
+  },
+  recovery_not_verified: {
+    en: (p) => ({
+      subject: "We couldn't verify your Orvia recovery request",
+      paragraphs: [`Hi ${p.name},`, "We reviewed your request and couldn't verify it, so nothing changed.", "If you're a member of an account rather than its owner, ask the owner to invite your new address."],
+    }),
+    ar: (p) => ({
+      subject: "لم نتمكن من التحقق من طلب الاستعادة في أورفيا",
+      paragraphs: [`مرحبًا ${p.name}،`, "راجعنا طلبك ولم نتمكن من التحقق منه، لذلك لم يتغير شيء.", "إذا كنت عضوًا في حساب ولست مالكه، فاطلب من المالك دعوة عنوانك الجديد."],
+    }),
+  },
+  account_suspended: {
+    en: (p) => ({
+      subject: "Your Orvia account is paused",
+      paragraphs: [
+        `Hi ${p.name},`,
+        `We paused your Orvia account: ${SUSPENSION_REASON.en[p.reason]} While it's paused, nobody can work in it. You can still export or delete your data.`,
+        ...(p.message ? [`A note from our team: ${p.message}`] : []),
+        "Reply to this email and we'll help you sort it out.",
+      ],
+    }),
+    ar: (p) => ({
+      subject: "تم إيقاف حسابك في أورفيا مؤقتًا",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        `أوقفنا حسابك في أورفيا مؤقتًا: ${SUSPENSION_REASON.ar[p.reason]} لا يمكن لأحد العمل فيه أثناء الإيقاف. لا يزال بإمكانك تصدير بياناتك أو حذفها.`,
+        ...(p.message ? [`ملاحظة من فريقنا: ${p.message}`] : []),
+        "رد على هذه الرسالة وسنساعدك في حل الأمر.",
+      ],
+    }),
+  },
+  account_suspension_lifted: {
+    en: (p) => ({
+      subject: "Your Orvia account is working again",
+      paragraphs: [`Hi ${p.name},`, "We lifted the pause on your Orvia account. You and your team can work in it again."],
+    }),
+    ar: (p) => ({
+      subject: "عاد حسابك في أورفيا للعمل",
+      paragraphs: [`مرحبًا ${p.name}،`, "رفعنا الإيقاف عن حسابك في أورفيا. يمكنك أنت وفريقك العمل فيه مجددًا."],
+    }),
+  },
+  owner_email_changed: {
+    en: (p) => ({
+      subject: "The owner of your Orvia account changed their email",
+      paragraphs: [`Hi ${p.name},`, `${p.ownerName} now signs in to your Orvia account with a different email. Your access and workspaces are unchanged.`],
+    }),
+    ar: (p) => ({
+      subject: "غيّر مالك حسابك في أورفيا بريده الإلكتروني",
+      paragraphs: [`مرحبًا ${p.name}،`, `يسجّل ${p.ownerName} الدخول الآن إلى حسابكم في أورفيا ببريد مختلف. وصولك ومساحات عملك كما هي.`],
     }),
   },
   role_changed: {

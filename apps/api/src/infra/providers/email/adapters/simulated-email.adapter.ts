@@ -3,7 +3,16 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
-import { EmailErrorCode, EmailOperation, type EmailProvider, type OutgoingEmail, type SentEmail } from "../email-provider.port";
+import { EmailErrorCode, EmailOperation, type EmailProvider, type EmailWebhookEvent, type IncomingWebhook, type OutgoingEmail, type SentEmail } from "../email-provider.port";
+import { parseWebhookBody, recipientsOf, signWebhook, verifyWebhookSignature } from "./webhook-signature";
+
+/** The simulator's own webhook body: what a developer or test sends to POST /v1/webhooks/email. */
+export interface SimulatedWebhookBody {
+  type: "bounced" | "complained" | "unsuppressed" | "delivered";
+  /** Bounces only; a temporary bounce is ignored, as with Resend. */
+  permanent?: boolean;
+  recipients: string[];
+}
 
 export interface SimulatedEmail extends OutgoingEmail {
   providerMessageId: string;
@@ -15,6 +24,9 @@ export interface SimulatedEmailOptions {
   outboxDir?: string;
   /** Message ids; tests pass a counter. */
   nextId?: () => string;
+  /** Signs and checks simulated webhooks, Resend's way. Unset: every webhook is refused. */
+  webhookSecret?: string;
+  now?: () => number;
 }
 
 /**
@@ -51,6 +63,21 @@ export class SimulatedEmailProvider implements EmailProvider {
       }
       return { providerMessageId };
     });
+  }
+
+  readWebhook(request: IncomingWebhook): EmailWebhookEvent {
+    const eventId = verifyWebhookSignature(request, this.options.webhookSecret, (this.options.now ?? Date.now)());
+    const body = parseWebhookBody(request.rawBody) as Partial<SimulatedWebhookBody>;
+    const recipients = recipientsOf(body.recipients);
+    if (body.type === "bounced") return body.permanent === false ? { kind: "ignored", eventId } : { kind: "bounced", eventId, recipients };
+    if (body.type === "complained" || body.type === "unsuppressed") return { kind: body.type, eventId, recipients };
+    return { kind: "ignored", eventId };
+  }
+
+  /** A signed webhook, as the provider would send it: for tests and local trials. */
+  webhook(body: SimulatedWebhookBody, id = `sim_evt_${randomUUID()}`): IncomingWebhook {
+    if (!this.options.webhookSecret) throw new Error("Simulated webhooks need webhookSecret");
+    return signWebhook(JSON.stringify(body), this.options.webhookSecret, id, (this.options.now ?? Date.now)());
   }
 
   /** The emails sent to one address, oldest first. */

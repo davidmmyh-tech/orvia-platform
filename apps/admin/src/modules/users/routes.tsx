@@ -1,7 +1,23 @@
-import { createRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
+import { AccountDetailPage } from "./features/account-detail/account-detail.page";
+import { AccountsPage } from "./features/accounts/accounts.page";
+import { EmailSuppressionsPage } from "./features/email-suppressions/email-suppressions.page";
 import { PendingSignupsPage } from "./features/pending-signups/pending-signups.page";
+import { RecoveryDetailPage } from "./features/recovery-detail/recovery-detail.page";
+import { RecoveryListPage } from "./features/recovery-list/recovery-list.page";
+import { ApproveRecoveryDialog, LinkRecoveryDialog, RejectRecoveryDialog, UnlinkRecoveryButton } from "./features/review-recovery/review-recovery.dialogs";
+import { LiftSuspensionDialog, SuspendAccountDialog } from "./features/suspend-account/suspend-account.dialog";
+import { RECOVERY_STATUS_LABELS } from "./shared/customer-labels";
+import type { RecoveryStatus } from "./shared/users.service";
 import { VerifySignupDialog } from "./features/verify-signup/verify-signup.dialog";
+
+const linkClassName = "underline-offset-4 hover:underline";
+const textSearch = (key: string) => (search: Record<string, unknown>) => ({ [key]: typeof search[key] === "string" ? (search[key] as string) : undefined });
+/** Staff admins only: editors go to the CMS. The API checks again. */
+const adminOnly = ({ context }: { context: { staff: { role: string } } }) => {
+  if (context.staff.role !== "admin") throw redirect({ to: "/cms" });
+};
 
 function PendingSignupsRoute() {
   const { email } = pendingSignupsRoute.useSearch();
@@ -15,15 +31,114 @@ function PendingSignupsRoute() {
   );
 }
 
-/** Staff admins verify a sign-up by hand (customer-accounts/sign-up-and-sign-in.md). Editors go to the CMS. */
+/** Staff admins verify a sign-up by hand (customer-accounts/sign-up-and-sign-in.md). */
 const pendingSignupsRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/users/pending",
-  validateSearch: (search: Record<string, unknown>): { email?: string } => ({ email: typeof search.email === "string" ? search.email : undefined }),
-  beforeLoad: ({ context }) => {
-    if (context.staff.role !== "admin") throw redirect({ to: "/cms" });
-  },
+  validateSearch: textSearch("email") as (search: Record<string, unknown>) => { email?: string },
+  beforeLoad: adminOnly,
   component: PendingSignupsRoute,
 });
 
-export const usersRoutes = [pendingSignupsRoute] as const;
+function AccountsRoute() {
+  const { q } = accountsRoute.useSearch();
+  const navigate = useNavigate();
+  return (
+    <AccountsPage
+      q={q ?? ""}
+      onSearch={(next) => void navigate({ to: "/accounts", search: { q: next || undefined } })}
+      accountLink={(account, children) => (
+        <Link to="/accounts/$accountId" params={{ accountId: account.id }} className={linkClassName}>
+          {children}
+        </Link>
+      )}
+    />
+  );
+}
+
+/** Customer accounts and their numbers (customer-accounts/admin-views-bounces-and-recovery.md). */
+const accountsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/accounts",
+  validateSearch: textSearch("q") as (search: Record<string, unknown>) => { q?: string },
+  beforeLoad: adminOnly,
+  component: AccountsRoute,
+});
+
+function AccountRoute() {
+  const { accountId } = accountRoute.useParams();
+  return (
+    <AccountDetailPage
+      accountId={accountId}
+      suspensionAction={(suspended) => (suspended ? <LiftSuspensionDialog accountId={accountId} /> : <SuspendAccountDialog accountId={accountId} />)}
+    />
+  );
+}
+
+const accountRoute = createRoute({ getParentRoute: () => signedInRoute, path: "/accounts/$accountId", beforeLoad: adminOnly, component: AccountRoute });
+
+function RecoveryListRoute() {
+  const { status } = recoveryListRoute.useSearch();
+  const navigate = useNavigate();
+  return (
+    <RecoveryListPage
+      status={status}
+      onStatus={(next) => void navigate({ to: "/recovery", search: { status: next } })}
+      requestLink={(request, children) => (
+        <Link to="/recovery/$requestId" params={{ requestId: request.id }} className={linkClassName}>
+          {children}
+        </Link>
+      )}
+    />
+  );
+}
+
+/** Every staff member reads recovery requests; only admins act on them. */
+const recoveryListRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/recovery",
+  validateSearch: (search: Record<string, unknown>): { status?: RecoveryStatus } => ({
+    status: typeof search.status === "string" && search.status in RECOVERY_STATUS_LABELS ? (search.status as RecoveryStatus) : undefined,
+  }),
+  component: RecoveryListRoute,
+});
+
+function RecoveryRoute() {
+  const { requestId } = recoveryRoute.useParams();
+  const { staff } = recoveryRoute.useRouteContext();
+  return (
+    <RecoveryDetailPage
+      requestId={requestId}
+      actions={
+        staff.role === "admin"
+          ? (request) => (
+              <>
+                {request.status === "waiting" && <LinkRecoveryDialog request={request} />}
+                {request.status === "linked" && <ApproveRecoveryDialog request={request} ownerName={request.account?.members[0]?.name ?? "The owner"} />}
+                {request.status === "linked" && <UnlinkRecoveryButton request={request} />}
+                {(request.status === "waiting" || request.status === "linked") && <RejectRecoveryDialog request={request} />}
+              </>
+            )
+          : undefined
+      }
+    />
+  );
+}
+
+const recoveryRoute = createRoute({ getParentRoute: () => signedInRoute, path: "/recovery/$requestId", component: RecoveryRoute });
+
+function SuppressionsRoute() {
+  const { email } = suppressionsRoute.useSearch();
+  const navigate = useNavigate();
+  return <EmailSuppressionsPage email={email ?? ""} onSearch={(next) => void navigate({ to: "/emails/suppressions", search: { email: next || undefined } })} />;
+}
+
+const suppressionsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/emails/suppressions",
+  validateSearch: textSearch("email") as (search: Record<string, unknown>) => { email?: string },
+  beforeLoad: adminOnly,
+  component: SuppressionsRoute,
+});
+
+export const usersRoutes = [pendingSignupsRoute, accountsRoute, accountRoute, recoveryListRoute, recoveryRoute, suppressionsRoute] as const;

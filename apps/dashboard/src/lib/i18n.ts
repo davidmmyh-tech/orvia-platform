@@ -55,6 +55,46 @@ const navMessages = defineMessages("nav", {
   },
 });
 
-export const { I18nProvider, useT, messages } = createI18n(appMessages, navMessages, accountMessages, approvalsMessages, authMessages, settingsMessages, workspaceMessages);
+/** Account state shown across the app: suspension, stopped emails, recovery requests. */
+const statusMessages = defineMessages("status", {
+  en: {
+    "suspended.title": "This account is paused",
+    "suspended.body": "Our team paused this account, so nobody can work in it for now. You can still export or delete its data, or leave it.",
+    "suspended.reason": "Why: {reason}",
+    "suspended.message": "A note from our team",
+    "suspended.contact": "Reply to the email we sent the owner, and we'll help sort it out.",
+    "suspended.settings": "Account settings",
+    "suspended.profile": "Your accounts",
+    "reason.payment_issue": "There's a problem with a payment.",
+    "reason.terms_violation": "It was used in a way our terms don't allow.",
+    "reason.security_review": "We're checking its security.",
+    "reason.other": "Our team needs to talk with you.",
+    "suppressed.body": "Our emails to {email} aren't arriving, so we stopped sending them. Change your email in your profile, or fix the mailbox and contact us.",
+    "suppressed.profile": "Go to your profile",
+    "recovery.body": "Someone asked our team to recover this account and move it to another email. If this wasn't you, tell us now.",
+    "recovery.cancel": "This wasn't me",
+    "recovery.canceled": "Done. We canceled the request.",
+  },
+  ar: {
+    "suspended.title": "هذا الحساب موقوف مؤقتًا",
+    "suspended.body": "أوقف فريقنا هذا الحساب مؤقتًا، لذا لا يمكن لأحد العمل فيه الآن. لا يزال بإمكانك تصدير بياناته أو حذفها، أو مغادرته.",
+    "suspended.reason": "السبب: {reason}",
+    "suspended.message": "ملاحظة من فريقنا",
+    "suspended.contact": "رد على الرسالة التي أرسلناها إلى المالك وسنساعدك في حل الأمر.",
+    "suspended.settings": "إعدادات الحساب",
+    "suspended.profile": "حساباتك",
+    "reason.payment_issue": "هناك مشكلة في دفعة.",
+    "reason.terms_violation": "استُخدم بطريقة لا تسمح بها شروطنا.",
+    "reason.security_review": "نراجع أمانه.",
+    "reason.other": "يحتاج فريقنا إلى التحدث معك.",
+    "suppressed.body": "رسائلنا إلى {email} لا تصل، لذا توقفنا عن إرسالها. غيّر بريدك من ملفك الشخصي، أو أصلح صندوق البريد وتواصل معنا.",
+    "suppressed.profile": "الذهاب إلى ملفك الشخصي",
+    "recovery.body": "طلب أحدهم من فريقنا استعادة هذا الحساب ونقله إلى بريد آخر. إذا لم تكن أنت، أخبرنا الآن.",
+    "recovery.cancel": "لم أكن أنا",
+    "recovery.canceled": "تم. ألغينا الطلب.",
+  },
+});
+
+export const { I18nProvider, useT, messages } = createI18n(appMessages, navMessages, statusMessages, accountMessages, approvalsMessages, authMessages, settingsMessages, workspaceMessages);
 
 export type MessageKey = KeysOf<typeof messages>;

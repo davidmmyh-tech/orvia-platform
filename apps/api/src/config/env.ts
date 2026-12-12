@@ -62,6 +62,12 @@ export const envSchema = z
     RESEND_API_KEY: optional(z.string().startsWith("re_")),
     /** Simulated email only: folder where each email is written as JSON, to open its links. */
     EMAIL_OUTBOX_DIR: optional(z.string()),
+    /**
+     * Signs the email provider's webhooks (bounces, complaints): Resend's webhook signing secret,
+     * `whsec_…`. Required with resend outside local. Unset: POST /v1/webhooks/email refuses everything.
+     * Never logged.
+     */
+    EMAIL_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_[A-Za-z0-9+/=]{16,}$/, "must be whsec_ followed by base64")),
   })
   .superRefine((env, ctx) => {
     if (env.LANDING_REVALIDATE_URL && !env.LANDING_REVALIDATE_SECRET) {
@@ -76,6 +82,9 @@ export const envSchema = z
       ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "must be resend in production" });
     }
     if (env.APP_ENV === "local") return;
+    if (env.EMAIL_PROVIDER === "resend" && !env.EMAIL_WEBHOOK_SECRET) {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_WEBHOOK_SECRET"], message: "required with EMAIL_PROVIDER=resend outside local" });
+    }
     if (env.CORS_ORIGINS.length === 0) {
       ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "required outside local" });
     }

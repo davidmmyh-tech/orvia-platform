@@ -1,6 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { AccountRole, Currency, Locale } from "../../../../generated/prisma/enums";
+import { AccountRole, AccountSuspensionReason, Currency, Locale } from "../../../../generated/prisma/enums";
 import type { PrismaService } from "../../../../infra/database/prisma.service";
+import { emailHash } from "../../notifications/notifications.module";
 
 export class MeUserDto {
   @ApiProperty({ format: "uuid", example: "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f" })
@@ -14,6 +15,27 @@ export class MeUserDto {
 
   @ApiProperty({ description: "The language of the dashboard and of emails.", enum: Locale, enumName: "Locale", example: "en" })
   locale: Locale;
+}
+
+/** The user as `auth_me` returns them: the profile, and what the dashboard warns about. */
+export class MeSignedInUserDto extends MeUserDto {
+  @ApiProperty({ description: "Emails to this address stopped: it bounced or marked our email as spam. The dashboard asks the user to change it.", example: false })
+  emailSuppressed: boolean;
+
+  @ApiProperty({ description: "Someone asked to recover this owner's access and the request is linked to their account: the dashboard offers \"This wasn't me\".", example: false })
+  recoveryRequestWaiting: boolean;
+}
+
+/** Staff stopped the account (admin-views-bounces-and-recovery.md, Suspending an account). */
+export class MeSuspensionDto {
+  @ApiProperty({ description: "Why, as a key the dashboard translates.", enum: AccountSuspensionReason, enumName: "AccountSuspensionReason", example: "payment_issue" })
+  reason: AccountSuspensionReason;
+
+  @ApiProperty({ type: String, nullable: true, description: "Words from Orvia's team to the customer, shown as written (English).", example: "Contact support to update your billing details." })
+  message: string | null;
+
+  @ApiProperty({ type: String, format: "date-time", example: "2026-01-05T09:00:00.000Z" })
+  since: Date;
 }
 
 export class MeAccountDto {
@@ -34,6 +56,9 @@ export class MeAccountDto {
 
   @ApiProperty({ type: [String], description: "Names of the workspaces the caller can open in this account, oldest first, also while it is being deleted: accounts have no name of their own.", example: ["Test Business 1"] })
   workspaceNames: string[];
+
+  @ApiProperty({ type: MeSuspensionDto, nullable: true, description: "Set while staff have suspended the account: its workspaces stay listed, but only export, deletion and leave work." })
+  suspension: MeSuspensionDto | null;
 }
 
 export class MeWorkspaceDto {
@@ -49,8 +74,8 @@ export class MeWorkspaceDto {
 
 /** Everything the dashboard needs to start, in one call. */
 export class MeDto {
-  @ApiProperty({ type: MeUserDto })
-  user: MeUserDto;
+  @ApiProperty({ type: MeSignedInUserDto })
+  user: MeSignedInUserDto;
 
   @ApiProperty({ type: [MeAccountDto] })
   accounts: MeAccountDto[];
@@ -79,8 +104,14 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
   });
 
   const { memberships, ...profile } = user;
+  const [suppressed, recoveries] = await Promise.all([
+    prisma.emailSuppression.count({ where: { emailHash: emailHash(user.email) } }),
+    prisma.accountRecoveryRequest.count({ where: { userId, status: "linked" } }),
+  ]);
   const deletions = await prisma.accountDeletion.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) }, status: "scheduled" }, select: { accountId: true, dueAt: true } });
   const dueAt = new Map(deletions.map((d) => [d.accountId, d.dueAt]));
+  const suspensions = await prisma.accountSuspension.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) }, liftedAt: null }, select: { accountId: true, reason: true, message: true, suspendedAt: true } });
+  const suspended = new Map(suspensions.map((s) => [s.accountId, { reason: s.reason, message: s.message, since: s.suspendedAt }]));
   const opens = (m: (typeof memberships)[number]) =>
     // The owner and admins open every workspace.
     m.role !== "member"
@@ -90,7 +121,7 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
           .map(({ id, accountId, name }) => ({ id, accountId, name }));
   return {
-    user: profile,
+    user: { ...profile, emailSuppressed: suppressed > 0, recoveryRequestWaiting: recoveries > 0 },
     accounts: memberships.map((m) => ({
       id: m.account.id,
       role: m.role,
@@ -98,6 +129,7 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
       currency: m.account.currency,
       deletionScheduledFor: dueAt.get(m.account.id) ?? null,
       workspaceNames: opens(m).map((w) => w.name),
+      suspension: suspended.get(m.account.id) ?? null,
     })),
     workspaces: memberships.flatMap((m) => (dueAt.has(m.account.id) ? [] : opens(m))),
   };

@@ -21,4 +21,5 @@ export class DashboardLinks {
   forgotPassword = () => this.url("/forgot-password");
   invite = (token: string) => this.url("/invite", token);
   accountDeletion = (accountId: string) => this.url(`/accounts/${accountId}/deletion`);
+  confirmRecovery = (token: string) => this.url("/recover-account/confirm", token);
 }

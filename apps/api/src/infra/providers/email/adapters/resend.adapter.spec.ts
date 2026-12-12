@@ -4,6 +4,8 @@ import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { ProviderEvent } from "../../providers.events";
 import { RESEND_EMAILS_URL, ResendEmailProvider } from "./resend.adapter";
+import { describeEmailWebhookContract, TEST_WEBHOOK_SECRET, WEBHOOK_TEST_NOW } from "../../contract/email-webhook.contract";
+import { signWebhook } from "./webhook-signature";
 
 const API_KEY = "re_test_key_not_real";
 
@@ -59,6 +61,37 @@ const email = {
 };
 
 describeEmailProviderContract("resend", (log) => resend(log));
+
+/** Resend's webhook bodies (https://resend.com/docs/webhooks/event-types), trimmed to fake values. */
+describeEmailWebhookContract("resend", () => ({
+  provider: new ResendEmailProvider({ apiKey: API_KEY, from: "Orvia Test <test@mail.example.test>", webhookSecret: TEST_WEBHOOK_SECRET, log: recordingLog(), now: () => WEBHOOK_TEST_NOW }),
+  body: (event) => {
+    const data = { email_id: "test-email-id-1", from: "test@mail.example.test", subject: "Test", created_at: "2026-01-05T08:59:00.000Z" };
+    switch (event.type) {
+      case "permanent_bounce":
+      case "temporary_bounce":
+        return JSON.stringify({
+          type: "email.bounced",
+          created_at: "2026-01-05T09:00:00.000Z",
+          data: { ...data, to: [event.recipient], bounce: { type: event.type === "permanent_bounce" ? "Permanent" : "Transient", subType: "General", message: "Test" } },
+        });
+      case "complaint":
+        return JSON.stringify({ type: "email.complained", created_at: "2026-01-05T09:00:00.000Z", data: { ...data, to: [event.recipient] } });
+      case "suppression_removed":
+        return JSON.stringify({ type: "suppression.removed", created_at: "2026-01-05T09:00:00.000Z", data: { id: "test-suppression-1", email: event.recipient, origin: "bounce", source_id: null, created_at: "2026-01-05T09:00:00.000Z" } });
+      case "other":
+        return JSON.stringify({ type: "email.delivered", created_at: "2026-01-05T09:00:00.000Z", data: { ...data, to: ["test-user-1@example.test"] } });
+    }
+  },
+}));
+
+describe("ResendEmailProvider webhooks", () => {
+  it("ignores an undetermined bounce", () => {
+    const provider = new ResendEmailProvider({ apiKey: API_KEY, from: "Orvia Test <test@mail.example.test>", webhookSecret: TEST_WEBHOOK_SECRET, log: recordingLog(), now: () => WEBHOOK_TEST_NOW });
+    const body = JSON.stringify({ type: "email.bounced", data: { to: ["test-user-1@example.test"], bounce: { type: "Undetermined" } } });
+    expect(provider.readWebhook(signWebhook(body, TEST_WEBHOOK_SECRET, "evt_test_2", WEBHOOK_TEST_NOW))).toEqual({ kind: "ignored", eventId: "evt_test_2" });
+  });
+});
 
 describe("ResendEmailProvider", () => {
   it("sends one recipient with the key, idempotency key and template tag", async () => {

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AuditAction, AuditLog, AuditTarget, systemActor, userActor } from "../../../../infra/audit/audit.module";
+import { DailyCounters } from "../../../../infra/metrics/daily-counters";
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
 import type { Locale } from "../../../../generated/prisma/enums";
@@ -56,6 +57,7 @@ export class AccountDeletions {
     private readonly links: DashboardLinks,
     private readonly sessions: UserSessionStore,
     private readonly flags: FeatureFlags,
+    private readonly counters: DailyCounters,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -184,6 +186,8 @@ export class AccountDeletions {
       }
     }
     this.logger.info({ event: AccountsEvent.purgeRan, due: due.length, purged, failed }, "Account purge ran");
+    await this.counters.add("purge_failed", failed);
+    await this.counters.markRun("purge_ran");
     return { purged, failed, paused: false };
   }
 
@@ -193,8 +197,10 @@ export class AccountDeletions {
     const requester = await this.prisma.user.findUnique({ where: { id: row.requestedById }, select: { id: true, name: true, email: true, locale: true } });
 
     const userDeleted = await this.prisma.$transaction(async (tx) => {
-      // Workspaces, members, access rows and invites go with it (ON DELETE CASCADE).
+      // Workspaces, members, access rows, invites and suspensions go with it (ON DELETE CASCADE).
       await tx.account.deleteMany({ where: { id: row.accountId } });
+      // Recovery requests hold no foreign key (admin-views-bounces-and-recovery.md): deleted here, with the answers.
+      await tx.accountRecoveryRequest.deleteMany({ where: { accountId: row.accountId } });
       // Their other memberships go with the user (ON DELETE CASCADE).
       const goes = !!requester && (row.withUser || (await tx.accountMember.count({ where: { userId: requester.id } })) === 0);
       if (goes) await tx.user.delete({ where: { id: requester.id } });

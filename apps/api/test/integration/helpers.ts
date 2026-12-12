@@ -39,7 +39,8 @@ export async function createTestApp() {
     .overrideProvider(Clock)
     .useValue(clock)
     .compile();
-  const app = moduleRef.createNestApplication<NestExpressApplication>();
+  // rawBody: webhook signatures cover the exact bytes (main.ts does the same).
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true });
   configureApp(app);
   await app.init();
 
@@ -53,7 +54,7 @@ export async function createTestApp() {
     /** Each test owns its data: empty tables and Redis (sessions, rate limits). */
     reset: async () => {
       await prisma.$executeRawUnsafe(
-        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions CASCADE",
+        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions, account_suspensions, account_recovery_requests, email_suppressions CASCADE",
       );
       await redis.flushdb();
     },

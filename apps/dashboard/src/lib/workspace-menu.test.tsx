@@ -5,10 +5,10 @@ import { renderWithRouter } from "@/test/render";
 import type { Me } from "./session";
 import { addTarget, WorkspaceMenu } from "./workspace-menu";
 
-const account = (id: string, role: "owner" | "admin" | "member") => ({ id, role, billingCountry: "EG", currency: "EGP" as const, deletionScheduledFor: null, workspaceNames: [] });
+const account = (id: string, role: "owner" | "admin" | "member") => ({ id, role, billingCountry: "EG", currency: "EGP" as const, deletionScheduledFor: null, workspaceNames: [], suspension: null });
 
 const me = (accounts: ReturnType<typeof account>[], workspaces: { id: string; accountId: string; name: string }[]) =>
-  ({ user: { id: "u1", email: "test-owner-1@example.test", name: "Test Owner", locale: "en" }, accounts, workspaces, pendingInvites: [] }) as unknown as Me;
+  ({ user: { id: "u1", email: "test-owner-1@example.test", name: "Test Owner", locale: "en", emailSuppressed: false, recoveryRequestWaiting: false }, accounts, workspaces, pendingInvites: [] }) as unknown as Me;
 
 const both = me(
   [account("a-own", "owner"), account("a-shared", "member")],

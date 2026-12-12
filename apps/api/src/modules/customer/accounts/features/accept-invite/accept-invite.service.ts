@@ -10,7 +10,7 @@ import { PrismaService } from "../../../../../infra/database/prisma.service";
 import { hashToken, invalidCredentials, looksLikeToken, PasswordHasher, SignInLimiter, tokenInvalid, UserSessionStore } from "../../../auth/auth.module";
 import { AccountsEvent } from "../../domain/accounts.events";
 import type { InvitePreviewDto } from "./accept-invite.dto";
-import { accountPendingDeletion } from "../../domain/errors";
+import { accountPendingDeletion, accountSuspended } from "../../domain/errors";
 
 export type AcceptInput = { token: string; name?: string; password?: string; locale?: Locale };
 /** `sessionToken`: a new session to set as the cookie, unless the request was already signed in as them. */
@@ -125,6 +125,8 @@ export class AcceptInviteService {
     if (!invite || invite.expiresAt <= this.clock.now() || invite.workspaces.length === 0) throw tokenInvalid();
     // Nobody joins an account that is being deleted; the invite works again if the deletion is canceled.
     if ((await this.prisma.accountDeletion.count({ where: { accountId: invite.accountId, status: "scheduled" } })) > 0) throw accountPendingDeletion();
+    // Nor one staff suspended; the invite works again once it is lifted.
+    if ((await this.prisma.accountSuspension.count({ where: { accountId: invite.accountId, liftedAt: null } })) > 0) throw accountSuspended();
     return invite;
   }
 }

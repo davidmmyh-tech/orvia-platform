@@ -13,4 +13,5 @@ export const FLAG_LABELS: Record<FlagKey, { name: string; description: string }>
   customer_signup: { name: "Customer sign-up", description: "New customers can create an account. Off: sign-up is closed; people already signed up keep signing in." },
   customer_invites: { name: "Customer invites", description: "Account admins can invite people by email. Off: no new invites; invites already sent still work." },
   account_purge_paused: { name: "Pause account purge", description: "On: accounts past their 14 days are not deleted, and wait. Customers can still ask for and cancel deletions. Turn off to resume; waiting accounts are deleted on the next daily run." },
+  account_recovery: { name: "Owner recovery", description: "Owners who lost their email can ask to recover their account. Off: new requests are refused; requests already sent can still be linked, approved or rejected." },
 };

@@ -1,6 +1,7 @@
 import { callProvider, type ProviderLog, type RetryPolicy } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable, type ProviderError } from "../../provider-error";
-import { EmailOperation, type EmailProvider, type OutgoingEmail, type SentEmail } from "../email-provider.port";
+import { EmailOperation, type EmailProvider, type EmailWebhookEvent, type IncomingWebhook, type OutgoingEmail, type SentEmail } from "../email-provider.port";
+import { parseWebhookBody, recipientsOf, verifyWebhookSignature } from "./webhook-signature";
 
 export const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 
@@ -9,11 +10,14 @@ export interface ResendOptions {
   /** For example `Orvia <hello@mail.example.com>`, on a domain verified in Resend. */
   from: string;
   replyTo?: string;
+  /** The webhook's signing secret (`whsec_…`), from the webhook's page in Resend. Unset: every webhook is refused. */
+  webhookSecret?: string;
   log: ProviderLog;
   /** Tests pass a fake Resend; everything else uses the global fetch. */
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   policy?: Partial<RetryPolicy>;
+  now?: () => number;
 }
 
 /** Resend's error body: `{ statusCode, name, message }`. Only `name` is used, and only for debug. */
@@ -66,6 +70,32 @@ export class ResendEmailProvider implements EmailProvider {
       return { providerMessageId: data.id };
     });
   }
+
+  /**
+   * Reads Resend's webhooks: a permanent bounce, a spam complaint, or an address taken off Resend's
+   * own suppression list. Temporary bounces and every other event are `ignored`.
+   */
+  readWebhook(request: IncomingWebhook): EmailWebhookEvent {
+    const eventId = verifyWebhookSignature(request, this.options.webhookSecret, (this.options.now ?? Date.now)());
+    const body = parseWebhookBody(request.rawBody) as ResendWebhookBody;
+    switch (body.type) {
+      case "email.bounced":
+        // Permanent, Transient or Undetermined (https://resend.com/docs/dashboard/emails/email-bounces).
+        return body.data?.bounce?.type === "Permanent" ? { kind: "bounced", eventId, recipients: recipientsOf(body.data.to) } : { kind: "ignored", eventId };
+      case "email.complained":
+        return { kind: "complained", eventId, recipients: recipientsOf(body.data?.to) };
+      case "suppression.removed":
+        return { kind: "unsuppressed", eventId, recipients: recipientsOf(body.data?.email) };
+      default:
+        return { kind: "ignored", eventId };
+    }
+  }
+}
+
+/** Resend's webhook body (https://resend.com/docs/webhooks/event-types). Only what we read. */
+interface ResendWebhookBody {
+  type?: unknown;
+  data?: { to?: unknown; email?: unknown; bounce?: { type?: unknown } };
 }
 
 function errorFor(status: number, body: ResendErrorBody): ProviderError {

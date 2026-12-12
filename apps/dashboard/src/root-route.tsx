@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createRootRoute, createRoute, Link, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
 import { House, Inbox } from "lucide-react";
 import { useEffect } from "react";
+import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { queryClient } from "./lib/api";
 import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
@@ -28,7 +29,9 @@ function AppShell() {
   const last = homeWorkspace(me);
   const workspaceId = currentWorkspaceId(me, pathname, last);
   const accountId = currentAccountId(me, pathname, last);
-  const role = me.accounts.find((a) => a.id === accountId)?.role;
+  const current = me.accounts.find((a) => a.id === accountId);
+  const role = current?.role;
+  const suspension = current?.suspension && !openWhileSuspended(pathname) ? current.suspension : null;
   const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
   const leave = async () => {
     await signOut();
@@ -66,7 +69,8 @@ function AppShell() {
       }
       user={(placement) => <UserMenu me={me} managedAccountId={accountId && (role === "owner" || role === "admin") ? accountId : null} ownedAccountId={ownedAccountId} onSignOut={() => void leave()} compact={placement === "corner"} />}
     >
-      <Outlet />
+      <AccountBanners me={me} />
+      {suspension && accountId ? <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} /> : <Outlet />}
     </Shell>
   );
 }
