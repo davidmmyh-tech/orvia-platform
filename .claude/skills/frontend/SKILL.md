@@ -76,6 +76,11 @@ See the CLAUDE.md decision. In practice:
 - **After a mutation:** invalidate or update the queries it changes, in the hook, not the component.
 - **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvia/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.
 
+## Client state
+
+- **Most state needs no store:** server data lives in TanStack Query, form state in React Hook Form, what a page shows in the URL (search params), and the rest in component state.
+- **Zustand, when a store is needed:** state shared across distant components that is none of the above. Never a copy of server data. A store lives with the feature or module that owns it (`shared/<name>.store.ts` when several features use it), exposes small selectors, and holds no API calls.
+
 ## English and Arabic *(landing too)*
 
 The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): it writes its text in place, with no `messages.ts` and no `useT`, and runs inside `EnglishOnlyProvider` (from `@orvia/i18n/react`) so the shared components read English and hide the language switch. Its form rules may give English text as the message. The rest of this section is for the dashboard and landing.
