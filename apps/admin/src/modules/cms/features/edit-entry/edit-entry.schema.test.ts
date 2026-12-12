@@ -1,27 +1,36 @@
 import { ApiError } from "@orvia/api-client";
-import { contentSchemas, pricingPlanSchema } from "@orvia/content/schemas";
+import { contentSchemas, localizedTextSchema } from "@orvia/content/schemas";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { contentResolver, describeSchema, emptyFieldErrors, emptyValue, itemTitle, placeContentError, toFormErrors } from "./edit-entry.schema";
+
+/** Every kind of field the editor knows, in one schema (the landing entries use each of them). */
+const cardSchema = z.strictObject({
+  key: z.string().max(40),
+  title: localizedTextSchema(120),
+  body: localizedTextSchema(400),
+  features: z.array(localizedTextSchema(120)).max(12),
+  highlighted: z.boolean().optional(),
+});
+const sampleSchema = z.strictObject({ title: localizedTextSchema(120), subtitle: localizedTextSchema(400), cards: z.array(cardSchema).max(6) });
 
 const apiError = (errorCode: string, details: { field: string; rule: string }[] = []) =>
   new ApiError(400, errorCode, "test-request-1", details);
 
 describe("describeSchema", () => {
-  it("reads every kind of field from the pricing schema", () => {
-    const node = describeSchema(contentSchemas.pricing);
+  it("reads every kind of field", () => {
+    const node = describeSchema(sampleSchema);
     expect(node.kind).toBe("object");
     if (node.kind !== "object") return;
     const fields = Object.fromEntries(node.fields);
     expect(fields.title).toEqual({ kind: "localized", long: false });
     expect(fields.subtitle).toEqual({ kind: "localized", long: true });
 
-    const plans = fields.plans!;
-    expect(plans).toMatchObject({ kind: "array", max: 6 });
-    if (plans.kind !== "array" || plans.item.kind !== "object") throw new Error("plans");
-    const plan = Object.fromEntries(plans.item.fields);
-    expect(plan.id).toEqual({ kind: "text", long: false });
-    expect(plan.price).toEqual({ kind: "number" });
-    expect(plan.currency).toEqual({ kind: "fixed" });
+    const cards = fields.cards!;
+    expect(cards).toMatchObject({ kind: "array", max: 6 });
+    if (cards.kind !== "array" || cards.item.kind !== "object") throw new Error("cards");
+    const plan = Object.fromEntries(cards.item.fields);
+    expect(plan.key).toEqual({ kind: "text", long: false });
     expect(plan.highlighted).toEqual({ kind: "boolean" });
     expect(plan.features).toMatchObject({ kind: "array", item: { kind: "localized" }, max: 12 });
   });
@@ -42,16 +51,7 @@ describe("describeSchema", () => {
 
 describe("emptyValue", () => {
   it("builds a blank list item, leaving optional fields out", () => {
-    expect(emptyValue(pricingPlanSchema)).toEqual({
-      id: "",
-      name: { en: "", ar: "" },
-      price: 0,
-      currency: "USD",
-      period: { en: "", ar: "" },
-      description: { en: "", ar: "" },
-      features: [],
-      cta: { en: "", ar: "" },
-    });
+    expect(emptyValue(cardSchema)).toEqual({ key: "", title: { en: "", ar: "" }, body: { en: "", ar: "" }, features: [] });
   });
 });
 

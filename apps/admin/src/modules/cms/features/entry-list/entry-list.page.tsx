@@ -40,7 +40,7 @@ export function EntryListPage({ editLink, footer }: Props) {
     <section className="space-y-6">
       <div className="space-y-1">
         <h1 className="font-display text-3xl font-semibold">Content</h1>
-        <p className="text-sm text-muted-foreground">Edit the landing page, pricing, contact and legal pages. Changes go live when you publish them.</p>
+        <p className="text-sm text-muted-foreground">Edit the landing page, contact and legal pages. Pricing is edited under Packages. Changes go live when you publish them.</p>
       </div>
 
       {entries.isError && (

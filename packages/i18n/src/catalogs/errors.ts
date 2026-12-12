@@ -43,6 +43,9 @@ export const errorMessages = defineMessages("error", {
     recovery_cooldown: "The owner has 24 hours to answer before this can be approved.",
     recovery_stale: "The account changed since this request was linked. Unlink it or reject it.",
     account_suspended: "This account is paused by Orvia. Its owner can see why and what to do.",
+    package_key_taken: "Another package already uses this key. Choose a different one.",
+    package_version_conflict: "Someone changed this package while you were editing. Reload to see their changes, then make yours again.",
+    package_not_publishable: "This package isn't complete yet. Fill in what's marked, then try again.",
     unknown: "Something went wrong. Try again.",
   },
   ar: {
@@ -83,6 +86,9 @@ export const errorMessages = defineMessages("error", {
     recovery_cooldown: "لدى المالك 24 ساعة للرد قبل أن تمكن الموافقة على هذا الطلب.",
     recovery_stale: "تغيّر الحساب منذ ربط هذا الطلب. ألغِ الربط أو ارفض الطلب.",
     account_suspended: "أوقفت أورفيا هذا الحساب مؤقتًا. يمكن لمالكه معرفة السبب وما يجب فعله.",
+    package_key_taken: "هذا المفتاح مستخدم لباقة أخرى. اختر مفتاحًا مختلفًا.",
+    package_version_conflict: "غيّر شخص آخر هذه الباقة أثناء تحريرك لها. أعد التحميل لرؤية تغييراته، ثم أجرِ تغييراتك مجددًا.",
+    package_not_publishable: "هذه الباقة غير مكتملة بعد. أكمل الحقول المحددة، ثم حاول مرة أخرى.",
     unknown: "حدث خطأ. حاول مرة أخرى.",
   },
 });

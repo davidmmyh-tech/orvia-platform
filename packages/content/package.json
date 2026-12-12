@@ -15,6 +15,12 @@
       "types": "./src/schemas.ts",
       "require": "./dist/schemas.js",
       "default": "./src/schemas.ts"
+    },
+    "./billing": {
+      "orvia-source": "./src/billing.ts",
+      "types": "./src/billing.ts",
+      "require": "./dist/billing.js",
+      "default": "./src/billing.ts"
     }
   },
   "scripts": {

@@ -1,0 +1,409 @@
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { MAX_PRICE_MINOR } from "@orvia/content";
+import { Type } from "class-transformer";
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
+import { BillingPeriod, Currency, PackageStatus, PriceRegion } from "../../../../generated/prisma/enums";
+import { KEY_PATTERN, MAX_LIMIT } from "./package-rules";
+
+// ---- Inputs ----
+
+export class PackageNameDto {
+  @ApiProperty({ example: "Starter", maxLength: 40 })
+  @IsString()
+  @MaxLength(40)
+  en: string;
+
+  @ApiProperty({ example: "البداية", maxLength: 40 })
+  @IsString()
+  @MaxLength(40)
+  ar: string;
+}
+
+export class PackageDescriptionDto {
+  @ApiProperty({ example: "One specialist for a focused job.", maxLength: 200 })
+  @IsString()
+  @MaxLength(200)
+  en: string;
+
+  @ApiProperty({ example: "متخصص واحد لمهمة محددة.", maxLength: 200 })
+  @IsString()
+  @MaxLength(200)
+  ar: string;
+}
+
+export class CardFeatureDto {
+  @ApiProperty({ example: "1 agent of your choice", maxLength: 120 })
+  @IsString()
+  @MaxLength(120)
+  en: string;
+
+  @ApiProperty({ example: "وكيل واحد من اختيارك", maxLength: 120 })
+  @IsString()
+  @MaxLength(120)
+  ar: string;
+}
+
+export class CardCtaDto {
+  @ApiProperty({ example: "Start with Starter", maxLength: 40 })
+  @IsString()
+  @MaxLength(40)
+  en: string;
+
+  @ApiProperty({ example: "ابدأ بالبداية", maxLength: 40 })
+  @IsString()
+  @MaxLength(40)
+  ar: string;
+}
+
+/** The package's landing card: the copy around its name and prices. */
+export class PackageCardDto {
+  @ApiProperty({ type: [CardFeatureDto], description: "What the card lists, in order. Publishing needs at least one.", maxItems: 12 })
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ValidateNested({ each: true })
+  @Type(() => CardFeatureDto)
+  features: CardFeatureDto[];
+
+  @ApiProperty({ type: CardCtaDto, description: "The card's button. Empty strings are allowed in a draft." })
+  @ValidateNested()
+  @Type(() => CardCtaDto)
+  cta: CardCtaDto;
+
+  @ApiProperty({ description: "Marked with the section's badge (\"Most popular\").", example: false })
+  @IsBoolean()
+  highlighted: boolean;
+}
+
+export class LimitDto {
+  @ApiProperty({ description: "Unlimited is a flag, never a number. True: `max` is ignored.", example: false })
+  @IsBoolean()
+  unlimited: boolean;
+
+  @ApiProperty({ type: Number, nullable: true, description: "The maximum when not unlimited. Null when unlimited.", example: 3, minimum: 0, maximum: MAX_LIMIT })
+  @ValidateIf((dto: LimitDto) => !dto.unlimited)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  max: number | null;
+}
+
+export class LimitsDto {
+  @ApiProperty({ type: LimitDto, nullable: true, description: "Members plus pending invites. Null: not set yet (drafts only)." })
+  @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @ValidateNested()
+  @Type(() => LimitDto)
+  users: LimitDto | null;
+
+  @ApiProperty({ type: LimitDto, nullable: true, description: "Workspaces. Null: not set yet (drafts only)." })
+  @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @ValidateNested()
+  @Type(() => LimitDto)
+  workspaces: LimitDto | null;
+
+  @ApiProperty({ type: LimitDto, nullable: true, description: "AI credits each month. Null: not set yet (drafts only)." })
+  @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @ValidateNested()
+  @Type(() => LimitDto)
+  aiCredits: LimitDto | null;
+}
+
+export class RolloverDto {
+  @ApiProperty({ description: "Unused monthly AI credits carry over to the next month. Not with unlimited credits.", example: true })
+  @IsBoolean()
+  enabled: boolean;
+
+  @ApiProperty({ type: Number, nullable: true, description: "The most credits carried over. Required when enabled; null when not.", example: 1000, minimum: 1, maximum: MAX_LIMIT })
+  @ValidateIf((dto: RolloverDto) => dto.enabled)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_LIMIT)
+  cap: number | null;
+}
+
+export class CreatePackageDto {
+  @ApiProperty({ description: "What pricing cards and subscriptions refer to. Lowercase letters, digits and dashes. Never changes.", example: "starter", pattern: KEY_PATTERN.source })
+  @Matches(KEY_PATTERN)
+  key: string;
+
+  @ApiProperty({ type: PackageNameDto, description: "Both languages, filled." })
+  @ValidateNested()
+  @Type(() => PackageNameDto)
+  name: PackageNameDto;
+}
+
+export class RevisionDto {
+  @ApiProperty({ description: "The revision the editor loaded. Refused with package_version_conflict if someone saved since.", example: 3, minimum: 1 })
+  @IsInt()
+  @Min(1)
+  revision: number;
+}
+
+export class UpdatePackageDto extends RevisionDto {
+  @ApiPropertyOptional({ type: PackageNameDto, description: "Empty strings are allowed in a draft." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PackageNameDto)
+  name?: PackageNameDto;
+
+  @ApiPropertyOptional({ type: PackageDescriptionDto, description: "Empty strings are allowed in a draft." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PackageDescriptionDto)
+  description?: PackageDescriptionDto;
+
+  @ApiPropertyOptional({ type: LimitsDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LimitsDto)
+  limits?: LimitsDto;
+
+  @ApiPropertyOptional({ type: RolloverDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RolloverDto)
+  rollover?: RolloverDto;
+}
+
+export class SetCardDto extends RevisionDto {
+  @ApiProperty({ type: PackageCardDto })
+  @ValidateNested()
+  @Type(() => PackageCardDto)
+  card: PackageCardDto;
+}
+
+export class PriceInputDto {
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", example: "egypt" })
+  @IsIn(Object.values(PriceRegion))
+  region: PriceRegion;
+
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", example: "month_1" })
+  @IsIn(Object.values(BillingPeriod))
+  period: BillingPeriod;
+
+  @ApiProperty({ description: "The final amount, in the smallest unit (piastres or cents). The currency follows the region.", example: 150000, minimum: 1, maximum: MAX_PRICE_MINOR })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_PRICE_MINOR)
+  amount: number;
+}
+
+export class SetPricesDto extends RevisionDto {
+  @ApiProperty({ type: [PriceInputDto], description: "Every price of the package. A region and period left out is not sold." })
+  @IsArray()
+  @ArrayMaxSize(8)
+  @ValidateNested({ each: true })
+  @Type(() => PriceInputDto)
+  prices: PriceInputDto[];
+}
+
+export class ArchivePackageDto {
+  @ApiProperty({ type: String, nullable: true, format: "uuid", description: "An active package subscribers move to at renewal. Null: their subscription ends." })
+  @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @IsUUID()
+  replacementId: string | null;
+}
+
+export class ReorderPackagesDto {
+  @ApiProperty({ type: [String], format: "uuid", description: "Every package, in the new order." })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsUUID("all", { each: true })
+  packageIds: string[];
+}
+
+export class VatNoteTextDto {
+  @ApiProperty({ example: "Prices include VAT.", minLength: 1, maxLength: 200 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  en: string;
+
+  @ApiProperty({ example: "الأسعار شاملة ضريبة القيمة المضافة.", minLength: 1, maxLength: 200 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  ar: string;
+}
+
+/** Each region's note on what its prices include. A note, never a rate. */
+export class VatNotesDto {
+  @ApiProperty({ type: VatNoteTextDto, nullable: true, description: "Null: no note." })
+  @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @ValidateNested()
+  @Type(() => VatNoteTextDto)
+  egypt: VatNoteTextDto | null;
+
+  @ApiProperty({ type: VatNoteTextDto, nullable: true, description: "Null: no note." })
+  @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @ValidateNested()
+  @Type(() => VatNoteTextDto)
+  global: VatNoteTextDto | null;
+}
+
+/** The landing pricing section's text, in the @orvia/content PricingText shape. */
+export class SetPricingTextDto {
+  @ApiProperty({
+    type: "object",
+    additionalProperties: true,
+    description: "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving; each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`.",
+  })
+  @IsObject()
+  text: Record<string, unknown>;
+}
+
+// ---- Outputs ----
+
+export class PriceDto {
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" })
+  region: PriceRegion;
+
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" })
+  period: BillingPeriod;
+
+  @ApiProperty({ description: "Smallest unit (piastres or cents).", example: 150000 })
+  amount: number;
+
+  @ApiProperty({ enum: Currency, enumName: "Currency" })
+  currency: Currency;
+}
+
+export class PackageRefDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "starter" })
+  key: string;
+}
+
+export class PackageVersionSummaryDto {
+  @ApiProperty({ example: 2 })
+  version: number;
+
+  @ApiProperty({ format: "date-time", description: "When it was saved (a draft's single version: its last save)." })
+  savedAt: string;
+
+  @ApiProperty({ type: String, nullable: true, description: "Staff display name; null when the account is gone." })
+  savedBy: string | null;
+}
+
+export class PackageDto {
+  @ApiProperty({ format: "uuid" })
+  id: string;
+
+  @ApiProperty({ example: "starter" })
+  key: string;
+
+  @ApiProperty({ enum: PackageStatus, enumName: "PackageStatus" })
+  status: PackageStatus;
+
+  @ApiProperty({ description: "Place in the list, from 0." })
+  sortOrder: number;
+
+  @ApiProperty({ description: "Send it back with a save; it changes on every save." })
+  revision: number;
+
+  @ApiProperty({ description: "The version new subscribers get and the landing shows." })
+  currentVersion: number;
+
+  @ApiProperty({ format: "date-time" })
+  createdAt: string;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  publishedAt: string | null;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  archivedAt: string | null;
+
+  @ApiProperty({ type: PackageRefDto, nullable: true, description: "Archived: where subscribers move at renewal." })
+  replacement: PackageRefDto | null;
+
+  @ApiProperty({ type: PackageNameDto })
+  name: PackageNameDto;
+
+  @ApiProperty({ type: PackageDescriptionDto })
+  description: PackageDescriptionDto;
+
+  @ApiProperty({ type: LimitsDto })
+  limits: LimitsDto;
+
+  @ApiProperty({ type: RolloverDto })
+  rollover: RolloverDto;
+
+  @ApiProperty({ type: [PriceDto], description: "The current version's prices, by region then period." })
+  prices: PriceDto[];
+
+  @ApiProperty({ type: PackageCardDto })
+  card: PackageCardDto;
+
+  @ApiProperty({ type: [String], description: "What publishing still needs (`name.ar`, `prices.global`, `card.cta.en`). Empty: ready.", example: [] })
+  missing: string[];
+
+  @ApiProperty({ type: [PackageVersionSummaryDto], description: "Newest first." })
+  versions: PackageVersionSummaryDto[];
+}
+
+export class PublicPriceDto extends PriceDto {}
+
+export class PublicLimitDto {
+  @ApiProperty()
+  unlimited: boolean;
+
+  @ApiPropertyOptional({ description: "Present when not unlimited." })
+  max?: number;
+}
+
+export class PublicLimitsDto {
+  @ApiProperty({ type: PublicLimitDto })
+  users: PublicLimitDto;
+
+  @ApiProperty({ type: PublicLimitDto })
+  workspaces: PublicLimitDto;
+
+  @ApiProperty({ type: PublicLimitDto, description: "Per month." })
+  aiCredits: PublicLimitDto;
+}
+
+export class PublicPackageDto {
+  @ApiProperty({ example: "starter" })
+  key: string;
+
+  @ApiProperty({ type: PackageNameDto })
+  name: PackageNameDto;
+
+  @ApiProperty({ type: PackageDescriptionDto })
+  description: PackageDescriptionDto;
+
+  @ApiProperty({ type: PublicLimitsDto })
+  limits: PublicLimitsDto;
+
+  @ApiProperty({ type: RolloverDto })
+  rollover: RolloverDto;
+
+  @ApiProperty({ type: [PublicPriceDto] })
+  prices: PublicPriceDto[];
+
+  @ApiProperty({ type: PackageCardDto })
+  card: PackageCardDto;
+}
+
+export class PricingTextDto {
+  @ApiProperty({ type: "object", additionalProperties: true, nullable: true, description: "PricingText (see SetPricingTextDto). Null: never saved; the landing shows no pricing section." })
+  text: Record<string, unknown> | null;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  updatedAt: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "Staff display name; null when never saved or the account is gone." })
+  updatedBy: string | null;
+}
+
+export class PublicPackagesDto {
+  @ApiProperty({ type: "object", additionalProperties: true, nullable: true, description: "The section's text (PricingText). Null: not set up; show no pricing section." })
+  text: Record<string, unknown> | null;
+
+  @ApiProperty({ type: [PublicPackageDto], description: "Active packages, in order, at their current version." })
+  packages: PublicPackageDto[];
+
+  @ApiProperty({ type: VatNotesDto })
+  vatNotes: VatNotesDto;
+}

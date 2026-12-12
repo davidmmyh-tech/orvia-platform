@@ -214,9 +214,9 @@ model Account {
   activatedAt    DateTime? @map("activated_at")
   createdAt      DateTime  @map("created_at")
 
-  members    AccountMember[]
-  workspaces Workspace[]
-  invites    Invite[]
+  members     AccountMember[]
+  workspaces  Workspace[]
+  invites     Invite[]
   suspensions AccountSuspension[]
 
   @@map("accounts")
@@ -407,33 +407,33 @@ enum AccountRecoveryRejection {
 /// record of why an owner's address changed; the purge deletes an account's requests with it.
 /// No foreign keys, like account_deletions.
 model AccountRecoveryRequest {
-  id                String                    @id @default(uuid()) @db.Uuid
-  status            AccountRecoveryStatus
+  id               String                    @id @default(uuid()) @db.Uuid
+  status           AccountRecoveryStatus
   /// The page's language when sent; the emails to the new address use it.
-  locale            Locale
-  name              String
+  locale           Locale
+  name             String
   /// Lowercase and trimmed.
-  newEmail          String                    @map("new_email")
+  newEmail         String                    @map("new_email")
   /// Null when the person does not remember it.
-  oldEmail          String?                   @map("old_email")
+  oldEmail         String?                   @map("old_email")
   /// The questionnaire, as written. The system never judges it.
-  answers           Json
+  answers          Json
   /// SHA-256 of the confirm link's token; cleared once confirmed.
-  confirmTokenHash  String?                   @unique @map("confirm_token_hash")
-  confirmExpiresAt  DateTime                  @map("confirm_expires_at")
-  accountId         String?                   @map("account_id") @db.Uuid
+  confirmTokenHash String?                   @unique @map("confirm_token_hash")
+  confirmExpiresAt DateTime                  @map("confirm_expires_at")
+  accountId        String?                   @map("account_id") @db.Uuid
   /// The account's owner when linked.
-  userId            String?                   @map("user_id") @db.Uuid
-  requestedAt       DateTime                  @map("requested_at")
-  confirmedAt       DateTime?                 @map("confirmed_at")
-  linkedAt          DateTime?                 @map("linked_at")
+  userId           String?                   @map("user_id") @db.Uuid
+  requestedAt      DateTime                  @map("requested_at")
+  confirmedAt      DateTime?                 @map("confirmed_at")
+  linkedAt         DateTime?                 @map("linked_at")
   /// Staff id; null when linked automatically by the old email.
-  linkedById        String?                   @map("linked_by_id") @db.Uuid
-  decidedAt         DateTime?                 @map("decided_at")
-  decidedById       String?                   @map("decided_by_id") @db.Uuid
-  rejection         AccountRecoveryRejection?
+  linkedById       String?                   @map("linked_by_id") @db.Uuid
+  decidedAt        DateTime?                 @map("decided_at")
+  decidedById      String?                   @map("decided_by_id") @db.Uuid
+  rejection        AccountRecoveryRejection?
   /// Why the admin approved or rejected.
-  staffNote         String?                   @map("staff_note")
+  staffNote        String?                   @map("staff_note")
 
   @@index([status, requestedAt])
   @@index([accountId, linkedAt])
@@ -487,4 +487,125 @@ model AccountSuspension {
 
   @@index([accountId])
   @@map("account_suspensions")
+}
+
+// ---------------------------------------------------------------------------
+// Billing (docs/features/billing/). Prices have one source: these tables.
+
+enum PackageStatus {
+  draft
+  active
+  archived
+
+  @@map("package_status")
+}
+
+/// Fixed in code: Egypt pays in EGP, every other country in USD. Only prices differ by region.
+enum PriceRegion {
+  egypt
+  global
+
+  @@map("price_region")
+}
+
+enum BillingPeriod {
+  month_1
+  month_3
+  month_6
+  month_12
+
+  @@map("billing_period")
+}
+
+/// A package Orvia sells (billing/packages-and-prices.md). What it sells is in its versions.
+model Package {
+  id             String        @id @default(uuid()) @db.Uuid
+  /// What subscriptions refer to. Never changed.
+  key            String        @unique
+  status         PackageStatus @default(draft)
+  sortOrder      Int           @map("sort_order")
+  /// The version new subscribers get and the landing shows.
+  currentVersion Int           @default(1) @map("current_version")
+  /// Goes up on every save; a save names the revision it started from.
+  revision       Int           @default(1)
+  /// The landing card: { features: [{ en, ar }], cta: { en, ar }, highlighted }. Display copy,
+  /// not part of what is sold, so not versioned: a change saves in place.
+  card           Json
+  /// Archived: where subscribers move at renewal (part C). Null: they end.
+  replacementId  String?       @map("replacement_id") @db.Uuid
+  createdAt      DateTime      @map("created_at")
+  publishedAt    DateTime?     @map("published_at")
+  archivedAt     DateTime?     @map("archived_at")
+
+  replacement  Package?         @relation("PackageReplacement", fields: [replacementId], references: [id], onDelete: SetNull)
+  replacements Package[]        @relation("PackageReplacement")
+  versions     PackageVersion[]
+
+  @@map("packages")
+}
+
+/// Everything a package sells at one point in time. A draft has one, edited in place; each
+/// save of an active package adds the next. Kept for good: paid periods copy one (part C).
+model PackageVersion {
+  id              String   @id @default(uuid()) @db.Uuid
+  packageId       String   @map("package_id") @db.Uuid
+  version         Int
+  /// { en, ar }
+  name            Json
+  /// { en, ar }
+  description     Json
+  /// { users, workspaces, aiCredits }: each null (not set yet, drafts only) or
+  /// { unlimited: true } or { unlimited: false, max }. aiCredits is per month.
+  limits          Json
+  /// Unused monthly AI credits carry over, up to rolloverCap.
+  rolloverEnabled Boolean  @default(false) @map("rollover_enabled")
+  rolloverCap     Int?     @map("rollover_cap")
+  createdAt       DateTime @map("created_at")
+  /// Staff who saved it; no foreign key, like audit events.
+  createdById     String?  @map("created_by_id") @db.Uuid
+
+  package Package        @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  prices  PackagePrice[]
+
+  @@unique([packageId, version])
+  @@map("package_versions")
+}
+
+/// One price: region x billing period, the final amount typed by staff (VAT included as the
+/// region's note says; never calculated). No row: that period is not sold in that region.
+model PackagePrice {
+  versionId String        @map("version_id") @db.Uuid
+  region    PriceRegion
+  period    BillingPeriod
+  /// Smallest unit: piastres or cents.
+  amount    Int
+  /// Follows the region (EGP or USD); stored so an amount never travels without it.
+  currency  Currency
+
+  version PackageVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@id([versionId, region, period])
+  @@map("package_prices")
+}
+
+/// What the region's prices include ("Prices include VAT"). A note, never a rate.
+model VatNote {
+  region      PriceRegion @id
+  /// { en, ar }
+  note        Json
+  updatedAt   DateTime    @map("updated_at")
+  updatedById String?     @map("updated_by_id") @db.Uuid
+
+  @@map("vat_notes")
+}
+
+/// The landing pricing section's own text (title, switches, period names, saving line), in the
+/// @orvia/content PricingText shape. One row; live once saved. No row: the section is not shown.
+model PricingText {
+  id          String   @id @default("landing")
+  text        Json
+  updatedAt   DateTime @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  @@map("pricing_texts")
 }

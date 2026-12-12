@@ -1,0 +1,73 @@
+import type { PricingText } from "@orvia/content/billing";
+import { z } from "zod";
+
+/**
+ * The landing pricing section's own text. Pure. Live once saved, so every field is filled in
+ * both languages (the API checks again with the same shape from @orvia/content).
+ */
+
+const text = (max: number) => z.string().trim().min(1, "validation.required").max(max, "validation.tooLong");
+const localized = (max: number) => z.object({ en: text(max), ar: text(max) });
+const period = z.object({ label: localized(40), suffix: localized(40) });
+
+export const pricingTextSchema = z.object({
+  text: z.object({
+    title: localized(120),
+    subtitle: localized(400),
+    badge: localized(40),
+    switchLabels: z.object({ region: localized(40), period: localized(40) }),
+    regions: z.object({ egypt: localized(40), global: localized(40) }),
+    periods: z.object({ month_1: period, month_3: period, month_6: period, month_12: period }),
+    saving: localized(60),
+  }),
+});
+export type PricingTextValues = z.infer<typeof pricingTextSchema>;
+
+/** A localized field of the text, by its path under `text`. */
+export type TextField = { path: string; label: string; long?: boolean; hint?: string };
+export type TextSection = { id: string; title: string; fields: TextField[] };
+
+const periodFields = (key: string, name: string): TextField[] => [
+  { path: `periods.${key}.label`, label: `${name}: switch` },
+  { path: `periods.${key}.suffix`, label: `${name}: after the price`, hint: "For example “/ month”." },
+];
+
+/** The page's sections, one open at a time. */
+export const TEXT_SECTIONS: TextSection[] = [
+  {
+    id: "heading",
+    title: "Heading",
+    fields: [
+      { path: "title", label: "Title" },
+      { path: "subtitle", label: "Subtitle", long: true },
+      { path: "badge", label: "Badge", hint: "On the packages marked most popular." },
+    ],
+  },
+  {
+    id: "switches",
+    title: "Region and period switches",
+    fields: [
+      { path: "regions.egypt", label: "Egypt" },
+      { path: "regions.global", label: "Other countries" },
+      { path: "switchLabels.region", label: "Region switch name", hint: "Read by screen readers." },
+      { path: "switchLabels.period", label: "Period switch name", hint: "Read by screen readers." },
+    ],
+  },
+  {
+    id: "periods",
+    title: "Billing periods",
+    fields: [...periodFields("month_1", "1 month"), ...periodFields("month_3", "3 months"), ...periodFields("month_6", "6 months"), ...periodFields("month_12", "12 months")],
+  },
+  {
+    id: "saving",
+    title: "Saving",
+    fields: [{ path: "saving", label: "Saving line", hint: "Shown on longer periods. {percent} and {amount} are filled in, for example “Save {percent}% · {amount}”." }],
+  },
+];
+
+/** A field's two languages, read from the text by path. */
+export function textAt(text: PricingText, path: string): { en: string; ar: string } {
+  return path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], text) as { en: string; ar: string };
+}
+
+export const toPricingTextValues = (text: PricingText): PricingTextValues => ({ text: structuredClone(text) });

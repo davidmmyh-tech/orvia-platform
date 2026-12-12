@@ -215,7 +215,7 @@ export interface paths {
         };
         /**
          * List the CMS entries
-         * @description Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.
+         * @description Any signed-in staff member. In a fixed order: landing, contact, then the legal pages. Entries not seeded yet are left out.
          */
         get: operations["content_listEntries"];
         put?: never;
@@ -1039,6 +1039,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Packages
+         * @description Any staff member. Every package in order, at its current version.
+         */
+        get: operations["packages_list"];
+        put?: never;
+        /**
+         * Create a package
+         * @description Staff admins. A draft, last in the list; nothing public changes until it is published. Recorded as `package.created`.
+         */
+        post: operations["packages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/packages/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder packages
+         * @description Staff admins. The order the dashboard's plan page uses. Recorded as `package.reordered`.
+         */
+        put: operations["packages_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/packages/{packageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One package
+         * @description Any staff member. Its current version, what publishing still needs, and its versions.
+         */
+        get: operations["packages_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a draft
+         * @description Staff admins. Drafts only: a published package is archived instead. Recorded as `package.deleted`.
+         */
+        delete: operations["packages_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a package's details, limits or rollover
+         * @description Staff admins. A draft changes in place; an active package gets a new version, live at once for the landing and new subscribers, and the landing refreshes. Archived packages are read-only (`conflict`). Recorded as `package.updated`.
+         */
+        patch: operations["packages_update"];
+        trace?: never;
+    };
+    "/v1/admin/packages/{packageId}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a package's landing card
+         * @description Staff admins. Features, button text and `highlighted`. Display copy, not what is sold: saved in place, never a new version. An active package's card is live at once and the landing refreshes. Recorded as `package.card_updated` with the fields changed.
+         */
+        put: operations["packages_setCard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/packages/{packageId}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a package's prices
+         * @description Staff admins. Every region and period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.
+         */
+        put: operations["packages_setPrices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/packages/{packageId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a draft
+         * @description Staff admins. Needs names and descriptions in both languages, every limit, a price in each region, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.
+         */
+        post: operations["packages_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/packages/{packageId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a package
+         * @description Staff admins. No new subscribers; it leaves the landing. Subscribers keep it until renewal, then move to the replacement, or end without one (part C). Never deleted. Recorded as `package.archived`.
+         */
+        post: operations["packages_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/packages/{packageId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived package
+         * @description Staff admins. Active again, with no replacement. Recorded as `package.restored`.
+         */
+        post: operations["packages_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/vat-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * VAT notes
+         * @description Any staff member. Each region's note, or null.
+         */
+        get: operations["vatNotes_get"];
+        /**
+         * Change the VAT notes
+         * @description Staff admins. Both regions at once; null removes a note. The landing refreshes. Recorded as `vat_note.updated` per region changed.
+         */
+        put: operations["vatNotes_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/pricing-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pricing section text
+         * @description Any staff member. Null until first saved.
+         */
+        get: operations["pricingText_get"];
+        /**
+         * Change the pricing section text
+         * @description Staff admins. The whole text at once, every string filled in both languages; live at once, and the landing refreshes. Recorded as `pricing_text.updated` with the fields changed.
+         */
+        put: operations["pricingText_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/accounts/{accountId}/members": {
         parameters: {
             query?: never;
@@ -1406,6 +1626,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The packages on sale
+         * @description Public: active packages in order at their current version (names, limits, every region's prices), and each region's VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.
+         */
+        get: operations["packages_listPublic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1652,7 +1892,7 @@ export interface components {
             finishedAt: string | null;
         };
         /** @enum {string} */
-        ContentKey: "landing" | "pricing" | "contact" | "legal.privacy" | "legal.terms";
+        ContentKey: "landing" | "contact" | "legal.privacy" | "legal.terms";
         ContentEntrySummaryDto: {
             /** @example landing */
             key: components["schemas"]["ContentKey"];
@@ -2839,6 +3079,230 @@ export interface components {
              */
             token: string;
         };
+        /** @enum {string} */
+        PackageStatus: "draft" | "active" | "archived";
+        PackageRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example starter */
+            key: string;
+        };
+        PackageNameDto: {
+            /** @example Starter */
+            en: string;
+            /** @example البداية */
+            ar: string;
+        };
+        PackageDescriptionDto: {
+            /** @example One specialist for a focused job. */
+            en: string;
+            /** @example متخصص واحد لمهمة محددة. */
+            ar: string;
+        };
+        LimitDto: {
+            /**
+             * @description Unlimited is a flag, never a number. True: `max` is ignored.
+             * @example false
+             */
+            unlimited: boolean;
+            /**
+             * @description The maximum when not unlimited. Null when unlimited.
+             * @example 3
+             */
+            max: number | null;
+        };
+        LimitsDto: {
+            /** @description Members plus pending invites. Null: not set yet (drafts only). */
+            users: components["schemas"]["LimitDto"] | null;
+            /** @description Workspaces. Null: not set yet (drafts only). */
+            workspaces: components["schemas"]["LimitDto"] | null;
+            /** @description AI credits each month. Null: not set yet (drafts only). */
+            aiCredits: components["schemas"]["LimitDto"] | null;
+        };
+        RolloverDto: {
+            /**
+             * @description Unused monthly AI credits carry over to the next month. Not with unlimited credits.
+             * @example true
+             */
+            enabled: boolean;
+            /**
+             * @description The most credits carried over. Required when enabled; null when not.
+             * @example 1000
+             */
+            cap: number | null;
+        };
+        /** @enum {string} */
+        PriceRegion: "egypt" | "global";
+        /** @enum {string} */
+        BillingPeriod: "month_1" | "month_3" | "month_6" | "month_12";
+        PriceDto: {
+            region: components["schemas"]["PriceRegion"];
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description Smallest unit (piastres or cents).
+             * @example 150000
+             */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+        };
+        CardFeatureDto: {
+            /** @example 1 agent of your choice */
+            en: string;
+            /** @example وكيل واحد من اختيارك */
+            ar: string;
+        };
+        CardCtaDto: {
+            /** @example Start with Starter */
+            en: string;
+            /** @example ابدأ بالبداية */
+            ar: string;
+        };
+        PackageCardDto: {
+            /** @description What the card lists, in order. Publishing needs at least one. */
+            features: components["schemas"]["CardFeatureDto"][];
+            /** @description The card's button. Empty strings are allowed in a draft. */
+            cta: components["schemas"]["CardCtaDto"];
+            /**
+             * @description Marked with the section's badge ("Most popular").
+             * @example false
+             */
+            highlighted: boolean;
+        };
+        PackageVersionSummaryDto: {
+            /** @example 2 */
+            version: number;
+            /**
+             * Format: date-time
+             * @description When it was saved (a draft's single version: its last save).
+             */
+            savedAt: string;
+            /** @description Staff display name; null when the account is gone. */
+            savedBy: string | null;
+        };
+        PackageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example starter */
+            key: string;
+            status: components["schemas"]["PackageStatus"];
+            /** @description Place in the list, from 0. */
+            sortOrder: number;
+            /** @description Send it back with a save; it changes on every save. */
+            revision: number;
+            /** @description The version new subscribers get and the landing shows. */
+            currentVersion: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            archivedAt: string | null;
+            /** @description Archived: where subscribers move at renewal. */
+            replacement: components["schemas"]["PackageRefDto"] | null;
+            name: components["schemas"]["PackageNameDto"];
+            description: components["schemas"]["PackageDescriptionDto"];
+            limits: components["schemas"]["LimitsDto"];
+            rollover: components["schemas"]["RolloverDto"];
+            /** @description The current version's prices, by region then period. */
+            prices: components["schemas"]["PriceDto"][];
+            card: components["schemas"]["PackageCardDto"];
+            /**
+             * @description What publishing still needs (`name.ar`, `prices.global`, `card.cta.en`). Empty: ready.
+             * @example []
+             */
+            missing: string[];
+            /** @description Newest first. */
+            versions: components["schemas"]["PackageVersionSummaryDto"][];
+        };
+        ReorderPackagesDto: {
+            /** @description Every package, in the new order. */
+            packageIds: string[];
+        };
+        CreatePackageDto: {
+            /**
+             * @description What pricing cards and subscriptions refer to. Lowercase letters, digits and dashes. Never changes.
+             * @example starter
+             */
+            key: string;
+            /** @description Both languages, filled. */
+            name: components["schemas"]["PackageNameDto"];
+        };
+        UpdatePackageDto: {
+            /**
+             * @description The revision the editor loaded. Refused with package_version_conflict if someone saved since.
+             * @example 3
+             */
+            revision: number;
+            /** @description Empty strings are allowed in a draft. */
+            name?: components["schemas"]["PackageNameDto"];
+            /** @description Empty strings are allowed in a draft. */
+            description?: components["schemas"]["PackageDescriptionDto"];
+            limits?: components["schemas"]["LimitsDto"];
+            rollover?: components["schemas"]["RolloverDto"];
+        };
+        SetCardDto: {
+            /**
+             * @description The revision the editor loaded. Refused with package_version_conflict if someone saved since.
+             * @example 3
+             */
+            revision: number;
+            card: components["schemas"]["PackageCardDto"];
+        };
+        PriceInputDto: {
+            /** @example egypt */
+            region: components["schemas"]["PriceRegion"];
+            /** @example month_1 */
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description The final amount, in the smallest unit (piastres or cents). The currency follows the region.
+             * @example 150000
+             */
+            amount: number;
+        };
+        SetPricesDto: {
+            /**
+             * @description The revision the editor loaded. Refused with package_version_conflict if someone saved since.
+             * @example 3
+             */
+            revision: number;
+            /** @description Every price of the package. A region and period left out is not sold. */
+            prices: components["schemas"]["PriceInputDto"][];
+        };
+        ArchivePackageDto: {
+            /**
+             * Format: uuid
+             * @description An active package subscribers move to at renewal. Null: their subscription ends.
+             */
+            replacementId: string | null;
+        };
+        VatNoteTextDto: {
+            /** @example Prices include VAT. */
+            en: string;
+            /** @example الأسعار شاملة ضريبة القيمة المضافة. */
+            ar: string;
+        };
+        VatNotesDto: {
+            /** @description Null: no note. */
+            egypt: components["schemas"]["VatNoteTextDto"] | null;
+            /** @description Null: no note. */
+            global: components["schemas"]["VatNoteTextDto"] | null;
+        };
+        PricingTextDto: {
+            /** @description PricingText (see SetPricingTextDto). Null: never saved; the landing shows no pricing section. */
+            text: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+            /** @description Staff display name; null when never saved or the account is gone. */
+            updatedBy: string | null;
+        };
+        SetPricingTextDto: {
+            /** @description PricingText: title, subtitle, badge, switchLabels, regions, periods, saving; each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`. */
+            text: {
+                [key: string]: unknown;
+            };
+        };
         WorkspaceRefDto: {
             /**
              * Format: uuid
@@ -3072,10 +3536,6 @@ export interface components {
             landing: {
                 [key: string]: unknown;
             };
-            /** @description Pricing. */
-            pricing: {
-                [key: string]: unknown;
-            };
             /** @description ContactPage. */
             contact: {
                 [key: string]: unknown;
@@ -3088,6 +3548,46 @@ export interface components {
             "legal.terms": {
                 [key: string]: unknown;
             };
+        };
+        PublicLimitDto: {
+            unlimited: boolean;
+            /** @description Present when not unlimited. */
+            max?: number;
+        };
+        PublicLimitsDto: {
+            users: components["schemas"]["PublicLimitDto"];
+            workspaces: components["schemas"]["PublicLimitDto"];
+            /** @description Per month. */
+            aiCredits: components["schemas"]["PublicLimitDto"];
+        };
+        PublicPriceDto: {
+            region: components["schemas"]["PriceRegion"];
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description Smallest unit (piastres or cents).
+             * @example 150000
+             */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+        };
+        PublicPackageDto: {
+            /** @example starter */
+            key: string;
+            name: components["schemas"]["PackageNameDto"];
+            description: components["schemas"]["PackageDescriptionDto"];
+            limits: components["schemas"]["PublicLimitsDto"];
+            rollover: components["schemas"]["RolloverDto"];
+            prices: components["schemas"]["PublicPriceDto"][];
+            card: components["schemas"]["PackageCardDto"];
+        };
+        PublicPackagesDto: {
+            /** @description The section's text (PricingText). Null: not set up; show no pricing section. */
+            text: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Active packages, in order, at their current version. */
+            packages: components["schemas"]["PublicPackageDto"][];
+            vatNotes: components["schemas"]["VatNotesDto"];
         };
     };
     responses: never;
@@ -5902,6 +6402,825 @@ export interface operations {
             };
         };
     };
+    packages_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePackageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (key shape, both names filled) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_key_taken` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderPackagesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"][];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the list is not every package once; reload. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: not a draft. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePackageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`rollover.cap`, `rollover.enabled` with unlimited credits, `limits.*.max`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package cannot lose what it has). `conflict`: archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_setCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCardDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a feature and the button text). `conflict`: archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_setPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPricesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`prices.<n>.amount`, a cell twice: `duplicate`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a price in each region). `conflict`: archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). `conflict`: not a draft. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchivePackageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: `replacementId` is not another active package. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: not active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PackageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: editors cannot change packages or prices. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: not archived. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    vatNotes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VatNotesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    vatNotes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VatNotesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VatNotesDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pricingText_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PricingTextDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pricingText_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPricingTextDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PricingTextDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`text.badge.ar`: `required`, `tooLong`, `unknownField` or `invalid`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     members_list: {
         parameters: {
             query?: never;
@@ -7072,6 +8391,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    packages_listPublic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicPackagesDto"];
+                    };
                 };
             };
             /** @description `rate_limited` */

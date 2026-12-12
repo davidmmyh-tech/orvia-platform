@@ -743,7 +743,7 @@
     },
     "/v1/admin/content/entries": {
       "get": {
-        "description": "Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.",
+        "description": "Any signed-in staff member. In a fixed order: landing, contact, then the legal pages. Entries not seeded yet are left out.",
         "operationId": "content_listEntries",
         "parameters": [],
         "responses": {
@@ -3948,6 +3948,1204 @@
         ]
       }
     },
+    "/v1/admin/packages": {
+      "get": {
+        "description": "Any staff member. Every package in order, at its current version.",
+        "operationId": "packages_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PackageDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Packages",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Staff admins. A draft, last in the list; nothing public changes until it is published. Recorded as `package.created`.",
+        "operationId": "packages_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePackageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (key shape, both names filled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_key_taken`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Create a package",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/packages/order": {
+      "put": {
+        "description": "Staff admins. The order the dashboard's plan page uses. Recorded as `package.reordered`.",
+        "operationId": "packages_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderPackagesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PackageDto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: the list is not every package once; reload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Reorder packages",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/packages/{packageId}": {
+      "get": {
+        "description": "Any staff member. Its current version, what publishing still needs, and its versions.",
+        "operationId": "packages_get",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "One package",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Staff admins. A draft changes in place; an active package gets a new version, live at once for the landing and new subscribers, and the landing refreshes. Archived packages are read-only (`conflict`). Recorded as `package.updated`.",
+        "operationId": "packages_update",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePackageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`rollover.cap`, `rollover.enabled` with unlimited credits, `limits.*.max`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package cannot lose what it has). `conflict`: archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Change a package's details, limits or rollover",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      },
+      "delete": {
+        "description": "Staff admins. Drafts only: a published package is archived instead. Recorded as `package.deleted`.",
+        "operationId": "packages_delete",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: not a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Delete a draft",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/packages/{packageId}/card": {
+      "put": {
+        "description": "Staff admins. Features, button text and `highlighted`. Display copy, not what is sold: saved in place, never a new version. An active package's card is live at once and the landing refreshes. Recorded as `package.card_updated` with the fields changed.",
+        "operationId": "packages_setCard",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a feature and the button text). `conflict`: archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Set a package's landing card",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/packages/{packageId}/prices": {
+      "put": {
+        "description": "Staff admins. Every region and period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.",
+        "operationId": "packages_setPrices",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPricesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`prices.<n>.amount`, a cell twice: `duplicate`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a price in each region). `conflict`: archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Set a package's prices",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/packages/{packageId}/publish": {
+      "post": {
+        "description": "Staff admins. Needs names and descriptions in both languages, every limit, a price in each region, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.",
+        "operationId": "packages_publish",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). `conflict`: not a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Publish a draft",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/packages/{packageId}/archive": {
+      "post": {
+        "description": "Staff admins. No new subscribers; it leaves the landing. Subscribers keep it until renewal, then move to the replacement, or end without one (part C). Never deleted. Recorded as `package.archived`.",
+        "operationId": "packages_archive",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchivePackageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `replacementId` is not another active package.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: not active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Archive a package",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/packages/{packageId}/restore": {
+      "post": {
+        "description": "Staff admins. Active again, with no replacement. Recorded as `package.restored`.",
+        "operationId": "packages_restore",
+        "parameters": [
+          {
+            "name": "packageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: editors cannot change packages or prices. Or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: not archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Restore an archived package",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/vat-notes": {
+      "get": {
+        "description": "Any staff member. Each region's note, or null.",
+        "operationId": "vatNotes_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/VatNotesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "VAT notes",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Staff admins. Both regions at once; null removes a note. The landing refreshes. Recorded as `vat_note.updated` per region changed.",
+        "operationId": "vatNotes_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VatNotesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/VatNotesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Change the VAT notes",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/pricing-text": {
+      "get": {
+        "description": "Any staff member. Null until first saved.",
+        "operationId": "pricingText_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PricingTextDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Pricing section text",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Staff admins. The whole text at once, every string filled in both languages; live at once, and the landing refreshes. Recorded as `pricing_text.updated` with the fields changed.",
+        "operationId": "pricingText_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPricingTextDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PricingTextDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`text.badge.ar`: `required`, `tooLong`, `unknownField` or `invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Change the pricing section text",
+        "tags": [
+          "packages",
+          "admin"
+        ]
+      }
+    },
     "/v1/accounts/{accountId}/members": {
       "get": {
         "description": "The owner and admins.",
@@ -5577,6 +6775,47 @@
           "content"
         ]
       }
+    },
+    "/v1/packages": {
+      "get": {
+        "description": "Public: active packages in order at their current version (names, limits, every region's prices), and each region's VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.",
+        "operationId": "packages_listPublic",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicPackagesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The packages on sale",
+        "tags": [
+          "packages"
+        ]
+      }
     }
   },
   "info": {
@@ -6024,7 +7263,6 @@
         "type": "string",
         "enum": [
           "landing",
-          "pricing",
           "contact",
           "legal.privacy",
           "legal.terms"
@@ -8630,6 +9868,663 @@
           "token"
         ]
       },
+      "PackageStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "active",
+          "archived"
+        ]
+      },
+      "PackageRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "example": "starter"
+          }
+        },
+        "required": [
+          "id",
+          "key"
+        ]
+      },
+      "PackageNameDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "example": "Starter",
+            "maxLength": 40
+          },
+          "ar": {
+            "type": "string",
+            "example": "البداية",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "PackageDescriptionDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "example": "One specialist for a focused job.",
+            "maxLength": 200
+          },
+          "ar": {
+            "type": "string",
+            "example": "متخصص واحد لمهمة محددة.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "LimitDto": {
+        "type": "object",
+        "properties": {
+          "unlimited": {
+            "type": "boolean",
+            "description": "Unlimited is a flag, never a number. True: `max` is ignored.",
+            "example": false
+          },
+          "max": {
+            "type": "number",
+            "nullable": true,
+            "description": "The maximum when not unlimited. Null when unlimited.",
+            "example": 3,
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "unlimited",
+          "max"
+        ]
+      },
+      "LimitsDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "nullable": true,
+            "description": "Members plus pending invites. Null: not set yet (drafts only).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitDto"
+              }
+            ]
+          },
+          "workspaces": {
+            "nullable": true,
+            "description": "Workspaces. Null: not set yet (drafts only).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitDto"
+              }
+            ]
+          },
+          "aiCredits": {
+            "nullable": true,
+            "description": "AI credits each month. Null: not set yet (drafts only).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "users",
+          "workspaces",
+          "aiCredits"
+        ]
+      },
+      "RolloverDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Unused monthly AI credits carry over to the next month. Not with unlimited credits.",
+            "example": true
+          },
+          "cap": {
+            "type": "number",
+            "nullable": true,
+            "description": "The most credits carried over. Required when enabled; null when not.",
+            "example": 1000,
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "enabled",
+          "cap"
+        ]
+      },
+      "PriceRegion": {
+        "type": "string",
+        "enum": [
+          "egypt",
+          "global"
+        ]
+      },
+      "BillingPeriod": {
+        "type": "string",
+        "enum": [
+          "month_1",
+          "month_3",
+          "month_6",
+          "month_12"
+        ]
+      },
+      "PriceDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Smallest unit (piastres or cents).",
+            "example": 150000
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          }
+        },
+        "required": [
+          "region",
+          "period",
+          "amount",
+          "currency"
+        ]
+      },
+      "CardFeatureDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "example": "1 agent of your choice",
+            "maxLength": 120
+          },
+          "ar": {
+            "type": "string",
+            "example": "وكيل واحد من اختيارك",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "CardCtaDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "example": "Start with Starter",
+            "maxLength": 40
+          },
+          "ar": {
+            "type": "string",
+            "example": "ابدأ بالبداية",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "PackageCardDto": {
+        "type": "object",
+        "properties": {
+          "features": {
+            "description": "What the card lists, in order. Publishing needs at least one.",
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardFeatureDto"
+            }
+          },
+          "cta": {
+            "description": "The card's button. Empty strings are allowed in a draft.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardCtaDto"
+              }
+            ]
+          },
+          "highlighted": {
+            "type": "boolean",
+            "description": "Marked with the section's badge (\"Most popular\").",
+            "example": false
+          }
+        },
+        "required": [
+          "features",
+          "cta",
+          "highlighted"
+        ]
+      },
+      "PackageVersionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 2
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was saved (a draft's single version: its last save)."
+          },
+          "savedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff display name; null when the account is gone."
+          }
+        },
+        "required": [
+          "version",
+          "savedAt",
+          "savedBy"
+        ]
+      },
+      "PackageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "example": "starter"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackageStatus"
+              }
+            ]
+          },
+          "sortOrder": {
+            "type": "number",
+            "description": "Place in the list, from 0."
+          },
+          "revision": {
+            "type": "number",
+            "description": "Send it back with a save; it changes on every save."
+          },
+          "currentVersion": {
+            "type": "number",
+            "description": "The version new subscribers get and the landing shows."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "replacement": {
+            "nullable": true,
+            "description": "Archived: where subscribers move at renewal.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackageRefDto"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/PackageNameDto"
+          },
+          "description": {
+            "$ref": "#/components/schemas/PackageDescriptionDto"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsDto"
+          },
+          "rollover": {
+            "$ref": "#/components/schemas/RolloverDto"
+          },
+          "prices": {
+            "description": "The current version's prices, by region then period.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceDto"
+            }
+          },
+          "card": {
+            "$ref": "#/components/schemas/PackageCardDto"
+          },
+          "missing": {
+            "description": "What publishing still needs (`name.ar`, `prices.global`, `card.cta.en`). Empty: ready.",
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "versions": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageVersionSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "status",
+          "sortOrder",
+          "revision",
+          "currentVersion",
+          "createdAt",
+          "publishedAt",
+          "archivedAt",
+          "replacement",
+          "name",
+          "description",
+          "limits",
+          "rollover",
+          "prices",
+          "card",
+          "missing",
+          "versions"
+        ]
+      },
+      "ReorderPackagesDto": {
+        "type": "object",
+        "properties": {
+          "packageIds": {
+            "description": "Every package, in the new order.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "packageIds"
+        ]
+      },
+      "CreatePackageDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "What pricing cards and subscriptions refer to. Lowercase letters, digits and dashes. Never changes.",
+            "example": "starter",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "name": {
+            "description": "Both languages, filled.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackageNameDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
+      "UpdatePackageDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The revision the editor loaded. Refused with package_version_conflict if someone saved since.",
+            "example": 3,
+            "minimum": 1
+          },
+          "name": {
+            "description": "Empty strings are allowed in a draft.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackageNameDto"
+              }
+            ]
+          },
+          "description": {
+            "description": "Empty strings are allowed in a draft.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PackageDescriptionDto"
+              }
+            ]
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsDto"
+          },
+          "rollover": {
+            "$ref": "#/components/schemas/RolloverDto"
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "SetCardDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The revision the editor loaded. Refused with package_version_conflict if someone saved since.",
+            "example": 3,
+            "minimum": 1
+          },
+          "card": {
+            "$ref": "#/components/schemas/PackageCardDto"
+          }
+        },
+        "required": [
+          "revision",
+          "card"
+        ]
+      },
+      "PriceInputDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "example": "egypt",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "period": {
+            "example": "month_1",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "The final amount, in the smallest unit (piastres or cents). The currency follows the region.",
+            "example": 150000,
+            "minimum": 1,
+            "maximum": 100000000
+          }
+        },
+        "required": [
+          "region",
+          "period",
+          "amount"
+        ]
+      },
+      "SetPricesDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The revision the editor loaded. Refused with package_version_conflict if someone saved since.",
+            "example": 3,
+            "minimum": 1
+          },
+          "prices": {
+            "description": "Every price of the package. A region and period left out is not sold.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceInputDto"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "prices"
+        ]
+      },
+      "ArchivePackageDto": {
+        "type": "object",
+        "properties": {
+          "replacementId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "An active package subscribers move to at renewal. Null: their subscription ends."
+          }
+        },
+        "required": [
+          "replacementId"
+        ]
+      },
+      "VatNoteTextDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "example": "Prices include VAT.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "ar": {
+            "type": "string",
+            "example": "الأسعار شاملة ضريبة القيمة المضافة.",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ]
+      },
+      "VatNotesDto": {
+        "type": "object",
+        "properties": {
+          "egypt": {
+            "nullable": true,
+            "description": "Null: no note.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VatNoteTextDto"
+              }
+            ]
+          },
+          "global": {
+            "nullable": true,
+            "description": "Null: no note.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VatNoteTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "egypt",
+          "global"
+        ]
+      },
+      "PricingTextDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "PricingText (see SetPricingTextDto). Null: never saved; the landing shows no pricing section."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff display name; null when never saved or the account is gone."
+          }
+        },
+        "required": [
+          "text",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "SetPricingTextDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving; each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
       "WorkspaceRefDto": {
         "type": "object",
         "properties": {
@@ -9144,11 +11039,6 @@
             "description": "LandingContent.",
             "additionalProperties": true
           },
-          "pricing": {
-            "type": "object",
-            "description": "Pricing.",
-            "additionalProperties": true
-          },
           "contact": {
             "type": "object",
             "description": "ContactPage.",
@@ -9167,10 +11057,150 @@
         },
         "required": [
           "landing",
-          "pricing",
           "contact",
           "legal.privacy",
           "legal.terms"
+        ]
+      },
+      "PublicLimitDto": {
+        "type": "object",
+        "properties": {
+          "unlimited": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": "number",
+            "description": "Present when not unlimited."
+          }
+        },
+        "required": [
+          "unlimited"
+        ]
+      },
+      "PublicLimitsDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "$ref": "#/components/schemas/PublicLimitDto"
+          },
+          "workspaces": {
+            "$ref": "#/components/schemas/PublicLimitDto"
+          },
+          "aiCredits": {
+            "description": "Per month.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicLimitDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "users",
+          "workspaces",
+          "aiCredits"
+        ]
+      },
+      "PublicPriceDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Smallest unit (piastres or cents).",
+            "example": 150000
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          }
+        },
+        "required": [
+          "region",
+          "period",
+          "amount",
+          "currency"
+        ]
+      },
+      "PublicPackageDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "starter"
+          },
+          "name": {
+            "$ref": "#/components/schemas/PackageNameDto"
+          },
+          "description": {
+            "$ref": "#/components/schemas/PackageDescriptionDto"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/PublicLimitsDto"
+          },
+          "rollover": {
+            "$ref": "#/components/schemas/RolloverDto"
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPriceDto"
+            }
+          },
+          "card": {
+            "$ref": "#/components/schemas/PackageCardDto"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "limits",
+          "rollover",
+          "prices",
+          "card"
+        ]
+      },
+      "PublicPackagesDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "The section's text (PricingText). Null: not set up; show no pricing section."
+          },
+          "packages": {
+            "description": "Active packages, in order, at their current version.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPackageDto"
+            }
+          },
+          "vatNotes": {
+            "$ref": "#/components/schemas/VatNotesDto"
+          }
+        },
+        "required": [
+          "text",
+          "packages",
+          "vatNotes"
         ]
       }
     }

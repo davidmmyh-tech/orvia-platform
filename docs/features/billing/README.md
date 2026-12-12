@@ -1,0 +1,48 @@
+# Billing: packages, subscriptions and payments
+
+**Apps:** api, admin, dashboard, landing
+**Status:** part A built (2026-12-12); part C planned
+
+## Purpose
+
+Staff define what Orvia sells (packages, their prices and limits); an account's **owner** subscribes it to a package and pays; the account's limits then come from what it pays for. The owner holds the account, so the owner pays: admins and members see the package and renewal date, read-only. Plan: `plans/05-packages-and-subscriptions.md`.
+
+## Parts
+
+Built and agreed one at a time, in this order.
+
+| Part | Covers | Doc |
+| --- | --- | --- |
+| A | Packages, prices (one source), limits as data, VAT notes, and everything the landing's pricing section shows (each package's card, the section's text), edited under Packages | [packages-and-prices.md](packages-and-prices.md) (built) |
+| C | Subscriptions, the payment port with two provider slots (simulated), subscribing, renewals, cancel, receipts, refund requests | [subscriptions-and-payments.md](subscriptions-and-payments.md) (planned) |
+| B | Trial and limits enforced (`entitlements`) | later |
+| D | Add-ons, usage, AI credits and their balances | later |
+
+C comes before B on purpose: paying is the base, and limits read what was paid for. Until B, limits are stored and shown but nothing is refused.
+
+## Data
+
+```mermaid
+erDiagram
+    packages ||--o{ package_versions : "each edit of what an active package sells"
+    package_versions ||--o{ package_prices : "region x period"
+    accounts ||--o{ subscriptions : "one live at a time"
+    subscriptions ||--o{ subscription_periods : "snapshot per paid period"
+    package_versions ||--o{ subscription_periods : "copied from"
+    accounts ||--o{ payments : "append-only"
+    payments ||--o| refund_requests : "asked by the owner"
+```
+
+## Shared rules
+
+- **Prices have one source:** the packages module. Nothing else stores "the price". A payment records the amount it charged, and a subscription period records the price it was bought at; neither is read back as the price.
+- **Two regions, fixed in code:** `egypt` (EGP, billing country Egypt) and `global` (USD, every other country). Only prices differ by region. Each region pays through its own provider slot.
+- **Money** is an integer in the smallest unit (piastres, cents) with its currency. Never floats; never a sum across currencies; never a conversion.
+- **VAT is never calculated.** The price staff type is the total the customer pays; a per-region VAT note says what it includes.
+- **No invented prices:** packages and prices are entered by staff, as placeholders until real ones exist, and are never shipped to production as real.
+
+## Links
+
+- Plan: `plans/05-packages-and-subscriptions.md` (local)
+- Accounts, owners and billing country: [customer-accounts/](../customer-accounts/README.md)
+- The CMS and the landing refresh: [landing-cms.md](../landing-cms.md)

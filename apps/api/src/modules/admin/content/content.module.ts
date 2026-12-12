@@ -17,6 +17,8 @@ export { SeedContentService } from "./features/seed-content/seed-content.service
 export { type DeployLandingJob, LANDING_DEPLOY_QUEUE } from "./domain/landing-deploys";
 export { PublishedContentDto } from "./domain/content-entry.dto";
 export { PUBLISHED_CACHE_KEY } from "./domain/content-publisher";
+/** Packages refresh the landing after a price change (billing/packages-and-prices.md). */
+export { LandingDeploys } from "./domain/landing-deploys";
 
 /**
  * Landing CMS (docs/features/landing-cms.md): drafts, published versions and landing
@@ -36,6 +38,6 @@ export { PUBLISHED_CACHE_KEY } from "./domain/content-publisher";
     RollbackEntryController,
   ],
   providers: [LandingDeploys, ContentPublisher, SeedContentService],
-  exports: [SeedContentService],
+  exports: [SeedContentService, LandingDeploys],
 })
 export class ContentModule {}

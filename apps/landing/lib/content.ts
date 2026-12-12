@@ -5,8 +5,10 @@ import {
   type LandingContent,
   type LegalDocument,
   localContent,
+  localPackages,
   type Locale,
-  type Pricing,
+  publicPackagesSchema,
+  type PublicPackages,
   publishedContentSchema,
 } from "@orvia/content";
 import { connection } from "next/server";
@@ -21,8 +23,11 @@ export const CONTENT_TAG = "cms-content";
 const FETCH_TIMEOUT_MS = 5_000;
 const FETCH_ATTEMPTS = 2;
 
-async function fetchPublished(apiUrl: string): Promise<ContentByKey> {
-  const url = `${apiUrl.replace(/\/$/, "")}/v1/content/published`;
+/**
+ * One cached read of the API, under CONTENT_TAG: a publish, or a package or price change
+ * (billing/packages-and-prices.md), refreshes both reads at once.
+ */
+async function fetchCached<T>(url: string, parse: (data: unknown) => T): Promise<T> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
     try {
@@ -35,13 +40,21 @@ async function fetchPublished(apiUrl: string): Promise<ContentByKey> {
       const body = (await res.json()) as { data?: unknown };
       // The API validates every publish with the same schemas; a mismatch means the API
       // and the landing run different versions of @orvia/content.
-      return publishedContentSchema.parse(body.data);
+      return parse(body.data);
     } catch (error) {
       lastError = error;
     }
   }
-  throw new Error(`Could not read CMS content from ${url}`, { cause: lastError });
+  throw new Error(`Could not read ${url}`, { cause: lastError });
 }
+
+const apiPath = (apiUrl: string, path: string) => `${apiUrl.replace(/\/$/, "")}${path}`;
+
+const fetchPublished = (apiUrl: string): Promise<ContentByKey> =>
+  fetchCached(apiPath(apiUrl, "/v1/content/published"), (data) => publishedContentSchema.parse(data));
+
+const fetchPackages = (apiUrl: string): Promise<PublicPackages> =>
+  fetchCached(apiPath(apiUrl, "/v1/packages"), (data) => publicPackagesSchema.parse(data));
 
 /**
  * After a publish (app/api/revalidate): reads the content once, so the refresh runs now
@@ -49,7 +62,7 @@ async function fetchPublished(apiUrl: string): Promise<ContentByKey> {
  */
 export async function refreshContent(): Promise<void> {
   const apiUrl = process.env.CMS_API_URL;
-  if (apiUrl) await fetchPublished(apiUrl);
+  if (apiUrl) await Promise.all([fetchPublished(apiUrl), fetchPackages(apiUrl)]);
 }
 
 async function content(): Promise<ContentByKey> {
@@ -71,6 +84,12 @@ export async function getContactPage(): Promise<ContactPage> {
   return (await content()).contact;
 }
 
-export async function getPricing(): Promise<Pricing> {
-  return (await content()).pricing;
+/**
+ * The pricing section: its text and the packages on sale, with their cards and prices
+ * (edited on the admin's packages pages). Placeholders without CMS_API_URL.
+ */
+export async function getPackages(): Promise<PublicPackages> {
+  await connection();
+  const apiUrl = process.env.CMS_API_URL;
+  return apiUrl ? fetchPackages(apiUrl) : localPackages;
 }

@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Orvia staff edit the landing page, pricing, contact and legal pages from the admin, in English and Arabic, without a code change or a deploy. The landing is a Next server: it renders pages per request from CMS content it caches, and a publish tells it to read the content again.
+Orvia staff edit the landing page, contact and legal pages from the admin, in English and Arabic, without a code change or a deploy. The landing is a Next server: it renders pages per request from CMS content it caches, and a publish tells it to read the content again.
 
 ## Main flow
 
@@ -33,7 +33,7 @@ sequenceDiagram
     Landing-->>Visitor: page from the cached content
 ```
 
-- An entry holds both languages. Its shape is a zod schema in `@orvia/content` (`contentSchemas`); the TypeScript types (`LandingContent`, `Pricing`, `ContactPage`, `LegalDocument`) are inferred from it. The API validates saves with it, the landing validates what it reads, and the admin builds its editor form from it.
+- An entry holds both languages. Its shape is a zod schema in `@orvia/content` (`contentSchemas`); the TypeScript types (`LandingContent`, `ContactPage`, `LegalDocument`) are inferred from it. The API validates saves with it, the landing validates what it reads, and the admin builds its editor form from it.
 - The API runs `@orvia/content` from its `dist/` (the API build builds it first); the landing and admin compile its source.
 - The landing caches the content until a publish, with no time limit (decided 2026-12-11). All pages share one cached read, so one refresh updates every page. Until the refresh completes, and whenever the API is down, visitors get the last cached copy. A new landing container starts with an empty cache and reads on the first visit.
 - The refresh runs as a job, so a slow or down landing never blocks the publish. Publishes close together collapse into one refresh: while one is still `queued`, a new publish joins it. In code and in the API these are still named deploys (`LandingDeploy`, `content_listDeploys`).
@@ -110,7 +110,8 @@ stateDiagram-v2
 
 ## Rules and edge cases
 
-- Entry keys: `landing`, `pricing`, `contact`, `legal.privacy`, `legal.terms`.
+- Entry keys: `landing`, `contact`, `legal.privacy`, `legal.terms`.
+- **Pricing is not CMS content.** The pricing section (its text, each package's card and prices) is edited under Packages, and a change there refreshes the landing like a publish ([billing/packages-and-prices.md](billing/packages-and-prices.md)). `content:seed` also seeds the section's text.
 - Every save is validated against the entry's schema; failures return `validation_failed` with field paths and rules (`tooLong`, `unknownField`, `invalid`). Drafts may hold empty strings; publishing needs every string filled, in both languages, every link set.
 - Links: `#section`, `/page`, `https://` or `mailto:`. Anything else (`http:`, `javascript:`) is refused.
 - Concurrent edits: a save carries the draft version it started from (`baseVersion`). If someone saved in between, the API refuses it (`content_draft_conflict`) instead of overwriting.

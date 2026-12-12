@@ -84,9 +84,6 @@ export class PublishedContentDto {
   @ApiProperty({ description: "LandingContent.", type: "object", additionalProperties: true })
   landing: Record<string, unknown>;
 
-  @ApiProperty({ description: "Pricing.", type: "object", additionalProperties: true })
-  pricing: Record<string, unknown>;
-
   @ApiProperty({ description: "ContactPage.", type: "object", additionalProperties: true })
   contact: Record<string, unknown>;
 

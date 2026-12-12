@@ -39,7 +39,7 @@ describe("Landing CMS (integration)", () => {
       expect(await t.app.get(SeedContentService).seed()).toEqual([]);
       const { browser } = await signedInEditor();
       const res = await browser.get("/v1/admin/content/entries").expect(200);
-      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["landing", "pricing", "contact", "legal.privacy", "legal.terms"]);
+      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["landing", "contact", "legal.privacy", "legal.terms"]);
       expect(res.body.data[0]).toMatchObject({ draftVersion: 1, publishedVersion: 1, hasUnpublishedChanges: false, draftUpdatedByName: null });
     });
 
@@ -128,8 +128,8 @@ describe("Landing CMS (integration)", () => {
       expect(job?.data).toEqual({ deployId: res.body.data.deploy.id, requestId: expect.any(String) });
 
       // A second publish while that deploy is still queued joins it.
-      await browser.put("/v1/admin/content/entries/pricing/draft", { baseVersion: 1, content: { ...localContent.pricing, badge: { en: "Popular", ar: "شائع" } } }).expect(200);
-      const second = await browser.post("/v1/admin/content/entries/pricing/publish", { draftVersion: 2 }).expect(201);
+      await browser.put("/v1/admin/content/entries/contact/draft", { baseVersion: 1, content: { ...localContent.contact, note: { en: "A new note.", ar: "ملاحظة جديدة." } } }).expect(200);
+      const second = await browser.post("/v1/admin/content/entries/contact/publish", { draftVersion: 2 }).expect(201);
       expect(second.body.data.deploy.id).toBe(res.body.data.deploy.id);
       expect(await t.prisma.landingDeploy.count()).toBe(1);
     });

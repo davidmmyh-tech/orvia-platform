@@ -8,13 +8,14 @@ import { AuthModule } from "./auth/auth.module";
 import { ContentModule } from "./content/content.module";
 import { FlagsModule } from "./flags/flags.module";
 import { MonitoringModule } from "./monitoring/monitoring.module";
+import { PackagesModule } from "./packages/packages.module";
 import { StaffModule } from "./staff/staff.module";
 import { UsersModule } from "./users/users.module";
 
 /** URL prefix of every staff route, after the global `v1`. */
 export const ADMIN_PREFIX = "admin";
 
-const modules = [AuthModule, StaffModule, ContentModule, MonitoringModule, AuditModule, FlagsModule, UsersModule];
+const modules = [AuthModule, StaffModule, ContentModule, MonitoringModule, AuditModule, FlagsModule, UsersModule, PackagesModule];
 
 /**
  * Everything the admin app calls, served under /v1/admin/* to staff only, and only from the

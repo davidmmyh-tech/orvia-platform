@@ -5,6 +5,7 @@ import { cmsRoutes } from "./modules/cms";
 import { flagsRoutes } from "./modules/flags";
 import { monitoringRoutes } from "./modules/monitoring";
 import { staffRoutes } from "./modules/staff";
+import { packagesRoutes } from "./modules/packages";
 import { usersRoutes } from "./modules/users";
 import { rootRoute, signedInRoute } from "./root-route";
 
@@ -19,7 +20,7 @@ const homeRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   ...authRoutes,
-  signedInRoute.addChildren([homeRoute, ...cmsRoutes, ...flagsRoutes, ...usersRoutes, ...monitoringRoutes, ...staffRoutes]),
+  signedInRoute.addChildren([homeRoute, ...cmsRoutes, ...flagsRoutes, ...usersRoutes, ...packagesRoutes, ...monitoringRoutes, ...staffRoutes]),
 ]);
 
 /** A route still checking (the session, first): the Orvia loader, after a second, so fast loads show nothing. */

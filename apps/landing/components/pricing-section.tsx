@@ -1,22 +1,30 @@
-import Link from "next/link";
-import { Check } from "lucide-react";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { localizeHref, t, type Locale } from "@orvia/content";
-import { getPricing } from "@/lib/content";
+import { headers } from "next/headers";
+import { localizeHref, regionForCountry, t, type Locale } from "@orvia/content";
+import { getPackages } from "@/lib/content";
+import { PricingCards, type PricingCard } from "./pricing-cards";
 
 /**
- * Async server component: reads pricing on the server (cached CMS content, see
- * lib/content.ts) and renders it into the HTML. No client-side fetch.
+ * Async server component: reads the section's text and the active packages, in order, with their
+ * cards and prices (billing/packages-and-prices.md), and renders both regions' prices into the HTML.
+ * The first region shown comes from Cloudflare's CF-IPCountry header: display only, never what
+ * anyone pays, never stored or logged. The switches run in the browser (PricingCards).
  */
 export async function PricingSection({ locale }: { locale: Locale }) {
-  const pricing = await getPricing();
-  const format = new Intl.NumberFormat(locale === "ar" ? "ar" : "en", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  });
+  const [{ text: pricing, packages, vatNotes }, requestHeaders] = await Promise.all([getPackages(), headers()]);
+  // Not set up yet in the admin: no section, rather than one without its words.
+  if (!pricing) return null;
+  const region = regionForCountry(requestHeaders.get("cf-ipcountry"));
+
+  const cards: PricingCard[] = packages.map((pkg) => ({
+    key: pkg.key,
+    name: t(pkg.name, locale),
+    description: t(pkg.description, locale),
+    features: pkg.card.features.map((feature) => t(feature, locale)),
+    cta: t(pkg.card.cta, locale),
+    href: localizeHref("#start", locale),
+    highlighted: pkg.card.highlighted,
+    prices: pkg.prices,
+  }));
 
   return (
     <section id="pricing" className="border-t border-border">
@@ -28,53 +36,27 @@ export async function PricingSection({ locale }: { locale: Locale }) {
           <p className="text-lg leading-relaxed text-muted-foreground">{t(pricing.subtitle, locale)}</p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {pricing.plans.map((plan) => (
-            <Card
-              key={plan.id}
-              className={`flex flex-col rounded-[20px] shadow-none ${
-                plan.highlighted ? "border-2 border-brand" : "border-border"
-              }`}
-            >
-              <CardHeader className="gap-3">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="font-display text-xl">{t(plan.name, locale)}</CardTitle>
-                  {plan.highlighted && (
-                    <Badge variant="chip">
-                      {t(pricing.badge, locale)}
-                    </Badge>
-                  )}
-                </div>
-                <CardDescription>{t(plan.description, locale)}</CardDescription>
-                <p className="flex items-baseline gap-1.5">
-                  <span className="font-display text-4xl font-bold">{format.format(plan.price)}</span>
-                  <span className="text-sm text-muted-foreground">{t(plan.period, locale)}</span>
-                </p>
-              </CardHeader>
-              <CardContent className="flex-1">
-                <ul className="flex flex-col gap-2.5">
-                  {plan.features.map((feature, i) => (
-                    <li key={i} className="flex items-start gap-2 text-[15px]">
-                      <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-                      {t(feature, locale)}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-              <CardFooter>
-                <Button
-                  asChild
-                  variant={plan.highlighted ? "default" : "outline"}
-                  className={`h-11 w-full rounded-[10px] font-semibold ${
-                    plan.highlighted ? "bg-brand text-white hover:bg-brand/90" : ""
-                  }`}
-                >
-                  <Link href={localizeHref("#start", locale)}>{t(plan.cta, locale)}</Link>
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
+        {cards.length > 0 && (
+          <PricingCards
+            locale={locale}
+            initialRegion={region}
+            cards={cards}
+            labels={{
+              badge: t(pricing.badge, locale),
+              regionSwitch: t(pricing.switchLabels.region, locale),
+              periodSwitch: t(pricing.switchLabels.period, locale),
+              regions: { egypt: t(pricing.regions.egypt, locale), global: t(pricing.regions.global, locale) },
+              periods: {
+                month_1: { label: t(pricing.periods.month_1.label, locale), suffix: t(pricing.periods.month_1.suffix, locale) },
+                month_3: { label: t(pricing.periods.month_3.label, locale), suffix: t(pricing.periods.month_3.suffix, locale) },
+                month_6: { label: t(pricing.periods.month_6.label, locale), suffix: t(pricing.periods.month_6.suffix, locale) },
+                month_12: { label: t(pricing.periods.month_12.label, locale), suffix: t(pricing.periods.month_12.suffix, locale) },
+              },
+              saving: t(pricing.saving, locale),
+              vatNotes: { egypt: vatNotes.egypt ? t(vatNotes.egypt, locale) : null, global: vatNotes.global ? t(vatNotes.global, locale) : null },
+            }}
+          />
+        )}
       </div>
     </section>
   );

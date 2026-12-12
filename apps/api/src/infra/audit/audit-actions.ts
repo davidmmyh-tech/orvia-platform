@@ -33,6 +33,17 @@ export const AuditAction = {
   emailSuppressionRemoved: "email_suppression.removed",
   accountSuspended: "account.suspended",
   accountSuspensionLifted: "account.suspension_lifted",
+  packageCreated: "package.created",
+  packageUpdated: "package.updated",
+  packagePricesChanged: "package.prices_changed",
+  packageCardUpdated: "package.card_updated",
+  packagePublished: "package.published",
+  packageArchived: "package.archived",
+  packageRestored: "package.restored",
+  packageDeleted: "package.deleted",
+  packagesReordered: "package.reordered",
+  vatNoteUpdated: "vat_note.updated",
+  pricingTextUpdated: "pricing_text.updated",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -50,6 +61,13 @@ export const AuditTarget = {
   workspace: "workspace",
   recoveryRequest: "account_recovery_request",
   emailSuppression: "email_suppression",
+  package: "package",
+  /** The order of all packages (target id `packages`). */
+  packageOrder: "package_order",
+  /** A region's VAT note (target id: the region). */
+  vatNote: "vat_note",
+  /** The landing pricing section's text (target id `landing`). */
+  pricingText: "pricing_text",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

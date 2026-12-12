@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { billingPeriods, MAX_PRICE_MINOR, priceRegions } from "./billing.ts";
 
 /**
  * The shape of every landing entry, as zod schemas. The TypeScript types are inferred
@@ -75,25 +76,6 @@ export const landingContentSchema = z.strictObject({
   footer: z.strictObject({ copyright: localizedTextSchema(120), links: z.array(linkSchema).max(10) }),
 });
 
-export const pricingPlanSchema = z.strictObject({
-  id: z.string().regex(/^$|^[a-z0-9-]{1,40}$/),
-  name: localizedTextSchema(40),
-  price: z.number().int().min(0).max(1_000_000),
-  currency: z.literal("USD"),
-  period: localizedTextSchema(40),
-  description: localizedTextSchema(200),
-  features: z.array(localizedTextSchema(120)).max(12),
-  cta: localizedTextSchema(40),
-  highlighted: z.boolean().optional(),
-});
-
-export const pricingSchema = z.strictObject({
-  title: localizedTextSchema(120),
-  subtitle: localizedTextSchema(400),
-  badge: localizedTextSchema(40),
-  plans: z.array(pricingPlanSchema).max(6),
-});
-
 const legalSectionSchema = z.strictObject({
   heading: localizedTextSchema(120),
   paragraphs: z.array(localizedTextSchema(5_000)).max(20),
@@ -118,7 +100,6 @@ export const contactPageSchema = z.strictObject({
 /** Every entry the CMS edits, by key. */
 export const contentSchemas = {
   landing: landingContentSchema,
-  pricing: pricingSchema,
   contact: contactPageSchema,
   "legal.privacy": legalDocumentSchema,
   "legal.terms": legalDocumentSchema,
@@ -148,3 +129,71 @@ export function emptyStringPaths(value: unknown, path: string[] = []): string[] 
   }
   return [];
 }
+
+// ---- Billing (docs/features/billing/) ----
+// Edited on the admin's packages pages, not in the CMS: prices and the copy around them.
+
+/** A package key (billing/packages-and-prices.md). */
+export const packageKeySchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
+
+/** A package's landing card: the copy around its name and prices. Empty strings only in a draft. */
+export const packageCardSchema = z.strictObject({
+  features: z.array(localizedTextSchema(120)).max(12),
+  cta: localizedTextSchema(40),
+  highlighted: z.boolean(),
+});
+export type PackageCard = z.infer<typeof packageCardSchema>;
+
+const periodLabelSchema = z.strictObject({ label: localizedTextSchema(40), suffix: localizedTextSchema(40) });
+
+/** The pricing section's own text. Live once saved, so every string is filled. */
+export const pricingTextSchema = z.strictObject({
+  title: localizedTextSchema(120),
+  subtitle: localizedTextSchema(400),
+  badge: localizedTextSchema(40),
+  /** What the two switches are called, for screen readers. */
+  switchLabels: z.strictObject({ region: localizedTextSchema(40), period: localizedTextSchema(40) }),
+  /** The region switch. */
+  regions: z.strictObject({ egypt: localizedTextSchema(40), global: localizedTextSchema(40) }),
+  /** The period switch (label) and the text after a price (suffix). */
+  periods: z.strictObject({ month_1: periodLabelSchema, month_3: periodLabelSchema, month_6: periodLabelSchema, month_12: periodLabelSchema }),
+  /** Shown on a longer period's price; `{percent}` and `{amount}` are replaced by the discount. */
+  saving: localizedTextSchema(60),
+});
+export type PricingText = z.infer<typeof pricingTextSchema>;
+
+/** A limit: unlimited (an explicit flag, never a magic number) or a maximum. */
+export const limitSchema = z.union([
+  z.strictObject({ unlimited: z.literal(true) }),
+  z.strictObject({ unlimited: z.literal(false), max: z.number().int().min(0) }),
+]);
+export type Limit = z.infer<typeof limitSchema>;
+
+export const priceSchema = z.strictObject({
+  region: z.enum(priceRegions),
+  period: z.enum(billingPeriods),
+  amount: z.number().int().min(1).max(MAX_PRICE_MINOR),
+  currency: z.enum(["EGP", "USD"]),
+});
+export type Price = z.infer<typeof priceSchema>;
+
+/** An active package as the public sees it: its current version. */
+export const publicPackageSchema = z.strictObject({
+  key: packageKeySchema,
+  name: localizedTextSchema(40),
+  description: localizedTextSchema(200),
+  limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema }),
+  rollover: z.strictObject({ enabled: z.boolean(), cap: z.number().int().nullable() }),
+  prices: z.array(priceSchema),
+  card: packageCardSchema,
+});
+export type PublicPackage = z.infer<typeof publicPackageSchema>;
+
+/** What GET /v1/packages answers: the section's text, active packages in order, each region's VAT note. */
+export const publicPackagesSchema = z.strictObject({
+  /** Null until staff first save it: the landing then shows no pricing section. */
+  text: pricingTextSchema.nullable(),
+  packages: z.array(publicPackageSchema),
+  vatNotes: z.strictObject({ egypt: localizedTextSchema(200).nullable(), global: localizedTextSchema(200).nullable() }),
+});
+export type PublicPackages = z.infer<typeof publicPackagesSchema>;

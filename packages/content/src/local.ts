@@ -1,6 +1,5 @@
 import { landingContent } from "./landing.ts";
 import { contact, privacy, terms } from "./legal.ts";
-import { pricing } from "./pricing.ts";
 import type { ContentByKey } from "./schemas.ts";
 
 /**
@@ -9,7 +8,6 @@ import type { ContentByKey } from "./schemas.ts";
  */
 export const localContent: ContentByKey = {
   landing: landingContent,
-  pricing,
   contact,
   "legal.privacy": privacy,
   "legal.terms": terms,

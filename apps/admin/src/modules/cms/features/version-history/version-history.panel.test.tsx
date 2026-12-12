@@ -14,12 +14,12 @@ describe("VersionHistoryPanel", () => {
 
   it("marks the live version and publishes an older one again after confirming", async () => {
     const requests = mockApi({
-      "GET /v1/admin/content/entries/pricing/versions": () => ok(versions),
-      "POST /v1/admin/content/entries/pricing/versions/2/rollback": () => ok({ entry: {}, deploy: {} }, 201),
+      "GET /v1/admin/content/entries/contact/versions": () => ok(versions),
+      "POST /v1/admin/content/entries/contact/versions/2/rollback": () => ok({ entry: {}, deploy: {} }, 201),
       "GET /v1/admin/content/entries": () => ok([]),
       "GET /v1/admin/content/deploys": () => ok([]),
     });
-    renderWithApp(<VersionHistoryPanel entryKey="pricing" />);
+    renderWithApp(<VersionHistoryPanel entryKey="contact" />);
 
     const live = (await screen.findByText("Version 3")).closest("li")!;
     expect(within(live).getByText("Live")).toBeInTheDocument();
@@ -36,10 +36,10 @@ describe("VersionHistoryPanel", () => {
 
   it("keeps the dialog open with the reason when the API refuses", async () => {
     mockApi({
-      "GET /v1/admin/content/entries/pricing/versions": () => ok(versions),
-      "POST /v1/admin/content/entries/pricing/versions/2/rollback": () => apiError(409, "content_no_changes"),
+      "GET /v1/admin/content/entries/contact/versions": () => ok(versions),
+      "POST /v1/admin/content/entries/contact/versions/2/rollback": () => apiError(409, "content_no_changes"),
     });
-    renderWithApp(<VersionHistoryPanel entryKey="pricing" />);
+    renderWithApp(<VersionHistoryPanel entryKey="contact" />);
 
     fireEvent.click(within((await screen.findByText("Version 2")).closest("li")!).getByRole("button", { name: "Publish again" }));
     fireEvent.click(screen.getByRole("button", { name: "Publish version 2" }));

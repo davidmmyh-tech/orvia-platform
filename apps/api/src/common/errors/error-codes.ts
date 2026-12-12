@@ -48,6 +48,10 @@ export const ErrorCode = {
   recovery_cooldown: "recovery_cooldown",
   recovery_stale: "recovery_stale",
   account_suspended: "account_suspended",
+  // Packages and prices (docs/features/billing/packages-and-prices.md)
+  package_key_taken: "package_key_taken",
+  package_version_conflict: "package_version_conflict",
+  package_not_publishable: "package_not_publishable",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

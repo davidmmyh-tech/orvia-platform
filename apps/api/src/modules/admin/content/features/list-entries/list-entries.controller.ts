@@ -16,7 +16,7 @@ export class ListEntriesController {
   @ApiOperation({
     operationId: "content_listEntries",
     summary: "List the CMS entries",
-    description: "Any signed-in staff member. In a fixed order: landing, pricing, contact, then the legal pages. Entries not seeded yet are left out.",
+    description: "Any signed-in staff member. In a fixed order: landing, contact, then the legal pages. Entries not seeded yet are left out.",
   })
   @ApiDataListResponse(ContentEntrySummaryDto)
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })

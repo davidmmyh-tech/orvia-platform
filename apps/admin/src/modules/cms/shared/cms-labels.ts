@@ -3,7 +3,6 @@ import type { LandingDeploy } from "./cms.service";
 
 export const ENTRY_LABELS: Record<ContentKey, string> = {
   landing: "Landing page",
-  pricing: "Pricing",
   contact: "Contact page",
   "legal.privacy": "Privacy policy",
   "legal.terms": "Terms of service",
@@ -68,14 +67,7 @@ const FIELD_LABELS: Record<string, string> = {
   footer: "Footer",
   copyright: "Copyright",
   links: "Link",
-  badge: "Highlight badge",
-  plans: "Plan",
-  price: "Price (USD)",
-  currency: "Currency",
-  period: "Period",
   description: "Description",
-  features: "Feature",
-  highlighted: "Highlighted",
   updated: "Last updated",
   intro: "Introduction",
   sections: "Section",

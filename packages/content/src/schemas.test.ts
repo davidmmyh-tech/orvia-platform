@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localContent } from "./local";
-import { contentKeys, contentSchemas, emptyStringPaths, hrefSchema, isContentKey, publishedContentSchema } from "./schemas";
+import { localPackages } from "./packages";
+import { contentKeys, contentSchemas, emptyStringPaths, hrefSchema, isContentKey, publicPackagesSchema, publishedContentSchema } from "./schemas";
 
 describe("content schemas", () => {
   it("accept the local content, which seeds the CMS", () => {
@@ -11,14 +12,14 @@ describe("content schemas", () => {
   });
 
   it("refuse unknown fields and wrong types, with the field path", () => {
-    const result = contentSchemas.pricing.safeParse({
-      ...localContent.pricing,
+    const result = contentSchemas.contact.safeParse({
+      ...localContent.contact,
       extra: true,
-      plans: [{ ...localContent.pricing.plans[0], price: "49" }],
+      channels: [{ ...localContent.contact.channels[0], label: "yes" }],
     });
     expect(result.success).toBe(false);
     const paths = result.error!.issues.map((issue) => issue.path.join("."));
-    expect(paths).toEqual(expect.arrayContaining(["", "plans.0.price"]));
+    expect(paths).toEqual(expect.arrayContaining(["", "channels.0.label"]));
   });
 
   it("accept internal, https and mailto links; an empty link only as a draft", () => {
@@ -44,5 +45,16 @@ describe("emptyStringPaths", () => {
 
   it("finds none in the local content", () => {
     expect(emptyStringPaths(localContent)).toEqual([]);
+  });
+});
+
+describe("pricing on the packages pages", () => {
+  it("accept the placeholder packages and section text", () => {
+    expect(publicPackagesSchema.safeParse(localPackages).success).toBe(true);
+    expect(emptyStringPaths(localPackages.text)).toEqual([]);
+  });
+
+  it("are no longer a CMS entry", () => {
+    expect(isContentKey("pricing")).toBe(false);
   });
 });
