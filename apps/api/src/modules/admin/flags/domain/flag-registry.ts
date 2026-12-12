@@ -14,6 +14,8 @@ export const FLAG_KEYS = [
   "account_recovery",
   /** Starting subscriptions (docs/features/billing/subscriptions-and-payments.md). Off: new subscriptions are refused; existing ones keep renewing. */
   "customer_subscriptions",
+  /** Enforcing plan limits (docs/features/billing/trial-and-limits.md). Off: nothing is refused for limits or for having no plan; usage is still shown. */
+  "plan_limits",
 ] as const;
 
 export type FlagKey = (typeof FLAG_KEYS)[number];

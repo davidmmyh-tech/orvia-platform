@@ -29,6 +29,9 @@ export type PricingCard = {
   prices: Price[];
 };
 
+/** The free trial's card: no price, its length in the headline. */
+export type TrialCard = { name: string; description: string; headline: string; features: string[]; cta: string; href: string };
+
 type Labels = {
   badge: string;
   regionSwitch: string;
@@ -40,7 +43,10 @@ type Labels = {
   vatNotes: Record<PriceRegion, string | null>;
 };
 
-type Props = { locale: Locale; initialRegion: PriceRegion; cards: PricingCard[]; labels: Labels };
+type Props = { locale: Locale; initialRegion: PriceRegion; cards: PricingCard[]; trial: TrialCard | null; labels: Labels };
+
+/** Columns for the number of cards, so four sit in one row on wide screens. */
+const GRID: Record<number, string> = { 1: "md:grid-cols-1 max-w-md", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 xl:grid-cols-4" };
 
 /** The periods any card sells in the region, shortest first. */
 function periodsIn(cards: PricingCard[], region: PriceRegion): BillingPeriod[] {
@@ -51,7 +57,7 @@ function periodsIn(cards: PricingCard[], region: PriceRegion): BillingPeriod[] {
  * The cards and their two switches, region and billing period. Both regions' prices are in
  * the page, so switching needs no request. A card without the chosen period shows its shortest one.
  */
-export function PricingCards({ locale, initialRegion, cards, labels }: Props) {
+export function PricingCards({ locale, initialRegion, cards, trial, labels }: Props) {
   const [region, setRegion] = useState<PriceRegion>(initialRegion);
   const [chosen, setChosen] = useState<BillingPeriod | null>(null);
   const offered = periodsIn(cards, region);
@@ -77,7 +83,24 @@ export function PricingCards({ locale, initialRegion, cards, labels }: Props) {
         )}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className={`grid gap-6 ${GRID[cards.length + (trial ? 1 : 0)] ?? "md:grid-cols-3"}`}>
+        {trial && (
+          <Card className="flex flex-col rounded-[20px] border-border shadow-none">
+            <CardHeader className="gap-3">
+              <CardTitle className="font-display text-xl">{trial.name}</CardTitle>
+              <CardDescription>{trial.description}</CardDescription>
+              <p className="font-display text-4xl font-bold">{trial.headline}</p>
+            </CardHeader>
+            <CardContent className="flex-1">
+              <Features items={trial.features} />
+            </CardContent>
+            <CardFooter>
+              <Button asChild variant="outline" className="h-11 w-full rounded-[10px] font-semibold">
+                <Link href={trial.href}>{trial.cta}</Link>
+              </Button>
+            </CardFooter>
+          </Card>
+        )}
         {cards.map((card) => {
           const inRegion = card.prices.filter((p) => p.region === region);
           const price = inRegion.find((p) => p.period === period) ?? [...inRegion].sort((a, b) => billingPeriods.indexOf(a.period) - billingPeriods.indexOf(b.period))[0];
@@ -110,14 +133,7 @@ export function PricingCards({ locale, initialRegion, cards, labels }: Props) {
                 )}
               </CardHeader>
               <CardContent className="flex-1">
-                <ul className="flex flex-col gap-2.5">
-                  {card.features.map((feature, i) => (
-                    <li key={i} className="flex items-start gap-2 text-[15px]">
-                      <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
+                <Features items={card.features} />
               </CardContent>
               {/* A package published before it had a card has no button text yet. */}
               {card.cta && (
@@ -138,6 +154,19 @@ export function PricingCards({ locale, initialRegion, cards, labels }: Props) {
 
       {vatNote && <p className="text-sm text-muted-foreground">{vatNote}</p>}
     </div>
+  );
+}
+
+function Features({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {items.map((feature, i) => (
+        <li key={i} className="flex items-start gap-2 text-[15px]">
+          <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+          {feature}
+        </li>
+      ))}
+    </ul>
   );
 }
 

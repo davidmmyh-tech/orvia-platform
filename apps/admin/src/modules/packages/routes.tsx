@@ -1,12 +1,13 @@
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { Button } from "@orvia/ui/ui/button";
-import { ArrowLeft, Type } from "lucide-react";
+import { ArrowLeft, Gift, Type } from "lucide-react";
 import { signedInRoute } from "@/root-route";
 import { CreatePackageDialog } from "./features/create-package/create-package.dialog";
 import { PackageDetailPage } from "./features/package-detail/package-detail.page";
 import { PackageListPage } from "./features/package-list/package-list.page";
 import { PackageStatusActions } from "./features/package-status/package-status.dialogs";
 import { PricingTextPage } from "./features/pricing-text/pricing-text.page";
+import { TrialSettingsPage } from "./features/trial-settings/trial-settings.page";
 import { VatNotesDialog } from "./features/vat-notes/vat-notes.dialog";
 
 /** Staff admins only: editors go to the CMS. The API checks again. */
@@ -25,6 +26,12 @@ function PackageListRoute() {
       )}
       actions={
         <>
+          <Button asChild variant="outline">
+            <Link to="/packages/trial">
+              <Gift aria-hidden />
+              Free trial
+            </Link>
+          </Button>
           <Button asChild variant="outline">
             <Link to="/packages/landing-text">
               <Type aria-hidden />
@@ -76,4 +83,12 @@ const pricingTextRoute = createRoute({
   component: () => <PricingTextPage back={backToPackages} />,
 });
 
-export const packagesRoutes = [packageListRoute, pricingTextRoute, packageRoute] as const;
+/** The free trial: on or off, days, limits and its landing card (docs/features/billing/trial-and-limits.md). */
+const trialRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/packages/trial",
+  beforeLoad: adminOnly,
+  component: () => <TrialSettingsPage back={backToPackages} />,
+});
+
+export const packagesRoutes = [packageListRoute, pricingTextRoute, trialRoute, packageRoute] as const;

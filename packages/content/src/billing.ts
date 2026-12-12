@@ -1,7 +1,7 @@
-import type { Limit, PackageCard, Price, PricingText, PublicPackage, PublicPackages } from "./schemas.ts";
+import type { Limit, PackageCard, Price, PricingText, PublicPackage, PublicPackages, PublicTrial, TrialCard } from "./schemas.ts";
 import type { Locale } from "./types.ts";
 
-export type { Limit, PackageCard, Price, PricingText, PublicPackage, PublicPackages };
+export type { Limit, PackageCard, Price, PricingText, PublicPackage, PublicPackages, PublicTrial, TrialCard };
 
 /**
  * Billing constants and rules shared by the API, the admin, the dashboard and the landing

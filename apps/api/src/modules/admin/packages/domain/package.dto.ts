@@ -4,6 +4,7 @@ import { Type } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
 import { BillingPeriod, Currency, PackageStatus, PriceRegion } from "../../../../generated/prisma/enums";
 import { KEY_PATTERN, MAX_LIMIT } from "./package-rules";
+import { PublicTrialDto } from "./trial-setting.dto";
 
 // ---- Inputs ----
 
@@ -406,6 +407,9 @@ export class PublicPackagesDto {
 
   @ApiProperty({ type: [PublicPackageDto], description: "Active packages, in order, at their current version." })
   packages: PublicPackageDto[];
+
+  @ApiProperty({ type: PublicTrialDto, nullable: true, description: "The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md)." })
+  trial: PublicTrialDto | null;
 
   @ApiProperty({ type: VatNotesDto })
   vatNotes: VatNotesDto;

@@ -16,6 +16,10 @@ export const DAILY_COUNTERS = [
   "emails_failed",
   "emails_suppressed",
   "purge_failed",
+  // Trial and limits (billing/trial-and-limits.md): adding refused by a plan limit, or for having no plan.
+  "limit_refused_users",
+  "limit_refused_workspaces",
+  "plan_required_refused",
 ] as const;
 
 export type DailyCounter = (typeof DAILY_COUNTERS)[number];

@@ -100,6 +100,8 @@ export const localPackages: PublicPackages = {
       },
     },
   ],
+  // The trial is set by staff; locally, without the API, the landing shows no trial card.
+  trial: null,
   vatNotes: {
     egypt: { en: "[Placeholder] What prices include is confirmed before launch.", ar: "[مؤقت] يُؤكَّد ما تشمله الأسعار قبل الإطلاق." },
     global: { en: "[Placeholder] What prices include is confirmed before launch.", ar: "[مؤقت] يُؤكَّد ما تشمله الأسعار قبل الإطلاق." },

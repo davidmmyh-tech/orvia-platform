@@ -1,12 +1,18 @@
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { meQuery } from "@/lib/session";
-import { getReceipt, getSubscription, listPackages, listPayments } from "./billing.service";
+import { getReceipt, getSubscription, getUsage, listPackages, listPayments } from "./billing.service";
 
 export const subscriptionQuery = (accountId: string) =>
   queryOptions({
     queryKey: ["accounts", accountId, "subscription"],
     queryFn: ({ signal }) => getSubscription(accountId, signal),
+  });
+
+export const usageQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ["accounts", accountId, "usage"],
+    queryFn: ({ signal }) => getUsage(accountId, signal),
   });
 
 export const packagesQuery = queryOptions({
@@ -26,11 +32,12 @@ export const receiptQuery = (accountId: string, paymentId: string) =>
     queryFn: ({ signal }) => getReceipt(accountId, paymentId, signal),
   });
 
-/** After a billing change: the subscription, payments, and `me` (it carries the subscription state). */
+/** After a billing change: the subscription, payments, usage, and `me` (it carries the plan). */
 export async function refreshBilling(accountId: string): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "subscription"] }),
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "payments"] }),
+    queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "usage"] }),
     queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
   ]);
 }

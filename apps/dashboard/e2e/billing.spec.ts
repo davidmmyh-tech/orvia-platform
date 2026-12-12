@@ -7,7 +7,8 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     const owner = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, owner, "Test Business 30");
     await goFromMenu(page, "Billing");
-    await expect(page.getByRole("heading", { level: 2, name: "No plan yet" })).toBeVisible();
+    // A new account works on its trial until it subscribes.
+    await expect(page.getByRole("heading", { level: 2, name: "Free trial" })).toBeVisible();
     await page.getByRole("link", { name: "Choose a plan" }).click();
 
     await page.getByRole("button", { name: "Subscribe" }).click();
@@ -27,6 +28,23 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     await page.getByRole("dialog").getByLabel("Why you're asking").fill("We are testing refunds.");
     await page.getByRole("dialog").getByRole("button", { name: "Send request" }).click();
     await expect(page.getByText("We received your request. We'll email you when it's decided.")).toBeVisible();
+  });
+
+  test("the plan's limits apply: Test Starter allows one workspace, so a second is refused (trial-and-limits.md)", async ({ page }, testInfo) => {
+    const owner = uniqueEmail(testInfo, "owner");
+    await signUpAndVerify(page, owner, "Test Business 32");
+    await goFromMenu(page, "Billing");
+    await page.getByRole("link", { name: "Choose a plan" }).click();
+    await page.getByRole("button", { name: "Subscribe" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Pay/ }).click();
+    await expect(page.getByText("Active", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 of 1", { exact: true })).toBeVisible();
+
+    await goFromMenu(page, "Workspaces");
+    await page.getByRole("button", { name: "Add workspace" }).click();
+    await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Test Business 33");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("dialog").getByText(/Your plan's limit is reached/)).toBeVisible();
   });
 
   test("in Arabic: subscribing and seeing the plan", async ({ page }, testInfo) => {

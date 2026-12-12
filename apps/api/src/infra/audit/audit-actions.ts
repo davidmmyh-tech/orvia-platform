@@ -47,6 +47,10 @@ export const AuditAction = {
   refundRequestApproved: "refund_request.approved",
   refundRequestRefused: "refund_request.refused",
   accountBillingCountryChanged: "account.billing_country_changed",
+  trialSettingsUpdated: "trial_settings.updated",
+  accountTrialEndChanged: "account.trial_end_changed",
+  accountLimitOverrideSet: "account.limit_override_set",
+  accountLimitOverrideCleared: "account.limit_override_cleared",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -72,6 +76,8 @@ export const AuditTarget = {
   /** The landing pricing section's text (target id `landing`). */
   pricingText: "pricing_text",
   refundRequest: "refund_request",
+  /** The product's trial setting (target id `product`). */
+  trialSettings: "trial_settings",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

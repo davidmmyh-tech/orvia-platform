@@ -9,6 +9,7 @@ import { Clock } from "../../../../../infra/clock/clock";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
 import { FeatureFlags } from "../../../../admin/flags/flags.module";
 import { type AuthenticatedUser, DashboardLinks, EmailQuota, INVITE_TOKEN_MS, newToken, normalizeEmail } from "../../../auth/auth.module";
+import { Entitlements } from "../../../entitlements/entitlements.module";
 import { Notifications } from "../../../notifications/notifications.module";
 import { AccountsEvent } from "../../domain/accounts.events";
 import { notFound, unknownWorkspaces } from "../../domain/errors";
@@ -46,6 +47,7 @@ export class InvitesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditLog,
+    private readonly entitlements: Entitlements,
     private readonly flags: FeatureFlags,
     private readonly quota: EmailQuota,
     private readonly links: DashboardLinks,
@@ -76,6 +78,8 @@ export class InvitesService {
     const now = this.clock.now();
     const row = await this.prisma.$transaction(async (tx) => {
       await tx.invite.deleteMany({ where: { accountId: caller.accountId, email } });
+      // A replaced invite frees its place first; the new one needs a place in the plan.
+      await this.entitlements.check(tx, caller.accountId, "users");
       const created = await tx.invite.create({
         data: {
           accountId: caller.accountId,

@@ -10,13 +10,13 @@ import { SubscriptionStatusBadge } from "../../shared/status-badge";
 import { TestBadge } from "../../shared/test-badge";
 import { useBillingFormat } from "../../shared/use-billing-format";
 import { CancelPlanDialog } from "./cancel-plan.dialog";
-import { PlanLimits } from "./plan-limits";
+import { UsageList } from "./usage-list";
 import { useBillingOverview } from "./use-billing-overview";
 
 /** The account's plan: package, period, renewal and state. Everyone in the account reads it; only the owner acts. UI only. */
 export function BillingPage({ accountId, isOwner }: { accountId: string; isOwner: boolean }) {
   const { t } = useT();
-  const { state } = useBillingOverview(accountId);
+  const { state, usage } = useBillingOverview(accountId);
 
   if (state.isPending) return <PageLoader label={t("billing.loading")} />;
   if (state.error) {
@@ -44,10 +44,34 @@ export function BillingPage({ accountId, isOwner }: { accountId: string; isOwner
       {!isOwner && <p className="text-muted-foreground">{t("billing.readOnly")}</p>}
       {live ? (
         <PlanCard accountId={accountId} subscription={subscription} isOwner={isOwner} />
+      ) : usage.data?.plan === "trial" && usage.data.trialEndsAt ? (
+        <TrialCard accountId={accountId} isOwner={isOwner} endsAt={usage.data.trialEndsAt} />
       ) : (
         <NoPlan accountId={accountId} isOwner={isOwner} ended={subscription} />
       )}
+      {usage.data && <UsageList usage={usage.data} />}
     </section>
+  );
+}
+
+function TrialCard({ accountId, isOwner, endsAt }: { accountId: string; isOwner: boolean; endsAt: string }) {
+  const { t } = useT();
+  const { date } = useBillingFormat();
+  return (
+    <Card>
+      <CardContent className="space-y-3 pt-6">
+        <h2 className="text-xl font-semibold">{t("billing.trial.title")}</h2>
+        <p className="font-semibold">{t("billing.trial.ends", { date: date(endsAt) })}</p>
+        <p>{isOwner ? t("billing.trial.owner") : t("billing.trial.other")}</p>
+        {isOwner && (
+          <Button asChild>
+            <Link to="/accounts/$accountId/billing/plans" params={{ accountId }}>
+              {t("billing.choose")}
+            </Link>
+          </Button>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -157,7 +181,6 @@ function PlanCard({
         {subscription.simulated && (
           <p className="text-[13px] text-muted-foreground">{t("billing.test.note")}</p>
         )}
-        {period && <PlanLimits limits={period.limits} />}
         {error != null && (
           <Alert variant="destructive">
             <AlertDescription>{t(errorKeyOf(error))}</AlertDescription>

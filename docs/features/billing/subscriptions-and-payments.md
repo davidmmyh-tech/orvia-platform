@@ -7,7 +7,7 @@
 
 The account's owner subscribes it to a package (part A) for a billing period and pays; the subscription renews each period until canceled. Payments go through a payment port with two provider slots, one for Egypt (EGP) and one for every other country (USD). **Until a real provider is integrated, both slots run a simulator that confirms every payment at once**, so subscribing activates the package directly. Payments are append-only records; the owner can ask for a refund, and staff decide it by hand.
 
-The trial and enforcing limits come in part B; add-ons and credits in part D. Until B, an account without a subscription works as today, and a subscription's limits are shown but not enforced.
+The trial and enforcing limits are part B ([trial-and-limits.md](trial-and-limits.md)); add-ons and credits part D.
 
 ## Main flow: subscribing
 
@@ -50,7 +50,7 @@ stateDiagram-v2
 - **One live subscription per account** (`pending_payment`, `active` or `past_due`). A canceled one stays as history; subscribing again starts a new one under the current price.
 - **Cancel at period end** keeps the subscription `active` until its period ends, then `canceled`. **Resume** undoes it before then. Canceling clears a scheduled change.
 - **Change package or period:** recorded as the scheduled change and applied at the next renewal. No proration.
-- **`trialing` and `expired`** are added by part B.
+- **The trial is not a subscription state.** Part B keeps it on the account (`account_trials`); the first confirmed payment ends it.
 - Only the subscription service changes a status, each transition in one function with its own test; an invalid one is refused (`subscription_state_invalid`), never ignored.
 
 ## Renewals

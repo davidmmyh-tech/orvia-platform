@@ -1,5 +1,5 @@
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { AccountBillingSection } from "@/modules/billing";
+import { AccountBillingSection, AccountLimitsSection } from "@/modules/billing";
 import { signedInRoute } from "@/root-route";
 import { AccountDetailPage } from "./features/account-detail/account-detail.page";
 import { AccountsPage } from "./features/accounts/accounts.page";
@@ -72,7 +72,12 @@ function AccountRoute() {
     <AccountDetailPage
       accountId={accountId}
       suspensionAction={(suspended) => (suspended ? <LiftSuspensionDialog accountId={accountId} /> : <SuspendAccountDialog accountId={accountId} />)}
-      billing={<AccountBillingSection accountId={accountId} />}
+      billing={
+        <div className="space-y-10">
+          <AccountBillingSection accountId={accountId} />
+          <AccountLimitsSection accountId={accountId} />
+        </div>
+      }
     />
   );
 }

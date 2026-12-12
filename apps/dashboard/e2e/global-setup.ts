@@ -5,8 +5,9 @@ import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL, OUTBOX_DIR } from "./env";
 /**
  * Every run starts from an empty install with sign-up open: the e2e database is migrated and
  * emptied, its Redis db flushed, the outbox emptied, and the `customer_signup` and `customer_invites`
- * flags turned on (they are off on a new install).
- * Needs local services up (`pnpm services:up`) and the API built (`pnpm --filter @orvia/api build`).
+ * flags turned on (they are off on a new install), limits enforced (`plan_limits`), and a trial
+ * setting roomy enough for every journey: new accounts work on their trial until they subscribe.
+ * Needs local services up (`pnpm services:up`); playwright.config.ts builds the API and the dashboard.
  */
 /** One active package with its first version, written together: the database checks the current version exists. */
 const TEST_PACKAGE = `BEGIN;
@@ -22,13 +23,19 @@ INSERT INTO package_prices (version_id, region, period, amount, currency) VALUES
   ('00000000-0000-4000-8000-0000000000e2', 'global', 'month_1', 4900, 'USD');
 COMMIT;`;
 
+/** The trial (billing/trial-and-limits.md): 14 days, 10 people, 10 workspaces; its landing card hidden. */
+const TEST_TRIAL = `INSERT INTO trial_settings (id, enabled, days, limits, card, show_on_landing, updated_at) VALUES ('product', true, 14,
+  '{"users":{"unlimited":false,"max":10},"workspaces":{"unlimited":false,"max":10},"aiCredits":{"unlimited":true}}',
+  '{"name":{"en":"","ar":""},"description":{"en":"","ar":""},"headline":{"en":"","ar":""},"features":[],"cta":{"en":"","ar":""}}', false, now());`;
+
 export default async function globalSetup(): Promise<void> {
   const stores = { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR };
   await resetE2eStores(stores);
   runSql(
     stores,
-    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now());`,
+    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('plan_limits', true, now());`,
   );
   runSql(stores, TEST_PACKAGE);
+  runSql(stores, TEST_TRIAL);
   rmSync(OUTBOX_DIR, { recursive: true, force: true });
 }

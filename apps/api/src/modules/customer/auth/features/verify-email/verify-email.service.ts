@@ -8,6 +8,7 @@ import { tokenInvalid } from "../../domain/errors";
 import { SignupCompleter } from "../../domain/signup-completer";
 import { hashToken, looksLikeToken } from "../../domain/tokens";
 import { UserSessionStore } from "../../domain/user-session.store";
+import { Trials } from "../../../entitlements/entitlements.module";
 
 @Injectable()
 export class VerifyEmailService {
@@ -16,6 +17,7 @@ export class VerifyEmailService {
     private readonly completer: SignupCompleter,
     private readonly sessions: UserSessionStore,
     private readonly counters: DailyCounters,
+    private readonly trials: Trials,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -36,6 +38,7 @@ export class VerifyEmailService {
     const sessionToken = await this.sessions.create(created.userId);
     this.logger.info({ event: CustomerAuthEvent.emailVerified, userId: created.userId, accountId: created.accountId }, "Email verified, account created");
     await this.counters.add("signups_verified");
+    if (created.trialStarted) await this.trials.announce(created.accountId);
     return { sessionToken, workspaceId: created.workspaceId };
   }
 }

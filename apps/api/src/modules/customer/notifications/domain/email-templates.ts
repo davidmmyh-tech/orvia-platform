@@ -48,6 +48,10 @@ export type EmailParams = {
   payment_failed: { name: string; packageName: string; retryOn: string | null; link: string };
   renewal_changing: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; amount: number; currency: Currency; link: string };
   subscription_ending: { name: string; packageName: string; endsOn: string; link: string };
+  // Trial (docs/features/billing/trial-and-limits.md)
+  trial_started: { name: string; endsOn: string; link: string };
+  trial_ending: { name: string; endsOn: string; link: string };
+  trial_ended: { name: string; link: string };
   subscription_canceled: { name: string; packageName: string; reason: SubscriptionEndReason; link: string };
   refund_requested: { name: string; receiptNumber: string };
   refund_refunded: { name: string; receiptNumber: string; amount: number; currency: Currency; test: boolean };
@@ -495,6 +499,42 @@ const catalog: Catalog = {
       subject: "انتهت خطتك في أورفيا",
       paragraphs: [`مرحبًا ${p.name}،`, `انتهت خطة ${p.packageName} لأن الاشتراك ${END_REASON.ar[p.reason]}`, "تبقى بياناتك كما هي. يمكنك الاشتراك مجددًا في أي وقت."],
       button: { label: "عرض الفوترة", link: p.link },
+    }),
+  },
+  trial_started: {
+    en: (p) => ({
+      subject: "Your Orvia trial has started",
+      paragraphs: [`Hi ${p.name},`, `Your free trial runs until ${day(p.endsOn, "en")}. Your team is ready: invite the people you work with and set up your workspaces. No card is needed until you choose a plan.`],
+      button: { label: "See your plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "بدأت فترتك التجريبية في أورفيا",
+      paragraphs: [`مرحبًا ${p.name}،`, `تستمر فترتك التجريبية المجانية حتى ${day(p.endsOn, "ar")}. فريقك جاهز: ادعُ من تعمل معهم وجهّز مساحات العمل. لا حاجة إلى بطاقة حتى تختار خطة.`],
+      button: { label: "عرض خطتك", link: p.link },
+    }),
+  },
+  trial_ending: {
+    en: (p) => ({
+      subject: "Your Orvia trial ends soon",
+      paragraphs: [`Hi ${p.name},`, `Your free trial ends on ${day(p.endsOn, "en")}. Choose a plan before then to keep adding people and workspaces. Everything you set up stays.`],
+      button: { label: "Choose a plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "تنتهي فترتك التجريبية في أورفيا قريبًا",
+      paragraphs: [`مرحبًا ${p.name}،`, `تنتهي فترتك التجريبية المجانية في ${day(p.endsOn, "ar")}. اختر خطة قبل ذلك لتواصل إضافة الأشخاص ومساحات العمل. كل ما جهّزته يبقى كما هو.`],
+      button: { label: "اختيار خطة", link: p.link },
+    }),
+  },
+  trial_ended: {
+    en: (p) => ({
+      subject: "Your Orvia trial has ended",
+      paragraphs: [`Hi ${p.name},`, "Your free trial has ended. Your data stays, and you can still sign in, see your work and export it. Choose a plan to add people and workspaces again."],
+      button: { label: "Choose a plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "انتهت فترتك التجريبية في أورفيا",
+      paragraphs: [`مرحبًا ${p.name}،`, "انتهت فترتك التجريبية المجانية. تبقى بياناتك، ويمكنك تسجيل الدخول ورؤية عملك وتصديره. اختر خطة لتضيف الأشخاص ومساحات العمل مجددًا."],
+      button: { label: "اختيار خطة", link: p.link },
     }),
   },
   refund_requested: {

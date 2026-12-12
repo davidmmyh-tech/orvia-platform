@@ -55,6 +55,8 @@ export const errorMessages = defineMessages("error", {
     payments_unavailable: "Payments are unavailable right now. Try again later.",
     refund_request_open: "There's already a refund request for this payment. We'll email you when it's decided.",
     refund_too_large: "That's more than is left to refund on this payment.",
+    limit_reached: "Your plan's limit is reached. See what it includes under Billing; the account's owner can choose a bigger plan.",
+    plan_required: "This account has no plan, so nothing new can be added. The account's owner can choose one under Billing.",
     unknown: "Something went wrong. Try again.",
   },
   ar: {
@@ -107,6 +109,8 @@ export const errorMessages = defineMessages("error", {
     payments_unavailable: "الدفع غير متاح الآن. حاول مرة أخرى لاحقًا.",
     refund_request_open: "يوجد طلب استرداد لهذه الدفعة بالفعل. سنراسلك عند البت فيه.",
     refund_too_large: "هذا أكثر من المبلغ المتبقي للاسترداد من هذه الدفعة.",
+    limit_reached: "وصلت خطتك إلى حدها. اطّلع على ما تتضمنه في صفحة الفوترة؛ ويمكن لمالك الحساب اختيار خطة أكبر.",
+    plan_required: "لا توجد خطة لهذا الحساب، لذلك لا يمكن إضافة شيء جديد. يمكن لمالك الحساب اختيار خطة من صفحة الفوترة.",
     unknown: "حدث خطأ. حاول مرة أخرى.",
   },
 });

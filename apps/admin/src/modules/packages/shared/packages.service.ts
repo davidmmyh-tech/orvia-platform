@@ -75,3 +75,17 @@ export async function getPricingText(signal?: AbortSignal): Promise<PricingText>
 export async function updatePricingText(text: Record<string, unknown>): Promise<PricingText> {
   return unwrap(await api.PUT("/v1/admin/pricing-text", { body: { text } }));
 }
+
+export type TrialSettingState = Schemas["TrialSettingStateDto"];
+export type TrialSetting = Schemas["TrialSettingDto"];
+export type SetTrialSettingBody = Schemas["SetTrialSettingDto"];
+
+/** The trial setting (null until first saved) and the numbers to watch. */
+export async function getTrialSettings(signal?: AbortSignal): Promise<TrialSettingState> {
+  return unwrap(await api.GET("/v1/admin/trial-settings", { signal }));
+}
+
+/** The whole setting, with the revision read: a stale one is `conflict`. */
+export async function updateTrialSettings(body: SetTrialSettingBody): Promise<TrialSettingState> {
+  return unwrap(await api.PUT("/v1/admin/trial-settings", { body }));
+}

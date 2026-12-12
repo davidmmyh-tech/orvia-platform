@@ -191,11 +191,34 @@ export const publicPackageSchema = z.strictObject({
 });
 export type PublicPackage = z.infer<typeof publicPackageSchema>;
 
+/**
+ * The free trial's landing card (billing/trial-and-limits.md), edited with the trial setting.
+ * `headline` holds `{days}`, replaced by the trial's length; days and limits are never typed here.
+ */
+export const trialCardSchema = z.strictObject({
+  name: localizedTextSchema(40),
+  description: localizedTextSchema(200),
+  headline: localizedTextSchema(60),
+  features: z.array(localizedTextSchema(120)).max(12),
+  cta: localizedTextSchema(40),
+});
+export type TrialCard = z.infer<typeof trialCardSchema>;
+
+/** The trial as the landing shows it: only while the trial is on and its card is shown. */
+export const publicTrialSchema = z.strictObject({
+  days: z.number().int().min(1),
+  limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema }),
+  card: trialCardSchema,
+});
+export type PublicTrial = z.infer<typeof publicTrialSchema>;
+
 /** What GET /v1/packages answers: the section's text, active packages in order, each region's VAT note. */
 export const publicPackagesSchema = z.strictObject({
   /** Null until staff first save it: the landing then shows no pricing section. */
   text: pricingTextSchema.nullable(),
   packages: z.array(publicPackageSchema),
+  /** The free trial's card; null when the trial is off or hidden. Defaults to null for an older API. */
+  trial: publicTrialSchema.nullable().default(null),
   vatNotes: z.strictObject({ egypt: localizedTextSchema(200).nullable(), global: localizedTextSchema(200).nullable() }),
 });
 export type PublicPackages = z.infer<typeof publicPackagesSchema>;

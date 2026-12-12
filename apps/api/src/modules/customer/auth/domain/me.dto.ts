@@ -2,6 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { regionForCountry } from "@orvia/content";
 import { AccountRole, AccountSuspensionReason, Currency, Locale, PriceRegion, SubscriptionStatus } from "../../../../generated/prisma/enums";
 import type { PrismaService } from "../../../../infra/database/prisma.service";
+import { planSource } from "../../entitlements/entitlements.module";
 import { emailHash } from "../../notifications/notifications.module";
 
 export class MeUserDto {
@@ -77,6 +78,12 @@ export class MeAccountDto {
 
   @ApiProperty({ type: MeSubscriptionDto, nullable: true, description: "The live subscription (pending_payment, active or past_due); null when there is none." })
   subscription: MeSubscriptionDto | null;
+
+  @ApiProperty({ enum: ["subscription", "trial", "none"], enumName: "PlanSource", description: "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced." })
+  plan: "subscription" | "trial" | "none";
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "While the trial counts: when it ends." })
+  trialEndsAt: Date | null;
 }
 
 export class MeWorkspaceDto {
@@ -102,7 +109,7 @@ export class MeDto {
   workspaces: MeWorkspaceDto[];
 }
 
-export async function loadMe(prisma: PrismaService, userId: string): Promise<MeDto> {
+export async function loadMe(prisma: PrismaService, userId: string, now: Date): Promise<MeDto> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -134,6 +141,8 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
     where: { accountId: { in: memberships.map((m) => m.account.id) }, status: { in: ["pending_payment", "active", "past_due"] } },
     select: { accountId: true, status: true, package: { select: { key: true } }, payments: { where: { kind: "charge" }, orderBy: { createdAt: "desc" }, take: 1, select: { simulated: true } } },
   });
+  const trials = await prisma.accountTrial.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) } }, select: { accountId: true, endsAt: true, replacedAt: true } });
+  const trialOf = new Map(trials.map((t) => [t.accountId, t]));
   const live = new Map(subscriptions.map((s) => [s.accountId, { status: s.status, packageKey: s.package.key, simulated: s.payments[0]?.simulated ?? false }]));
   const opens = (m: (typeof memberships)[number]) =>
     // The owner and admins open every workspace.
@@ -155,7 +164,13 @@ export async function loadMe(prisma: PrismaService, userId: string): Promise<MeD
       suspension: suspended.get(m.account.id) ?? null,
       region: regionForCountry(m.account.billingCountry),
       subscription: live.get(m.account.id) ?? null,
+      ...planOf(live.get(m.account.id)?.status ?? null, trialOf.get(m.account.id) ?? null, now),
     })),
     workspaces: memberships.flatMap((m) => (dueAt.has(m.account.id) ? [] : opens(m))),
   };
+}
+
+function planOf(status: SubscriptionStatus | null, trial: { endsAt: Date; replacedAt: Date | null } | null, now: Date): Pick<MeAccountDto, "plan" | "trialEndsAt"> {
+  const plan = planSource(status, trial, now);
+  return { plan, trialEndsAt: plan === "trial" && trial ? trial.endsAt : null };
 }

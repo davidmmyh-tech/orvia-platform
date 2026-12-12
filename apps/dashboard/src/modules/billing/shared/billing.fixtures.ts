@@ -80,3 +80,16 @@ export const payment = {
   refunded: 0,
   refundRequest: null,
 };
+
+/** What `usage_get` answers: the plan's source and each limit with what is in use. */
+export const usage = (extra: object = {}) => ({
+  plan: "subscription",
+  trialEndsAt: null,
+  enforced: true,
+  features: [
+    { feature: "users", limit: { unlimited: false, max: 3 }, used: 2, overridden: false },
+    { feature: "workspaces", limit: { unlimited: false, max: 1 }, used: 1, overridden: false },
+    { feature: "aiCredits", limit: { unlimited: true, max: null }, used: null, overridden: false },
+  ],
+  ...extra,
+});

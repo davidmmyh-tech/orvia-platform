@@ -135,7 +135,7 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
       >
         <form className="space-y-5" onSubmit={limits.submit} noValidate>
           <FormError error={limitErrors.root} />
-          <p className="text-sm text-muted-foreground">Users counts members and pending invites. Limits are stored now and enforced once trials and limits are built.</p>
+          <p className="text-sm text-muted-foreground">Users counts members and pending invites. Limits are enforced while the flag plan_limits is on.</p>
           {(["users", "workspaces", "aiCredits"] as const).map((key) => {
             const id = `limit-${key}`;
             const error = limitErrors[key]?.max as FieldError | undefined;

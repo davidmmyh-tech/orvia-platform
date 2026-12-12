@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import { localizeHref, regionForCountry, t, type Locale } from "@orvia/content";
+import { formatNumber, localizeHref, regionForCountry, t, type Locale } from "@orvia/content";
 import { getPackages } from "@/lib/content";
-import { PricingCards, type PricingCard } from "./pricing-cards";
+import { PricingCards, type PricingCard, type TrialCard } from "./pricing-cards";
 
 /**
  * Async server component: reads the section's text and the active packages, in order, with their
@@ -10,7 +10,7 @@ import { PricingCards, type PricingCard } from "./pricing-cards";
  * anyone pays, never stored or logged. The switches run in the browser (PricingCards).
  */
 export async function PricingSection({ locale }: { locale: Locale }) {
-  const [{ text: pricing, packages, vatNotes }, requestHeaders] = await Promise.all([getPackages(), headers()]);
+  const [{ text: pricing, packages, trial, vatNotes }, requestHeaders] = await Promise.all([getPackages(), headers()]);
   // Not set up yet in the admin: no section, rather than one without its words.
   if (!pricing) return null;
   const region = regionForCountry(requestHeaders.get("cf-ipcountry"));
@@ -26,6 +26,18 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     prices: pkg.prices,
   }));
 
+  // The free trial's card, first, while staff show it (billing/trial-and-limits.md). Its length comes from the setting.
+  const trialCard: TrialCard | null = trial
+    ? {
+        name: t(trial.card.name, locale),
+        description: t(trial.card.description, locale),
+        headline: t(trial.card.headline, locale).replace("{days}", formatNumber(trial.days, locale)),
+        features: trial.card.features.map((feature) => t(feature, locale)),
+        cta: t(trial.card.cta, locale),
+        href: localizeHref("#start", locale),
+      }
+    : null;
+
   return (
     <section id="pricing" className="border-t border-border">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-14 px-6 py-24 md:py-[104px]">
@@ -36,9 +48,10 @@ export async function PricingSection({ locale }: { locale: Locale }) {
           <p className="text-lg leading-relaxed text-muted-foreground">{t(pricing.subtitle, locale)}</p>
         </div>
 
-        {cards.length > 0 && (
+        {(cards.length > 0 || trialCard) && (
           <PricingCards
             locale={locale}
+            trial={trialCard}
             initialRegion={region}
             cards={cards}
             labels={{

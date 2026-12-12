@@ -88,3 +88,25 @@ export async function setBillingCountry(
     }),
   );
 }
+
+export type AccountLimits = components["schemas"]["AccountLimitsDto"];
+export type LimitFeature = components["schemas"]["LimitFeature"];
+export type LimitValue = components["schemas"]["LimitValueDto"];
+
+/** One account's trial, usage against its limits, and staff overrides. */
+export async function getAccountLimits(accountId: string, signal?: AbortSignal): Promise<AccountLimits> {
+  return unwrap(await api.GET("/v1/admin/customer-accounts/{accountId}/limits", { params: { path: { accountId } }, signal }));
+}
+
+/** `endsAt` after the trial's start; before now ends it at once. Audited with the reason. */
+export async function setTrialEnd(accountId: string, body: { endsAt: string; reason: string }): Promise<AccountLimits> {
+  return unwrap(await api.PUT("/v1/admin/customer-accounts/{accountId}/trial-end", { params: { path: { accountId } }, body }));
+}
+
+export async function setLimitOverride(accountId: string, feature: LimitFeature, body: { limit: LimitValue; reason: string }): Promise<AccountLimits> {
+  return unwrap(await api.PUT("/v1/admin/customer-accounts/{accountId}/overrides/{feature}", { params: { path: { accountId, feature } }, body }));
+}
+
+export async function clearLimitOverride(accountId: string, feature: LimitFeature, reason: string): Promise<AccountLimits> {
+  return unwrap(await api.DELETE("/v1/admin/customer-accounts/{accountId}/overrides/{feature}", { params: { path: { accountId, feature } }, body: { reason } }));
+}

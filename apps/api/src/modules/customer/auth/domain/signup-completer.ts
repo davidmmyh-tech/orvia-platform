@@ -2,9 +2,10 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../../../../generated/prisma/client";
 import type { PendingSignup } from "../../../../generated/prisma/client";
 import { Clock } from "../../../../infra/clock/clock";
+import { Trials } from "../../entitlements/entitlements.module";
 import { currencyFor } from "./currency";
 
-export type CompletedSignup = { userId: string; accountId: string; workspaceId: string };
+export type CompletedSignup = { userId: string; accountId: string; workspaceId: string; trialStarted: boolean };
 
 /**
  * Turns a pending sign-up into the user, their account, its first workspace and the owner
@@ -13,11 +14,15 @@ export type CompletedSignup = { userId: string; accountId: string; workspaceId: 
  */
 @Injectable()
 export class SignupCompleter {
-  constructor(private readonly clock: Clock) {}
+  constructor(
+    private readonly clock: Clock,
+    private readonly trials: Trials,
+  ) {}
 
   /**
    * `activate`: opening the link is the first sign-in, which starts the trial. Staff verifying
-   * by hand signs nobody in, so the first sign-in activates instead.
+   * by hand signs nobody in, so the first sign-in activates instead. When `trialStarted`, the
+   * caller announces it after the transaction (Trials.announce).
    * Returns null when the email already belongs to a user (an older attempt won the race).
    */
   async complete(tx: Prisma.TransactionClient, pending: PendingSignup, { activate }: { activate: boolean }): Promise<CompletedSignup | null> {
@@ -33,6 +38,7 @@ export class SignupCompleter {
     });
     await tx.accountMember.create({ data: { accountId: account.id, userId: user.id, role: "owner", createdAt: now } });
     const workspace = await tx.workspace.create({ data: { accountId: account.id, name: pending.businessName, createdAt: now } });
-    return { userId: user.id, accountId: account.id, workspaceId: workspace.id };
+    const trialStarted = activate ? await this.trials.decide(tx, account.id) : false;
+    return { userId: user.id, accountId: account.id, workspaceId: workspace.id, trialStarted };
   }
 }

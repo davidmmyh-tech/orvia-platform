@@ -1,0 +1,48 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAppForm } from "@orvia/api-client/form";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/api";
+import { accountLimitsQuery } from "../../shared/billing-queries";
+import { type AccountLimits, clearLimitOverride, type LimitFeature, setLimitOverride, setTrialEnd } from "../../shared/billing.service";
+import {
+  type ClearValues,
+  clearSchema,
+  type OverrideValues,
+  overrideSchema,
+  toOverrideRequest,
+  toTrialEndRequest,
+  type TrialEndValues,
+  trialEndSchema,
+} from "./account-limits.schema";
+
+export const useAccountLimits = (accountId: string) => useQuery(accountLimitsQuery(accountId));
+
+const store = (accountId: string) => (data: AccountLimits) => queryClient.setQueryData(accountLimitsQuery(accountId).queryKey, data);
+
+/** One dialog's form: audited with a reason, waits for the API; `done` shows its confirmation. No markup. */
+function useDialogForm<T extends Record<string, unknown>>(accountId: string, schema: Parameters<typeof zodResolver>[0], empty: T, send: (values: T) => Promise<AccountLimits>) {
+  const form = useAppForm<T>({ resolver: zodResolver(schema) as never, defaultValues: empty as never });
+  const save = useMutation({ mutationFn: send, onSuccess: store(accountId), onError: (error) => form.setServerErrors(error) });
+  return {
+    form,
+    submit: form.handleSubmit((values) => save.mutate(values)),
+    pending: save.isPending,
+    done: save.isSuccess,
+    reset: () => {
+      form.reset(empty as never);
+      save.reset();
+    },
+  };
+}
+
+export function useTrialEnd(accountId: string, currentEndsAt: string) {
+  return useDialogForm<TrialEndValues>(accountId, trialEndSchema, { day: currentEndsAt.slice(0, 10), reason: "" }, (v) => setTrialEnd(accountId, toTrialEndRequest(v, currentEndsAt)));
+}
+
+export function useSetOverride(accountId: string, feature: LimitFeature) {
+  return useDialogForm<OverrideValues>(accountId, overrideSchema, { unlimited: false, max: "", reason: "" }, (v) => setLimitOverride(accountId, feature, toOverrideRequest(v)));
+}
+
+export function useClearOverride(accountId: string, feature: LimitFeature) {
+  return useDialogForm<ClearValues>(accountId, clearSchema, { reason: "" }, (v) => clearLimitOverride(accountId, feature, v.reason.trim()));
+}

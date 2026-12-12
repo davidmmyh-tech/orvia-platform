@@ -37,7 +37,7 @@ export class InvitesController {
   @ApiDataResponse(InviteDto, { status: HttpStatus.CREATED, description: "Invited." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`email`, `workspaceIds`)" })
   @ApiConflictResponse({ type: ErrorResponse, description: "`already_member`" })
-  @ApiForbiddenResponse({ type: ErrorResponse, description: "`invites_closed`, `forbidden` or `csrf_invalid`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`invites_closed`, `limit_reached` (details: `users` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` or `csrf_invalid`" })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`: 3 invite emails an hour to one address, 30 invites an hour per IP." })
   create(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: CreateInviteDto): Promise<InviteDto> {
     return this.service.create(caller, user, body.email, body.workspaceIds);

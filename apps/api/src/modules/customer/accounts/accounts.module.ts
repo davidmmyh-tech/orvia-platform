@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { FlagsModule } from "../../admin/flags/flags.module";
 import { CustomerAuthModule } from "../auth/auth.module";
+import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { AccountAccessGuard } from "./domain/account-access.guard";
 import { AccountDeletions } from "./domain/account-deletions";
@@ -31,7 +32,7 @@ export { accountPendingDeletion } from "./domain/errors";
  * workspace routes behind @WorkspaceAccess from here.
  */
 @Module({
-  imports: [CustomerAuthModule, FlagsModule, NotificationsModule],
+  imports: [CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule],
   controllers: [MembersController, InvitesController, AcceptInviteController, WorkspacesController, AccountDeletionController, ExportController, DeleteMeController],
   providers: [AccountAccessGuard, MembersService, InvitesService, AcceptInviteService, AccountDeletions, AccountExport, AccountLifecycle],
   exports: [AccountAccessGuard, AccountLifecycle],

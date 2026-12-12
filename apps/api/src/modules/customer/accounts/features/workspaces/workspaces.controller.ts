@@ -7,6 +7,7 @@ import { AuditAction, AuditLog, AuditTarget, userActor } from "../../../../../in
 import { Clock } from "../../../../../infra/clock/clock";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
 import { assertRecentPassword, type AuthenticatedUser, CurrentUser, MeWorkspaceDto } from "../../../auth/auth.module";
+import { Entitlements } from "../../../entitlements/entitlements.module";
 import { Notifications } from "../../../notifications/notifications.module";
 import { AccountAccess, CurrentMember, WorkspaceAccess } from "../../domain/account-access.guard";
 import { AccountsEvent } from "../../domain/accounts.events";
@@ -29,6 +30,7 @@ export class WorkspacesController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditLog,
+    private readonly entitlements: Entitlements,
     private readonly notifications: Notifications,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
@@ -40,8 +42,10 @@ export class WorkspacesController {
   @AccountAccess("admin")
   @ApiOperation({ operationId: "workspaces_create", summary: "Add a workspace", description: "The owner and admins open it at once; members only when given access." })
   @ApiDataResponse(MeWorkspaceDto, { status: HttpStatus.CREATED, description: "Created." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`limit_reached` (details: `workspaces` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` (a member) or `csrf_invalid`" })
   async create(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: WorkspaceNameDto): Promise<MeWorkspaceDto> {
     const workspace = await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.check(tx, caller.accountId, "workspaces");
       const created = await tx.workspace.create({ data: { accountId: caller.accountId, name: body.name.trim(), createdAt: this.clock.now() }, select: { id: true, accountId: true, name: true } });
       await this.audit.record({ actor: userActor(user.id), action: AuditAction.workspaceCreated, target: { type: AuditTarget.workspace, id: created.id }, after: { accountId: caller.accountId } }, tx);
       return created;

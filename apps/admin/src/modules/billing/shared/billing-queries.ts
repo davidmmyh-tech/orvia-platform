@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import {
   getAccountBilling,
+  getAccountLimits,
   getBillingOverview,
   getRefundRequest,
   listPayments,
@@ -36,6 +37,12 @@ export const accountBillingQuery = (accountId: string) =>
   queryOptions({
     queryKey: ["billing", "accounts", accountId],
     queryFn: ({ signal }) => getAccountBilling(accountId, signal),
+  });
+
+export const accountLimitsQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ["billing", "accounts", accountId, "limits"],
+    queryFn: ({ signal }) => getAccountLimits(accountId, signal),
   });
 
 /** After a decision or a change: every billing list and number. */

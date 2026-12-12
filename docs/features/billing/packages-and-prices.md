@@ -7,7 +7,7 @@
 
 Staff define the packages Orvia sells: their names, prices per region and billing period, limits, and the card each one gets on the landing. Everything the landing's pricing section shows is edited under Packages in the admin, not in the CMS: each package's own page holds its card, and a Landing text page holds the section's own words. The landing reads it all from one API read, so the page can never show a price that differs from what checkout charges (part C).
 
-Nothing customer-facing changes until a package is published. Every active package shows on the landing, in the packages' order. Limits are stored here and shown, but enforced only from part B.
+Nothing customer-facing changes until a package is published. Every active package shows on the landing, in the packages' order. Limits are stored here and enforced by part B ([trial-and-limits.md](trial-and-limits.md)).
 
 ## Main flow
 
@@ -57,7 +57,7 @@ stateDiagram-v2
 - **Typed by staff as the final amount**, in the currency's main unit with up to 2 decimals; stored as an integer in the smallest unit. No conversion between currencies, no VAT added, nothing derived from a discount.
 - Bounds: greater than 0, at most 1,000,000.00. Shown everywhere with `Intl.NumberFormat` in the reader's language.
 
-### Limits (stored now, enforced in part B)
+### Limits (enforced by part B)
 
 - **Features are fixed in code:** `users` (members plus pending invites), `workspaces`, `ai_credits` (monthly). Each has a number or **unlimited** (an explicit flag, never a magic number).
 - **Monthly AI credits** and **rollover** (off, or on with a cap) are set per package. Rollover needs a monthly number: it is refused with unlimited credits.

@@ -1259,6 +1259,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/trial-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The trial setting
+         * @description Staff admins. The setting (null until first saved: no trial), whether the landing shows its card, and the numbers to watch.
+         */
+        get: operations["trialSettings_get"];
+        /**
+         * Change the trial setting
+         * @description Staff admins. Applies to accounts activated from now; trials already started keep their days and limits. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.
+         */
+        put: operations["trialSettings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/payments": {
         parameters: {
             query?: never;
@@ -1414,6 +1438,70 @@ export interface paths {
         put: operations["customerAccounts_setBillingCountry"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's trial, usage and overrides
+         * @description Read-only: the trial (null if it never had one), where its limits come from with what is in use, and staff overrides with their reasons.
+         */
+        get: operations["customerAccounts_getLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/trial-end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move the trial's end
+         * @description Earlier or later, after its start; before now ends it at once. Only this account changes; its trial emails follow the new end. Recorded as `account.trial_end_changed` with the reason.
+         */
+        put: operations["customerAccounts_setTrialEnd"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/overrides/{feature}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Override one limit
+         * @description Replaces the plan's limit for this feature (a number or unlimited) until cleared, whatever the plan; it never gives a plan to an account without one. Recorded as `account.limit_override_set` with the reason.
+         */
+        put: operations["customerAccounts_setOverride"];
+        post?: never;
+        /**
+         * Clear one override
+         * @description The plan's limit applies again. Recorded as `account.limit_override_cleared` with the reason; clearing one that is not set changes nothing.
+         */
+        delete: operations["customerAccounts_clearOverride"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1581,6 +1669,26 @@ export interface paths {
          * @description Public, for the named provider only, signed its own way. A confirmed or failed payment settles it once; a lost chargeback is recorded as a refund and ends the subscription. A repeated event changes nothing.
          */
         post: operations["payments_receiveEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage against the plan's limits
+         * @description Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, trial or none), each limit with what is in use, and whether limits are enforced.
+         */
+        get: operations["usage_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2614,7 +2722,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "plan_limits";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -3150,6 +3258,11 @@ export interface components {
             /** @description Paid with simulated money: label it "test". */
             simulated: boolean;
         };
+        /**
+         * @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced.
+         * @enum {string}
+         */
+        PlanSource: "subscription" | "trial" | "none";
         MeAccountDto: {
             /**
              * Format: uuid
@@ -3186,6 +3299,13 @@ export interface components {
             region: components["schemas"]["PriceRegion"];
             /** @description The live subscription (pending_payment, active or past_due); null when there is none. */
             subscription: components["schemas"]["MeSubscriptionDto"] | null;
+            /** @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced. */
+            plan: components["schemas"]["PlanSource"];
+            /**
+             * Format: date-time
+             * @description While the trial counts: when it ends.
+             */
+            trialEndsAt: string | null;
         };
         MeWorkspaceDto: {
             /**
@@ -3651,6 +3771,82 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        LimitValueDto: {
+            /**
+             * @description Unlimited is a flag, never a number. True: `max` is ignored.
+             * @example false
+             */
+            unlimited: boolean;
+            /**
+             * @description The maximum when not unlimited. Null when unlimited.
+             * @example 3
+             */
+            max: number | null;
+        };
+        TrialLimitsDto: {
+            /** @description Members plus pending invites. */
+            users: components["schemas"]["LimitValueDto"];
+            workspaces: components["schemas"]["LimitValueDto"];
+            /** @description Shown now; spent and enforced with the AI work (billing part D). */
+            aiCredits: components["schemas"]["LimitValueDto"];
+        };
+        TrialSettingDto: {
+            enabled: boolean;
+            /** @example 14 */
+            days: number;
+            limits: components["schemas"]["TrialLimitsDto"];
+            /** @description TrialCard (see SetTrialSettingDto). */
+            card: {
+                [key: string]: unknown;
+            };
+            showOnLanding: boolean;
+            /** @example 3 */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Staff display name; null when the account is gone. */
+            updatedBy: string | null;
+        };
+        TrialSettingStateDto: {
+            /** @description Null: never saved, so no account gets a trial. */
+            setting: components["schemas"]["TrialSettingDto"] | null;
+            /** @description The landing shows the trial's card now: on, shown, and the card complete. */
+            onLanding: boolean;
+            /**
+             * @description Trials counting now.
+             * @example 12
+             */
+            running: number;
+            /**
+             * @description Trials that ended in the last 30 days without a subscription.
+             * @example 3
+             */
+            endedWithoutPlan: number;
+            /** @description The last 30 days, oldest first (YYYY-MM-DD). */
+            days: string[];
+            /** @description Per day: limit_refused_users, limit_refused_workspaces, plan_required_refused. */
+            refusals: {
+                [key: string]: number[];
+            };
+        };
+        SetTrialSettingDto: {
+            /**
+             * @description The revision read; 0 when never saved. Another save in between: `conflict`.
+             * @example 3
+             */
+            revision: number;
+            /** @description Off: accounts activated from now get no trial. Trials already started keep running. */
+            enabled: boolean;
+            /** @example 14 */
+            days: number;
+            limits: components["schemas"]["TrialLimitsDto"];
+            /** @description TrialCard: name, description, headline (may use `{days}`), features (up to 12), cta; each `{ en, ar }`. Every string filled when `showOnLanding`. */
+            card: {
+                [key: string]: unknown;
+            };
+            /** @description Show the trial's card in the landing pricing section while the trial is on. */
+            showOnLanding: boolean;
+        };
         /** @enum {string} */
         PaymentKind: "charge" | "refund";
         /** @enum {string} */
@@ -3947,6 +4143,86 @@ export interface components {
              * @description Why, for the audit record.
              * @example The business moved to Saudi Arabia.
              */
+            reason: string;
+        };
+        AccountTrialDto: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /**
+             * @description The length copied from the setting at activation.
+             * @example 14
+             */
+            days: number;
+            /**
+             * Format: date-time
+             * @description The first subscription payment ended the trial early.
+             */
+            replacedAt: string | null;
+        };
+        /** @enum {string} */
+        LimitFeature: "users" | "workspaces" | "aiCredits";
+        UsageRowDto: {
+            /** @example workspaces */
+            feature: components["schemas"]["LimitFeature"];
+            /** @description Null when the account has no plan. */
+            limit: components["schemas"]["LimitValueDto"] | null;
+            /**
+             * @description In use now: members plus invites still waiting, or workspaces. Null for AI credits until they are counted (billing part D).
+             * @example 2
+             */
+            used: number | null;
+            /** @description Staff set this limit for the account; it replaces the plan's. */
+            overridden: boolean;
+        };
+        UsageDto: {
+            /**
+             * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
+             * @example trial
+             */
+            plan: components["schemas"]["PlanSource"];
+            /**
+             * Format: date-time
+             * @description While the trial counts: when it ends.
+             */
+            trialEndsAt: string | null;
+            /** @description Limits are enforced (flag plan_limits). Off: shown, but nothing is refused. */
+            enforced: boolean;
+            features: components["schemas"]["UsageRowDto"][];
+        };
+        LimitOverrideDto: {
+            feature: components["schemas"]["LimitFeature"];
+            limit: components["schemas"]["LimitValueDto"];
+            /** @description Staff's reason. Never shown to the customer. */
+            reason: string;
+            /** Format: date-time */
+            setAt: string;
+            /** @description Who set it; null if their staff account is gone. */
+            setByName: string | null;
+        };
+        AccountLimitsDto: {
+            /** @description Null: the account never had a trial. */
+            trial: components["schemas"]["AccountTrialDto"] | null;
+            usage: components["schemas"]["UsageDto"];
+            overrides: components["schemas"]["LimitOverrideDto"][];
+        };
+        SetTrialEndDto: {
+            /**
+             * Format: date-time
+             * @description After the trial's start. Earlier than now ends it at once.
+             */
+            endsAt: string;
+            /** @description Why, for the audit record. */
+            reason: string;
+        };
+        SetLimitOverrideDto: {
+            limit: components["schemas"]["LimitValueDto"];
+            /** @description Why, for the audit record. */
+            reason: string;
+        };
+        ClearLimitOverrideDto: {
+            /** @description Why, for the audit record. */
             reason: string;
         };
         SubscriptionStateDto: {
@@ -4364,6 +4640,18 @@ export interface components {
             prices: components["schemas"]["PublicPriceDto"][];
             card: components["schemas"]["PackageCardDto"];
         };
+        PublicTrialDto: {
+            /** @example 14 */
+            days: number;
+            /** @description { users, workspaces, aiCredits }, each `{ unlimited: true }` or `{ unlimited: false, max }`. */
+            limits: {
+                [key: string]: unknown;
+            };
+            /** @description TrialCard. */
+            card: {
+                [key: string]: unknown;
+            };
+        };
         PublicPackagesDto: {
             /** @description The section's text (PricingText). Null: not set up; show no pricing section. */
             text: {
@@ -4371,6 +4659,8 @@ export interface components {
             } | null;
             /** @description Active packages, in order, at their current version. */
             packages: components["schemas"]["PublicPackageDto"][];
+            /** @description The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md). */
+            trial: components["schemas"]["PublicTrialDto"] | null;
             vatNotes: components["schemas"]["VatNotesDto"];
         };
     };
@@ -8005,6 +8295,106 @@ export interface operations {
             };
         };
     };
+    trialSettings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrialSettingStateDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trialSettings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTrialSettingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TrialSettingStateDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`days`, `limits.users.max`, `card.name.ar`: `required`, `tooLong`, `unknownField` or `invalid`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: saved by someone else since `revision`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     adminPayments_list: {
         parameters: {
             query?: {
@@ -8436,6 +8826,256 @@ export interface operations {
                 };
             };
             /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_getLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountLimitsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_setTrialEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTrialEndDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountLimitsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`endsAt`: `afterStart`; `reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the account never had a trial. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_setOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                feature: components["schemas"]["LimitFeature"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLimitOverrideDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountLimitsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`feature`, `limit.max`, `reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_clearOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                feature: components["schemas"]["LimitFeature"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearLimitOverrideDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountLimitsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`feature`, `reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9066,6 +9706,57 @@ export interface operations {
             };
         };
     };
+    usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UsageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     members_list: {
         parameters: {
             query?: never;
@@ -9464,7 +10155,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `invites_closed`, `forbidden` or `csrf_invalid`
+             * @description `invites_closed`, `limit_reached` (details: `users` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` or `csrf_invalid`
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -9771,7 +10462,11 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /**
+             * @description `limit_reached` (details: `workspaces` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` (a member) or `csrf_invalid`
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
             403: {
                 headers: {
                     [name: string]: unknown;

@@ -213,15 +213,20 @@ model Account {
   currency       Currency
   /// The owner's first sign-in (or staff verifying the sign-up): starts the trial (plan 05).
   activatedAt    DateTime? @map("activated_at")
+  /// When the account's trial was given or refused (trial-and-limits.md). Null on accounts
+  /// activated before part B, until the trial setting is next on.
+  trialDecidedAt DateTime? @map("trial_decided_at")
   createdAt      DateTime  @map("created_at")
 
-  members       AccountMember[]
-  workspaces    Workspace[]
-  invites       Invite[]
-  suspensions   AccountSuspension[]
-  subscriptions Subscription[]
-  payments      Payment[]
-  savedCards    SavedCard[]
+  members        AccountMember[]
+  workspaces     Workspace[]
+  invites        Invite[]
+  suspensions    AccountSuspension[]
+  subscriptions  Subscription[]
+  trial          AccountTrial?
+  limitOverrides AccountLimitOverride[]
+  payments       Payment[]
+  savedCards     SavedCard[]
 
   @@map("accounts")
 }
@@ -842,4 +847,76 @@ model ReceiptCounter {
   last Int
 
   @@map("receipt_counters")
+}
+
+// ---- Trial and limits (docs/features/billing/trial-and-limits.md) ----
+
+/// What a limit is about. The same names as a package's limits.
+enum LimitFeature {
+  users
+  workspaces
+  aiCredits
+
+  @@map("limit_feature")
+}
+
+/// The product's one trial setting. One row (id `product`); none until staff first save it: no trial.
+model TrialSetting {
+  id            String   @id
+  enabled       Boolean
+  days          Int
+  /// { users, workspaces, aiCredits }, each { unlimited: true } or { unlimited: false, max }.
+  limits        Json
+  /// The landing card (@orvia/content trialCardSchema).
+  card          Json
+  showOnLanding Boolean  @map("show_on_landing")
+  /// Goes up by one on every save; a save must name the one it read.
+  revision      Int      @default(1)
+  updatedAt     DateTime @map("updated_at")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+
+  @@map("trial_settings")
+}
+
+/// An account's trial: the setting in force at activation, copied. Later setting edits never change it.
+model AccountTrial {
+  accountId     String    @id @map("account_id") @db.Uuid
+  startsAt      DateTime  @map("starts_at")
+  endsAt        DateTime  @map("ends_at")
+  days          Int
+  limits        Json
+  /// The first confirmed subscription payment: the trial stops counting, and never comes back.
+  replacedAt    DateTime? @map("replaced_at")
+  /// The end date whose 3-day notice was sent (moving the end sends a new one).
+  noticeSentFor DateTime? @map("notice_sent_for")
+  endedEmailAt  DateTime? @map("ended_email_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([endsAt])
+  @@map("account_trials")
+}
+
+/// Owners' emails (hashed) that had a trial: one trial per email, kept after deletion and nothing else.
+model TrialClaim {
+  emailHash String   @id @map("email_hash")
+  claimedAt DateTime @map("claimed_at")
+
+  @@map("trial_claims")
+}
+
+/// Staff replaced one feature's limit for one account, until cleared.
+model AccountLimitOverride {
+  accountId String       @map("account_id") @db.Uuid
+  feature   LimitFeature
+  /// { unlimited: true } or { unlimited: false, max }.
+  limit     Json
+  reason    String
+  setById   String       @map("set_by_id") @db.Uuid
+  setAt     DateTime     @map("set_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, feature])
+  @@map("account_limit_overrides")
 }

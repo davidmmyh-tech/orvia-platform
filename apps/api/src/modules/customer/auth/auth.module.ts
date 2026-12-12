@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { PasswordHasher } from "../../../common/security/password";
 import { FlagsModule } from "../../admin/flags/flags.module";
+import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { CustomerAuthGuard } from "./domain/customer-auth.guard";
 import { EmailQuota } from "./domain/email-quota";
@@ -48,7 +49,7 @@ export { PasswordHasher } from "../../../common/security/password";
  * Registers the customer default-deny guard for every route outside /v1/admin.
  */
 @Module({
-  imports: [FlagsModule, NotificationsModule],
+  imports: [FlagsModule, NotificationsModule, EntitlementsModule],
   controllers: [
     RegisterController,
     VerifyEmailController,

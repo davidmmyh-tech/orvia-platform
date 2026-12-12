@@ -10,6 +10,7 @@ export type Receipt = components["schemas"]["ReceiptDto"];
 export type PublicPackage = components["schemas"]["PublicPackageDto"];
 export type PublicPackages = components["schemas"]["PublicPackagesDto"];
 export type BillingPeriod = components["schemas"]["BillingPeriod"];
+export type Usage = components["schemas"]["UsageDto"];
 
 const account = (accountId: string) => ({ params: { path: { accountId } } });
 
@@ -20,6 +21,11 @@ export async function getSubscription(
   return unwrap(
     await api.GET("/v1/accounts/{accountId}/subscription", { ...account(accountId), signal }),
   );
+}
+
+/** What the account uses against its plan's limits, and where the limits come from. */
+export async function getUsage(accountId: string, signal?: AbortSignal): Promise<Usage> {
+  return unwrap(await api.GET("/v1/accounts/{accountId}/usage", { ...account(accountId), signal }));
 }
 
 /** The packages on sale and each region's VAT note: the same list the landing shows. */

@@ -2,10 +2,11 @@ import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
-import { activeSubscription, state } from "../../shared/billing.fixtures";
+import { activeSubscription, state, usage } from "../../shared/billing.fixtures";
 import { BillingPage } from "./billing.page";
 
 const path = "/accounts/a1/billing";
+const withUsage = (extra: object = {}) => ({ "GET /v1/accounts/a1/usage": () => ok(usage(extra)) });
 
 describe("BillingPage", () => {
   afterEach(() => {
@@ -13,20 +14,41 @@ describe("BillingPage", () => {
     window.localStorage.clear();
   });
 
-  it("shows the plan, its price, renewal date, limits and the test label", async () => {
-    mockApi({ "GET /v1/accounts/a1/subscription": () => ok(state()) });
+  it("shows the plan, its price, renewal date, usage against limits and the test label", async () => {
+    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state()) });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByRole("heading", { name: "Test Starter" })).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.getByText("Test")).toBeInTheDocument();
     expect(screen.getByText("Renews on February 5, 2026")).toBeInTheDocument();
+    expect(await screen.findByText("2 of 3")).toBeInTheDocument();
     expect(screen.getByText("Unlimited")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change plan" })).toBeInTheDocument();
+  });
+
+  it("shows a running trial with its end, and its limits", async () => {
+    mockApi({ ...withUsage({ plan: "trial", trialEndsAt: "2026-01-20T10:00:00.000Z" }), "GET /v1/accounts/a1/subscription": () => ok(state(null)) });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByRole("heading", { name: "Free trial" })).toBeInTheDocument();
+    expect(screen.getByText("Your free trial ends on January 20, 2026.")).toBeInTheDocument();
+    expect(screen.getByText("1 of 1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument();
+  });
+
+  it("says adding waits for a plan when there is none, in Arabic", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    mockApi({
+      ...withUsage({ plan: "none", features: [{ feature: "users", limit: null, used: 2, overridden: false }] }),
+      "GET /v1/accounts/a1/subscription": () => ok(state(null)),
+    });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByText("لا توجد خطة: إضافة الأشخاص ومساحات العمل تنتظر اختيار خطة.")).toBeInTheDocument();
   });
 
   it("cancels at period end after saying what ends and when; a refusal shows in the dialog", async () => {
     let canceled = false;
     mockApi({
+      ...withUsage(),
       "GET /v1/accounts/a1/subscription": () => ok(state(canceled ? { ...activeSubscription, cancelAtPeriodEnd: true } : activeSubscription)),
       "POST /v1/accounts/a1/subscription/cancel": () => {
         canceled = true;
@@ -44,14 +66,14 @@ describe("BillingPage", () => {
 
   it("tells a member the owner chooses, with no actions, in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "GET /v1/accounts/a1/subscription": () => ok(state(null)) });
+    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state(null)) });
     await renderWithRouter(<BillingPage accountId="a1" isOwner={false} />, path);
     expect(await screen.findByText("يختار مالك الحساب خطته.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "اختيار خطة" })).not.toBeInTheDocument();
   });
 
   it("says why an ended plan ended, and offers the owner a new one", async () => {
-    mockApi({ "GET /v1/accounts/a1/subscription": () => ok(state({ ...activeSubscription, status: "canceled", canceledAt: "2026-03-01T00:00:00.000Z", endReason: "renewal_failed" })) });
+    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state({ ...activeSubscription, status: "canceled", canceledAt: "2026-03-01T00:00:00.000Z", endReason: "renewal_failed" })) });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByText(/We couldn't take the renewal payment after several tries/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument());

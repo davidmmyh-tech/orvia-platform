@@ -9,6 +9,7 @@ import { queryClient } from "./lib/api";
 import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
+import { PlanBanner } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
 
@@ -70,6 +71,7 @@ function AppShell() {
       user={(placement) => <UserMenu me={me} managedAccountId={accountId && (role === "owner" || role === "admin") ? accountId : null} ownedAccountId={ownedAccountId} onSignOut={() => void leave()} compact={placement === "corner"} />}
     >
       <AccountBanners me={me} />
+      {current && <PlanBanner account={current} />}
       {suspension && accountId ? <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} /> : <Outlet />}
     </Shell>
   );

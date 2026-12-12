@@ -62,6 +62,9 @@ export const ErrorCode = {
   payments_unavailable: "payments_unavailable",
   refund_request_open: "refund_request_open",
   refund_too_large: "refund_too_large",
+  // Trial and limits (docs/features/billing/trial-and-limits.md)
+  limit_reached: "limit_reached",
+  plan_required: "plan_required",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

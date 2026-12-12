@@ -14,6 +14,7 @@ import type { ScheduleChangeDto, StartSubscriptionDto, SubscriptionDto, Subscrip
 import { canMove, LIVE_STATUSES, NOTICE_BEFORE_MS, nextRetryAt, PENDING_LIMIT_MS, periodEnd, REGION_CURRENCY, regionOf, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
 import { cardRegionMismatch, notFound, packageUnavailable, paymentFailed, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
+import { Trials } from "../../entitlements/entitlements.module";
 import { failureOf, Payments } from "./payments";
 
 type Tx = Prisma.TransactionClient;
@@ -45,6 +46,7 @@ export class Subscriptions {
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     private readonly counters: DailyCounters,
+    private readonly trials: Trials,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(Subscriptions.name);
@@ -223,6 +225,8 @@ export class Subscriptions {
       const common = { periodEndsAt: endsAt, packageId: version.packageId, period: payment.billingPeriod!, retries: 0, nextRetryAt: null, noticeSentFor: null };
       if (first) {
         await this.move(tx, sub, "activate", { ...common, activatedAt: this.clock.now() });
+        // The first confirmed payment ends the trial; unused days are not carried over.
+        await this.trials.replace(tx, sub.accountId);
       } else {
         await this.move(tx, sub, "renew", { ...common, scheduledPackageId: null, scheduledPeriod: null });
       }

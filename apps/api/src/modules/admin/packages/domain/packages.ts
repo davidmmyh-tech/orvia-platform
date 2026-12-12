@@ -8,6 +8,7 @@ import type { PackageStatus, PriceRegion } from "../../../../generated/prisma/en
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infra/audit/audit.module";
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
+import { TRIAL_SETTING_ID } from "../../../customer/entitlements/entitlements.module";
 import { LandingDeploys } from "../../content/content.module";
 import { invalidFields, keyTaken, notPublishable, orderChanged, packageNotFound, versionConflict, wrongStatus } from "./errors";
 import type { ArchivePackageDto, CreatePackageDto, LimitsDto, PackageDto, PricingTextDto, PublicLimitDto, PublicPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNotesDto } from "./package.dto";
@@ -30,6 +31,7 @@ import {
   toStoredLimit,
 } from "./package-rules";
 import { PackagesEvent } from "./packages.events";
+import { publicTrial } from "./trial-rules";
 
 /** Cache of GET /v1/packages. Cleared on every change the public can see. */
 export const PUBLIC_PACKAGES_CACHE_KEY = "packages:public";
@@ -359,6 +361,7 @@ export class Packages {
     if (cached) return cached;
     const rows = await this.prisma.package.findMany({ where: { status: "active" }, include, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
     const text = await this.prisma.pricingText.findUnique({ where: { id: "landing" } });
+    const trial = await this.prisma.trialSetting.findUnique({ where: { id: TRIAL_SETTING_ID } });
     const result: PublicPackagesDto = {
       text: (text?.text as Record<string, unknown> | undefined) ?? null,
       packages: rows.map((row) => {
@@ -374,6 +377,7 @@ export class Packages {
           card: content.card,
         };
       }),
+      trial: publicTrial(trial),
       vatNotes: await this.vatNotes(),
     };
     await this.cache.set(PUBLIC_PACKAGES_CACHE_KEY, result, PUBLIC_CACHE_TTL_MS);
@@ -462,6 +466,11 @@ export class Packages {
   }
 
   /** The public read shows it at once, and the landing refreshes. */
+  /** Something the landing shows changed outside packages (the trial's card): clear the cache, refresh the landing. */
+  async refreshPublic(actorId: string): Promise<void> {
+    await this.afterPublicChange(actorId, null);
+  }
+
   private async afterPublicChange(actorId: string, packageId: string | null): Promise<void> {
     await this.cache.del(PUBLIC_PACKAGES_CACHE_KEY);
     const deploy = await this.deploys.request(actorId);

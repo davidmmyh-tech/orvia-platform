@@ -5146,6 +5146,148 @@
         ]
       }
     },
+    "/v1/admin/trial-settings": {
+      "get": {
+        "description": "Staff admins. The setting (null until first saved: no trial), whether the landing shows its card, and the numbers to watch.",
+        "operationId": "trialSettings_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TrialSettingStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "The trial setting",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Staff admins. Applies to accounts activated from now; trials already started keep their days and limits. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.",
+        "operationId": "trialSettings_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTrialSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TrialSettingStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`days`, `limits.users.max`, `card.name.ar`: `required`, `tooLong`, `unknownField` or `invalid`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: saved by someone else since `revision`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Change the trial setting",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/payments": {
       "get": {
         "description": "Charges and refunds of every account, newest first, 50 a page, filtered by provider, slot, status or kind. Simulated ones are labelled.",
@@ -5840,6 +5982,394 @@
           }
         ],
         "summary": "Change the billing country",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/limits": {
+      "get": {
+        "description": "Read-only: the trial (null if it never had one), where its limits come from with what is in use, and staff overrides with their reasons.",
+        "operationId": "customerAccounts_getLimits",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountLimitsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "An account's trial, usage and overrides",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/trial-end": {
+      "put": {
+        "description": "Earlier or later, after its start; before now ends it at once. Only this account changes; its trial emails follow the new end. Recorded as `account.trial_end_changed` with the reason.",
+        "operationId": "customerAccounts_setTrialEnd",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTrialEndDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountLimitsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`endsAt`: `afterStart`; `reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: the account never had a trial.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Move the trial's end",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/overrides/{feature}": {
+      "put": {
+        "description": "Replaces the plan's limit for this feature (a number or unlimited) until cleared, whatever the plan; it never gives a plan to an account without one. Recorded as `account.limit_override_set` with the reason.",
+        "operationId": "customerAccounts_setOverride",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "feature",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/LimitFeature"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLimitOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountLimitsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`feature`, `limit.max`, `reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Override one limit",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      },
+      "delete": {
+        "description": "The plan's limit applies again. Recorded as `account.limit_override_cleared` with the reason; clearing one that is not set changes nothing.",
+        "operationId": "customerAccounts_clearOverride",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "feature",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/LimitFeature"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearLimitOverrideDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountLimitsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`feature`, `reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Clear one override",
         "tags": [
           "billing",
           "admin"
@@ -6732,6 +7262,82 @@
         ]
       }
     },
+    "/v1/accounts/{accountId}/usage": {
+      "get": {
+        "description": "Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, trial or none), each limit with what is in use, and whether limits are enforced.",
+        "operationId": "usage_get",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UsageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Usage against the plan's limits",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/v1/accounts/{accountId}/members": {
       "get": {
         "description": "The owner and admins.",
@@ -7291,7 +7897,7 @@
             }
           },
           "403": {
-            "description": "`invites_closed`, `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`invites_closed`, `limit_reached` (details: `users` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7712,7 +8318,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`limit_reached` (details: `workspaces` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` (a member) or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9706,7 +10312,8 @@
           "customer_invites",
           "account_purge_paused",
           "account_recovery",
-          "customer_subscriptions"
+          "customer_subscriptions",
+          "plan_limits"
         ],
         "description": "The admin translates it to a name and description."
       },
@@ -10961,6 +11568,15 @@
           "simulated"
         ]
       },
+      "PlanSource": {
+        "type": "string",
+        "enum": [
+          "subscription",
+          "trial",
+          "none"
+        ],
+        "description": "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced."
+      },
       "MeAccountDto": {
         "type": "object",
         "properties": {
@@ -11034,6 +11650,20 @@
                 "$ref": "#/components/schemas/MeSubscriptionDto"
               }
             ]
+          },
+          "plan": {
+            "description": "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanSource"
+              }
+            ]
+          },
+          "trialEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "While the trial counts: when it ends."
           }
         },
         "required": [
@@ -11045,7 +11675,9 @@
           "workspaceNames",
           "suspension",
           "region",
-          "subscription"
+          "subscription",
+          "plan",
+          "trialEndsAt"
         ]
       },
       "MeWorkspaceDto": {
@@ -12169,6 +12801,198 @@
           "text"
         ]
       },
+      "LimitValueDto": {
+        "type": "object",
+        "properties": {
+          "unlimited": {
+            "type": "boolean",
+            "description": "Unlimited is a flag, never a number. True: `max` is ignored.",
+            "example": false
+          },
+          "max": {
+            "type": "number",
+            "nullable": true,
+            "description": "The maximum when not unlimited. Null when unlimited.",
+            "example": 3,
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "unlimited",
+          "max"
+        ]
+      },
+      "TrialLimitsDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "description": "Members plus pending invites.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitValueDto"
+              }
+            ]
+          },
+          "workspaces": {
+            "$ref": "#/components/schemas/LimitValueDto"
+          },
+          "aiCredits": {
+            "description": "Shown now; spent and enforced with the AI work (billing part D).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitValueDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "users",
+          "workspaces",
+          "aiCredits"
+        ]
+      },
+      "TrialSettingDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "number",
+            "example": 14
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TrialLimitsDto"
+          },
+          "card": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "TrialCard (see SetTrialSettingDto)."
+          },
+          "showOnLanding": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "number",
+            "example": 3
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff display name; null when the account is gone."
+          }
+        },
+        "required": [
+          "enabled",
+          "days",
+          "limits",
+          "card",
+          "showOnLanding",
+          "revision",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "TrialSettingStateDto": {
+        "type": "object",
+        "properties": {
+          "setting": {
+            "nullable": true,
+            "description": "Null: never saved, so no account gets a trial.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrialSettingDto"
+              }
+            ]
+          },
+          "onLanding": {
+            "type": "boolean",
+            "description": "The landing shows the trial's card now: on, shown, and the card complete."
+          },
+          "running": {
+            "type": "number",
+            "description": "Trials counting now.",
+            "example": 12
+          },
+          "endedWithoutPlan": {
+            "type": "number",
+            "description": "Trials that ended in the last 30 days without a subscription.",
+            "example": 3
+          },
+          "days": {
+            "description": "The last 30 days, oldest first (YYYY-MM-DD).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "refusals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "description": "Per day: limit_refused_users, limit_refused_workspaces, plan_required_refused."
+          }
+        },
+        "required": [
+          "setting",
+          "onLanding",
+          "running",
+          "endedWithoutPlan",
+          "days",
+          "refusals"
+        ]
+      },
+      "SetTrialSettingDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The revision read; 0 when never saved. Another save in between: `conflict`.",
+            "example": 3,
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: accounts activated from now get no trial. Trials already started keep running."
+          },
+          "days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365,
+            "example": 14
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TrialLimitsDto"
+          },
+          "card": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "TrialCard: name, description, headline (may use `{days}`), features (up to 12), cta; each `{ en, ar }`. Every string filled when `showOnLanding`."
+          },
+          "showOnLanding": {
+            "type": "boolean",
+            "description": "Show the trial's card in the landing pricing section while the trial is on."
+          }
+        },
+        "required": [
+          "revision",
+          "enabled",
+          "days",
+          "limits",
+          "card",
+          "showOnLanding"
+        ]
+      },
       "PaymentKind": {
         "type": "string",
         "enum": [
@@ -13134,6 +13958,235 @@
         },
         "required": [
           "country",
+          "reason"
+        ]
+      },
+      "AccountTrialDto": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days": {
+            "type": "number",
+            "description": "The length copied from the setting at activation.",
+            "example": 14
+          },
+          "replacedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The first subscription payment ended the trial early."
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt",
+          "days",
+          "replacedAt"
+        ]
+      },
+      "LimitFeature": {
+        "type": "string",
+        "enum": [
+          "users",
+          "workspaces",
+          "aiCredits"
+        ]
+      },
+      "UsageRowDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "example": "workspaces",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "limit": {
+            "nullable": true,
+            "description": "Null when the account has no plan.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitValueDto"
+              }
+            ]
+          },
+          "used": {
+            "type": "number",
+            "nullable": true,
+            "description": "In use now: members plus invites still waiting, or workspaces. Null for AI credits until they are counted (billing part D).",
+            "example": 2
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "Staff set this limit for the account; it replaces the plan's."
+          }
+        },
+        "required": [
+          "feature",
+          "limit",
+          "used",
+          "overridden"
+        ]
+      },
+      "UsageDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).",
+            "example": "trial",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanSource"
+              }
+            ]
+          },
+          "trialEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "While the trial counts: when it ends."
+          },
+          "enforced": {
+            "type": "boolean",
+            "description": "Limits are enforced (flag plan_limits). Off: shown, but nothing is refused."
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageRowDto"
+            }
+          }
+        },
+        "required": [
+          "plan",
+          "trialEndsAt",
+          "enforced",
+          "features"
+        ]
+      },
+      "LimitOverrideDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "limit": {
+            "$ref": "#/components/schemas/LimitValueDto"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Staff's reason. Never shown to the customer."
+          },
+          "setAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who set it; null if their staff account is gone."
+          }
+        },
+        "required": [
+          "feature",
+          "limit",
+          "reason",
+          "setAt",
+          "setByName"
+        ]
+      },
+      "AccountLimitsDto": {
+        "type": "object",
+        "properties": {
+          "trial": {
+            "nullable": true,
+            "description": "Null: the account never had a trial.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountTrialDto"
+              }
+            ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageDto"
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitOverrideDto"
+            }
+          }
+        },
+        "required": [
+          "trial",
+          "usage",
+          "overrides"
+        ]
+      },
+      "SetTrialEndDto": {
+        "type": "object",
+        "properties": {
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "After the trial's start. Earlier than now ends it at once."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record.",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "endsAt",
+          "reason"
+        ]
+      },
+      "SetLimitOverrideDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "$ref": "#/components/schemas/LimitValueDto"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record.",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "limit",
+          "reason"
+        ]
+      },
+      "ClearLimitOverrideDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record.",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
           "reason"
         ]
       },
@@ -14186,6 +15239,30 @@
           "card"
         ]
       },
+      "PublicTrialDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number",
+            "example": 14
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "{ users, workspaces, aiCredits }, each `{ unlimited: true }` or `{ unlimited: false, max }`."
+          },
+          "card": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "TrialCard."
+          }
+        },
+        "required": [
+          "days",
+          "limits",
+          "card"
+        ]
+      },
       "PublicPackagesDto": {
         "type": "object",
         "properties": {
@@ -14202,6 +15279,16 @@
               "$ref": "#/components/schemas/PublicPackageDto"
             }
           },
+          "trial": {
+            "nullable": true,
+            "description": "The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicTrialDto"
+              }
+            ]
+          },
           "vatNotes": {
             "$ref": "#/components/schemas/VatNotesDto"
           }
@@ -14209,6 +15296,7 @@
         "required": [
           "text",
           "packages",
+          "trial",
           "vatNotes"
         ]
       }
