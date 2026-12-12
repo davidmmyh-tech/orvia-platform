@@ -6,9 +6,14 @@
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <title>Orvia</title>
+    <style>
+      /* Shown until the app mounts (React replaces #root's content). Appears after a second, so fast loads show nothing. */
+      .boot { min-height: 100dvh; display: flex; align-items: center; justify-content: center; opacity: 0; animation: boot-in 0s 1s forwards; }
+      @keyframes boot-in { to { opacity: 1; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status" aria-label="Loading…"><img src="/icon.svg" width="44" height="44" alt="" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

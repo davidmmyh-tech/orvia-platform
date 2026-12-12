@@ -1,3 +1,4 @@
+import { PageLoader } from "@orvia/ui/app/loader";
 import { createRouter } from "@tanstack/react-router";
 import { queryClient, setOnSessionLost } from "./lib/api";
 import { meQuery } from "./lib/session";
@@ -15,7 +16,11 @@ const routeTree = rootRoute.addChildren([
   signedInRoute.addChildren([...workspaceRoutes, ...accountRoutes, ...teamRoutes, ...approvalsRoutes, ...billingRoutes, ...settingsRoutes]),
 ]);
 
-export const router = createRouter({ routeTree });
+/**
+ * A route still checking (the session when the app opens, first): the Orvia loader over the whole
+ * screen, after a second, so fast loads show nothing. The same as the admin.
+ */
+export const router = createRouter({ routeTree, defaultPendingComponent: () => <PageLoader className="min-h-dvh" /> });
 
 // A session that ends elsewhere (sign out everywhere, password reset) sends this tab to sign-in.
 setOnSessionLost(() => {

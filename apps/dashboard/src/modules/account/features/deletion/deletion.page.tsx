@@ -1,5 +1,5 @@
 import { errorKeyOf } from "@orvia/api-client/form";
-import { Loader } from "@orvia/ui/app/loader";
+import { PageLoader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent } from "@orvia/ui/ui/card";
@@ -13,7 +13,7 @@ export function DeletionPage({ accountId, exportButton, onCanceled }: { accountI
   const { t, locale } = useT();
   const { deletion, cancel } = useCancelDeletion(accountId, onCanceled);
 
-  if (deletion.isPending) return <Loader label={t("account.deletion.loading")} />;
+  if (deletion.isPending) return <PageLoader label={t("account.deletion.loading")} />;
   if (deletion.error) {
     return (
       <Alert variant="destructive">
