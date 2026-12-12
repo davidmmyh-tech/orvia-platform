@@ -1,5 +1,5 @@
 import { expect, test } from "./test";
-import { PASSWORD, signIn, signUpAndVerify } from "./journeys";
+import { PASSWORD, signIn, signOut, signUpAndVerify } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 const NEW_PASSWORD = "test-owner-password-2";
@@ -8,7 +8,7 @@ test.describe("passwords (docs/features/customer-accounts/sign-up-and-sign-in.md
   test("a forgotten password is reset from the email link, and the old one stops working", async ({ page }, testInfo) => {
     const email = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, email, "Test Business 5");
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
 
     await page.getByRole("link", { name: "Forgot your password?" }).click();
     await page.getByLabel("Email").fill(email);

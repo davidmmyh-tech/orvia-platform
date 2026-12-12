@@ -63,3 +63,33 @@ export async function signIn(page: Page, email: string, password = PASSWORD): Pr
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
+
+const MENU = {
+  en: { menu: "Your menu", signOut: "Sign out", account: "Account settings", workspaces: "Switch workspace", add: "Add workspace" },
+  ar: { menu: "قائمتك", signOut: "تسجيل الخروج", account: "إعدادات الحساب", workspaces: "تبديل مساحة العمل", add: "إضافة مساحة عمل" },
+};
+
+/** Opens the user menu at the foot of the side bar. */
+export async function openUserMenu(page: Page, locale: "en" | "ar" = "en"): Promise<void> {
+  await page.getByRole("button", { name: MENU[locale].menu }).click();
+}
+
+/** Signs out from the user menu. */
+export async function signOut(page: Page, locale: "en" | "ar" = "en"): Promise<void> {
+  await openUserMenu(page, locale);
+  await page.getByRole("menuitem", { name: MENU[locale].signOut }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+}
+
+/** Opens the top bar's workspace menu. */
+export async function openWorkspaceMenu(page: Page, locale: "en" | "ar" = "en"): Promise<void> {
+  await page.getByRole("button", { name: MENU[locale].workspaces }).click();
+}
+
+export const MENU_LABELS = MENU;
+
+/** Opens a page from the user menu (Members, Workspaces, Account settings, Your profile). */
+export async function goFromMenu(page: Page, item: string, locale: "en" | "ar" = "en"): Promise<void> {
+  await openUserMenu(page, locale);
+  await page.getByRole("menuitem", { name: item }).click();
+}

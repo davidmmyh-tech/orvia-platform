@@ -24,6 +24,9 @@ export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.ts",
   retries: process.env.CI ? 2 : 0,
+  // Journeys with two people (sign up, invite, join, sign in again) take about 25s when the
+  // workers run together with the API, worker and dashboard on one machine; 30s was too tight.
+  timeout: 60_000,
   use: {
     baseURL: DASHBOARD_URL,
     trace: "retain-on-failure",

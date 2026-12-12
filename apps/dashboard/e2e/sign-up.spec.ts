@@ -1,5 +1,5 @@
 import { expect, test } from "./test";
-import { signIn, signUpAndVerify, useArabic } from "./journeys";
+import { signIn, signOut, signUpAndVerify, useArabic } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-sign-in.md)", () => {
@@ -11,7 +11,7 @@ test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Test Business 1" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/sign-in$/);
     await page.goto("/");
     await expect(page).toHaveURL(/\/sign-in\?redirect=/);
@@ -25,7 +25,7 @@ test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-
     await signUpAndVerify(page, email, "Test Business 2");
     const link = linkIn(await emailTo(email, "verify_email"));
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
     await page.goto(link);
     await expect(page.getByRole("heading", { name: "This link doesn't work anymore" })).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
@@ -34,7 +34,7 @@ test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-
   test("a signed-out visitor goes to sign-in, then back to the page they asked for", async ({ page }, testInfo) => {
     const email = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, email, "Test Business 3");
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await signOut(page);
 
     await page.goto("/settings/profile");
     await expect(page).toHaveURL(/\/sign-in\?redirect=%2Fsettings%2Fprofile/);
