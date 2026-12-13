@@ -16,3 +16,7 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | Account recovery questions tied to what the system knows | Plain questions and answers, read by staff; the system never judges an answer | Not set | 2026-12-12 |
 | How long an account with no plan keeps its data, and the warnings before it is deleted | Kept as long as it exists; read-only, never deleted for having no plan | Before launch, with the privacy policy | 2026-12-13 |
 | Dashboard design | Designs are an identity reference only, not final | Before the dashboard is designed for real | 2026-12-10 |
+| Which country's record-keeping law applies to payments, and so how long payment records are kept | Kept with no end date; on account deletion personal details are removed and the records stay | Before real money, with an accountant | 2026-12-11 |
+| Retention of lost-owner recovery answers (proposed: deleted 90 days after the decision) | Requests are kept, answers included, until the account is deleted | Before launch, with the privacy policy | 2026-12-12 |
+| AI model providers for the marketing agents: one company key, or a key per customer | One company key (the AI port, Ollama locally) | When the marketing agents are planned | 2026-12-11 |
+| Which providers get a sandbox in CI, and which only a manual check | Tests run on the simulators; no CI yet | When CI is set up and a real provider is integrated | 2026-12-11 |
