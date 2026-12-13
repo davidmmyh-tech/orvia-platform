@@ -1,6 +1,8 @@
 import type { SharedKey } from "@orvia/i18n";
 import { useI18n } from "@orvia/i18n/react";
-import type { ComponentProps, ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { type ComponentProps, type ReactNode, useState } from "react";
+import { cn } from "../../lib/utils";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -67,6 +69,49 @@ export function TextField({
   return (
     <Field id={id} label={label} hint={hint} error={error}>
       <Input {...fieldAria(id, { hint, error })} {...input} />
+    </Field>
+  );
+}
+
+/**
+ * A password in a Field, with an eye button that shows or hides it (ours, not the browser's:
+ * globals.css hides Edge's own). Takes everything TextField does except `type`; left to right unless `dir` says otherwise. It opens hidden.
+ */
+export function PasswordField({
+  id,
+  label,
+  hint,
+  error,
+  className,
+  dir = "ltr",
+  ...input
+}: Omit<FieldProps, "children"> & Omit<ComponentProps<typeof Input>, "type">) {
+  const { t } = useI18n<SharedKey>();
+  const [shown, setShown] = useState(false);
+  return (
+    <Field id={id} label={label} hint={hint} error={error}>
+      {/* The field's own direction (left to right, in Arabic too: passwords are Latin), so the
+          button sits at the end of the text, on the side the input's padding keeps free. */}
+      <div className="relative" dir={dir}>
+        <Input
+          {...fieldAria(id, { hint, error })}
+          {...input}
+          dir={dir}
+          type={shown ? "text" : "password"}
+          className={cn("pe-12", className)}
+        />
+        <button
+          type="button"
+          onClick={() => setShown((value) => !value)}
+          aria-label={t(shown ? "ui.password.hide" : "ui.password.show")}
+          aria-pressed={shown}
+          aria-controls={id}
+          disabled={input.disabled}
+          className="absolute inset-y-0 end-1 my-auto grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-subtle hover:text-foreground focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-none disabled:pointer-events-none"
+        >
+          {shown ? <EyeOff aria-hidden="true" className="size-[18px]" /> : <Eye aria-hidden="true" className="size-[18px]" />}
+        </button>
+      </div>
     </Field>
   );
 }

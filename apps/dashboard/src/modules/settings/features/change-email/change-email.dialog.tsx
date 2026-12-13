@@ -1,4 +1,4 @@
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
 import {
   Dialog,
@@ -57,11 +57,10 @@ export function ChangeEmailDialog() {
               dir="ltr"
               {...form.register("newEmail")}
             />
-            <TextField
+            <PasswordField
               id="email-password"
               label={t("settings.email.password")}
               error={errors.password}
-              type="password"
               autoComplete="current-password"
               dir="ltr"
               {...form.register("password")}

@@ -1,6 +1,5 @@
 import { ApiError } from "@orvia/api-client";
 import { errorKeyOf } from "@orvia/api-client/form";
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { Loader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
@@ -8,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { queryClient } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { meQuery } from "@/lib/session";
+import { AuthPage } from "../../shared/auth-page";
 import { confirmEmailChange } from "../../shared/auth.service";
 import { useLinkAction } from "../../shared/use-link-action";
 
@@ -28,7 +28,7 @@ export function ConfirmEmailPage() {
         : null;
 
   return (
-    <AuthLayout brandName={t("app.name")} title={t("auth.confirmEmail.title")}>
+    <AuthPage title={t("auth.confirmEmail.title")}>
       <div className="space-y-4">
         {pending && <Loader label={t("auth.confirmEmail.working")} />}
         {done && <p role="status">{t("auth.confirmEmail.done")}</p>}
@@ -43,6 +43,6 @@ export function ConfirmEmailPage() {
           </Button>
         )}
       </div>
-    </AuthLayout>
+    </AuthPage>
   );
 }

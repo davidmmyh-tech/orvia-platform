@@ -1,6 +1,6 @@
 import { Button } from "@orvia/ui/ui/button";
 import { AuthLayout } from "@orvia/ui/app/auth-layout";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
 import { useSignIn } from "./use-sign-in";
 
 /**
@@ -25,11 +25,10 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
           dir="ltr"
           {...form.register("username")}
         />
-        <TextField
+        <PasswordField
           id="password"
           label="Password"
           error={errors.password}
-          type="password"
           autoComplete="current-password"
           dir="ltr"
           {...form.register("password")}

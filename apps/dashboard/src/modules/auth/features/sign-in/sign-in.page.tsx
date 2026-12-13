@@ -1,8 +1,9 @@
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { useT } from "@/lib/i18n";
+import { AuthPage } from "../../shared/auth-page";
+import { AuthBrandPanel } from "../../shared/auth-brand-panel";
 import { AuthFooterLink } from "../../shared/auth-links";
 import { ResendVerification } from "../../shared/resend-verification";
 import { useSignIn } from "./use-sign-in";
@@ -23,7 +24,7 @@ export function SignInPage({
   const { errors } = form.formState;
 
   return (
-    <AuthLayout brandName={t("app.name")} title={t("auth.signIn.title")}>
+    <AuthPage title={t("auth.signIn.title")} aside={<AuthBrandPanel />}>
       <div className="space-y-4">
         {notice && (
           <Alert>
@@ -59,11 +60,10 @@ export function SignInPage({
             dir="ltr"
             {...form.register("email")}
           />
-          <TextField
+          <PasswordField
             id="password"
             label={t("auth.field.password")}
             error={errors.password}
-            type="password"
             autoComplete="current-password"
             dir="ltr"
             {...form.register("password")}
@@ -81,6 +81,6 @@ export function SignInPage({
           {t("auth.signIn.signUpLink")}
         </AuthFooterLink>
       </div>
-    </AuthLayout>
+    </AuthPage>
   );
 }

@@ -2,7 +2,7 @@ import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { MIN_PASSWORD_LENGTH } from "@/lib/form/fields";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
 import type { SetupStatus } from "../../shared/setup-query";
 import { useSetup } from "./use-setup";
 
@@ -38,12 +38,11 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
     <form className="space-y-4" onSubmit={submit} noValidate>
       <FormError error={form.formState.errors.root} />
       {status.tokenRequired && (
-        <TextField
+        <PasswordField
           id="setupToken"
           label="Setup token"
           hint="The SETUP_TOKEN value set on the API server."
           error={errors.setupToken}
-          type="password"
           autoComplete="off"
           dir="ltr"
           {...form.register("setupToken")}
@@ -67,22 +66,20 @@ function SetupForm({ status, onDone }: { status: SetupStatus; onDone: () => void
         dir="ltr"
         {...form.register("username")}
       />
-      <TextField
+      <PasswordField
         id="password"
         label="Password"
         hint="At least 12 characters. It can't be recovered, only reset on the server."
         error={errors.password}
-        type="password"
         autoComplete="new-password"
         dir="ltr"
         minLength={MIN_PASSWORD_LENGTH}
         {...form.register("password")}
       />
-      <TextField
+      <PasswordField
         id="confirm"
         label="Confirm password"
         error={errors.confirm}
-        type="password"
         autoComplete="new-password"
         dir="ltr"
         {...form.register("confirm")}

@@ -45,8 +45,10 @@ The landing app follows only the parts marked *(landing too)*. Testing rules are
   | A day | `DatePicker` | `YYYY-MM-DD` string, `""` for none |
   | A time | `TimePicker` | `HH:mm` (24-hour) string |
   | Files | `FileDropzone` (drag and drop, or browse) | `File[]`; `maxFiles={1}` for one |
+  | A country | `CountryPicker` (type to search, names in the page's language) | ISO 3166-1 alpha-2 code, `""` for none |
 
-- Missing a picker (month, range, color)? Build it in `@orvia/ui/app` on shadcn parts, with tests. Ask before adding a library for it.
+- Missing a picker or control (month, range, color, combobox)? If shadcn has the component, install it in `packages/ui` with the CLI (see "Adding a shadcn component"), with the library it brings, without asking first, and build the `@orvia/ui/app` component on it, with tests. Hand-build only what shadcn does not offer, and ask before adding a library shadcn does not bring. (`CountryPicker` predates this rule: hand-built on `Popover`, kept by choice on 2026-12-13.)
+- Passwords use `PasswordField` (`@orvia/ui/app/form-field`): `TextField` with an eye button to show or hide it, ours rather than the browser's (Edge's is hidden in `globals.css`). ESLint refuses `type="password"` anywhere else.
 - Text that is always Latin (usernames, emails, URLs, codes, passwords) gets `dir="ltr"`.
 
 ## Forms

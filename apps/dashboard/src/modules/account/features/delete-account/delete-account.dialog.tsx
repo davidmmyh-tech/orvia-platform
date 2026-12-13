@@ -1,5 +1,5 @@
 import { errorKeyOf } from "@orvia/api-client/form";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField } from "@orvia/ui/app/form-field";
 import { Loader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
@@ -56,11 +56,10 @@ export function DeleteAccountDialog({
           <form className="space-y-4" onSubmit={submit} noValidate>
             <DeletionSummary deletion={preview.data} />
             <FormError error={errors.root} />
-            <TextField
+            <PasswordField
               id="delete-account-password"
               label={t("account.deleteAccount.password")}
               error={errors.password}
-              type="password"
               autoComplete="current-password"
               dir="ltr"
               {...form.register("password")}

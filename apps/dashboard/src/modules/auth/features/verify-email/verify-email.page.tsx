@@ -1,9 +1,9 @@
 import { errorKeyOf } from "@orvia/api-client/form";
 import { ApiError } from "@orvia/api-client";
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { Loader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { useT } from "@/lib/i18n";
+import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";
 import { ResendVerification } from "../../shared/resend-verification";
 import { useVerifyEmail } from "./use-verify-email";
@@ -15,16 +15,16 @@ export function VerifyEmailPage({ onVerified }: { onVerified: (workspaceId: stri
 
   if (pending || done) {
     return (
-      <AuthLayout brandName={t("app.name")} title={t("auth.verify.title")}>
+      <AuthPage title={t("auth.verify.title")}>
         <Loader label={t("auth.verify.working")} />
-      </AuthLayout>
+      </AuthPage>
     );
   }
 
   const tokenRefused =
     missingToken || (error instanceof ApiError && error.errorCode === "token_invalid");
   return (
-    <AuthLayout brandName={t("app.name")} title={t("auth.verify.failedTitle")}>
+    <AuthPage title={t("auth.verify.failedTitle")}>
       <div className="space-y-4">
         <Alert variant="destructive">
           <AlertDescription>
@@ -38,6 +38,6 @@ export function VerifyEmailPage({ onVerified }: { onVerified: (workspaceId: stri
         {tokenRefused && <ResendVerification />}
         <AuthFooterLink to="/sign-in">{t("auth.verify.signInLink")}</AuthFooterLink>
       </div>
-    </AuthLayout>
+    </AuthPage>
   );
 }

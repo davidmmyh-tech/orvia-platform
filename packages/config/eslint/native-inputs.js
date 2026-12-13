@@ -17,5 +17,10 @@ export const nativeInputRules = {
       selector: `JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'] > JSXExpressionContainer > Literal[value=${NATIVE}]`,
       message,
     },
+    {
+      // Any element (input, Input, TextField): passwords go through PasswordField, with its show and hide button.
+      selector: "JSXAttribute[name.name='type'][value.value='password']",
+      message: "Use PasswordField from @orvia/ui/app/form-field for passwords.",
+    },
   ],
 };

@@ -18,3 +18,17 @@ export function countryOptions(locale: Locale): { code: string; name: string }[]
     a.name.localeCompare(b.name, locale),
   );
 }
+
+/** Lowercase, without accents or Arabic diacritics, for matching what someone types. */
+export function foldForSearch(text: string): string {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+/** The countries whose name contains the query, or whose code is it; all of them for an empty query. */
+export function filterCountries<T extends { code: string; name: string }>(countries: T[], query: string): T[] {
+  const folded = foldForSearch(query);
+  if (!folded) return countries;
+  return countries.filter(
+    (country) => foldForSearch(country.name).includes(folded) || country.code.toLowerCase() === folded,
+  );
+}

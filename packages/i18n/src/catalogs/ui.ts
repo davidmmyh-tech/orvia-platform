@@ -4,6 +4,11 @@ import { defineMessages } from "../messages";
 export const uiMessages = defineMessages("ui", {
   en: {
     close: "Close",
+    "password.show": "Show password",
+    "password.hide": "Hide password",
+    "countryPicker.placeholder": "Choose a country",
+    "countryPicker.search": "Search countries",
+    "countryPicker.empty": "No country matches that.",
     "datePicker.placeholder": "Pick a date",
     "datePicker.clear": "Clear date",
     "timePicker.placeholder": "Pick a time",
@@ -18,6 +23,11 @@ export const uiMessages = defineMessages("ui", {
   },
   ar: {
     close: "إغلاق",
+    "password.show": "إظهار كلمة المرور",
+    "password.hide": "إخفاء كلمة المرور",
+    "countryPicker.placeholder": "اختر دولة",
+    "countryPicker.search": "ابحث عن دولة",
+    "countryPicker.empty": "لا توجد دولة بهذا الاسم.",
     "datePicker.placeholder": "اختر تاريخًا",
     "datePicker.clear": "مسح التاريخ",
     "timePicker.placeholder": "اختر وقتًا",

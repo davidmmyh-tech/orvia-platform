@@ -9,9 +9,10 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
 }));
 
-// getByRole is slow over the country list (every country is an option), so buttons are found by text.
-// The country Select is a Radix popover; jsdom cannot open it, so tests set the value through the hidden native select.
-function fill(labels: Record<"name" | "email" | "password" | "confirm" | "business", string>) {
+// The country is picked as a person does: open the picker, type part of the name, press Enter.
+function fill(
+  labels: Record<"name" | "email" | "password" | "confirm" | "business" | "country" | "search" | "egypt", string>,
+) {
   fireEvent.change(screen.getByLabelText(labels.name), { target: { value: "Test Owner" } });
   fireEvent.change(screen.getByLabelText(labels.email), {
     target: { value: "owner@example.test" },
@@ -25,7 +26,11 @@ function fill(labels: Record<"name" | "email" | "password" | "confirm" | "busine
   fireEvent.change(screen.getByLabelText(labels.business), {
     target: { value: "Test Business 1" },
   });
-  fireEvent.change(document.querySelector("select")!, { target: { value: "EG" } });
+  fireEvent.click(screen.getByLabelText(labels.country));
+  const search = screen.getByLabelText(labels.search);
+  fireEvent.change(search, { target: { value: labels.egypt } });
+  fireEvent.keyDown(search, { key: "Enter" });
+  expect(screen.getByLabelText(labels.country)).toHaveTextContent(labels.egypt);
 }
 
 const en = {
@@ -34,6 +39,9 @@ const en = {
   password: "Password",
   confirm: "Confirm password",
   business: "Business name",
+  country: "Country",
+  search: "Search countries",
+  egypt: "Egypt",
 };
 
 describe("SignUpPage", () => {
@@ -99,6 +107,9 @@ describe("SignUpPage", () => {
       password: "كلمة المرور",
       confirm: "تأكيد كلمة المرور",
       business: "اسم النشاط التجاري",
+      country: "الدولة",
+      search: "ابحث عن دولة",
+      egypt: "مصر",
     });
     fireEvent.click(screen.getByText("إنشاء الحساب", { selector: "button" }));
 

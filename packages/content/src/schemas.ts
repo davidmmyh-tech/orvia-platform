@@ -56,6 +56,8 @@ export const landingContentSchema = z.strictObject({
   siteName: localizedTextSchema(40),
   nav: z.array(linkSchema).max(8),
   cta: localizedTextSchema(40),
+  /** The header's link to the dashboard's sign-in. Defaults for content saved before it existed. */
+  signIn: localizedTextSchema(40).default({ en: "Sign in", ar: "تسجيل الدخول" }),
   languageSwitch: localizedTextSchema(20),
   themeSwitch: z.strictObject({ toDark: localizedTextSchema(60), toLight: localizedTextSchema(60) }),
   hero: z.strictObject({

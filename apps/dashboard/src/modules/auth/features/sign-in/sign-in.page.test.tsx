@@ -39,6 +39,21 @@ describe("SignInPage (dashboard)", () => {
     window.localStorage.clear();
   });
 
+  it("leads from the logo to the website, in the page's language", () => {
+    mockApi({});
+    renderWithApp(<SignInPage onSignedIn={() => {}} />);
+    for (const link of screen.getAllByRole("link", { name: "Go to the Orvia website" })) {
+      expect(link).toHaveAttribute("href", "http://localhost:3000/");
+    }
+  });
+
+  it("leads to the Arabic website in Arabic", () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    mockApi({});
+    renderWithApp(<SignInPage onSignedIn={() => {}} />);
+    expect(screen.getAllByRole("link", { name: "الذهاب إلى موقع أورفيا" })[0]).toHaveAttribute("href", "http://localhost:3000/ar");
+  });
+
   it("signs in and moves on", async () => {
     mockApi({ "POST /v1/auth/login": () => ({ status: 204 }) });
     const onSignedIn = vi.fn();

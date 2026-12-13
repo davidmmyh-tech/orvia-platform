@@ -1,8 +1,8 @@
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField } from "@orvia/ui/app/form-field";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { useT } from "@/lib/i18n";
+import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";
 import { useResetPassword } from "./use-reset-password";
 
@@ -14,7 +14,7 @@ export function ResetPasswordPage({ onDone }: { onDone: () => void }) {
 
   if (missingToken || linkRefused) {
     return (
-      <AuthLayout brandName={t("app.name")} title={t("auth.reset.title")}>
+      <AuthPage title={t("auth.reset.title")}>
         <div className="space-y-4">
           <Alert variant="destructive">
             <AlertDescription>
@@ -23,33 +23,30 @@ export function ResetPasswordPage({ onDone }: { onDone: () => void }) {
           </Alert>
           <AuthFooterLink to="/forgot-password">{t("auth.reset.again")}</AuthFooterLink>
         </div>
-      </AuthLayout>
+      </AuthPage>
     );
   }
 
   return (
-    <AuthLayout
-      brandName={t("app.name")}
+    <AuthPage
       title={t("auth.reset.title")}
       description={t("auth.reset.intro")}
     >
       <form className="space-y-4" onSubmit={submit} noValidate>
         <FormError error={errors.root} />
-        <TextField
+        <PasswordField
           id="password"
           label={t("auth.field.newPassword")}
           hint={t("auth.field.passwordHint")}
           error={errors.password}
-          type="password"
           autoComplete="new-password"
           dir="ltr"
           {...form.register("password")}
         />
-        <TextField
+        <PasswordField
           id="confirm"
           label={t("auth.field.confirmPassword")}
           error={errors.confirm}
-          type="password"
           autoComplete="new-password"
           dir="ltr"
           {...form.register("confirm")}
@@ -58,6 +55,6 @@ export function ResetPasswordPage({ onDone }: { onDone: () => void }) {
           {pending ? t("auth.reset.submitting") : t("auth.reset.submit")}
         </Button>
       </form>
-    </AuthLayout>
+    </AuthPage>
   );
 }

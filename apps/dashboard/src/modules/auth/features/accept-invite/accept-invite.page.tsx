@@ -1,10 +1,10 @@
 import { errorKeyOf } from "@orvia/api-client/form";
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
 import { Loader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { useT } from "@/lib/i18n";
+import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";
 import { useAcceptInvite } from "./use-accept-invite";
 
@@ -16,8 +16,7 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
 
   if (invite.mode === "missing" || invite.mode === "failed") {
     return (
-      <AuthLayout
-        brandName={t("app.name")}
+      <AuthPage
         title={invite.mode === "failed" ? t("auth.invite.failedTitle") : t("auth.invite.title")}
       >
         <Alert variant="destructive">
@@ -25,13 +24,13 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
             {invite.mode === "failed" ? t("auth.invite.failed") : t("auth.noToken")}
           </AlertDescription>
         </Alert>
-      </AuthLayout>
+      </AuthPage>
     );
   }
 
   if (invite.mode === "loading" || !preview) {
     return (
-      <AuthLayout brandName={t("app.name")} title={t("auth.invite.title")}>
+      <AuthPage title={t("auth.invite.title")}>
         {invite.previewError ? (
           <Alert variant="destructive">
             <AlertDescription>{t(errorKeyOf(invite.previewError))}</AlertDescription>
@@ -39,7 +38,7 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
         ) : (
           <Loader label={t("auth.invite.loading")} />
         )}
-      </AuthLayout>
+      </AuthPage>
     );
   }
 
@@ -54,7 +53,7 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
   const { errors: existingErrors } = invite.existingForm.formState;
 
   return (
-    <AuthLayout brandName={t("app.name")} title={t("auth.invite.title")}>
+    <AuthPage title={t("auth.invite.title")}>
       <div className="space-y-4">
         <p>{intro}</p>
         {/* Its own line: a Latin address inside an Arabic sentence breaks apart. */}
@@ -96,11 +95,10 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
           <form className="space-y-4" onSubmit={invite.submitExisting} noValidate>
             <p className="text-muted-foreground">{t("auth.invite.existingIntro")}</p>
             <FormError error={existingErrors.root} />
-            <TextField
+            <PasswordField
               id="invite-password"
               label={t("auth.field.password")}
               error={existingErrors.password}
-              type="password"
               autoComplete="current-password"
               dir="ltr"
               {...invite.existingForm.register("password")}
@@ -123,21 +121,19 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
               autoComplete="name"
               {...invite.newForm.register("name")}
             />
-            <TextField
+            <PasswordField
               id="invite-new-password"
               label={t("auth.field.password")}
               hint={t("auth.field.passwordHint")}
               error={newErrors.password}
-              type="password"
               autoComplete="new-password"
               dir="ltr"
               {...invite.newForm.register("password")}
             />
-            <TextField
+            <PasswordField
               id="invite-confirm"
               label={t("auth.field.confirmPassword")}
               error={newErrors.confirm}
-              type="password"
               autoComplete="new-password"
               dir="ltr"
               {...invite.newForm.register("confirm")}
@@ -148,6 +144,6 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
           </form>
         )}
       </div>
-    </AuthLayout>
+    </AuthPage>
   );
 }

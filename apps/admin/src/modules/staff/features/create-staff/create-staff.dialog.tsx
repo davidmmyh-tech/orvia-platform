@@ -11,7 +11,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
-import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
+import { Field, fieldAria, FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
 import { GeneratedPassword } from "../../shared/generated-password";
 import { STAFF_ROLE_LABELS, STAFF_ROLES } from "../../shared/staff-roles";
 import { useCreateStaff } from "./use-create-staff";
@@ -91,12 +91,11 @@ export function CreateStaffDialog() {
                 </Field>
               )}
             />
-            <TextField
+            <PasswordField
               id="create-password"
               label="Password (optional)"
               hint="Leave empty to generate one. At least 12 characters."
               error={errors.password}
-              type="password"
               autoComplete="new-password"
               dir="ltr"
               {...form.register("password")}

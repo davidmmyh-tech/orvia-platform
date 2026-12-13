@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { agents as brandAgents } from "@orvia/brand";
+import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import {
@@ -16,34 +16,6 @@ type SectionProps = {
   content: LandingContent;
   locale: Locale;
 };
-
-/** Agent avatar shapes, by agent id. Colors come from @orvia/brand. */
-const shapes: Record<AgentRef, string> = {
-  strategist: "M12 3l9 16H3z",
-  copywriter: "M5 5h14v14H5z",
-  designer: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
-  "web-builder": "M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z",
-  social: "M4 12a8 8 0 0 1 16 0v8H4z",
-  analyst: "M3 20V10l5-6 5 6 5-6 3 4v12z",
-};
-
-function colorOf(id: AgentRef) {
-  return brandAgents.find((a) => a.id === id)?.color ?? "#2F5BFF";
-}
-
-function AgentAvatar({ id, size }: { id: AgentRef; size: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-xl"
-      style={{ width: size, height: size, backgroundColor: colorOf(id) }}
-    >
-      <svg width={size * 0.45} height={size * 0.45} viewBox="0 0 24 24" fill="#FFFFFF">
-        <path d={shapes[id]} />
-      </svg>
-    </span>
-  );
-}
 
 /* Status pills inside the team-room panel. The panel is dark in both themes. */
 const toneClass: Record<TaskTone, string> = {

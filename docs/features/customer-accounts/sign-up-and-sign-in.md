@@ -55,6 +55,8 @@ sequenceDiagram
 | `/` | signed in | the last workspace opened (`/w/{workspaceId}`), else the first; signed out: `/sign-in` |
 | every other dashboard page | signed in | signed out: `/sign-in?redirect=<path>` |
 
+Any dashboard page takes `?lang=en|ar`: it opens in that language and remembers it. The landing's header links to `/sign-in?lang=<locale>` (Sign in) and `/sign-up?lang=<locale>` (its main button), at the landing's `DASHBOARD_URL`.
+
 **API**
 
 | Endpoint | operationId | Who may call it |
@@ -82,6 +84,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
+    landing[landing header] -- Build your team --> signup
+    landing -- Sign in --> signin
     signup["/sign-up"] -- Create account --> sent[check your email]
     sent -- Send again --> sent
     mail[email link] --> verify["/verify-email"] --> home["/w/{workspaceId}"]
@@ -125,6 +129,9 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 - **Password and email change** need the current password. A password change ends every other session. An email change sends a link to the new address (1 hour); when it is opened, the old address is told. If the new address already belongs to a user, that address gets a notice instead of a link and the request answers the same.
 - **Sessions:** the staff rules (12 hours idle, 7 days at most, Redis, only a hash stored), in their own keys and cookie.
 - **Links** use the dashboard origin from config (`DASHBOARD_URL`).
+- **From the landing:** the header's Sign in and main button open the dashboard at the landing's own `DASHBOARD_URL`, in the visitor's language (`?lang=`, which wins over the saved choice and is then saved). Without that setting in production, the header shows no Sign in and its button scrolls to the page's end (`#start`). The other "Build your team" buttons on the page are CMS links, still `#start`.
+- **Layout:** from 1024px wide, sign-in and sign-up sit beside a brand panel (`AuthBrandPanel`: the promise, the six agents, a draft waiting for approval; decorative and inert, the brand blue in both themes). The page is exactly the window: the panel never scrolls and leaves out the draft, then its body text, on short windows; only the form side scrolls. Below 1024px the form stands alone. The other auth pages and the admin keep the centered card.
+- **The logo leads to the website** on every dashboard auth page (and the panel's logo too): the landing's home in the page's language (`/` or `/ar`), at `VITE_WEBSITE_URL`, set when the dashboard is built.
 - **Kill switch:** with `customer_signup` off, `auth_register` and `auth_verifyEmail` answer `signup_closed`; sign-in, reset and profile keep working.
 - **Arabic:** every page, error and email exists in English and Arabic, and the layout follows `dir`. Emails go in the user's language (for a pending sign-up, the page's language at sign-up).
 - **Logs:** user and account ids and reason codes only; never an email address, name or token. Failed sign-in for an email with no user is logged with no id.

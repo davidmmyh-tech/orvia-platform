@@ -16,6 +16,7 @@ export const landingContent: LandingContent = {
     { label: { en: "Pricing", ar: "الأسعار" }, href: "#pricing" },
   ],
   cta: { en: "Build your team", ar: "ابنِ فريقك" },
+  signIn: { en: "Sign in", ar: "تسجيل الدخول" },
   languageSwitch: { en: "عربي", ar: "English" },
   themeSwitch: {
     toDark: { en: "Switch to dark mode", ar: "التبديل إلى الوضع الداكن" },

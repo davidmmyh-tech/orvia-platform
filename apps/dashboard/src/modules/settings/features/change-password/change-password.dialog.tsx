@@ -1,4 +1,4 @@
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
 import {
   Dialog,
@@ -48,30 +48,27 @@ export function ChangePasswordDialog() {
         ) : (
           <form className="space-y-4" onSubmit={submit} noValidate>
             <FormError error={errors.root} />
-            <TextField
+            <PasswordField
               id="current-password"
               label={t("settings.password.current")}
               error={errors.currentPassword}
-              type="password"
               autoComplete="current-password"
               dir="ltr"
               {...form.register("currentPassword")}
             />
-            <TextField
+            <PasswordField
               id="new-password"
               label={t("settings.password.new")}
               hint={t("settings.password.newHint")}
               error={errors.password}
-              type="password"
               autoComplete="new-password"
               dir="ltr"
               {...form.register("password")}
             />
-            <TextField
+            <PasswordField
               id="confirm-password"
               label={t("settings.password.confirm")}
               error={errors.confirm}
-              type="password"
               autoComplete="new-password"
               dir="ltr"
               {...form.register("confirm")}

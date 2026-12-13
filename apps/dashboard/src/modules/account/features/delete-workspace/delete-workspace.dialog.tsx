@@ -1,4 +1,4 @@
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
 import {
   Dialog,
@@ -43,11 +43,10 @@ export function DeleteWorkspaceDialog({ workspace }: { workspace: Workspace }) {
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit} noValidate>
           <FormError error={errors.root} />
-          <TextField
+          <PasswordField
             id={`delete-password-${workspace.id}`}
             label={t("account.delete.password")}
             error={errors.password}
-            type="password"
             autoComplete="current-password"
             dir="ltr"
             {...form.register("password")}

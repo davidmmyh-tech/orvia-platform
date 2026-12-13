@@ -1,11 +1,11 @@
 import { ApiError } from "@orvia/api-client";
 import { errorKeyOf } from "@orvia/api-client/form";
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { Loader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
+import { AuthPage } from "../../shared/auth-page";
 import { confirmRecovery } from "../../shared/auth.service";
 import { useLinkAction } from "../../shared/use-link-action";
 
@@ -23,7 +23,7 @@ export function RecoverConfirmPage() {
         : null;
 
   return (
-    <AuthLayout brandName={t("app.name")} title={t("auth.recoverConfirm.title")}>
+    <AuthPage title={t("auth.recoverConfirm.title")}>
       <div className="space-y-4">
         {pending && <Loader label={t("auth.recoverConfirm.working")} />}
         {done && <p role="status">{t("auth.recoverConfirm.done")}</p>}
@@ -38,6 +38,6 @@ export function RecoverConfirmPage() {
           </Button>
         )}
       </div>
-    </AuthLayout>
+    </AuthPage>
   );
 }

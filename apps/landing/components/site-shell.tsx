@@ -1,5 +1,6 @@
 import type { Locale } from "@orvia/content";
 import { getLandingContent } from "@/lib/content";
+import { dashboardLinks } from "@/lib/dashboard";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -11,7 +12,7 @@ export async function SiteShell({ locale, children }: { locale: Locale; children
   const content = await getLandingContent(locale);
   return (
     <>
-      <SiteHeader content={content} locale={locale} />
+      <SiteHeader content={content} locale={locale} dashboard={dashboardLinks(locale)} />
       <main>{children}</main>
       <SiteFooter content={content} locale={locale} />
     </>

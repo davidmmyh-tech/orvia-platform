@@ -144,6 +144,12 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 
+  /* PasswordField brings its own show and hide button: hide Edge's built-in one. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+
   /* Popups still open and close, without motion, for people who ask the OS for less. */
   @media (prefers-reduced-motion: reduce) {
     *,

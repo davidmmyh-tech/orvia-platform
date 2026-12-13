@@ -9,4 +9,8 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// jsdom does not scroll; CountryPicker keeps the active option in view with these.
+Element.prototype.scrollIntoView ??= function () {};
+Element.prototype.scrollTo ??= function () {};
+
 afterEach(() => cleanup());

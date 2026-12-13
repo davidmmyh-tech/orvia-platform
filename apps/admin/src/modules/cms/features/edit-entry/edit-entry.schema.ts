@@ -40,6 +40,7 @@ export function describeSchema(schema: z.ZodType): FieldNode {
   const s = schema as AnySchema;
   switch (s.def.type) {
     case "optional":
+    case "default":
       return describeSchema(s.def.innerType as z.ZodType);
     case "string":
       return { kind: "text", long: (maxOf(s) ?? 0) > LONG_TEXT };
@@ -81,6 +82,8 @@ export function emptyValue(schema: z.ZodType): unknown {
       return (s.def.values as unknown[])[0];
     case "array":
       return [];
+    case "default":
+      return emptyValue(s.def.innerType as z.ZodType);
     case "object":
       return Object.fromEntries(
         Object.entries(s.def.shape as Record<string, AnySchema>)

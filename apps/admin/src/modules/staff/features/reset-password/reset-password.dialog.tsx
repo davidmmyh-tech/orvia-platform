@@ -9,7 +9,7 @@ import {
   DialogTrigger,
 } from "@orvia/ui/ui/dialog";
 import { useState } from "react";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField } from "@orvia/ui/app/form-field";
 import { GeneratedPassword } from "../../shared/generated-password";
 import type { StaffAccount } from "../../shared/staff-query";
 import { useResetPassword } from "./use-reset-password";
@@ -50,12 +50,11 @@ export function ResetPasswordDialog({ account }: { account: StaffAccount }) {
         ) : (
           <form className="space-y-4" onSubmit={submit} noValidate>
             <FormError error={form.formState.errors.root} />
-            <TextField
+            <PasswordField
               id="reset-password"
               label="Password (optional)"
               hint="Leave empty to generate one. At least 12 characters."
               error={form.formState.errors.password}
-              type="password"
               autoComplete="new-password"
               dir="ltr"
               {...form.register("password")}

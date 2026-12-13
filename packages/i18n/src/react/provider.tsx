@@ -24,8 +24,17 @@ export type I18nValue<Keys extends string = string> = {
 
 export const I18nContext = createContext<I18nValue | null>(null);
 
+/**
+ * `?lang=` in the address (the landing's sign-in and sign-up buttons pass the visitor's language)
+ * wins and is remembered; else the saved choice; else English.
+ */
 function savedLocale(): Locale {
   if (typeof window === "undefined") return defaultLocale;
+  const asked = new URLSearchParams(window.location.search).get("lang");
+  if (isLocale(asked)) {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, asked);
+    return asked;
+  }
   const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
   return isLocale(saved) ? saved : defaultLocale;
 }

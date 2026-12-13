@@ -1,4 +1,5 @@
-import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
+import { CountryPicker } from "@orvia/ui/app/country-picker";
+import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
 import {
   Dialog,
@@ -11,6 +12,7 @@ import {
 } from "@orvia/ui/ui/dialog";
 import { Textarea } from "@orvia/ui/ui/textarea";
 import { useState } from "react";
+import { Controller } from "react-hook-form";
 import { useBillingCountry } from "./use-billing-country";
 
 /** Staff change an account's billing country, with a reason. UI only; see useBillingCountry. */
@@ -54,14 +56,18 @@ export function BillingCountryDialog({
         ) : (
           <form className="space-y-4" onSubmit={submit} noValidate>
             <FormError error={errors.root} />
-            <TextField
-              id="billing-country"
-              label="Country code"
-              hint="Two letters, for example EG or SA."
-              error={errors.country}
-              autoComplete="off"
-              maxLength={2}
-              {...form.register("country")}
+            <Controller
+              control={form.control}
+              name="country"
+              render={({ field }) => (
+                <Field id="billing-country" label="Country" error={errors.country}>
+                  <CountryPicker
+                    {...fieldAria("billing-country", { error: errors.country })}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                </Field>
+              )}
             />
             <Field
               id="billing-country-reason"

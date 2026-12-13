@@ -14,10 +14,13 @@ import {
   type LandingContent,
   type Locale,
 } from "@orvia/content";
+import type { DashboardLinks } from "@/lib/dashboard";
 
 type SiteHeaderProps = {
   content: LandingContent;
   locale: Locale;
+  /** Sign-in and sign-up in the dashboard; null when it has no address (see dashboardLinks). */
+  dashboard: DashboardLinks | null;
 };
 
 const THEME_KEY = "orvia-theme";
@@ -36,7 +39,7 @@ function readTheme() {
   return localStorage.getItem(THEME_KEY) === "dark";
 }
 
-export function SiteHeader({ content, locale }: SiteHeaderProps) {
+export function SiteHeader({ content, locale, dashboard }: SiteHeaderProps) {
   const other: Locale = locale === "en" ? "ar" : "en";
   const pathname = usePathname();
   // Same page in the other language: strip the /ar prefix to get the slug.
@@ -101,8 +104,17 @@ export function SiteHeader({ content, locale }: SiteHeaderProps) {
           >
             {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           </Button>
+          {dashboard && (
+            <Button asChild variant="ghost" className="text-[15px]">
+              <a href={dashboard.signIn}>{t(content.signIn, locale)}</a>
+            </Button>
+          )}
           <Button asChild className="text-[15px]">
-            <Link href={localizeHref("#start", locale)}>{t(content.cta, locale)}</Link>
+            {dashboard ? (
+              <a href={dashboard.signUp}>{t(content.cta, locale)}</a>
+            ) : (
+              <Link href={localizeHref("#start", locale)}>{t(content.cta, locale)}</Link>
+            )}
           </Button>
         </div>
       </div>

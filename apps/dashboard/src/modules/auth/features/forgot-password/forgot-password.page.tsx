@@ -1,7 +1,7 @@
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { FormError, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
 import { useT } from "@/lib/i18n";
+import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";
 import { useForgotPassword } from "./use-forgot-password";
 
@@ -11,8 +11,7 @@ export function ForgotPasswordPage() {
   const { form, submit, pending, sentTo } = useForgotPassword();
 
   return (
-    <AuthLayout
-      brandName={t("app.name")}
+    <AuthPage
       title={t("auth.forgot.title")}
       description={sentTo ? undefined : t("auth.forgot.intro")}
     >
@@ -41,6 +40,6 @@ export function ForgotPasswordPage() {
         </AuthFooterLink>
         <AuthFooterLink to="/sign-in">{t("auth.forgot.back")}</AuthFooterLink>
       </div>
-    </AuthLayout>
+    </AuthPage>
   );
 }

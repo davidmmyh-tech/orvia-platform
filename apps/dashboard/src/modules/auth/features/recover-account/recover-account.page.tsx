@@ -1,4 +1,3 @@
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
 import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
 import { Checkbox } from "@orvia/ui/ui/checkbox";
@@ -7,6 +6,7 @@ import { Textarea } from "@orvia/ui/ui/textarea";
 import { Controller, useWatch } from "react-hook-form";
 import { FlagClosed } from "@/lib/flag-gate";
 import { type MessageKey, useT } from "@/lib/i18n";
+import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";
 import {
   answeredCount,
@@ -26,18 +26,17 @@ export function RecoverAccountPage() {
 
   if (sentTo) {
     return (
-      <AuthLayout brandName={t("app.name")} title={t("auth.recover.sentTitle")}>
+      <AuthPage title={t("auth.recover.sentTitle")}>
         <div className="space-y-4">
           <p role="status">{t("auth.recover.sent", { email: sentTo })}</p>
           <AuthFooterLink to="/sign-in">{t("auth.recover.back")}</AuthFooterLink>
         </div>
-      </AuthLayout>
+      </AuthPage>
     );
   }
 
   return (
-    <AuthLayout
-      brandName={t("app.name")}
+    <AuthPage
       title={t("auth.recover.title")}
       description={t("auth.recover.intro")}
     >
@@ -157,7 +156,7 @@ export function RecoverAccountPage() {
           <AuthFooterLink to="/sign-in">{t("auth.recover.back")}</AuthFooterLink>
         </form>
       </FlagClosed>
-    </AuthLayout>
+    </AuthPage>
   );
 }
 

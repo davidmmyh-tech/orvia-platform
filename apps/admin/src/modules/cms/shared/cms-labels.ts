@@ -31,6 +31,7 @@ const FIELD_LABELS: Record<string, string> = {
   label: "Label",
   href: "Link",
   cta: "Button",
+  signIn: "Sign in link",
   languageSwitch: "Language switch",
   themeSwitch: "Theme switch",
   toDark: "Switch to dark",
