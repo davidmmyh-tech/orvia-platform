@@ -15,7 +15,7 @@ Run these steps once. Step 0 scaffolds the apps; steps 1 to 8 prepare tests and 
 | `apps/dashboard`, `apps/admin` | Vite, React, TanStack Router, TanStack Query; static SPAs |
 | Auth | Session cookie issued by the API; roles `customer` and `staff`; admin on its own subdomain |
 | App i18n | `packages/i18n`; English and Arabic, `<html lang/dir>` switched at runtime (no reload) |
-| CMS to landing | Publishing in the admin calls the host's deploy hook; the landing build reads the CMS through `getLandingContent()` |
+| CMS to landing | The landing renders per request (SSR) from CMS content it caches; publishing in the admin revalidates that cache, so no deploy is needed (decided 2026-12-11, replacing the first plan of a deploy hook and a static build) |
 
 Types flow one way: API code → `openapi.json` → `@orvia/api-client` (step 6c). No shared DTO package.
 
@@ -29,7 +29,7 @@ API (`apps/api/src/`):
 main.ts, app.module.ts
 config/                  # env schema and validation
 common/                  # ErrorResponse, pagination, filters, guards, interceptors
-infra/                   # adapters: database/, payments/, email/, llm/, storage/
+infra/                   # database, queue, cache, logger; outside services under providers/<capability>/ (port, adapters, simulator)
 modules/<group>/<module>/ # groups: admin (staff, served under /v1/admin/*), public (no session), customer
   <module>.module.ts     # wires the module's features; exports its public services
   domain/                # entities, rules, repository; shared inside the module only
@@ -55,10 +55,9 @@ modules/<module>/
 Components used by two or more apps live in `packages/ui` (`@orvia/ui/app`), not in an app (`frontend` skill).
 
 
-- API: `admin/` (`auth`, `staff`, `content`, `monitoring`, `flags`, `audit`), `public/` (`health`, `published-content`), `customer/` (`auth`, `workspaces`, `agents`, `tasks`, `approvals`, `billing`).
+- API: three groups, `admin/` (staff, served under `/v1/admin/*`), `public/` (no session) and `customer/`. The modules in each are the folders under `apps/api/src/modules/<group>/`; what each does is in `docs/features/`.
 - API groups are isolated: each has its own session cookie, guard and allowed origins (`ADMIN_ORIGINS` for `admin/`), and its own Swagger UI (`/docs/admin`, `/docs`).
-- Dashboard: `team`, `approvals`, `billing`, `settings`.
-- Admin: `cms`, `flags`, `users`, `monitoring`.
+- Dashboard and admin: the modules are the folders under `apps/<app>/src/modules/`.
 
 Scaffold each module empty, plus one example feature per app (`approvals/submit-approval` in the API, `approvals/inbox` in the dashboard, `cms/edit-landing` in the admin).
 
