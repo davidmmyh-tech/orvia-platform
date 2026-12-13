@@ -2,7 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { regionForCountry } from "@orvia/content";
 import { AccountRole, AccountSuspensionReason, Currency, Locale, PriceRegion, SubscriptionStatus } from "../../../../generated/prisma/enums";
 import type { PrismaService } from "../../../../infra/database/prisma.service";
-import { planSource } from "../../entitlements/entitlements.module";
+import { PLAN_SOURCES, type PlanSource, planSource, UsageDto } from "../../entitlements/entitlements.module";
 import { emailHash } from "../../notifications/notifications.module";
 
 export class MeUserDto {
@@ -79,11 +79,17 @@ export class MeAccountDto {
   @ApiProperty({ type: MeSubscriptionDto, nullable: true, description: "The live subscription (pending_payment, active or past_due); null when there is none." })
   subscription: MeSubscriptionDto | null;
 
-  @ApiProperty({ enum: ["subscription", "trial", "none"], enumName: "PlanSource", description: "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced." })
-  plan: "subscription" | "trial" | "none";
+  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused." })
+  plan: PlanSource;
 
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "While the trial counts: when it ends." })
   trialEndsAt: Date | null;
+
+  @ApiProperty({ enum: ["trial", "subscription"], nullable: true, description: "With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now." })
+  planEnded: "trial" | "subscription" | null;
+
+  @ApiProperty({ type: UsageDto, description: "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md)." })
+  usage: UsageDto;
 }
 
 export class MeWorkspaceDto {
@@ -109,7 +115,8 @@ export class MeDto {
   workspaces: MeWorkspaceDto[];
 }
 
-export async function loadMe(prisma: PrismaService, userId: string, now: Date): Promise<MeDto> {
+/** `usageOf` answers each account's usage (Entitlements.usage). */
+export async function loadMe(prisma: PrismaService, userId: string, now: Date, usageOf: (accountId: string) => Promise<UsageDto>): Promise<MeDto> {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
@@ -143,6 +150,9 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date): 
   });
   const trials = await prisma.accountTrial.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) } }, select: { accountId: true, endsAt: true, replacedAt: true } });
   const trialOf = new Map(trials.map((t) => [t.accountId, t]));
+  const paidBefore = new Set(
+    (await prisma.subscription.findMany({ where: { accountId: { in: memberships.map((m) => m.account.id) }, status: "canceled", activatedAt: { not: null } }, select: { accountId: true }, distinct: ["accountId"] })).map((s) => s.accountId),
+  );
   const live = new Map(subscriptions.map((s) => [s.accountId, { status: s.status, packageKey: s.package.key, simulated: s.payments[0]?.simulated ?? false }]));
   const opens = (m: (typeof memberships)[number]) =>
     // The owner and admins open every workspace.
@@ -152,6 +162,7 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date): 
           .map((access) => access.workspace)
           .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
           .map(({ id, accountId, name }) => ({ id, accountId, name }));
+  const usage = new Map(await Promise.all(memberships.map(async (m) => [m.account.id, await usageOf(m.account.id)] as const)));
   return {
     user: { ...profile, emailSuppressed: suppressed > 0, recoveryRequestWaiting: recoveries > 0 },
     accounts: memberships.map((m) => ({
@@ -165,9 +176,17 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date): 
       region: regionForCountry(m.account.billingCountry),
       subscription: live.get(m.account.id) ?? null,
       ...planOf(live.get(m.account.id)?.status ?? null, trialOf.get(m.account.id) ?? null, now),
+      usage: usage.get(m.account.id)!,
+      planEnded: endedPlan(usage.get(m.account.id)!.plan, paidBefore.has(m.account.id), trialOf.has(m.account.id)),
     })),
     workspaces: memberships.flatMap((m) => (dueAt.has(m.account.id) ? [] : opens(m))),
   };
+}
+
+/** What ended, for an account with no plan. */
+function endedPlan(plan: PlanSource, paidBefore: boolean, hadTrial: boolean): MeAccountDto["planEnded"] {
+  if (plan !== "none") return null;
+  return paidBefore ? "subscription" : hadTrial ? "trial" : null;
 }
 
 function planOf(status: SubscriptionStatus | null, trial: { endsAt: Date; replacedAt: Date | null } | null, now: Date): Pick<MeAccountDto, "plan" | "trialEndsAt"> {

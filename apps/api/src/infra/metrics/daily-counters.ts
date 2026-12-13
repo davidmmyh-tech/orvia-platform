@@ -20,6 +20,9 @@ export const DAILY_COUNTERS = [
   "limit_refused_users",
   "limit_refused_workspaces",
   "plan_required_refused",
+  // Add-ons and AI credits (billing/add-ons-and-credits.md): credits spent, and AI work refused at 0.
+  "credits_spent",
+  "credits_refused",
 ] as const;
 
 export type DailyCounter = (typeof DAILY_COUNTERS)[number];

@@ -1,23 +1,40 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiError, mockApi, renderWithApp } from "@/test/render";
+import { flagsOn } from "@/test/me-fixtures";
+import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { SignUpPage } from "./sign-up.page";
 
-vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a> }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
+}));
 
 // getByRole is slow over the country list (every country is an option), so buttons are found by text.
 // The country Select is a Radix popover; jsdom cannot open it, so tests set the value through the hidden native select.
 function fill(labels: Record<"name" | "email" | "password" | "confirm" | "business", string>) {
   fireEvent.change(screen.getByLabelText(labels.name), { target: { value: "Test Owner" } });
-  fireEvent.change(screen.getByLabelText(labels.email), { target: { value: "owner@example.test" } });
-  fireEvent.change(screen.getByLabelText(labels.password), { target: { value: "test-password-123" } });
-  fireEvent.change(screen.getByLabelText(labels.confirm), { target: { value: "test-password-123" } });
-  fireEvent.change(screen.getByLabelText(labels.business), { target: { value: "Test Business 1" } });
+  fireEvent.change(screen.getByLabelText(labels.email), {
+    target: { value: "owner@example.test" },
+  });
+  fireEvent.change(screen.getByLabelText(labels.password), {
+    target: { value: "test-password-123" },
+  });
+  fireEvent.change(screen.getByLabelText(labels.confirm), {
+    target: { value: "test-password-123" },
+  });
+  fireEvent.change(screen.getByLabelText(labels.business), {
+    target: { value: "Test Business 1" },
+  });
   fireEvent.change(document.querySelector("select")!, { target: { value: "EG" } });
 }
 
-const en = { name: "Your name", email: "Email", password: "Password", confirm: "Confirm password", business: "Business name" };
+const en = {
+  name: "Your name",
+  email: "Email",
+  password: "Password",
+  confirm: "Confirm password",
+  business: "Business name",
+};
 
 describe("SignUpPage", () => {
   afterEach(() => {
@@ -34,7 +51,14 @@ describe("SignUpPage", () => {
     expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
     expect(screen.getByText(/We sent a link to owner@example.test/)).toBeInTheDocument();
     const body = await requests.find((r) => r.url.endsWith("/v1/auth/register"))!.json();
-    expect(body).toEqual({ name: "Test Owner", email: "owner@example.test", password: "test-password-123", businessName: "Test Business 1", country: "EG", locale: "en" });
+    expect(body).toEqual({
+      name: "Test Owner",
+      email: "owner@example.test",
+      password: "test-password-123",
+      businessName: "Test Business 1",
+      country: "EG",
+      locale: "en",
+    });
   });
 
   it("checks the fields before sending anything", async () => {
@@ -42,7 +66,16 @@ describe("SignUpPage", () => {
     renderWithApp(<SignUpPage />);
     fireEvent.click(screen.getByText("Create account", { selector: "button" }));
     expect((await screen.findAllByText("Fill this in.")).length).toBeGreaterThanOrEqual(3);
-    expect(requests).toHaveLength(0);
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(0);
+  });
+
+  it("says sign-up is closed, with no form, while the flag is off", async () => {
+    mockApi({ "GET /v1/flags": () => ok({ ...flagsOn, customer_signup: false }) });
+    renderWithApp(<SignUpPage />);
+    expect(
+      await screen.findByText("New sign-ups are paused for now. Try again later."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Create account", { selector: "button" })).not.toBeInTheDocument();
   });
 
   it("says when sign-up is paused", async () => {
@@ -50,7 +83,9 @@ describe("SignUpPage", () => {
     renderWithApp(<SignUpPage />);
     fill(en);
     fireEvent.click(screen.getByText("Create account", { selector: "button" }));
-    expect(await screen.findByText("New sign-ups are paused for now. Try again later.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("New sign-ups are paused for now. Try again later."),
+    ).toBeInTheDocument();
   });
 
   it("works in Arabic, and sends ar as the language", async () => {
@@ -58,11 +93,19 @@ describe("SignUpPage", () => {
     const requests = mockApi({ "POST /v1/auth/register": () => ({ status: 204 }) });
     renderWithApp(<SignUpPage />);
     expect(screen.getByRole("heading", { name: "أنشئ حسابك في أورفيا" })).toBeInTheDocument();
-    fill({ name: "اسمك", email: "البريد الإلكتروني", password: "كلمة المرور", confirm: "تأكيد كلمة المرور", business: "اسم النشاط التجاري" });
+    fill({
+      name: "اسمك",
+      email: "البريد الإلكتروني",
+      password: "كلمة المرور",
+      confirm: "تأكيد كلمة المرور",
+      business: "اسم النشاط التجاري",
+    });
     fireEvent.click(screen.getByText("إنشاء الحساب", { selector: "button" }));
 
     expect(await screen.findByRole("heading", { name: "تحقق من بريدك" })).toBeInTheDocument();
     await waitFor(() => expect(document.documentElement).toHaveAttribute("dir", "rtl"));
-    expect((await requests.find((r) => r.url.endsWith("/v1/auth/register"))!.json()).locale).toBe("ar");
+    expect((await requests.find((r) => r.url.endsWith("/v1/auth/register"))!.json()).locale).toBe(
+      "ar",
+    );
   });
 });

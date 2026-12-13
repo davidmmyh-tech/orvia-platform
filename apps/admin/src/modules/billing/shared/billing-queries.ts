@@ -1,8 +1,9 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import {
   getAccountBilling,
   getAccountLimits,
+  getCreditLedger,
   getBillingOverview,
   getRefundRequest,
   listPayments,
@@ -43,6 +44,15 @@ export const accountLimitsQuery = (accountId: string) =>
   queryOptions({
     queryKey: ["billing", "accounts", accountId, "limits"],
     queryFn: ({ signal }) => getAccountLimits(accountId, signal),
+  });
+
+/** An account's credit ledger, a page at a time (100 entries). */
+export const creditLedgerQuery = (accountId: string) =>
+  infiniteQueryOptions({
+    queryKey: ["billing", "accounts", accountId, "credit-ledger"],
+    queryFn: ({ signal, pageParam }) => getCreditLedger(accountId, pageParam, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
 /** After a decision or a change: every billing list and number. */

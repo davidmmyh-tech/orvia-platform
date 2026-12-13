@@ -1,6 +1,14 @@
 import { FormError, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useChangePassword } from "./use-change-password";
@@ -59,7 +67,15 @@ export function ChangePasswordDialog() {
               dir="ltr"
               {...form.register("password")}
             />
-            <TextField id="confirm-password" label={t("settings.password.confirm")} error={errors.confirm} type="password" autoComplete="new-password" dir="ltr" {...form.register("confirm")} />
+            <TextField
+              id="confirm-password"
+              label={t("settings.password.confirm")}
+              error={errors.confirm}
+              type="password"
+              autoComplete="new-password"
+              dir="ltr"
+              {...form.register("confirm")}
+            />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t("common.cancel")}

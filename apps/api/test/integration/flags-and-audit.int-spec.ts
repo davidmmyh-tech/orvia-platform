@@ -27,8 +27,16 @@ describe("Feature flags and audit events (integration)", () => {
         { key: "account_purge_paused", enabled: false, updatedAt: null, updatedById: null },
         { key: "account_recovery", enabled: false, updatedAt: null, updatedById: null },
         { key: "customer_subscriptions", enabled: false, updatedAt: null, updatedById: null },
-        { key: "plan_limits", enabled: false, updatedAt: null, updatedById: null },
+        { key: "add_ons", enabled: false, updatedAt: null, updatedById: null },
+        { key: "ai_chat", enabled: false, updatedAt: null, updatedById: null },
       ]);
+    });
+
+    it("anyone reads the customer-facing flags, signed in or not; staff-only switches are left out", async () => {
+      await t.setFlag("customer_signup", true);
+      await t.setFlag("account_purge_paused", true);
+      const res = await t.http().get("/v1/flags").expect(200);
+      expect(res.body.data).toEqual({ customer_signup: true, customer_invites: false, account_recovery: false, customer_subscriptions: false, add_ons: false, ai_chat: false });
     });
 
     it("an admin turns a flag on and off; each change is one audit event with the request id", async () => {

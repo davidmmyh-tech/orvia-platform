@@ -12,6 +12,7 @@ import type { RefundRequestDetailDto, RefundRequestStateDto, RefundRequestSummar
 import { periodUsed, refundable } from "./billing-rules";
 import { PAYMENT_VIEW, toAdminPaymentDto } from "./billing-views";
 import { alreadyDecided, notFound, paymentsUnavailable, refundRequestOpen, refundTooLarge } from "./errors";
+import { AddOnPurchases } from "./add-on-purchases";
 import { Payments } from "./payments";
 import { Subscriptions } from "./subscriptions";
 
@@ -45,6 +46,7 @@ export class Refunds {
     private readonly prisma: PrismaService,
     private readonly payments: Payments,
     private readonly subscriptions: Subscriptions,
+    private readonly addOnPurchases: AddOnPurchases,
     private readonly mail: BillingMail,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
@@ -103,7 +105,7 @@ export class Refunds {
 
   /**
    * Refunds `amount` through the adapter that took the payment, as a new payment row, and cancels
-   * the subscription it paid for at once. The owner is emailed.
+   * the subscription it paid for at once, or removes the add-on it bought. The owner is emailed.
    */
   async approve(requestId: string, staffId: string, amount: number): Promise<RefundRequestDetailDto> {
     const row = await this.prisma.refundRequest.findUnique({ where: { id: requestId } });
@@ -133,6 +135,8 @@ export class Refunds {
       return refund;
     });
     if (payment.subscriptionId) await this.subscriptions.cancelNow(payment.subscriptionId, "refunded");
+    // An add-on's refund removes it; a credit pack takes back what is left of it.
+    if (payment.purpose === "add_on") await this.addOnPurchases.remove(payment.id);
     this.logger.info({ event: RefundsEvent.decided, requestId: row.id, paymentId: payment.id, outcome: "refunded", amount, currency: payment.currency, actorId: staffId }, "Refund request decided");
     if (payment.accountId) {
       await this.mail.toOwner(payment.accountId, `refund-refunded-${row.id}`, (owner) => ({

@@ -6,14 +6,28 @@ import { meQuery } from "@/lib/session";
 import { mockApi, renderWithApp } from "@/test/render";
 import { SignInPage } from "./sign-in.page";
 
-vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a> }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
+}));
 
-const refuse = (status: number, errorCode: string, details: { field: string; rule: string }[] = []) => () => ({
-  status,
-  body: { statusCode: status, errorCode, message: errorCode, requestId: "test-request-1", details },
-});
+const refuse =
+  (status: number, errorCode: string, details: { field: string; rule: string }[] = []) =>
+  () => ({
+    status,
+    body: {
+      statusCode: status,
+      errorCode,
+      message: errorCode,
+      requestId: "test-request-1",
+      details,
+    },
+  });
 
-function submit(email = "owner@example.test", password = "test-password-123", labels = { email: "Email", password: "Password", submit: "Sign in" }) {
+function submit(
+  email = "owner@example.test",
+  password = "test-password-123",
+  labels = { email: "Email", password: "Password", submit: "Sign in" },
+) {
   fireEvent.change(screen.getByLabelText(labels.email), { target: { value: email } });
   fireEvent.change(screen.getByLabelText(labels.password), { target: { value: password } });
   fireEvent.click(screen.getByRole("button", { name: labels.submit }));
@@ -35,7 +49,9 @@ describe("SignInPage (dashboard)", () => {
 
   it("forgets the cached signed-out answer, so the next page asks the API again", async () => {
     mockApi({ "POST /v1/auth/login": () => ({ status: 204 }) });
-    const onSignedIn = vi.fn(() => expect(queryClient.getQueryData(meQuery.queryKey)).toBeUndefined());
+    const onSignedIn = vi.fn(() =>
+      expect(queryClient.getQueryData(meQuery.queryKey)).toBeUndefined(),
+    );
     renderWithApp(<SignInPage onSignedIn={onSignedIn} />);
     queryClient.setQueryData(meQuery.queryKey, null);
     submit();
@@ -46,16 +62,22 @@ describe("SignInPage (dashboard)", () => {
     mockApi({ "POST /v1/auth/login": refuse(401, "invalid_credentials") });
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
     submit();
-    expect(await screen.findByText("That email and password don't match. Check them and try again.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("That email and password don't match. Check them and try again."),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toHaveValue("");
     expect(screen.getByLabelText("Email")).toHaveValue("owner@example.test");
   });
 
   it("shows how long to wait after too many tries", async () => {
-    mockApi({ "POST /v1/auth/login": refuse(429, "sign_in_delayed", [{ field: "retryAfter", rule: "8" }]) });
+    mockApi({
+      "POST /v1/auth/login": refuse(429, "sign_in_delayed", [{ field: "retryAfter", rule: "8" }]),
+    });
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
     submit();
-    expect(await screen.findByText("Too many tries. Wait 8 seconds, then try again.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Too many tries. Wait 8 seconds, then try again."),
+    ).toBeInTheDocument();
   });
 
   it("offers to send the link again when the email is not confirmed yet", async () => {
@@ -66,22 +88,36 @@ describe("SignInPage (dashboard)", () => {
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
     submit();
     fireEvent.click(await screen.findByRole("button", { name: "Send the link again" }));
-    expect(await screen.findByText("If a sign-up is waiting for this email, a new link is on its way.")).toBeInTheDocument();
-    expect(await requests.find((r) => r.url.endsWith("/resend"))!.json()).toEqual({ email: "owner@example.test" });
+    expect(
+      await screen.findByText("If a sign-up is waiting for this email, a new link is on its way."),
+    ).toBeInTheDocument();
+    expect(await requests.find((r) => r.url.endsWith("/resend"))!.json()).toEqual({
+      email: "owner@example.test",
+    });
   });
 
   it("says a reset worked", () => {
     renderWithApp(<SignInPage onSignedIn={vi.fn()} notice="password-changed" />);
-    expect(screen.getByText("Your password was changed. Sign in with the new one.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Your password was changed. Sign in with the new one."),
+    ).toBeInTheDocument();
   });
 
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ "POST /v1/auth/login": refuse(429, "sign_in_delayed", [{ field: "retryAfter", rule: "2" }]) });
+    mockApi({
+      "POST /v1/auth/login": refuse(429, "sign_in_delayed", [{ field: "retryAfter", rule: "2" }]),
+    });
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "تسجيل الدخول إلى أورفيا" })).toBeInTheDocument();
-    submit("owner@example.test", "test-password-123", { email: "البريد الإلكتروني", password: "كلمة المرور", submit: "تسجيل الدخول" });
-    expect(await screen.findByText("محاولات كثيرة. انتظر 2 ثانية ثم حاول مرة أخرى.")).toBeInTheDocument();
+    submit("owner@example.test", "test-password-123", {
+      email: "البريد الإلكتروني",
+      password: "كلمة المرور",
+      submit: "تسجيل الدخول",
+    });
+    expect(
+      await screen.findByText("محاولات كثيرة. انتظر 2 ثانية ثم حاول مرة أخرى."),
+    ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 });

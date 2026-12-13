@@ -14,7 +14,16 @@ import {
 } from "@orvia/ui/ui/dropdown-menu";
 import type { Locale } from "@orvia/i18n";
 import { Link } from "@tanstack/react-router";
-import { Building2, ChevronsUpDown, CreditCard, Globe, LayoutGrid, LogOut, UserRound, Users } from "lucide-react";
+import {
+  Building2,
+  ChevronsUpDown,
+  CreditCard,
+  Globe,
+  LayoutGrid,
+  LogOut,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { useT } from "./i18n";
 import type { Me } from "./session";
 import { useLanguage } from "./use-language";
@@ -22,7 +31,10 @@ import { useLanguage } from "./use-language";
 /** The person's first letter: their avatar until people have pictures. */
 function Avatar({ name }: { name: string }) {
   return (
-    <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-subtle font-display text-sm font-bold text-foreground">
+    <span
+      aria-hidden
+      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-subtle font-display text-sm font-bold text-foreground"
+    >
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );
@@ -44,7 +56,13 @@ type Props = {
  * language (saved on the profile); managing the account (members, workspaces and billing for its
  * owner and admins, settings for its owner); and sign out.
  */
-export function UserMenu({ me, managedAccountId, ownedAccountId, onSignOut, compact = false }: Props) {
+export function UserMenu({
+  me,
+  managedAccountId,
+  ownedAccountId,
+  onSignOut,
+  compact = false,
+}: Props) {
   const { t } = useT();
   const { setLanguage } = useLanguage();
 
@@ -71,7 +89,11 @@ export function UserMenu({ me, managedAccountId, ownedAccountId, onSignOut, comp
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={compact ? "bottom" : "top"} align={compact ? "end" : "start"} className="w-64">
+      <DropdownMenuContent
+        side={compact ? "bottom" : "top"}
+        align={compact ? "end" : "start"}
+        className="w-64"
+      >
         <DropdownMenuLabel className="truncate text-xs font-medium text-muted-foreground" dir="ltr">
           {me.user.email}
         </DropdownMenuLabel>
@@ -88,7 +110,10 @@ export function UserMenu({ me, managedAccountId, ownedAccountId, onSignOut, comp
               {t("nav.language")}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup value={me.user.locale} onValueChange={(value) => setLanguage(value as Locale)}>
+              <DropdownMenuRadioGroup
+                value={me.user.locale}
+                onValueChange={(value) => setLanguage(value as Locale)}
+              >
                 <DropdownMenuRadioItem value="en" lang="en">
                   English
                 </DropdownMenuRadioItem>
@@ -106,19 +131,28 @@ export function UserMenu({ me, managedAccountId, ownedAccountId, onSignOut, comp
               {managedAccountId && (
                 <>
                   <DropdownMenuItem asChild>
-                    <Link to="/accounts/$accountId/members" params={{ accountId: managedAccountId }}>
+                    <Link
+                      to="/accounts/$accountId/members"
+                      params={{ accountId: managedAccountId }}
+                    >
                       <Users aria-hidden />
                       {t("nav.members")}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link to="/accounts/$accountId/workspaces" params={{ accountId: managedAccountId }}>
+                    <Link
+                      to="/accounts/$accountId/workspaces"
+                      params={{ accountId: managedAccountId }}
+                    >
                       <LayoutGrid aria-hidden />
                       {t("nav.workspaces")}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link to="/accounts/$accountId/billing" params={{ accountId: managedAccountId }}>
+                    <Link
+                      to="/accounts/$accountId/billing"
+                      params={{ accountId: managedAccountId }}
+                    >
                       <CreditCard aria-hidden />
                       {t("nav.billing")}
                     </Link>

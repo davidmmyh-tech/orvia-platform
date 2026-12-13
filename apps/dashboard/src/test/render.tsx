@@ -1,6 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { queryClient } from "@/lib/api";
@@ -16,7 +23,8 @@ export function renderWithApp(ui: ReactNode) {
   );
 }
 
-type Reply = { status: number; body?: unknown };
+/** `raw`: a body sent as is (server-sent events), in place of JSON. */
+type Reply = { status: number; body?: unknown; raw?: string };
 type Handler = (request: Request) => Reply | Promise<Reply>;
 
 /** Stubs fetch with "METHOD /path" handlers; returns the requests made, for assertions. */
@@ -28,10 +36,16 @@ export function mockApi(handlers: Record<string, Handler>) {
       const request = input instanceof Request ? input : new Request(input, init);
       requests.push(request);
       const key = `${request.method} ${new URL(request.url).pathname}`;
-      const handler: Handler | undefined = handlers[key] ?? (key === "GET /v1/csrf" ? () => ({ status: 204 }) : undefined);
+      const handler: Handler | undefined =
+        handlers[key] ?? (key === "GET /v1/csrf" ? () => ({ status: 204 }) : undefined);
       if (!handler) throw new Error(`No mock for ${key}`);
-      const { status, body } = await handler(request.clone());
-      return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+      const { status, body, raw } = await handler(request.clone());
+      if (raw !== undefined)
+        return new Response(raw, { status, headers: { "content-type": "text/event-stream" } });
+      return new Response(body === undefined ? null : JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json" },
+      });
     }),
   );
   return requests;
@@ -53,8 +67,15 @@ export async function renderWithRouter(ui: ReactNode, path = "/") {
   queryClient.clear();
   const root = createRootRoute({ component: Outlet });
   const here = createRoute({ getParentRoute: () => root, path, component: () => <>{ui}</> });
-  const elsewhere = createRoute({ getParentRoute: () => root, path: "$", component: () => <p>page: {router.state.location.href}</p> });
-  const router = createRouter({ routeTree: root.addChildren([here, elsewhere]), history: createMemoryHistory({ initialEntries: [path] }) });
+  const elsewhere = createRoute({
+    getParentRoute: () => root,
+    path: "$",
+    component: () => <p>page: {router.state.location.href}</p>,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([here, elsewhere]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
   const result = render(
     <I18nProvider>
       <QueryClientProvider client={queryClient}>

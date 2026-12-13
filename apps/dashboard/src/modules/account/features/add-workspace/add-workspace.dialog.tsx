@@ -6,7 +6,15 @@ import { createWorkspace } from "../../shared/account.service";
 import { WorkspaceNameDialog } from "../../shared/workspace-name.dialog";
 
 /** Adds a workspace. Open state comes from the page (`?add`, which the workspace menu links to). */
-export function AddWorkspaceDialog({ accountId, open, onOpenChange }: { accountId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function AddWorkspaceDialog({
+  accountId,
+  open,
+  onOpenChange,
+}: {
+  accountId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const { t } = useT();
   return (
     <WorkspaceNameDialog

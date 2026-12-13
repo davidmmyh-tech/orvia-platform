@@ -22,12 +22,16 @@ describe("BillingPage", () => {
     expect(screen.getByText("Test")).toBeInTheDocument();
     expect(screen.getByText("Renews on February 5, 2026")).toBeInTheDocument();
     expect(await screen.findByText("2 of 3")).toBeInTheDocument();
-    expect(screen.getByText("Unlimited")).toBeInTheDocument();
+    // The AI credits limit, and this month's credits.
+    expect(screen.getAllByText("Unlimited")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Change plan" })).toBeInTheDocument();
   });
 
   it("shows a running trial with its end, and its limits", async () => {
-    mockApi({ ...withUsage({ plan: "trial", trialEndsAt: "2026-01-20T10:00:00.000Z" }), "GET /v1/accounts/a1/subscription": () => ok(state(null)) });
+    mockApi({
+      ...withUsage({ plan: "trial", trialEndsAt: "2026-01-20T10:00:00.000Z" }),
+      "GET /v1/accounts/a1/subscription": () => ok(state(null)),
+    });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByRole("heading", { name: "Free trial" })).toBeInTheDocument();
     expect(screen.getByText("Your free trial ends on January 20, 2026.")).toBeInTheDocument();
@@ -38,18 +42,26 @@ describe("BillingPage", () => {
   it("says adding waits for a plan when there is none, in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({
-      ...withUsage({ plan: "none", features: [{ feature: "users", limit: null, used: 2, overridden: false }] }),
+      ...withUsage({
+        plan: "none",
+        features: [{ feature: "users", limit: null, used: 2, overridden: false }],
+      }),
       "GET /v1/accounts/a1/subscription": () => ok(state(null)),
     });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
-    expect(await screen.findByText("لا توجد خطة: إضافة الأشخاص ومساحات العمل تنتظر اختيار خطة.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("لا توجد خطة: إضافة الأشخاص ومساحات العمل تنتظر اختيار خطة."),
+    ).toBeInTheDocument();
   });
 
   it("cancels at period end after saying what ends and when; a refusal shows in the dialog", async () => {
     let canceled = false;
     mockApi({
       ...withUsage(),
-      "GET /v1/accounts/a1/subscription": () => ok(state(canceled ? { ...activeSubscription, cancelAtPeriodEnd: true } : activeSubscription)),
+      "GET /v1/accounts/a1/subscription": () =>
+        ok(
+          state(canceled ? { ...activeSubscription, cancelAtPeriodEnd: true } : activeSubscription),
+        ),
       "POST /v1/accounts/a1/subscription/cancel": () => {
         canceled = true;
         return ok({ ...activeSubscription, cancelAtPeriodEnd: true });
@@ -58,7 +70,9 @@ describe("BillingPage", () => {
     });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     fireEvent.click(await screen.findByRole("button", { name: "Cancel plan" }));
-    expect(screen.getByText(/Test Starter stays active until February 5, 2026, then ends/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Test Starter stays active until February 5, 2026, then ends/),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel at period end" }));
     expect(await screen.findByText("Ends on February 5, 2026")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Keep my plan" })).toBeInTheDocument();
@@ -73,9 +87,24 @@ describe("BillingPage", () => {
   });
 
   it("says why an ended plan ended, and offers the owner a new one", async () => {
-    mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state({ ...activeSubscription, status: "canceled", canceledAt: "2026-03-01T00:00:00.000Z", endReason: "renewal_failed" })) });
+    mockApi({
+      ...withUsage(),
+      "GET /v1/accounts/a1/subscription": () =>
+        ok(
+          state({
+            ...activeSubscription,
+            status: "canceled",
+            canceledAt: "2026-03-01T00:00:00.000Z",
+            endReason: "renewal_failed",
+          }),
+        ),
+    });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
-    expect(await screen.findByText(/We couldn't take the renewal payment after several tries/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument());
+    expect(
+      await screen.findByText(/We couldn't take the renewal payment after several tries/),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument(),
+    );
   });
 });

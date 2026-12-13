@@ -26,6 +26,12 @@ export const refundRequestOpen = () => new AppException(ErrorCode.refund_request
 
 export const refundTooLarge = () => new AppException(ErrorCode.refund_too_large, HttpStatus.CONFLICT, "More than is left to refund");
 
+/** The flag `add_ons` is off: nothing can be bought; add-ons bought keep counting. */
+export const addOnsClosed = () => new AppException(ErrorCode.add_ons_closed, HttpStatus.FORBIDDEN, "Add-ons are off (flag add_ons)");
+
+/** Not sold to this account now: no price in its region, no pack size, or the feature is unlimited for it. */
+export const addOnUnavailable = (why: string) => new AppException(ErrorCode.add_on_unavailable, HttpStatus.CONFLICT, `Add-on not available: ${why}`);
+
 export const notFound = (what = "Not found") => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, what);
 
 export const alreadyDecided = () => new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "Already decided");

@@ -12,7 +12,10 @@ type DeleteValues = z.infer<typeof deleteSchema>;
 
 /** Confirms the password, then deletes the workspace. A wrong password shows under its field. No markup. */
 export function useDeleteWorkspace(workspace: Workspace, onDone: () => void) {
-  const form = useAppForm<DeleteValues>({ resolver: zodResolver(deleteSchema), defaultValues: { password: "" } });
+  const form = useAppForm<DeleteValues>({
+    resolver: zodResolver(deleteSchema),
+    defaultValues: { password: "" },
+  });
   const remove = useMutation({
     mutationFn: (values: DeleteValues) => deleteWorkspace(workspace.id, values.password),
     onSuccess: async () => {
@@ -21,9 +24,15 @@ export function useDeleteWorkspace(workspace: Workspace, onDone: () => void) {
     },
     onError: (error) => {
       form.resetField("password");
-      if (error instanceof ApiError && error.errorCode === "invalid_credentials") form.setError("password", { type: "server", message: "account.delete.wrongPassword" });
+      if (error instanceof ApiError && error.errorCode === "invalid_credentials")
+        form.setError("password", { type: "server", message: "account.delete.wrongPassword" });
       else form.setServerErrors(error);
     },
   });
-  return { form, submit: form.handleSubmit((values) => remove.mutate(values)), pending: remove.isPending, reset: () => form.reset({ password: "" }) };
+  return {
+    form,
+    submit: form.handleSubmit((values) => remove.mutate(values)),
+    pending: remove.isPending,
+    reset: () => form.reset({ password: "" }),
+  };
 }

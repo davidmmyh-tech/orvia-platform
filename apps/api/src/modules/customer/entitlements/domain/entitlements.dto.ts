@@ -1,7 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsBoolean, IsDateString, IsInt, IsString, Length, Max, Min, ValidateIf, ValidateNested } from "class-validator";
-import { LimitFeature } from "../../../../generated/prisma/enums";
+import { CreditEntryKind, LimitFeature } from "../../../../generated/prisma/enums";
+import { PLAN_SOURCES, type PlanSource } from "./limit-rules";
 
 /** The largest number a limit can hold, as on packages. */
 export const MAX_LIMIT = 1_000_000;
@@ -26,26 +27,66 @@ export class UsageRowDto {
   @ApiProperty({ type: LimitValueDto, nullable: true, description: "Null when the account has no plan." })
   limit: LimitValueDto | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: "In use now: members plus invites still waiting, or workspaces. Null for AI credits until they are counted (billing part D).", example: 2 })
+  @ApiProperty({ type: Number, nullable: true, description: "In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.", example: 2 })
   used: number | null;
 
   @ApiProperty({ description: "Staff set this limit for the account; it replaces the plan's." })
   overridden: boolean;
+
+  @ApiProperty({ description: "People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.", example: 0 })
+  addOns: number;
+}
+
+/** The account's two AI credit balances (add-ons-and-credits.md, AI credits). */
+export class CreditsDto {
+  @ApiProperty({ description: "Monthly credits are unlimited: nothing is counted against them." })
+  unlimited: boolean;
+
+  @ApiProperty({ type: Number, nullable: true, description: "This month's allowance; null when unlimited.", example: 500 })
+  allowance: number | null;
+
+  @ApiProperty({ description: "Left this month, rollover included.", example: 320 })
+  monthly: number;
+
+  @ApiProperty({ description: "Left in packs bought, which never expire. Spent after the monthly balance.", example: 1000 })
+  packs: number;
+
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "When the monthly balance resets; null while there is no plan." })
+  nextResetAt: Date | null;
+
 }
 
 /** What an account may add, and what it uses (trial-and-limits.md). */
 export class UsageDto {
-  @ApiProperty({ enum: ["subscription", "trial", "none"], enumName: "PlanSource", description: "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).", example: "trial" })
-  plan: "subscription" | "trial" | "none";
+  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).", example: "trial" })
+  plan: PlanSource;
 
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "While the trial counts: when it ends." })
   trialEndsAt: Date | null;
 
-  @ApiProperty({ description: "Limits are enforced (flag plan_limits). Off: shown, but nothing is refused." })
-  enforced: boolean;
-
   @ApiProperty({ type: [UsageRowDto] })
   features: UsageRowDto[];
+
+  @ApiProperty({ type: CreditsDto })
+  credits: CreditsDto;
+}
+
+/** One change to an account's credits, with the balances after it. */
+export class CreditEntryDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ type: String, format: "date-time" }) at: Date;
+  @ApiProperty({ enum: CreditEntryKind, enumName: "CreditEntryKind" }) kind: CreditEntryKind;
+  @ApiProperty({ example: -1 }) monthlyDelta: number;
+  @ApiProperty({ example: 0 }) packsDelta: number;
+  @ApiProperty({ example: 319 }) monthlyAfter: number;
+  @ApiProperty({ example: 1000 }) packsAfter: number;
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Packs bought or removed: their payment." }) paymentId: string | null;
+  @ApiProperty({ type: Object, nullable: true, description: "Resets: { allowance, carried }; spending: what used it." }) detail: Record<string, unknown> | null;
+}
+
+export class CreditLedgerDto {
+  @ApiProperty({ type: [CreditEntryDto], description: "Newest first." }) items: CreditEntryDto[];
+  @ApiProperty({ type: String, nullable: true, description: "Pass as `before` for older entries; null at the start." }) nextCursor: string | null;
 }
 
 /** The account's trial as staff see it. */
@@ -64,6 +105,17 @@ export class LimitOverrideDto {
   @ApiProperty({ type: String, nullable: true, description: "Who set it; null if their staff account is gone." }) setByName: string | null;
 }
 
+/** An add-on an account bought (add-ons-and-credits.md). */
+export class AccountAddOnDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ description: "How many: people, workspaces or packs.", example: 2 }) quantity: number;
+  @ApiProperty({ type: Number, nullable: true, description: "Credit packs: the credits bought." }) credits: number | null;
+  @ApiProperty({ format: "uuid" }) paymentId: string;
+  @ApiProperty({ type: String, format: "date-time" }) boughtAt: Date;
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "A refund of its payment removed it." }) removedAt: Date | null;
+}
+
 /** One account's trial, usage and overrides, on its admin page. */
 export class AccountLimitsDto {
   @ApiProperty({ type: AccountTrialDto, nullable: true, description: "Null: the account never had a trial." })
@@ -74,6 +126,9 @@ export class AccountLimitsDto {
 
   @ApiProperty({ type: [LimitOverrideDto] })
   overrides: LimitOverrideDto[];
+
+  @ApiProperty({ type: [AccountAddOnDto], description: "Newest first, removed ones included." })
+  addOns: AccountAddOnDto[];
 }
 
 export class SetTrialEndDto {

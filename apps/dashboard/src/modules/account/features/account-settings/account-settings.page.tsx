@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
 /** The account's own settings: export, and delete. The admin only (the route and the API check). */
-export function AccountSettingsPage({ exportButton, deleteAccount }: { exportButton: ReactNode; deleteAccount: ReactNode }) {
+export function AccountSettingsPage({
+  exportButton,
+  deleteAccount,
+}: {
+  exportButton: ReactNode;
+  deleteAccount: ReactNode;
+}) {
   const { t } = useT();
   return (
     <section className="max-w-2xl space-y-6">

@@ -1,5 +1,5 @@
 import { formatMoney } from "@orvia/content";
-import type { AccountSuspensionReason, BillingPeriod, Currency, Locale, SubscriptionEndReason } from "../../../../generated/prisma/enums";
+import type { AccountSuspensionReason, BillingPeriod, Currency, LimitFeature, Locale, SubscriptionEndReason } from "../../../../generated/prisma/enums";
 
 /**
  * Customer emails, in English and Arabic. The one place the backend writes display text
@@ -52,10 +52,27 @@ export type EmailParams = {
   trial_started: { name: string; endsOn: string; link: string };
   trial_ending: { name: string; endsOn: string; link: string };
   trial_ended: { name: string; link: string };
+  // Someone asked the owner to choose a plan (trial-and-limits.md). `requester`: their name.
+  plan_requested: { name: string; requester: string; link: string };
   subscription_canceled: { name: string; packageName: string; reason: SubscriptionEndReason; link: string };
   refund_requested: { name: string; receiptNumber: string };
   refund_refunded: { name: string; receiptNumber: string; amount: number; currency: Currency; test: boolean };
   refund_refused: { name: string; receiptNumber: string };
+  // Add-ons (docs/features/billing/add-ons-and-credits.md). `credits`: a pack's credits in all.
+  add_on_bought: { name: string; feature: LimitFeature; quantity: number; credits: number | null; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
+};
+
+const count = (value: number, locale: Locale) => new Intl.NumberFormat(locale).format(value);
+
+/** What an add-on gave the team, in the reader's language. */
+const ADDED: Record<Locale, (p: EmailParams["add_on_bought"]) => string> = {
+  en: (p) =>
+    p.feature === "users"
+      ? `${count(p.quantity, "en")} more ${p.quantity === 1 ? "person" : "people"}`
+      : p.feature === "workspaces"
+        ? `${count(p.quantity, "en")} more ${p.quantity === 1 ? "workspace" : "workspaces"}`
+        : `${count(p.credits ?? 0, "en")} more AI credits`,
+  ar: (p) => (p.feature === "users" ? `${count(p.quantity, "ar")} أشخاص إضافيون` : p.feature === "workspaces" ? `${count(p.quantity, "ar")} مساحات عمل إضافية` : `${count(p.credits ?? 0, "ar")} رصيد ذكاء اصطناعي إضافي`),
 };
 
 const day = (iso: string, locale: Locale) => new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
@@ -537,6 +554,18 @@ const catalog: Catalog = {
       button: { label: "اختيار خطة", link: p.link },
     }),
   },
+  plan_requested: {
+    en: (p) => ({
+      subject: `${p.requester} asked you to choose an Orvia plan`,
+      paragraphs: [`Hi ${p.name},`, `${p.requester} asked you to choose a plan, so your team can get back to work. Until then, everyone can still sign in and see their work.`],
+      button: { label: "Choose a plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: `طلب منك ${p.requester} اختيار خطة في أورفيا`,
+      paragraphs: [`مرحبًا ${p.name}،`, `طلب منك ${p.requester} اختيار خطة ليعود فريقك إلى العمل. حتى ذلك الحين، يمكن للجميع تسجيل الدخول ورؤية عملهم.`],
+      button: { label: "اختيار خطة", link: p.link },
+    }),
+  },
   refund_requested: {
     en: (p) => ({ subject: "We received your refund request", paragraphs: [`Hi ${p.name},`, `We received your request for a refund of receipt ${p.receiptNumber}. Our team will look at it and email you the decision.`] }),
     ar: (p) => ({ subject: "استلمنا طلب الاسترداد", paragraphs: [`مرحبًا ${p.name}،`, `استلمنا طلبك لاسترداد مبلغ الإيصال ${p.receiptNumber}. سيراجعه فريقنا ويراسلك بالقرار.`] }),
@@ -549,6 +578,28 @@ const catalog: Catalog = {
     ar: (p) => ({
       subject: "استرداد مبلغك في الطريق",
       paragraphs: [`مرحبًا ${p.name}،`, `رددنا ${formatMoney(p.amount, p.currency, "ar")} من الإيصال ${p.receiptNumber} إلى البطاقة التي دفعت بها. قد تستغرق البنوك بضعة أيام لإظهاره. وانتهت الخطة التي دُفع لها.`, ...(p.test ? [TEST_AR] : [])],
+    }),
+  },
+  add_on_bought: {
+    en: (p) => ({
+      subject: "Added to your Orvia plan",
+      paragraphs: [
+        `Hi ${p.name},`,
+        p.feature === "aiCredits" ? `Your team has ${ADDED.en(p)}. They never expire and are used after the monthly ones.` : `Your team has ${ADDED.en(p)}, on top of your plan, for good.`,
+        `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`,
+        ...(p.test ? [TEST_EN] : []),
+      ],
+      button: { label: "See the receipt", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "أُضيف إلى خطتك في أورفيا",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        p.feature === "aiCredits" ? `أصبح لدى فريقك ${ADDED.ar(p)}. لا ينتهي ويُستخدم بعد الرصيد الشهري.` : `أصبح لدى فريقك ${ADDED.ar(p)} فوق خطتك، بشكل دائم.`,
+        `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`,
+        ...(p.test ? [TEST_AR] : []),
+      ],
+      button: { label: "عرض الإيصال", link: p.link },
     }),
   },
   refund_refused: {

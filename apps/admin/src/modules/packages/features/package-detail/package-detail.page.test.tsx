@@ -4,7 +4,8 @@ import { mockApi, ok, renderWithApp } from "@/test/render";
 import { activePackage, draftPackage } from "../../shared/test-data";
 import { PackageDetailPage } from "./package-detail.page";
 
-const render = (id: string) => renderWithApp(<PackageDetailPage packageId={id} back={null} statusActions={() => null} />);
+const render = (id: string) =>
+  renderWithApp(<PackageDetailPage packageId={id} back={null} statusActions={() => null} />);
 
 describe("PackageDetailPage", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -12,7 +13,9 @@ describe("PackageDetailPage", () => {
   it("shows what a draft still needs before it can be published", async () => {
     mockApi({ "GET /v1/admin/packages/p2": () => ok(draftPackage) });
     render("p2");
-    expect(await screen.findByText(/Description in English, Description in Arabic, Users limit/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Description in English, Description in Arabic, Users limit/),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("Not set")).toHaveLength(3);
     expect(screen.getAllByText("Not sold")).toHaveLength(8);
   });
@@ -28,13 +31,19 @@ describe("PackageDetailPage", () => {
     expect(screen.getByRole("button", { name: "Edit Details" })).toBeDisabled();
     fireEvent.click(screen.getByRole("switch", { name: "Users: unlimited" }));
     fireEvent.click(screen.getByRole("switch", { name: "Roll over unused credits" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Most credits rolled over" }), { target: { value: "250" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Most credits rolled over" }), {
+      target: { value: "250" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "PATCH")).toBe(true));
     expect(await requests.find((r) => r.method === "PATCH")!.json()).toEqual({
       revision: 4,
-      limits: { users: { unlimited: true, max: null }, workspaces: { unlimited: true, max: null }, aiCredits: { unlimited: false, max: 500 } },
+      limits: {
+        users: { unlimited: true, max: null },
+        workspaces: { unlimited: true, max: null },
+        aiCredits: { unlimited: false, max: 500 },
+      },
       rollover: { enabled: true, cap: 250 },
     });
   });
@@ -45,7 +54,9 @@ describe("PackageDetailPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit Limits and AI credits" }));
     fireEvent.click(screen.getByRole("switch", { name: "AI credits a month: unlimited" }));
     fireEvent.click(screen.getByRole("switch", { name: "Roll over unused credits" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Users: most allowed" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Users: most allowed" }), {
+      target: { value: "" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Set a number, or choose unlimited.")).toBeInTheDocument();
     expect(screen.getByText("Unlimited credits have nothing to roll over.")).toBeInTheDocument();
@@ -65,11 +76,17 @@ describe("PackageDetailPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(await screen.findAllByText("Fill this in.")).not.toHaveLength(0);
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Feature 2 in English" }), { target: { value: "Shared brief" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Feature 2 in Arabic" }), { target: { value: "موجز مشترك" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Feature 2 in English" }), {
+      target: { value: "Shared brief" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Feature 2 in Arabic" }), {
+      target: { value: "موجز مشترك" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     fireEvent.click(await screen.findByRole("button", { name: "Move feature 2 up" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Most popular (shows the section's badge)" }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Most popular (shows the section's badge)" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
@@ -92,7 +109,9 @@ describe("PackageDetailPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit Landing card" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit feature 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Button in Arabic" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Button in Arabic" }), {
+      target: { value: "" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Add at least one feature.")).toBeInTheDocument();
     expect(requests.filter((r) => r.method === "PUT")).toHaveLength(0);

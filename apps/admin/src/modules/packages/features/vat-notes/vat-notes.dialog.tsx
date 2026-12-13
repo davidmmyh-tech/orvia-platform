@@ -1,7 +1,15 @@
 import { priceRegions } from "@orvia/content/billing";
 import { FormError, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { useState } from "react";
 import { REGION_LABELS } from "../../shared/package-labels";
 import { useVatNotes } from "./use-vat-notes";
@@ -27,7 +35,8 @@ export function VatNotesDialog() {
         <DialogHeader>
           <DialogTitle>VAT notes</DialogTitle>
           <DialogDescription>
-            What each region's prices include, shown under prices. The system never calculates VAT: the prices you type are what customers pay.
+            What each region's prices include, shown under prices. The system never calculates VAT:
+            the prices you type are what customers pay.
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-6" onSubmit={submit} noValidate aria-busy={loading}>
@@ -35,8 +44,20 @@ export function VatNotesDialog() {
           {priceRegions.map((region) => (
             <fieldset key={region} className="space-y-3">
               <legend className="text-sm font-semibold">{REGION_LABELS[region]}</legend>
-              <TextField id={`vat-${region}-en`} label="In English" error={errors[region]?.en} {...form.register(`${region}.en`)} />
-              <TextField id={`vat-${region}-ar`} label="In Arabic" dir="rtl" lang="ar" error={errors[region]?.ar} {...form.register(`${region}.ar`)} />
+              <TextField
+                id={`vat-${region}-en`}
+                label="In English"
+                error={errors[region]?.en}
+                {...form.register(`${region}.en`)}
+              />
+              <TextField
+                id={`vat-${region}-ar`}
+                label="In Arabic"
+                dir="rtl"
+                lang="ar"
+                error={errors[region]?.ar}
+                {...form.register(`${region}.ar`)}
+              />
             </fieldset>
           ))}
           <DialogFooter>

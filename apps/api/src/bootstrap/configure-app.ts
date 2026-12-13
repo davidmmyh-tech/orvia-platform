@@ -44,7 +44,7 @@ export function configureApp(app: NestExpressApplication): void {
 }
 
 /** Both apps call it before their first write. */
-const SHARED_PATHS = new Set(["/v1/csrf"]);
+const SHARED_PATHS = new Set(["/v1/csrf", "/v1/flags"]);
 
 /**
  * The full spec split by route group, for two Swagger UIs: /docs/admin (staff routes) and

@@ -87,6 +87,11 @@ export class TrialSettings {
     this.logger.info({ event: PackagesEvent.trialSettingSaved, actorId, enabled: after.enabled, days: after.days }, "Trial setting saved");
 
     if (JSON.stringify(publicTrial(before)) !== JSON.stringify(publicTrial(after))) await this.packages.refreshPublic(actorId);
+    // Running trials follow the setting: its limits, and its length moved by the change in days.
+    if (before) {
+      const limitsChanged = JSON.stringify(before.limits) !== JSON.stringify(after.limits);
+      await this.trials.applySetting({ daysDelta: after.days - before.days, limits: limitsChanged ? (after.limits as Prisma.InputJsonValue) : null });
+    }
     if (after.enabled) await this.trials.backfill();
     return this.state();
   }

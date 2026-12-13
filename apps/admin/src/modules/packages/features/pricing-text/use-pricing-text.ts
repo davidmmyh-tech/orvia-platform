@@ -6,7 +6,11 @@ import { useState } from "react";
 import { queryClient } from "@/lib/api";
 import { pricingTextQuery } from "../../shared/packages-queries";
 import { updatePricingText } from "../../shared/packages.service";
-import { pricingTextSchema, type PricingTextValues, toPricingTextValues } from "./pricing-text.schema";
+import {
+  pricingTextSchema,
+  type PricingTextValues,
+  toPricingTextValues,
+} from "./pricing-text.schema";
 
 /**
  * The pricing section's text: one form, one section open at a time. Save sends the whole text;
@@ -16,7 +20,10 @@ export function usePricingText() {
   const query = useQuery(pricingTextQuery);
   const text = (query.data?.text ?? null) as PricingText | null;
   const [open, setOpen] = useState<string | null>(null);
-  const form = useAppForm<PricingTextValues>({ resolver: zodResolver(pricingTextSchema), values: text ? toPricingTextValues(text) : undefined });
+  const form = useAppForm<PricingTextValues>({
+    resolver: zodResolver(pricingTextSchema),
+    values: text ? toPricingTextValues(text) : undefined,
+  });
   const save = useMutation({
     mutationFn: (values: PricingTextValues) => updatePricingText(values.text),
     onSuccess: (saved) => {

@@ -13,7 +13,10 @@ type DeleteValues = z.infer<typeof deleteSchema>;
 /** Loads what goes (while open), confirms the password, then schedules the deletion. No markup. */
 export function useDeleteAccount(accountId: string, open: boolean, onScheduled: () => void) {
   const preview = useQuery({ ...accountDeletionQuery(accountId), enabled: open });
-  const form = useAppForm<DeleteValues>({ resolver: zodResolver(deleteSchema), defaultValues: { password: "" } });
+  const form = useAppForm<DeleteValues>({
+    resolver: zodResolver(deleteSchema),
+    defaultValues: { password: "" },
+  });
   const request = useMutation({
     mutationFn: (values: DeleteValues) => requestAccountDeletion(accountId, values.password),
     onSuccess: async () => {
@@ -22,9 +25,19 @@ export function useDeleteAccount(accountId: string, open: boolean, onScheduled: 
     },
     onError: (error) => {
       form.resetField("password");
-      if (error instanceof ApiError && error.errorCode === "invalid_credentials") form.setError("password", { type: "server", message: "account.deleteAccount.wrongPassword" });
+      if (error instanceof ApiError && error.errorCode === "invalid_credentials")
+        form.setError("password", {
+          type: "server",
+          message: "account.deleteAccount.wrongPassword",
+        });
       else form.setServerErrors(error);
     },
   });
-  return { preview, form, submit: form.handleSubmit((values) => request.mutate(values)), pending: request.isPending, reset: () => form.reset({ password: "" }) };
+  return {
+    preview,
+    form,
+    submit: form.handleSubmit((values) => request.mutate(values)),
+    pending: request.isPending,
+    reset: () => form.reset({ password: "" }),
+  };
 }

@@ -1,5 +1,6 @@
 import { PageLoader } from "@orvia/ui/app/loader";
 import { createRoute, createRouter, redirect } from "@tanstack/react-router";
+import { aiRoutes } from "./modules/ai";
 import { authRoutes } from "./modules/auth";
 import { billingRoutes } from "./modules/billing";
 import { cmsRoutes } from "./modules/cms";
@@ -21,11 +22,24 @@ const homeRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   ...authRoutes,
-  signedInRoute.addChildren([homeRoute, ...cmsRoutes, ...flagsRoutes, ...usersRoutes, ...packagesRoutes, ...billingRoutes, ...monitoringRoutes, ...staffRoutes]),
+  signedInRoute.addChildren([
+    homeRoute,
+    ...cmsRoutes,
+    ...flagsRoutes,
+    ...usersRoutes,
+    ...packagesRoutes,
+    ...aiRoutes,
+    ...billingRoutes,
+    ...monitoringRoutes,
+    ...staffRoutes,
+  ]),
 ]);
 
 /** A route still checking (the session, first): the Orvia loader, after a second, so fast loads show nothing. */
-export const router = createRouter({ routeTree, defaultPendingComponent: () => <PageLoader className="min-h-dvh" /> });
+export const router = createRouter({
+  routeTree,
+  defaultPendingComponent: () => <PageLoader className="min-h-dvh" />,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

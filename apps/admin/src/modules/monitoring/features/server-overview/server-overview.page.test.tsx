@@ -18,7 +18,15 @@ const sample = (minute: number, overrides: Partial<MonitoringSample> = {}): Moni
   ...overrides,
 });
 
-const RULES = ["eventLoop", "heap", "hostMemory", "disk", "cpu", "serverErrors", "database"] as const;
+const RULES = [
+  "eventLoop",
+  "heap",
+  "hostMemory",
+  "disk",
+  "cpu",
+  "serverErrors",
+  "database",
+] as const;
 
 const overview = (overrides: Partial<MonitoringOverview> = {}): MonitoringOverview => ({
   sampledAt: "2026-12-11T09:02:00.000Z",
@@ -34,11 +42,35 @@ const overview = (overrides: Partial<MonitoringOverview> = {}): MonitoringOvervi
     eventLoopLagP99Ms: 21,
     nodeVersion: "v22.12.0",
   },
-  host: { platform: "linux", cpuCount: 4, loadAverage: [0.4, 0.3, 0.2], memoryTotalMb: 8192, memoryUsedPercent: 41.2, diskTotalGb: 80, diskUsedPercent: 37.5 },
+  host: {
+    platform: "linux",
+    cpuCount: 4,
+    loadAverage: [0.4, 0.3, 0.2],
+    memoryTotalMb: 8192,
+    memoryUsedPercent: 41.2,
+    diskTotalGb: 80,
+    diskUsedPercent: 37.5,
+  },
   database: { up: true, pingMs: 3 },
-  requests: { requestsPerMinute: 84, errors4xx: 2, errors5xx: 0, errorRatePercent: 0, p50Ms: 25, p95Ms: 100, p99Ms: 250, inFlight: 1 },
+  requests: {
+    requestsPerMinute: 84,
+    errors4xx: 2,
+    errors5xx: 0,
+    errorRatePercent: 0,
+    p50Ms: 25,
+    p95Ms: 100,
+    p99Ms: 250,
+    inFlight: 1,
+  },
   routes: [
-    { method: "POST", route: "/v1/admin/content/entries/:key/publish", count: 12, errors5xx: 1, p95Ms: 500, maxMs: 900 },
+    {
+      method: "POST",
+      route: "/v1/admin/content/entries/:key/publish",
+      count: 12,
+      errors5xx: 1,
+      p95Ms: 500,
+      maxMs: 900,
+    },
     { method: "GET", route: "(unmatched)", count: 3, errors5xx: 0, p95Ms: 5, maxMs: 6 },
   ],
   rules: RULES.map((id) => ({ id, state: "ok" as const, value: 1, since: null })),
@@ -50,7 +82,13 @@ const overview = (overrides: Partial<MonitoringOverview> = {}): MonitoringOvervi
 function mock(data: MonitoringOverview) {
   return mockApi({
     "GET /v1/admin/monitoring/overview": () => ok(data),
-    "GET /health/ready": () => ok({ services: [{ name: "database", up: true }, { name: "redis", up: true }] }),
+    "GET /health/ready": () =>
+      ok({
+        services: [
+          { name: "database", up: true },
+          { name: "redis", up: true },
+        ],
+      }),
   });
 }
 
@@ -81,13 +119,17 @@ describe("ServerOverviewPage", () => {
     mock(
       overview({
         rules: RULES.map((id) =>
-          id === "heap" ? { id, state: "firing" as const, value: 91, since: "2026-12-11T08:55:00.000Z" } : { id, state: "ok" as const, value: 1, since: null },
+          id === "heap"
+            ? { id, state: "firing" as const, value: 91, since: "2026-12-11T08:55:00.000Z" }
+            : { id, state: "ok" as const, value: 1, since: null },
         ),
       }),
     );
     renderWithApp(<ServerOverviewPage />);
 
-    expect(await screen.findByText("1 above a limit for too long. Look at the alerts below.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("1 above a limit for too long. Look at the alerts below."),
+    ).toBeInTheDocument();
     const heapRule = screen.getByRole("rowheader", { name: "Heap use" }).closest("tr")!;
     expect(within(heapRule).getByText("Alert")).toBeInTheDocument();
     expect(within(heapRule).getByText(/^since /)).toBeInTheDocument();
@@ -96,12 +138,22 @@ describe("ServerOverviewPage", () => {
   });
 
   it("waits for the first sample after a start", async () => {
-    mock(overview({ sampledAt: null, process: null, host: null, database: null, series: [], routes: [] }));
+    mock(
+      overview({
+        sampledAt: null,
+        process: null,
+        host: null,
+        database: null,
+        series: [],
+        routes: [],
+      }),
+    );
     renderWithApp(<ServerOverviewPage />);
 
-    expect(await screen.findByText("The first sample arrives within 5 seconds of a start.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("The first sample arrives within 5 seconds of a start."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByText("No requests yet.")).toBeInTheDocument();
   });
-
 });

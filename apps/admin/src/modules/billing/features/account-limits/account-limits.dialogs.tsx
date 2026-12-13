@@ -1,7 +1,15 @@
 import { DatePicker } from "@orvia/ui/app/date-picker";
 import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { Input } from "@orvia/ui/ui/input";
 import { Label } from "@orvia/ui/ui/label";
 import { Switch } from "@orvia/ui/ui/switch";
@@ -11,12 +19,34 @@ import { Controller, type FieldError } from "react-hook-form";
 import type { LimitFeature } from "../../shared/billing.service";
 import { useClearOverride, useSetOverride, useTrialEnd } from "./use-account-limits";
 
-export const FEATURE_LABELS: Record<LimitFeature, string> = { users: "Users", workspaces: "Workspaces", aiCredits: "AI credits a month" };
+export const FEATURE_LABELS: Record<LimitFeature, string> = {
+  users: "Users",
+  workspaces: "Workspaces",
+  aiCredits: "AI credits a month",
+};
 
 type Form = { pending: boolean; done: boolean; reset: () => void };
 
 /** A dialog that keeps its confirmation until closed, and cannot close mid-save. UI only. */
-function ChangeDialog({ trigger, title, description, doneText, form, children, onSubmit, action }: { trigger: string; title: string; description: string; doneText: string; form: Form; children: ReactNode; onSubmit: () => void; action: string }) {
+function ChangeDialog({
+  trigger,
+  title,
+  description,
+  doneText,
+  form,
+  children,
+  onSubmit,
+  action,
+}: {
+  trigger: string;
+  title: string;
+  description: string;
+  doneText: string;
+  form: Form;
+  children: ReactNode;
+  onSubmit: () => void;
+  action: string;
+}) {
   const [open, setOpen] = useState(false);
   const onOpenChange = (next: boolean) => {
     if (!next && form.pending) return;
@@ -67,7 +97,15 @@ function ChangeDialog({ trigger, title, description, doneText, form, children, o
   );
 }
 
-function ReasonField({ id, error, register }: { id: string; error?: FieldError; register: object }) {
+function ReasonField({
+  id,
+  error,
+  register,
+}: {
+  id: string;
+  error?: FieldError;
+  register: object;
+}) {
   return (
     <Field id={id} label="Reason (for the audit record)" error={error}>
       <Textarea {...fieldAria(id, { error })} {...register} />
@@ -76,7 +114,15 @@ function ReasonField({ id, error, register }: { id: string; error?: FieldError; 
 }
 
 /** Staff move one account's trial end, with a reason. UI only; see useTrialEnd. */
-export function TrialEndDialog({ accountId, endsAt, startsAt }: { accountId: string; endsAt: string; startsAt: string }) {
+export function TrialEndDialog({
+  accountId,
+  endsAt,
+  startsAt,
+}: {
+  accountId: string;
+  endsAt: string;
+  startsAt: string;
+}) {
   const f = useTrialEnd(accountId, endsAt);
   const errors = f.form.formState.errors;
   return (
@@ -94,16 +140,34 @@ export function TrialEndDialog({ accountId, endsAt, startsAt }: { accountId: str
         <Controller
           control={f.form.control}
           name="day"
-          render={({ field }) => <DatePicker {...fieldAria("trial-end-day", { error: errors.day })} value={field.value} onChange={field.onChange} onBlur={field.onBlur} min={startsAt.slice(0, 10)} />}
+          render={({ field }) => (
+            <DatePicker
+              {...fieldAria("trial-end-day", { error: errors.day })}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              min={startsAt.slice(0, 10)}
+            />
+          )}
         />
       </Field>
-      <ReasonField id="trial-end-reason" error={errors.reason} register={f.form.register("reason")} />
+      <ReasonField
+        id="trial-end-reason"
+        error={errors.reason}
+        register={f.form.register("reason")}
+      />
     </ChangeDialog>
   );
 }
 
 /** Staff set one feature's limit for this account, with a reason. UI only; see useSetOverride. */
-export function SetOverrideDialog({ accountId, feature }: { accountId: string; feature: LimitFeature }) {
+export function SetOverrideDialog({
+  accountId,
+  feature,
+}: {
+  accountId: string;
+  feature: LimitFeature;
+}) {
   const f = useSetOverride(accountId, feature);
   const errors = f.form.formState.errors;
   const id = `override-${feature}`;
@@ -129,7 +193,14 @@ export function SetOverrideDialog({ accountId, feature }: { accountId: string; f
         )}
       />
       <Field id={`${id}-max`} label="Most allowed" error={errors.max}>
-        <Input inputMode="numeric" dir="ltr" className="max-w-40" disabled={f.form.watch("unlimited")} {...fieldAria(`${id}-max`, { error: errors.max })} {...f.form.register("max")} />
+        <Input
+          inputMode="numeric"
+          dir="ltr"
+          className="max-w-40"
+          disabled={f.form.watch("unlimited")}
+          {...fieldAria(`${id}-max`, { error: errors.max })}
+          {...f.form.register("max")}
+        />
       </Field>
       <ReasonField id={`${id}-reason`} error={errors.reason} register={f.form.register("reason")} />
     </ChangeDialog>
@@ -137,7 +208,13 @@ export function SetOverrideDialog({ accountId, feature }: { accountId: string; f
 }
 
 /** Staff clear an override: the plan's limit applies again. UI only; see useClearOverride. */
-export function ClearOverrideDialog({ accountId, feature }: { accountId: string; feature: LimitFeature }) {
+export function ClearOverrideDialog({
+  accountId,
+  feature,
+}: {
+  accountId: string;
+  feature: LimitFeature;
+}) {
   const f = useClearOverride(accountId, feature);
   const errors = f.form.formState.errors;
   return (
@@ -151,7 +228,11 @@ export function ClearOverrideDialog({ accountId, feature }: { accountId: string;
       onSubmit={() => void f.submit()}
     >
       <FormError error={errors.root} />
-      <ReasonField id={`clear-${feature}-reason`} error={errors.reason} register={f.form.register("reason")} />
+      <ReasonField
+        id={`clear-${feature}-reason`}
+        error={errors.reason}
+        register={f.form.register("reason")}
+      />
     </ChangeDialog>
   );
 }

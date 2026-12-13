@@ -28,6 +28,14 @@ export const SubscriptionsEvent = {
   renewalFailed: "subscriptions.renewal_job_failed",
 } as const;
 
+/** Add-ons (add-ons-and-credits.md). */
+export const AddOnsEvent = {
+  started: "add_ons.started",
+  bought: "add_ons.bought",
+  failed: "add_ons.failed",
+  removed: "add_ons.removed",
+} as const;
+
 export const RefundsEvent = {
   requested: "refunds.requested",
   decided: "refunds.decided",

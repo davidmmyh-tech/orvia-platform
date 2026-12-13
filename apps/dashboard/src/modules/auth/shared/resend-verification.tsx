@@ -27,7 +27,12 @@ export function ResendVerification({ email }: { email?: string }) {
           {t("auth.checkEmail.resent")}
         </p>
       )}
-      <Button type="submit" variant={email ? "outline" : "default"} className="w-full" loading={pending}>
+      <Button
+        type="submit"
+        variant={email ? "outline" : "default"}
+        className="w-full"
+        loading={pending}
+      >
         {pending ? t("auth.checkEmail.resending") : t("auth.checkEmail.resend")}
       </Button>
     </form>

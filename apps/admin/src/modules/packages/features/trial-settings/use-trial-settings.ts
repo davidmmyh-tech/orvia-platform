@@ -5,7 +5,11 @@ import { useState } from "react";
 import { type FieldValues, useFieldArray } from "react-hook-form";
 import { queryClient } from "@/lib/api";
 import { trialSettingsQuery } from "../../shared/packages-queries";
-import { type SetTrialSettingBody, type TrialSetting, updateTrialSettings } from "../../shared/packages.service";
+import {
+  type SetTrialSettingBody,
+  type TrialSetting,
+  updateTrialSettings,
+} from "../../shared/packages.service";
 import {
   type CardValues,
   cardSchema,
@@ -66,7 +70,11 @@ function useFeatureList(card: ReturnType<typeof useSettingForm<CardValues>>) {
       setEditing(list.fields.length);
     },
     done: async () => {
-      if (editing !== null && (await card.form.trigger(`features.${String(editing)}` as `features.${number}`))) setEditing(null);
+      if (
+        editing !== null &&
+        (await card.form.trigger(`features.${String(editing)}` as `features.${number}`))
+      )
+        setEditing(null);
     },
     remove: (index: number) => {
       list.remove(index);
@@ -82,12 +90,32 @@ export function useTrialSettings() {
   const [open, setOpen] = useState<SectionId | null>(null);
   const close = () => setOpen(null);
   const saved: TrialSetting | null = state.data?.setting ?? null;
-  const values = <T,>(to: (s: TrialSetting) => T) => (saved ? to(saved) : undefined);
+  const values = <T>(to: (s: TrialSetting) => T) => (saved ? to(saved) : undefined);
 
-  const setup = useSettingForm<SetupValues>(setupSchema, EMPTY_SETUP, (v) => toRequest(null, { trial: { enabled: v.enabled, days: v.days }, limits: v.limits }), close);
-  const trial = useSettingForm<TrialValues>(trialSchema, values(toTrialValues), (v) => toRequest(saved, { trial: v }), close);
-  const limits = useSettingForm<LimitsValues>(limitsSchema, values(toLimitsValues), (v) => toRequest(saved, { limits: v }), close);
-  const card = useSettingForm<CardValues>(cardSchema, values(toCardValues), (v) => toRequest(saved, { card: v }), close);
+  const setup = useSettingForm<SetupValues>(
+    setupSchema,
+    EMPTY_SETUP,
+    (v) => toRequest(null, { trial: { enabled: v.enabled, days: v.days }, limits: v.limits }),
+    close,
+  );
+  const trial = useSettingForm<TrialValues>(
+    trialSchema,
+    values(toTrialValues),
+    (v) => toRequest(saved, { trial: v }),
+    close,
+  );
+  const limits = useSettingForm<LimitsValues>(
+    limitsSchema,
+    values(toLimitsValues),
+    (v) => toRequest(saved, { limits: v }),
+    close,
+  );
+  const card = useSettingForm<CardValues>(
+    cardSchema,
+    values(toCardValues),
+    (v) => toRequest(saved, { card: v }),
+    close,
+  );
   const features = useFeatureList(card);
 
   return {

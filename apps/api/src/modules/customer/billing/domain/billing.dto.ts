@@ -1,6 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsIn, IsInt, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
-import { BillingPeriod, Currency, PaymentKind, PaymentPurpose, PaymentStatus, PriceRegion, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "../../../../generated/prisma/enums";
+import { BillingPeriod, Currency, LimitFeature, PaymentKind, PaymentPurpose, PaymentStatus, PriceRegion, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "../../../../generated/prisma/enums";
+import { AccountAddOnDto } from "../../entitlements/entitlements.module";
+import { MAX_ADD_ON_QUANTITY } from "./add-on-rules";
 
 const PERIODS = Object.values(BillingPeriod);
 
@@ -23,6 +25,22 @@ export class StartSubscriptionDto {
   @ApiProperty({ format: "uuid", description: "Made by the client once per attempt: the same key again answers the same subscription instead of starting another." })
   @IsUUID()
   startKey: string;
+}
+
+export class BuyAddOnDto {
+  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature", description: "users and workspaces add to the limit; aiCredits buys credit packs." })
+  @IsIn(Object.values(LimitFeature))
+  feature: LimitFeature;
+
+  @ApiProperty({ description: "How many people, workspaces or packs.", minimum: 1, maximum: MAX_ADD_ON_QUANTITY, example: 2 })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ADD_ON_QUANTITY)
+  quantity: number;
+
+  @ApiProperty({ format: "uuid", description: "Made by the client once per attempt: the same key again answers the same purchase instead of buying twice." })
+  @IsUUID()
+  purchaseKey: string;
 }
 
 export class ScheduleChangeDto {
@@ -122,6 +140,44 @@ export class SubscriptionStateDto {
   @ApiProperty({ description: "The region's slot runs the simulator: a payment now is a test, and no money moves." }) simulated: boolean;
 }
 
+/** One add-on as this account can buy it now. */
+export class AddOnOfferDto {
+  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ type: Number, nullable: true, description: "One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.", example: 9900 }) unitPrice: number | null;
+  @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
+  @ApiProperty({ type: Number, nullable: true, description: "aiCredits: credits in one pack.", example: 500 }) packSize: number | null;
+  @ApiProperty({
+    enum: ["no_plan", "unlimited", "not_sold"],
+    enumName: "AddOnUnavailableReason",
+    nullable: true,
+    description: "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.",
+  })
+  unavailable: "no_plan" | "unlimited" | "not_sold" | null;
+}
+
+/** What the account bought, and what it can buy in its region (add-ons-and-credits.md). */
+export class AddOnsDto {
+  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
+  @ApiProperty({ description: "Buying is open (flag add_ons)." }) open: boolean;
+  @ApiProperty({ description: "The region's payment slot is running." }) paymentsOpen: boolean;
+  @ApiProperty({ description: "The region's slot runs the simulator: a payment now is a test." }) simulated: boolean;
+  @ApiProperty({ type: [AddOnOfferDto] }) offers: AddOnOfferDto[];
+  @ApiProperty({ type: [AccountAddOnDto], description: "Newest first; removed ones (refunded) included." }) bought: AccountAddOnDto[];
+}
+
+export class AddOnPurchaseDto {
+  @ApiProperty({ enum: PaymentStatus, enumName: "PaymentStatus", description: "succeeded: the add-on counts now. pending: it counts once the provider confirms." }) status: PaymentStatus;
+  @ApiProperty({ format: "uuid" }) paymentId: string;
+  @ApiProperty({ type: AccountAddOnDto, nullable: true, description: "Once paid." }) addOn: AccountAddOnDto | null;
+  @ApiProperty({ type: String, nullable: true, description: "A real provider's page to pay on; null with the simulator." }) checkoutUrl: string | null;
+}
+
+export class PaymentAddOnDto {
+  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ example: 2 }) quantity: number;
+  @ApiProperty({ type: Number, nullable: true, description: "Credit packs: the credits in all." }) credits: number | null;
+}
+
 export class CardDto {
   @ApiProperty({ example: "visa" }) brand: string;
   @ApiProperty({ example: "4242" }) last4: string;
@@ -146,6 +202,7 @@ export class PaymentDto {
   @ApiProperty({ type: CardDto, nullable: true }) card: CardDto | null;
   @ApiProperty({ type: String, nullable: true, description: "Failed: the provider's reason, such as card_declined or card_region_mismatch." }) failureCode: string | null;
   @ApiProperty({ type: LocalizedTextDto, nullable: true, description: "Charges: the package paid for." }) packageName: LocalizedTextDto | null;
+  @ApiProperty({ type: PaymentAddOnDto, nullable: true, description: "Add-on charges: what was bought." }) addOn: PaymentAddOnDto | null;
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", nullable: true }) period: BillingPeriod | null;
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "The paid period it bought." }) periodStartsAt: string | null;
   @ApiProperty({ type: String, format: "date-time", nullable: true }) periodEndsAt: string | null;

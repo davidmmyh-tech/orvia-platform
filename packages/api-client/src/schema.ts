@@ -807,7 +807,7 @@ export interface paths {
         };
         /**
          * The signed-in user
-         * @description The user, their accounts with their role, and the workspaces they can open.
+         * @description The user, their accounts with their role, plan and usage (limits, add-ons, AI credits left), and the workspaces they can open.
          */
         get: operations["auth_me"];
         put?: never;
@@ -1273,9 +1273,33 @@ export interface paths {
         get: operations["trialSettings_get"];
         /**
          * Change the trial setting
-         * @description Staff admins. Applies to accounts activated from now; trials already started keep their days and limits. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.
+         * @description Staff admins. New trials start under it, and running trials follow it: its limits, and their end moved by the change in days (an end already passed ends the trial now); this month's AI credits move by the change in allowance. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.
          */
         put: operations["trialSettings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/add-on-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Add-on prices
+         * @description Staff admins. The prices (null until first saved: nothing can be bought) and the numbers to watch: sales, totals per currency, credits spent and refused per day, accounts at 0 credits.
+         */
+        get: operations["addOnPrices_get"];
+        /**
+         * Change the add-on prices
+         * @description Staff admins. Applies to purchases from now; add-ons bought keep what they were bought at. Recorded as `add_on_prices.updated` with the fields changed.
+         */
+        put: operations["addOnPrices_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1443,6 +1467,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/customer-accounts/{accountId}/credit-ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's credit ledger
+         * @description Read-only: every change to its AI credits (resets, packs bought or removed, spending), with the balances after it, newest first, 100 at a time.
+         */
+        get: operations["customerAccounts_listCreditLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/customer-accounts/{accountId}/limits": {
         parameters: {
             query?: never;
@@ -1452,7 +1496,7 @@ export interface paths {
         };
         /**
          * An account's trial, usage and overrides
-         * @description Read-only: the trial (null if it never had one), where its limits come from with what is in use, and staff overrides with their reasons.
+         * @description Read-only: the trial (null if it never had one), where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought.
          */
         get: operations["customerAccounts_getLimits"];
         put?: never;
@@ -1689,6 +1733,50 @@ export interface paths {
         get: operations["usage_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/add-ons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Add-ons bought, and what can be bought
+         * @description Every member, read-only. Each add-on with its price in the account's region now, or why it cannot be bought (no plan, unlimited, not sold).
+         */
+        get: operations["addOns_list"];
+        put?: never;
+        /**
+         * Buy an add-on
+         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.
+         */
+        post: operations["addOns_buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/plan-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the owner to choose a plan
+         * @description Admins and members, while the account has no plan: emails the owner. Once a day per person and account.
+         */
+        post: operations["planRequest_send"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2000,6 +2088,138 @@ export interface paths {
         };
         /** What deleting my user deletes */
         get: operations["me_deletionPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI settings
+         * @description Staff admins. Token prices and the credit's value (null until first saved: AI actions are refused), the provider and model in use, and chat replies in the last 30 days by provider.
+         */
+        get: operations["aiSettings_get"];
+        /**
+         * Change the AI settings
+         * @description Staff admins. Applies to actions from now. Recorded as `ai_settings.updated` with the fields changed.
+         */
+        put: operations["aiSettings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's conversations
+         * @description Newest first, with whether replies can be asked for now.
+         */
+        get: operations["chat_list"];
+        put?: never;
+        /**
+         * Start a conversation
+         * @description Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+         */
+        post: operations["chat_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A conversation with its messages
+         * @description Messages oldest first; replies with the credits each used.
+         */
+        get: operations["chat_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a conversation
+         * @description By who started it, or the owner and admins (`forbidden` otherwise). Its messages go with it.
+         */
+        delete: operations["chat_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a message
+         * @description Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+         */
+        post: operations["chat_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stream the reply to the last message
+         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         */
+        post: operations["chat_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which features are on
+         * @description The customer-facing feature flags, so the apps hide or disable what is off. A few seconds behind a switch (the flags cache); the API refuses on its own either way.
+         */
+        get: operations["flags_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2722,7 +2942,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "plan_limits";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -3259,10 +3479,80 @@ export interface components {
             simulated: boolean;
         };
         /**
-         * @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced.
+         * @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused.
          * @enum {string}
          */
         PlanSource: "subscription" | "trial" | "none";
+        /** @enum {string} */
+        LimitFeature: "users" | "workspaces" | "aiCredits";
+        LimitValueDto: {
+            /**
+             * @description Unlimited is a flag, never a number. True: `max` is ignored.
+             * @example false
+             */
+            unlimited: boolean;
+            /**
+             * @description The maximum when not unlimited. Null when unlimited.
+             * @example 3
+             */
+            max: number | null;
+        };
+        UsageRowDto: {
+            /** @example workspaces */
+            feature: components["schemas"]["LimitFeature"];
+            /** @description Null when the account has no plan. */
+            limit: components["schemas"]["LimitValueDto"] | null;
+            /**
+             * @description In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.
+             * @example 2
+             */
+            used: number | null;
+            /** @description Staff set this limit for the account; it replaces the plan's. */
+            overridden: boolean;
+            /**
+             * @description People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.
+             * @example 0
+             */
+            addOns: number;
+        };
+        CreditsDto: {
+            /** @description Monthly credits are unlimited: nothing is counted against them. */
+            unlimited: boolean;
+            /**
+             * @description This month's allowance; null when unlimited.
+             * @example 500
+             */
+            allowance: number | null;
+            /**
+             * @description Left this month, rollover included.
+             * @example 320
+             */
+            monthly: number;
+            /**
+             * @description Left in packs bought, which never expire. Spent after the monthly balance.
+             * @example 1000
+             */
+            packs: number;
+            /**
+             * Format: date-time
+             * @description When the monthly balance resets; null while there is no plan.
+             */
+            nextResetAt: string | null;
+        };
+        UsageDto: {
+            /**
+             * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
+             * @example trial
+             */
+            plan: components["schemas"]["PlanSource"];
+            /**
+             * Format: date-time
+             * @description While the trial counts: when it ends.
+             */
+            trialEndsAt: string | null;
+            features: components["schemas"]["UsageRowDto"][];
+            credits: components["schemas"]["CreditsDto"];
+        };
         MeAccountDto: {
             /**
              * Format: uuid
@@ -3299,13 +3589,20 @@ export interface components {
             region: components["schemas"]["PriceRegion"];
             /** @description The live subscription (pending_payment, active or past_due); null when there is none. */
             subscription: components["schemas"]["MeSubscriptionDto"] | null;
-            /** @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced. */
+            /** @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused. */
             plan: components["schemas"]["PlanSource"];
             /**
              * Format: date-time
              * @description While the trial counts: when it ends.
              */
             trialEndsAt: string | null;
+            /**
+             * @description With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now.
+             * @enum {string|null}
+             */
+            planEnded: "trial" | "subscription" | null;
+            /** @description What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md). */
+            usage: components["schemas"]["UsageDto"];
         };
         MeWorkspaceDto: {
             /**
@@ -3771,23 +4068,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        LimitValueDto: {
-            /**
-             * @description Unlimited is a flag, never a number. True: `max` is ignored.
-             * @example false
-             */
-            unlimited: boolean;
-            /**
-             * @description The maximum when not unlimited. Null when unlimited.
-             * @example 3
-             */
-            max: number | null;
-        };
         TrialLimitsDto: {
             /** @description Members plus pending invites. */
             users: components["schemas"]["LimitValueDto"];
             workspaces: components["schemas"]["LimitValueDto"];
-            /** @description Shown now; spent and enforced with the AI work (billing part D). */
+            /** @description Monthly AI credits during the trial (add-ons-and-credits.md). */
             aiCredits: components["schemas"]["LimitValueDto"];
         };
         TrialSettingDto: {
@@ -3847,6 +4132,91 @@ export interface components {
             /** @description Show the trial's card in the landing pricing section while the trial is on. */
             showOnLanding: boolean;
         };
+        RegionPricesDto: {
+            /**
+             * @description EGP piastres.
+             * @example 9900
+             */
+            egypt: number | null;
+            /**
+             * @description USD cents.
+             * @example 300
+             */
+            global: number | null;
+        };
+        AddOnPriceListDto: {
+            /** @description One extra person. */
+            users: components["schemas"]["RegionPricesDto"];
+            /** @description One extra workspace. */
+            workspaces: components["schemas"]["RegionPricesDto"];
+            /** @description One pack of AI credits (its size: `creditPackSize`). */
+            aiCredits: components["schemas"]["RegionPricesDto"];
+        };
+        AddOnPriceSettingDto: {
+            prices: components["schemas"]["AddOnPriceListDto"];
+            /** @example 500 */
+            creditPackSize: number | null;
+            /** @example 2 */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Staff display name; null when the account is gone. */
+            updatedBy: string | null;
+        };
+        AddOnSalesDto: {
+            feature: components["schemas"]["LimitFeature"];
+            region: components["schemas"]["PriceRegion"];
+            /**
+             * @description Purchases confirmed.
+             * @example 4
+             */
+            purchases: number;
+            /**
+             * @description People, workspaces or packs in them.
+             * @example 7
+             */
+            quantity: number;
+        };
+        CurrencyTotalDto: {
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description Smallest unit. Never summed across currencies.
+             * @example 69300
+             */
+            amount: number;
+        };
+        AddOnPricesStateDto: {
+            /** @description Null: never saved, so nothing can be bought. */
+            setting: components["schemas"]["AddOnPriceSettingDto"] | null;
+            /** @description The last 30 days, per feature and region. */
+            sales: components["schemas"]["AddOnSalesDto"][];
+            /** @description Add-on payments confirmed in the last 30 days, per currency. */
+            totals: components["schemas"]["CurrencyTotalDto"][];
+            /** @description The last 30 days, oldest first (YYYY-MM-DD). */
+            days: string[];
+            /** @description Per day: credits_spent, credits_refused. */
+            credits: {
+                [key: string]: number[];
+            };
+            /**
+             * @description Accounts with a plan and no AI credits left in either balance.
+             * @example 2
+             */
+            accountsAtZero: number;
+        };
+        SetAddOnPricesDto: {
+            /**
+             * @description The revision read; 0 when never saved. Another save in between: `conflict`.
+             * @example 2
+             */
+            revision: number;
+            prices: components["schemas"]["AddOnPriceListDto"];
+            /**
+             * @description Credits in one pack, the same in both regions. Required when a pack has a price.
+             * @example 500
+             */
+            creditPackSize: number | null;
+        };
         /** @enum {string} */
         PaymentKind: "charge" | "refund";
         /** @enum {string} */
@@ -3863,6 +4233,13 @@ export interface components {
             /** @example بداية اختبار */
             ar: string;
         };
+        PaymentAddOnDto: {
+            feature: components["schemas"]["LimitFeature"];
+            /** @example 2 */
+            quantity: number;
+            /** @description Credit packs: the credits in all. */
+            credits: number | null;
+        };
         /** @enum {string} */
         RefundRequestStatus: "requested" | "refunded" | "refused";
         RefundRequestStateDto: {
@@ -3873,7 +4250,7 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
-        PaymentPurpose: "subscription_start" | "renewal";
+        PaymentPurpose: "subscription_start" | "renewal" | "add_on";
         AdminPaymentDto: {
             /** Format: uuid */
             id: string;
@@ -3898,6 +4275,8 @@ export interface components {
             failureCode: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Add-on charges: what was bought. */
+            addOn: components["schemas"]["PaymentAddOnDto"] | null;
             period: components["schemas"]["BillingPeriod"] | null;
             /**
              * Format: date-time
@@ -4145,6 +4524,36 @@ export interface components {
              */
             reason: string;
         };
+        /** @enum {string} */
+        CreditEntryKind: "monthly_reset" | "pack_bought" | "pack_removed" | "spent" | "held" | "settled" | "allowance_changed";
+        CreditEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            kind: components["schemas"]["CreditEntryKind"];
+            /** @example -1 */
+            monthlyDelta: number;
+            /** @example 0 */
+            packsDelta: number;
+            /** @example 319 */
+            monthlyAfter: number;
+            /** @example 1000 */
+            packsAfter: number;
+            /**
+             * Format: uuid
+             * @description Packs bought or removed: their payment.
+             */
+            paymentId: string | null;
+            /** @description Resets: { allowance, carried }; spending: what used it. */
+            detail: Record<string, never> | null;
+        };
+        CreditLedgerDto: {
+            /** @description Newest first. */
+            items: components["schemas"]["CreditEntryDto"][];
+            /** @description Pass as `before` for older entries; null at the start. */
+            nextCursor: string | null;
+        };
         AccountTrialDto: {
             /** Format: date-time */
             startsAt: string;
@@ -4161,36 +4570,6 @@ export interface components {
              */
             replacedAt: string | null;
         };
-        /** @enum {string} */
-        LimitFeature: "users" | "workspaces" | "aiCredits";
-        UsageRowDto: {
-            /** @example workspaces */
-            feature: components["schemas"]["LimitFeature"];
-            /** @description Null when the account has no plan. */
-            limit: components["schemas"]["LimitValueDto"] | null;
-            /**
-             * @description In use now: members plus invites still waiting, or workspaces. Null for AI credits until they are counted (billing part D).
-             * @example 2
-             */
-            used: number | null;
-            /** @description Staff set this limit for the account; it replaces the plan's. */
-            overridden: boolean;
-        };
-        UsageDto: {
-            /**
-             * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
-             * @example trial
-             */
-            plan: components["schemas"]["PlanSource"];
-            /**
-             * Format: date-time
-             * @description While the trial counts: when it ends.
-             */
-            trialEndsAt: string | null;
-            /** @description Limits are enforced (flag plan_limits). Off: shown, but nothing is refused. */
-            enforced: boolean;
-            features: components["schemas"]["UsageRowDto"][];
-        };
         LimitOverrideDto: {
             feature: components["schemas"]["LimitFeature"];
             limit: components["schemas"]["LimitValueDto"];
@@ -4201,11 +4580,34 @@ export interface components {
             /** @description Who set it; null if their staff account is gone. */
             setByName: string | null;
         };
+        AccountAddOnDto: {
+            /** Format: uuid */
+            id: string;
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description How many: people, workspaces or packs.
+             * @example 2
+             */
+            quantity: number;
+            /** @description Credit packs: the credits bought. */
+            credits: number | null;
+            /** Format: uuid */
+            paymentId: string;
+            /** Format: date-time */
+            boughtAt: string;
+            /**
+             * Format: date-time
+             * @description A refund of its payment removed it.
+             */
+            removedAt: string | null;
+        };
         AccountLimitsDto: {
             /** @description Null: the account never had a trial. */
             trial: components["schemas"]["AccountTrialDto"] | null;
             usage: components["schemas"]["UsageDto"];
             overrides: components["schemas"]["LimitOverrideDto"][];
+            /** @description Newest first, removed ones included. */
+            addOns: components["schemas"]["AccountAddOnDto"][];
         };
         SetTrialEndDto: {
             /**
@@ -4283,6 +4685,8 @@ export interface components {
             failureCode: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Add-on charges: what was bought. */
+            addOn: components["schemas"]["PaymentAddOnDto"] | null;
             period: components["schemas"]["BillingPeriod"] | null;
             /**
              * Format: date-time
@@ -4328,6 +4732,8 @@ export interface components {
             failureCode: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Add-on charges: what was bought. */
+            addOn: components["schemas"]["PaymentAddOnDto"] | null;
             period: components["schemas"]["BillingPeriod"] | null;
             /**
              * Format: date-time
@@ -4357,6 +4763,63 @@ export interface components {
              * @example We stopped using it this month.
              */
             reason: string;
+        };
+        /**
+         * @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.
+         * @enum {string}
+         */
+        AddOnUnavailableReason: "no_plan" | "unlimited" | "not_sold";
+        AddOnOfferDto: {
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.
+             * @example 9900
+             */
+            unitPrice: number | null;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description aiCredits: credits in one pack.
+             * @example 500
+             */
+            packSize: number | null;
+            /** @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can. */
+            unavailable: components["schemas"]["AddOnUnavailableReason"] | null;
+        };
+        AddOnsDto: {
+            region: components["schemas"]["PriceRegion"];
+            /** @description Buying is open (flag add_ons). */
+            open: boolean;
+            /** @description The region's payment slot is running. */
+            paymentsOpen: boolean;
+            /** @description The region's slot runs the simulator: a payment now is a test. */
+            simulated: boolean;
+            offers: components["schemas"]["AddOnOfferDto"][];
+            /** @description Newest first; removed ones (refunded) included. */
+            bought: components["schemas"]["AccountAddOnDto"][];
+        };
+        AddOnPurchaseDto: {
+            /** @description succeeded: the add-on counts now. pending: it counts once the provider confirms. */
+            status: components["schemas"]["PaymentStatus"];
+            /** Format: uuid */
+            paymentId: string;
+            /** @description Once paid. */
+            addOn: components["schemas"]["AccountAddOnDto"] | null;
+            /** @description A real provider's page to pay on; null with the simulator. */
+            checkoutUrl: string | null;
+        };
+        BuyAddOnDto: {
+            /** @description users and workspaces add to the limit; aiCredits buys credit packs. */
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description How many people, workspaces or packs.
+             * @example 2
+             */
+            quantity: number;
+            /**
+             * Format: uuid
+             * @description Made by the client once per attempt: the same key again answers the same purchase instead of buying twice.
+             */
+            purchaseKey: string;
         };
         WorkspaceRefDto: {
             /**
@@ -4569,6 +5032,199 @@ export interface components {
              * @enum {string}
              */
             result: "deleted" | "scheduled";
+        };
+        AiSettingDto: {
+            /**
+             * @description Cost of a million tokens sent to the model, in millionths of a US dollar.
+             * @example 500000
+             */
+            inputMicroUsdPerMTok: number | null;
+            /**
+             * @description Cost of a million tokens the model writes, in millionths of a US dollar.
+             * @example 1500000
+             */
+            outputMicroUsdPerMTok: number | null;
+            /**
+             * @description The cost one credit covers, in millionths of a US dollar.
+             * @example 1000
+             */
+            creditMicroUsd: number | null;
+            /** @example 2 */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example Test Admin */
+            updatedBy: string | null;
+        };
+        AiProviderDto: {
+            /**
+             * @description The text model provider in use (`AI_TEXT_PROVIDER`); null when disabled.
+             * @example ollama
+             */
+            name: string | null;
+            /** @example qwen3:4b */
+            model: string | null;
+        };
+        AiProviderUsageDto: {
+            /** @example ollama */
+            provider: string;
+            /**
+             * @description Replies written in full.
+             * @example 120
+             */
+            complete: number;
+            /**
+             * @description Replies stopped while written.
+             * @example 4
+             */
+            stopped: number;
+            /**
+             * @description Replies that failed (charged nothing).
+             * @example 1
+             */
+            failed: number;
+            /**
+             * @description Credits used.
+             * @example 380
+             */
+            credits: number;
+            /**
+             * @description Cost, in millionths of a US dollar.
+             * @example 380000
+             */
+            costMicroUsd: number;
+        };
+        AiSettingsStateDto: {
+            /** @description Null until first saved. Until every price is set, AI actions are refused (`ai_unavailable`). */
+            setting: components["schemas"]["AiSettingDto"] | null;
+            provider: components["schemas"]["AiProviderDto"];
+            /** @description Chat replies in the last 30 days, by provider. */
+            usage: components["schemas"]["AiProviderUsageDto"][];
+        };
+        SetAiSettingsDto: {
+            /**
+             * @description The revision read; 0 when never saved. Another save in between: `conflict`.
+             * @example 1
+             */
+            revision: number;
+            /**
+             * @description Cost of a million tokens sent to the model. In millionths of a US dollar; null leaves it unset.
+             * @example 500000
+             */
+            inputMicroUsdPerMTok: number | null;
+            /**
+             * @description Cost of a million tokens the model writes. In millionths of a US dollar; null leaves it unset.
+             * @example 1500000
+             */
+            outputMicroUsdPerMTok: number | null;
+            /**
+             * @description The cost one credit covers; at least 1. In millionths of a US dollar; null leaves it unset.
+             * @example 1000
+             */
+            creditMicroUsd: number | null;
+        };
+        ChatTextEventDto: {
+            /** @example Three ideas */
+            text: string;
+        };
+        /** @enum {string} */
+        ChatRole: "user" | "assistant";
+        /**
+         * @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).
+         * @enum {string}
+         */
+        ChatMessageStatus: "complete" | "stopped" | "failed";
+        ChatMessageDto: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["ChatRole"];
+            /**
+             * @description What was written; a stopped reply keeps what was written so far.
+             * @example Three ideas for your spring campaign: …
+             */
+            content: string;
+            /** @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged). */
+            status: components["schemas"]["ChatMessageStatus"];
+            /**
+             * @description Who wrote it: a person's name; null for replies, and once they are deleted.
+             * @example Test Owner
+             */
+            authorName: string | null;
+            /**
+             * @description Replies: the AI credits it used (its real cost, ai-and-chat.md).
+             * @example 3
+             */
+            credits: number | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /**
+         * @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.
+         * @enum {string}
+         */
+        ChatReplies: "open" | "closed" | "unavailable";
+        ChatConversationDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description From the first message, cut short.
+             * @example Ideas for the spring campaign
+             */
+            title: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description The last message's time; the list is newest first.
+             */
+            updatedAt: string;
+        };
+        ChatListDto: {
+            /** @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way. */
+            replies: components["schemas"]["ChatReplies"];
+            /** @description The workspace's conversations, newest first, up to 100. */
+            conversations: components["schemas"]["ChatConversationDto"][];
+        };
+        SendChatMessageDto: {
+            /** @example Give me three ideas for our spring campaign. */
+            content: string;
+        };
+        ChatConversationDetailDto: {
+            conversation: components["schemas"]["ChatConversationDto"];
+            /** @description Oldest first. */
+            messages: components["schemas"]["ChatMessageDto"][];
+        };
+        FlagStatesDto: {
+            /**
+             * @description Sign-up is open. Off: the sign-up page says it is closed.
+             * @example true
+             */
+            customer_signup: boolean;
+            /**
+             * @description People can be invited. Off: invite buttons are disabled.
+             * @example true
+             */
+            customer_invites: boolean;
+            /**
+             * @description Lost owner recovery requests are taken. Off: the request page says it is closed.
+             * @example true
+             */
+            account_recovery: boolean;
+            /**
+             * @description Plans can be started. Off: choosing a plan is disabled.
+             * @example true
+             */
+            customer_subscriptions: boolean;
+            /**
+             * @description Add-ons can be bought. Off: Buy more is disabled.
+             * @example true
+             */
+            add_ons: boolean;
+            /**
+             * @description Chat replies. Off: conversations stay readable; writing is disabled.
+             * @example true
+             */
+            ai_chat: boolean;
         };
         LivenessDto: {
             /**
@@ -8395,6 +9051,106 @@ export interface operations {
             };
         };
     };
+    addOnPrices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddOnPricesStateDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addOnPrices_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAddOnPricesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddOnPricesStateDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`prices.users.egypt`, `creditPackSize`: `required` when a pack has a price) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: saved by someone else since `revision`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     adminPayments_list: {
         parameters: {
             query?: {
@@ -8826,6 +9582,59 @@ export interface operations {
                 };
             };
             /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_listCreditLedger: {
+        parameters: {
+            query?: {
+                /** @description The last entry id of the page before; omit for the newest. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreditLedgerDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9748,6 +10557,222 @@ export interface operations {
             };
             /** @description `not_found`: no such account, or the caller is not in it. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addOns_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddOnsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addOns_buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyAddOnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddOnPurchaseDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `add_ons_closed` (flag add_ons off); `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    planRequest_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner was emailed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden`: the owner chooses the plan themselves; or not a member.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the account has a plan. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited`: already asked today. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10848,6 +11873,459 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiSettings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiSettingsStateDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiSettings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAiSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiSettingsStateDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: saved by someone else since it was read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatListDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatConversationDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatConversationDetailDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChatMessageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stream. Each event's data is JSON. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ChatTextEventDto"] | components["schemas"]["ChatMessageDto"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: no AI provider is configured, or staff have not set the AI prices. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    flags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FlagStatesDto"];
+                    };
                 };
             };
         };

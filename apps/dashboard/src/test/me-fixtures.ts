@@ -1,0 +1,70 @@
+import type { Me } from "@/lib/session";
+
+type Account = Me["accounts"][number];
+type Usage = Account["usage"];
+
+const limit = (max: number | null) =>
+  max === null ? { unlimited: true, max: null } : { unlimited: false, max };
+
+/** An account's usage as `me` carries it: 2 of 3 people, 1 of 2 workspaces, 820 AI credits left. */
+export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
+  plan: "subscription",
+  trialEndsAt: null,
+  features: [
+    { feature: "users", limit: limit(3), used: 2, overridden: false, addOns: 0 },
+    { feature: "workspaces", limit: limit(2), used: 1, overridden: false, addOns: 0 },
+    { feature: "aiCredits", limit: limit(500), used: null, overridden: false, addOns: 0 },
+  ],
+  credits: {
+    unlimited: false,
+    allowance: 500,
+    monthly: 320,
+    packs: 500,
+    nextResetAt: "2026-02-05T09:00:00.000Z",
+  },
+  ...extra,
+});
+
+/** One of `me`'s accounts: an Egypt account on a plan, with room to add. */
+export const meAccount = (extra: Partial<Account> = {}): Account => ({
+  id: "a1",
+  role: "owner",
+  billingCountry: "EG",
+  currency: "EGP",
+  deletionScheduledFor: null,
+  workspaceNames: [],
+  suspension: null,
+  region: "egypt",
+  subscription: null,
+  plan: "subscription",
+  trialEndsAt: null,
+  planEnded: null,
+  usage: meUsage(),
+  ...extra,
+});
+
+/** The account's add-ons (`addOns_get`): `forSale` priced and buyable, the rest not sold. */
+export const meAddOns = (forSale: string[] = ["users", "workspaces", "aiCredits"]) => ({
+  region: "egypt",
+  open: true,
+  paymentsOpen: true,
+  simulated: true,
+  offers: ["users", "workspaces", "aiCredits"].map((feature) => ({
+    feature,
+    unitPrice: forSale.includes(feature) ? 9_900 : null,
+    currency: "EGP",
+    packSize: feature === "aiCredits" && forSale.includes(feature) ? 500 : null,
+    unavailable: forSale.includes(feature) ? null : "not_sold",
+  })),
+  bought: [],
+});
+
+/** Every customer-facing flag on (`flags_get`). */
+export const flagsOn = {
+  customer_signup: true,
+  customer_invites: true,
+  account_recovery: true,
+  customer_subscriptions: true,
+  add_ons: true,
+  ai_chat: true,
+};

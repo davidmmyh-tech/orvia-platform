@@ -5,16 +5,28 @@ import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent } from "@orvia/ui/ui/card";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
-import type { Subscription } from "../../shared/billing.service";
+import type { LimitFeature, Subscription } from "../../shared/billing.service";
 import { SubscriptionStatusBadge } from "../../shared/status-badge";
 import { TestBadge } from "../../shared/test-badge";
 import { useBillingFormat } from "../../shared/use-billing-format";
+import { AddOnsSection } from "./add-ons.section";
 import { CancelPlanDialog } from "./cancel-plan.dialog";
 import { UsageList } from "./usage-list";
 import { useBillingOverview } from "./use-billing-overview";
 
 /** The account's plan: package, period, renewal and state. Everyone in the account reads it; only the owner acts. UI only. */
-export function BillingPage({ accountId, isOwner }: { accountId: string; isOwner: boolean }) {
+export function BillingPage({
+  accountId,
+  isOwner,
+  buy = null,
+  onBuyClosed,
+}: {
+  accountId: string;
+  isOwner: boolean;
+  /** Opens that add-on's dialog (`?buy`, from "Buy more"). */
+  buy?: LimitFeature | null;
+  onBuyClosed?: () => void;
+}) {
   const { t } = useT();
   const { state, usage } = useBillingOverview(accountId);
 
@@ -50,11 +62,20 @@ export function BillingPage({ accountId, isOwner }: { accountId: string; isOwner
         <NoPlan accountId={accountId} isOwner={isOwner} ended={subscription} />
       )}
       {usage.data && <UsageList usage={usage.data} />}
+      <AddOnsSection accountId={accountId} isOwner={isOwner} buy={buy} onBuyClosed={onBuyClosed} />
     </section>
   );
 }
 
-function TrialCard({ accountId, isOwner, endsAt }: { accountId: string; isOwner: boolean; endsAt: string }) {
+function TrialCard({
+  accountId,
+  isOwner,
+  endsAt,
+}: {
+  accountId: string;
+  isOwner: boolean;
+  endsAt: string;
+}) {
   const { t } = useT();
   const { date } = useBillingFormat();
   return (

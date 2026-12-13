@@ -1,7 +1,8 @@
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { Button } from "@orvia/ui/ui/button";
-import { ArrowLeft, Gift, Type } from "lucide-react";
+import { ArrowLeft, Gift, PackagePlus, Type } from "lucide-react";
 import { signedInRoute } from "@/root-route";
+import { AddOnPricesPage } from "./features/add-on-prices/add-on-prices.page";
 import { CreatePackageDialog } from "./features/create-package/create-package.dialog";
 import { PackageDetailPage } from "./features/package-detail/package-detail.page";
 import { PackageListPage } from "./features/package-list/package-list.page";
@@ -30,6 +31,12 @@ function PackageListRoute() {
             <Link to="/packages/trial">
               <Gift aria-hidden />
               Free trial
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/packages/add-ons">
+              <PackagePlus aria-hidden />
+              Add-ons
             </Link>
           </Button>
           <Button asChild variant="outline">
@@ -91,4 +98,12 @@ const trialRoute = createRoute({
   component: () => <TrialSettingsPage back={backToPackages} />,
 });
 
-export const packagesRoutes = [packageListRoute, pricingTextRoute, trialRoute, packageRoute] as const;
+/** Add-on prices and the numbers to watch (add-ons-and-credits.md). */
+const addOnsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/packages/add-ons",
+  beforeLoad: adminOnly,
+  component: () => <AddOnPricesPage back={backToPackages} />,
+});
+
+export const packagesRoutes = [packageListRoute, pricingTextRoute, trialRoute, addOnsRoute, packageRoute] as const;

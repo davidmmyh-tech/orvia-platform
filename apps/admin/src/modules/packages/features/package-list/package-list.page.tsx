@@ -3,7 +3,16 @@ import { formatMoney } from "@orvia/content/billing";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableLoadingRows,
+  TableRow,
+  TableRowHeader,
+} from "@orvia/ui/ui/table";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { REGION_LABELS, STATUS_LABELS, STATUS_TONE } from "../../shared/package-labels";
@@ -35,7 +44,10 @@ export function PackageListPage({ packageLink, actions }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="font-display text-3xl font-semibold">Packages</h1>
-          <p className="text-sm text-muted-foreground">What customers can subscribe to, and everything the landing's pricing section shows. Active packages appear there in this order.</p>
+          <p className="text-sm text-muted-foreground">
+            What customers can subscribe to, and everything the landing's pricing section shows.
+            Active packages appear there in this order.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">{actions}</div>
       </div>
@@ -76,7 +88,9 @@ export function PackageListPage({ packageLink, actions }: Props) {
           {list.map((pkg, index) => (
             <TableRow key={pkg.id}>
               <TableRowHeader>
-                <span className="block font-semibold">{packageLink(pkg, pkg.name.en || pkg.key)}</span>
+                <span className="block font-semibold">
+                  {packageLink(pkg, pkg.name.en || pkg.key)}
+                </span>
                 <bdi dir="ltr" className="block text-sm text-muted-foreground">
                   {pkg.key}
                 </bdi>
@@ -89,10 +103,22 @@ export function PackageListPage({ packageLink, actions }: Props) {
               <TableCell>{pkg.currentVersion}</TableCell>
               <TableCell>
                 <div className="flex justify-end">
-                  <Button variant="ghost" size="icon-sm" aria-label={`Move ${pkg.key} up`} disabled={moving || index === 0} onClick={() => move(index, -1)}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Move ${pkg.key} up`}
+                    disabled={moving || index === 0}
+                    onClick={() => move(index, -1)}
+                  >
                     <ArrowUp aria-hidden />
                   </Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Move ${pkg.key} down`} disabled={moving || index === list.length - 1} onClick={() => move(index, 1)}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Move ${pkg.key} down`}
+                    disabled={moving || index === list.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
                     <ArrowDown aria-hidden />
                   </Button>
                 </div>

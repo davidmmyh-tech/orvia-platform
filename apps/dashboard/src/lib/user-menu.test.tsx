@@ -14,12 +14,24 @@ const me = {
 } as unknown as Me;
 
 /** The menu as the shell renders it: reading the session from the query cache. */
-function Shell({ onSignOut = () => {}, ownedAccountId = null as string | null, managedAccountId = null as string | null }) {
+function Shell({
+  onSignOut = () => {},
+  ownedAccountId = null as string | null,
+  managedAccountId = null as string | null,
+}) {
   const current = useQuery({ ...meQuery, initialData: me, staleTime: Infinity }).data ?? me;
-  return <UserMenu me={current} managedAccountId={managedAccountId} ownedAccountId={ownedAccountId} onSignOut={onSignOut} />;
+  return (
+    <UserMenu
+      me={current}
+      managedAccountId={managedAccountId}
+      ownedAccountId={ownedAccountId}
+      onSignOut={onSignOut}
+    />
+  );
 }
 
-const open = () => fireEvent.keyDown(screen.getByRole("button", { name: "Your menu" }), { key: "Enter" });
+const open = () =>
+  fireEvent.keyDown(screen.getByRole("button", { name: "Your menu" }), { key: "Enter" });
 
 /** A reply the test releases when it chooses. */
 function held() {
@@ -33,14 +45,28 @@ describe("UserMenu", () => {
 
   it("shows who is signed in, their profile, managing the account they own, and signs out", async () => {
     const onSignOut = vi.fn();
-    await renderWithRouter(<Shell onSignOut={onSignOut} ownedAccountId="a-own" managedAccountId="a-own" />);
+    await renderWithRouter(
+      <Shell onSignOut={onSignOut} ownedAccountId="a-own" managedAccountId="a-own" />,
+    );
     expect(screen.getByRole("button", { name: "Your menu" })).toHaveTextContent("Test Owner");
 
     open();
-    expect(await screen.findByRole("menuitem", { name: "Your profile" })).toHaveAttribute("href", "/settings/profile");
-    expect(screen.getByRole("menuitem", { name: "Members" })).toHaveAttribute("href", "/accounts/a-own/members");
-    expect(screen.getByRole("menuitem", { name: "Workspaces" })).toHaveAttribute("href", "/accounts/a-own/workspaces");
-    expect(screen.getByRole("menuitem", { name: "Account settings" })).toHaveAttribute("href", "/accounts/a-own/settings");
+    expect(await screen.findByRole("menuitem", { name: "Your profile" })).toHaveAttribute(
+      "href",
+      "/settings/profile",
+    );
+    expect(screen.getByRole("menuitem", { name: "Members" })).toHaveAttribute(
+      "href",
+      "/accounts/a-own/members",
+    );
+    expect(screen.getByRole("menuitem", { name: "Workspaces" })).toHaveAttribute(
+      "href",
+      "/accounts/a-own/workspaces",
+    );
+    expect(screen.getByRole("menuitem", { name: "Account settings" })).toHaveAttribute(
+      "href",
+      "/accounts/a-own/settings",
+    );
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalledOnce();
   });
@@ -48,7 +74,10 @@ describe("UserMenu", () => {
   it("offers an admin the account's members and workspaces, not its settings", async () => {
     await renderWithRouter(<Shell managedAccountId="a-shared" />);
     open();
-    expect(await screen.findByRole("menuitem", { name: "Members" })).toHaveAttribute("href", "/accounts/a-shared/members");
+    expect(await screen.findByRole("menuitem", { name: "Members" })).toHaveAttribute(
+      "href",
+      "/accounts/a-shared/members",
+    );
     expect(screen.queryByRole("menuitem", { name: "Account settings" })).not.toBeInTheDocument();
   });
 
@@ -67,24 +96,37 @@ describe("UserMenu", () => {
     queryClient.setQueryData(meQuery.queryKey, me);
 
     open();
-    fireEvent.keyDown(await screen.findByRole("menuitem", { name: "Language" }), { key: "ArrowRight" });
+    fireEvent.keyDown(await screen.findByRole("menuitem", { name: "Language" }), {
+      key: "ArrowRight",
+    });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "العربية" }));
     // Shown while the API has not answered (the reply is held).
-    await waitFor(() => expect(queryClient.getQueryData<Me>(meQuery.queryKey)?.user.locale).toBe("ar"));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Me>(meQuery.queryKey)?.user.locale).toBe("ar"),
+    );
     await waitFor(() => expect(requests.some((r) => r.method === "PATCH")).toBe(true));
     expect(await requests.find((r) => r.method === "PATCH")!.json()).toEqual({ locale: "ar" });
 
     first.release(apiError(503, "service_unavailable"));
-    await waitFor(() => expect(queryClient.getQueryData<Me>(meQuery.queryKey)?.user.locale).toBe("en"));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Me>(meQuery.queryKey)?.user.locale).toBe("en"),
+    );
   });
 
   it("keeps the new language once saved", async () => {
-    mockApi({ "PATCH /v1/me": () => ok({ ...me.user, locale: "ar" }), "GET /v1/auth/me": () => ok({ ...me, user: { ...me.user, locale: "ar" } }) });
+    mockApi({
+      "PATCH /v1/me": () => ok({ ...me.user, locale: "ar" }),
+      "GET /v1/auth/me": () => ok({ ...me, user: { ...me.user, locale: "ar" } }),
+    });
     await renderWithRouter(<Shell />);
     queryClient.setQueryData(meQuery.queryKey, me);
     open();
-    fireEvent.keyDown(await screen.findByRole("menuitem", { name: "Language" }), { key: "ArrowRight" });
+    fireEvent.keyDown(await screen.findByRole("menuitem", { name: "Language" }), {
+      key: "ArrowRight",
+    });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "العربية" }));
-    await waitFor(() => expect(queryClient.getQueryData<Me>(meQuery.queryKey)?.user.locale).toBe("ar"));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Me>(meQuery.queryKey)?.user.locale).toBe("ar"),
+    );
   });
 });

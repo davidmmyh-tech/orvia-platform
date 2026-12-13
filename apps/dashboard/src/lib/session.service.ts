@@ -32,3 +32,10 @@ export async function logout(): Promise<void> {
 export async function cancelRecovery(): Promise<void> {
   unwrap(await api.DELETE("/v1/me/account-recovery"));
 }
+
+/** "Ask the owner" to choose a plan, while the account has none. */
+export async function askOwnerForPlan(accountId: string): Promise<void> {
+  unwrap(
+    await api.POST("/v1/accounts/{accountId}/plan-request", { params: { path: { accountId } } }),
+  );
+}

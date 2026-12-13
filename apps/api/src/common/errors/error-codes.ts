@@ -65,6 +65,15 @@ export const ErrorCode = {
   // Trial and limits (docs/features/billing/trial-and-limits.md)
   limit_reached: "limit_reached",
   plan_required: "plan_required",
+  // Add-ons and AI credits (docs/features/billing/add-ons-and-credits.md)
+  credits_exhausted: "credits_exhausted",
+  add_ons_closed: "add_ons_closed",
+  add_on_unavailable: "add_on_unavailable",
+  // AI and chat (docs/features/ai-and-chat.md)
+  ai_unavailable: "ai_unavailable",
+  ai_chat_closed: "ai_chat_closed",
+  chat_reply_running: "chat_reply_running",
+  chat_nothing_to_answer: "chat_nothing_to_answer",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

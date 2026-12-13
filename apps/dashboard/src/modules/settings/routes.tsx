@@ -16,10 +16,25 @@ function ProfileRoute() {
       changeEmail={<ChangeEmailDialog />}
       changePassword={<ChangePasswordDialog />}
       accounts={<YourAccountsCard me={me} />}
-      signOutEverywhere={<SignOutEverywhereCard onSignedOut={() => void router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } })} />}
+      signOutEverywhere={
+        <SignOutEverywhereCard
+          onSignedOut={() =>
+            void router.navigate({
+              to: "/sign-in",
+              search: { redirect: undefined, notice: undefined },
+            })
+          }
+        />
+      }
       deleteUser={
         <DeleteUserCard
-          onDeleted={() => void router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: "user-deleted" }, replace: true })}
+          onDeleted={() =>
+            void router.navigate({
+              to: "/sign-in",
+              search: { redirect: undefined, notice: "user-deleted" },
+              replace: true,
+            })
+          }
           onScheduled={() => void router.navigate({ to: "/" })}
         />
       }
@@ -27,6 +42,10 @@ function ProfileRoute() {
   );
 }
 
-const profileRoute = createRoute({ getParentRoute: () => signedInRoute, path: "/settings/profile", component: ProfileRoute });
+const profileRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/settings/profile",
+  component: ProfileRoute,
+});
 
 export const settingsRoutes = [profileRoute] as const;

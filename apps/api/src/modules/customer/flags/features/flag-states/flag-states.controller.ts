@@ -1,0 +1,48 @@
+import { Controller, Get } from "@nestjs/common";
+import { ApiOperation, ApiProperty, ApiTags } from "@nestjs/swagger";
+import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
+import { Public } from "../../../../../common/security/public";
+import { CUSTOMER_FLAG_KEYS, type CustomerFlagKey, FeatureFlags } from "../../../../admin/flags/flags.module";
+
+const flag = (description: string) => ApiProperty({ description, example: true });
+
+/** Each customer-facing flag: on or off. */
+export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
+  @flag("Sign-up is open. Off: the sign-up page says it is closed.")
+  customer_signup: boolean;
+
+  @flag("People can be invited. Off: invite buttons are disabled.")
+  customer_invites: boolean;
+
+  @flag("Lost owner recovery requests are taken. Off: the request page says it is closed.")
+  account_recovery: boolean;
+
+  @flag("Plans can be started. Off: choosing a plan is disabled.")
+  customer_subscriptions: boolean;
+
+  @flag("Add-ons can be bought. Off: Buy more is disabled.")
+  add_ons: boolean;
+
+  @flag("Chat replies. Off: conversations stay readable; writing is disabled.")
+  ai_chat: boolean;
+}
+
+/** Public: the sign-up page reads it before anyone signs in. Flags hold no secrets. */
+@ApiTags("flags")
+@Public()
+@Controller("flags")
+export class FlagStatesController {
+  constructor(private readonly flags: FeatureFlags) {}
+
+  @Get()
+  @ApiOperation({
+    operationId: "flags_get",
+    summary: "Which features are on",
+    description: "The customer-facing feature flags, so the apps hide or disable what is off. A few seconds behind a switch (the flags cache); the API refuses on its own either way.",
+  })
+  @ApiDataResponse(FlagStatesDto)
+  async get(): Promise<FlagStatesDto> {
+    const states = await Promise.all(CUSTOMER_FLAG_KEYS.map(async (key) => [key, await this.flags.isEnabled(key)] as const));
+    return Object.fromEntries(states) as unknown as FlagStatesDto;
+  }
+}

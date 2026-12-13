@@ -13,18 +13,36 @@ type Suspension = NonNullable<Me["accounts"][number]["suspension"]>;
  * the user's own settings (leaving), and the owner's account settings and deletion page.
  */
 export function openWhileSuspended(pathname: string): boolean {
-  return pathname.startsWith("/settings") || /^\/accounts\/[^/]+\/(settings|deletion)/.test(pathname);
+  return (
+    pathname.startsWith("/settings") || /^\/accounts\/[^/]+\/(settings|deletion)/.test(pathname)
+  );
 }
 
 /** In place of the page, for a suspended account: why, staff's note as written, and what still works. */
-export function AccountSuspended({ suspension, accountId, owner }: { suspension: Suspension; accountId: string; owner: boolean }) {
+export function AccountSuspended({
+  suspension,
+  accountId,
+  owner,
+}: {
+  suspension: Suspension;
+  accountId: string;
+  owner: boolean;
+}) {
   const { t } = useT();
   return (
-    <section role="alert" aria-labelledby="suspended-title" className="mx-auto max-w-xl space-y-4 py-12">
+    <section
+      role="alert"
+      aria-labelledby="suspended-title"
+      className="mx-auto max-w-xl space-y-4 py-12"
+    >
       <h1 id="suspended-title" className="font-display text-3xl font-semibold">
         {t("status.suspended.title")}
       </h1>
-      <p>{t("status.suspended.reason", { reason: t(`status.reason.${suspension.reason}` as MessageKey) })}</p>
+      <p>
+        {t("status.suspended.reason", {
+          reason: t(`status.reason.${suspension.reason}` as MessageKey),
+        })}
+      </p>
       {suspension.message && (
         <Alert>
           <AlertTitle>{t("status.suspended.message")}</AlertTitle>
@@ -75,10 +93,17 @@ export function AccountBanners({ me }: { me: Me }) {
             ) : (
               <>
                 <span>{t("status.recovery.body")}</span>
-                <Button size="sm" variant="destructive" loading={recovery.pending} onClick={recovery.cancel}>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  loading={recovery.pending}
+                  onClick={recovery.cancel}
+                >
                   {t("status.recovery.cancel")}
                 </Button>
-                {recovery.error != null && <span className="w-full">{t(errorKeyOf(recovery.error))}</span>}
+                {recovery.error != null && (
+                  <span className="w-full">{t(errorKeyOf(recovery.error))}</span>
+                )}
               </>
             )}
           </AlertDescription>

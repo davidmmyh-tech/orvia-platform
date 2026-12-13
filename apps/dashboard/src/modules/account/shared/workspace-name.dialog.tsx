@@ -1,6 +1,14 @@
 import { FormError, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { type ReactElement, useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useWorkspaceName } from "./use-workspace-name";
@@ -19,12 +27,22 @@ type Props = {
 };
 
 /** One name field in a dialog: adding and renaming a workspace. UI only; see useWorkspaceName. */
-export function WorkspaceNameDialog({ trigger, title, description, submitLabel, initialName, save, ...controlled }: Props) {
+export function WorkspaceNameDialog({
+  trigger,
+  title,
+  description,
+  submitLabel,
+  initialName,
+  save,
+  ...controlled
+}: Props) {
   const { t } = useT();
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlled.open ?? localOpen;
   const setOpen = controlled.onOpenChange ?? setLocalOpen;
-  const { form, submit, pending, reset } = useWorkspaceName(initialName, save, () => setOpen(false));
+  const { form, submit, pending, reset } = useWorkspaceName(initialName, save, () =>
+    setOpen(false),
+  );
 
   // Opened from outside (a link to ?add): start from an empty form, as the trigger would.
   useEffect(() => {
@@ -47,7 +65,13 @@ export function WorkspaceNameDialog({ trigger, title, description, submitLabel, 
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit} noValidate>
           <FormError error={form.formState.errors.root} />
-          <TextField id="workspace-name" label={t("account.workspaces.name")} error={form.formState.errors.name} autoComplete="off" {...form.register("name")} />
+          <TextField
+            id="workspace-name"
+            label={t("account.workspaces.name")}
+            error={form.formState.errors.name}
+            autoComplete="off"
+            {...form.register("name")}
+          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}

@@ -17,6 +17,9 @@ The landing app follows only the parts marked *(landing too)*. Testing rules are
 | Used by several features of one module | the module's `shared/` |
 | Used by several modules of one app, and no other app | the app's `src/lib` |
 
+- Every stat number (a count, total, balance or percentage shown as a figure with its label) is a `StatCard` (`@orvia/ui/app/stat-card`), the KPI card of the dashboard designs, laid out in a grid. Never a hand-made tile.
+- Hints on hover or focus use shadcn's `Tooltip` (`@orvia/ui/ui/tooltip`, which brings its own provider), never a `title` attribute.
+- Light and dark: `ThemeSwitch` (`@orvia/ui/app/theme-switch`) sets `<html data-theme>`; each app's `index.html` applies the saved theme before the first paint. Style with tokens and the `dark:` variant only.
 - Before writing a component, check `@orvia/ui/app`. When a second app needs something an app already has, move it to `@orvia/ui/app` in the same change and delete the copy.
 - `@orvia/ui/app` components know no router, API or app: links, data and actions come in as props or children. Their text comes from the shared `ui.*` catalog in `@orvia/i18n` (`catalogs/ui.ts`), read with `useI18n<SharedKey>()`.
 - Pure helpers for them (`file-rules.ts`, `date-value.ts`) live in `packages/ui/src/lib` with their unit tests.

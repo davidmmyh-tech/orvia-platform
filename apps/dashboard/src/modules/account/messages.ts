@@ -4,7 +4,8 @@ import { defineMessages } from "@orvia/i18n";
 export const accountMessages = defineMessages("account", {
   en: {
     "members.title": "Members",
-    "members.description": "Who works in your workspaces. You choose which workspaces each person opens.",
+    "members.description":
+      "Who works in your workspaces. You choose which workspaces each person opens.",
     "members.column.person": "Person",
     "members.column.role": "Role",
     "members.column.workspaces": "Workspaces",
@@ -39,9 +40,9 @@ export const accountMessages = defineMessages("account", {
 
     "remove.open": "Remove {name}",
     "remove.title": "Remove {name}?",
-    "remove.description": "They lose access to this account at once, and we tell them by email. Their own Orvia sign-in keeps working.",
+    "remove.description":
+      "They lose access to this account at once, and we tell them by email. Their own Orvia sign-in keeps working.",
     "remove.submit": "Remove",
-
 
     "inviteActions.resend": "Send the invite to {email} again",
     "inviteActions.resent": "Sent again.",
@@ -51,7 +52,8 @@ export const accountMessages = defineMessages("account", {
     "inviteActions.revokeSubmit": "Revoke",
 
     "workspaces.title": "Workspaces",
-    "workspaces.description": "Each workspace is one business. You open every workspace; members open the ones you give them.",
+    "workspaces.description":
+      "Each workspace is one business. You open every workspace; members open the ones you give them.",
     "workspaces.column.name": "Name",
     "workspaces.column.actions": "Actions",
     "workspaces.name": "Name",
@@ -67,7 +69,8 @@ export const accountMessages = defineMessages("account", {
 
     "delete.open": "Delete {name}",
     "delete.title": "Delete {name}?",
-    "delete.description": "The workspace and all its work are deleted at once, and this can't be undone. Members who used it lose access and get an email. Billing doesn't change.",
+    "delete.description":
+      "The workspace and all its work are deleted at once, and this can't be undone. Members who used it lose access and get an email. Billing doesn't change.",
     "delete.password": "Your password",
     "delete.wrongPassword": "That password isn't right.",
     "delete.submit": "Delete workspace",
@@ -76,11 +79,13 @@ export const accountMessages = defineMessages("account", {
     "settings.title": "Account settings",
     "settings.description": "Take a copy of this account's data, or delete the account.",
     "export.title": "Export data",
-    "export.description": "A ZIP file with the account's details, workspaces, members and invites, and a folder for each workspace's files.",
+    "export.description":
+      "A ZIP file with the account's details, workspaces, members and invites, and a folder for each workspace's files.",
     "export.button": "Export data",
     "export.exporting": "Preparing your file…",
     "danger.title": "Delete this account",
-    "danger.description": "Every workspace and its work are deleted after 14 days. Nobody can work in the account in the meantime, and you can cancel until then.",
+    "danger.description":
+      "Every workspace and its work are deleted after 14 days. Nobody can work in the account in the meantime, and you can cancel until then.",
 
     "deleteAccount.open": "Delete account",
     "deleteAccount.title": "Delete this account?",
@@ -92,7 +97,8 @@ export const accountMessages = defineMessages("account", {
 
     "summary.workspaces": "Deleted with all their work: {workspaces}.",
     "summary.members": "Other people who lose access: {count}.",
-    "summary.stops": "Nobody can work in the account from now on. It is deleted on {date}, unless you cancel before then.",
+    "summary.stops":
+      "Nobody can work in the account from now on. It is deleted on {date}, unless you cancel before then.",
     "summary.userGoes": "Your Orvia user and sign-in are deleted with it.",
     "summary.userStays": "Your Orvia user stays, because you also work in:",
 
@@ -138,9 +144,9 @@ export const accountMessages = defineMessages("account", {
 
     "remove.open": "إزالة {name}",
     "remove.title": "إزالة {name}؟",
-    "remove.description": "سيفقد الوصول إلى هذا الحساب فورًا، وسنخبره بالبريد. يبقى تسجيل دخوله إلى أورفيا يعمل.",
+    "remove.description":
+      "سيفقد الوصول إلى هذا الحساب فورًا، وسنخبره بالبريد. يبقى تسجيل دخوله إلى أورفيا يعمل.",
     "remove.submit": "إزالة",
-
 
     "inviteActions.resend": "إعادة إرسال الدعوة إلى {email}",
     "inviteActions.resent": "أُعيد الإرسال.",
@@ -150,7 +156,8 @@ export const accountMessages = defineMessages("account", {
     "inviteActions.revokeSubmit": "إلغاء الدعوة",
 
     "workspaces.title": "مساحات العمل",
-    "workspaces.description": "كل مساحة عمل نشاط تجاري واحد. أنت تفتح كل المساحات، والأعضاء يفتحون ما تمنحه لهم.",
+    "workspaces.description":
+      "كل مساحة عمل نشاط تجاري واحد. أنت تفتح كل المساحات، والأعضاء يفتحون ما تمنحه لهم.",
     "workspaces.column.name": "الاسم",
     "workspaces.column.actions": "الإجراءات",
     "workspaces.name": "الاسم",
@@ -166,7 +173,8 @@ export const accountMessages = defineMessages("account", {
 
     "delete.open": "حذف {name}",
     "delete.title": "حذف {name}؟",
-    "delete.description": "ستُحذف مساحة العمل وكل عملها فورًا، ولا يمكن التراجع عن ذلك. يفقد الأعضاء الذين استخدموها الوصول ويصلهم بريد بذلك. لا تتغير الفوترة.",
+    "delete.description":
+      "ستُحذف مساحة العمل وكل عملها فورًا، ولا يمكن التراجع عن ذلك. يفقد الأعضاء الذين استخدموها الوصول ويصلهم بريد بذلك. لا تتغير الفوترة.",
     "delete.password": "كلمة المرور",
     "delete.wrongPassword": "كلمة المرور غير صحيحة.",
     "delete.submit": "حذف مساحة العمل",
@@ -175,11 +183,13 @@ export const accountMessages = defineMessages("account", {
     "settings.title": "إعدادات الحساب",
     "settings.description": "احصل على نسخة من بيانات هذا الحساب، أو احذف الحساب.",
     "export.title": "تصدير البيانات",
-    "export.description": "ملف ZIP فيه تفاصيل الحساب ومساحات العمل والأعضاء والدعوات، ومجلد لملفات كل مساحة عمل.",
+    "export.description":
+      "ملف ZIP فيه تفاصيل الحساب ومساحات العمل والأعضاء والدعوات، ومجلد لملفات كل مساحة عمل.",
     "export.button": "تصدير البيانات",
     "export.exporting": "جارٍ تجهيز ملفك…",
     "danger.title": "حذف هذا الحساب",
-    "danger.description": "تُحذف كل مساحات العمل وعملها بعد 14 يومًا. لا يمكن لأحد العمل في الحساب خلال ذلك، ويمكنك الإلغاء حتى ذلك الحين.",
+    "danger.description":
+      "تُحذف كل مساحات العمل وعملها بعد 14 يومًا. لا يمكن لأحد العمل في الحساب خلال ذلك، ويمكنك الإلغاء حتى ذلك الحين.",
 
     "deleteAccount.open": "حذف الحساب",
     "deleteAccount.title": "حذف هذا الحساب؟",

@@ -1,4 +1,9 @@
-import type { MonitoringOverview, MonitoringSample, RuleId, RuleStatus } from "../../shared/monitoring.service";
+import type {
+  MonitoringOverview,
+  MonitoringSample,
+  RuleId,
+  RuleStatus,
+} from "../../shared/monitoring.service";
 
 /** Pure rules of the overview page: which unit each value has, and what the rules add up to. */
 
@@ -48,13 +53,52 @@ export type ChartSpec = {
 
 /** The charts of the live history, in reading order. Each has one series and its own scale. */
 export const CHARTS: ChartSpec[] = [
-  { id: "cpu", label: "CPU", value: (s) => s.cpuPercent, unit: "percent", rule: "cpu", fullScale: true },
-  { id: "heap", label: "Heap", value: (s) => s.heapPercent, unit: "percent", rule: "heap", fullScale: true },
-  { id: "hostMemory", label: "Server memory", value: (s) => s.hostMemoryPercent, unit: "percent", rule: "hostMemory", fullScale: true },
-  { id: "eventLoop", label: "Event-loop delay (p99)", value: (s) => s.eventLoopLagP99Ms, unit: "ms", rule: "eventLoop" },
+  {
+    id: "cpu",
+    label: "CPU",
+    value: (s) => s.cpuPercent,
+    unit: "percent",
+    rule: "cpu",
+    fullScale: true,
+  },
+  {
+    id: "heap",
+    label: "Heap",
+    value: (s) => s.heapPercent,
+    unit: "percent",
+    rule: "heap",
+    fullScale: true,
+  },
+  {
+    id: "hostMemory",
+    label: "Server memory",
+    value: (s) => s.hostMemoryPercent,
+    unit: "percent",
+    rule: "hostMemory",
+    fullScale: true,
+  },
+  {
+    id: "eventLoop",
+    label: "Event-loop delay (p99)",
+    value: (s) => s.eventLoopLagP99Ms,
+    unit: "ms",
+    rule: "eventLoop",
+  },
   { id: "requests", label: "Requests a minute", value: (s) => s.requestsPerMinute, unit: "count" },
-  { id: "errors", label: "Server error rate", value: (s) => s.serverErrorRatePercent, unit: "percent", rule: "serverErrors" },
-  { id: "database", label: "Database response", value: (s) => s.dbPingMs, unit: "ms", rule: "database" },
+  {
+    id: "errors",
+    label: "Server error rate",
+    value: (s) => s.serverErrorRatePercent,
+    unit: "percent",
+    rule: "serverErrors",
+  },
+  {
+    id: "database",
+    label: "Database response",
+    value: (s) => s.dbPingMs,
+    unit: "ms",
+    rule: "database",
+  },
 ];
 
 export function ruleById(overview: MonitoringOverview | undefined, id: RuleId) {

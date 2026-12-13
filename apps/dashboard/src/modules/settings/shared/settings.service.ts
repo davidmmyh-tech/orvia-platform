@@ -6,11 +6,17 @@ import { api, unwrap } from "@/lib/api";
 // Profile saves live in lib/session.service: the user menu changes the language too.
 export { type Profile, type UpdateMeBody, updateMe } from "@/lib/session.service";
 
-export async function changePassword(body: { currentPassword: string; newPassword: string }): Promise<void> {
+export async function changePassword(body: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> {
   unwrap(await api.POST("/v1/me/password", { body }));
 }
 
-export async function requestEmailChange(body: { newEmail: string; password: string }): Promise<void> {
+export async function requestEmailChange(body: {
+  newEmail: string;
+  password: string;
+}): Promise<void> {
   unwrap(await api.POST("/v1/me/email", { body }));
 }
 

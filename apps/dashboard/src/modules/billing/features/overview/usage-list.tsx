@@ -1,31 +1,90 @@
 import { formatNumber } from "@orvia/content";
+import { StatCard } from "@orvia/ui/app/stat-card";
 import { useT } from "@/lib/i18n";
-import type { Usage } from "../../shared/billing.service";
+import type { Credits, Usage } from "../../shared/billing.service";
+import { useBillingFormat } from "../../shared/use-billing-format";
 
-/** Each limit with what is in use: "2 of 3", "Unlimited". AI credits show their limit until they are counted. UI only. */
+/** Each limit with what is in use: "2 of 3", "Unlimited", what add-ons added; then the AI credits left. UI only. */
 export function UsageList({ usage }: { usage: Usage }) {
   const { t, locale } = useT();
   const n = (value: number) => formatNumber(value, locale);
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <h2 className="font-semibold">{t("billing.usage.title")}</h2>
       {usage.plan === "none" && <p className="text-muted-foreground">{t("billing.usage.none")}</p>}
-      <dl className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         {usage.features.map((row) => {
           const { limit, used } = row;
           let value: string;
           if (!limit) value = used === null ? "—" : n(used);
-          else if (limit.unlimited) value = used === null ? t("billing.limits.unlimited") : t("billing.usage.unlimited", { used: n(used) });
-          else value = used === null ? n(limit.max ?? 0) : t("billing.usage.of", { used: n(used), max: n(limit.max ?? 0) });
+          else if (limit.unlimited)
+            value =
+              used === null
+                ? t("billing.limits.unlimited")
+                : t("billing.usage.unlimited", { used: n(used) });
+          else
+            value =
+              used === null
+                ? n(limit.max ?? 0)
+                : t("billing.usage.of", { used: n(used), max: n(limit.max ?? 0) });
+          const notes = [
+            row.overridden && t("billing.usage.override"),
+            row.addOns > 0 && t("billing.usage.addOns", { count: n(row.addOns) }),
+          ].filter(Boolean);
           return (
-            <div key={row.feature} className="rounded-md border p-3">
-              <dt className="text-[13px] text-muted-foreground">{t(`billing.limits.${row.feature}`)}</dt>
-              <dd className="font-semibold">{value}</dd>
-              {row.overridden && <dd className="text-[13px] text-muted-foreground">{t("billing.usage.override")}</dd>}
-            </div>
+            <StatCard
+              key={row.feature}
+              label={t(`billing.limits.${row.feature}`)}
+              value={value}
+              hint={
+                notes.length ? notes.map((note) => <p key={String(note)}>{note}</p>) : undefined
+              }
+            />
           );
         })}
-      </dl>
+      </div>
+      {usage.plan !== "none" || usage.credits.packs > 0 ? (
+        <CreditsBlock credits={usage.credits} />
+      ) : null}
+    </div>
+  );
+}
+
+/** The AI credits left: this month's (with when they reset) and packs, which never expire. */
+function CreditsBlock({ credits }: { credits: Credits }) {
+  const { t, locale } = useT();
+  const { date } = useBillingFormat();
+  const n = (value: number) => formatNumber(value, locale);
+  return (
+    <div className="space-y-2">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <StatCard
+          label={t("billing.credits.monthly")}
+          value={
+            credits.unlimited
+              ? t("billing.limits.unlimited")
+              : t("billing.credits.left", {
+                  left: n(credits.monthly),
+                  allowance: n(credits.allowance ?? 0),
+                })
+          }
+          hint={
+            !credits.unlimited && credits.nextResetAt
+              ? t("billing.credits.resets", { date: date(credits.nextResetAt) })
+              : undefined
+          }
+        />
+        <StatCard
+          label={t("billing.credits.packs")}
+          value={n(credits.packs)}
+          hint={t("billing.credits.packsNote")}
+        />
+      </div>
+      {!credits.unlimited && (
+        <p className="text-[13px] text-muted-foreground">
+          {t("billing.credits.perAction")}
+        </p>
+      )}
     </div>
   );
 }

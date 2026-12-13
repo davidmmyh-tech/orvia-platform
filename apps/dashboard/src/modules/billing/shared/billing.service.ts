@@ -11,6 +11,13 @@ export type PublicPackage = components["schemas"]["PublicPackageDto"];
 export type PublicPackages = components["schemas"]["PublicPackagesDto"];
 export type BillingPeriod = components["schemas"]["BillingPeriod"];
 export type Usage = components["schemas"]["UsageDto"];
+export type Credits = components["schemas"]["CreditsDto"];
+export type AddOns = components["schemas"]["AddOnsDto"];
+export type AddOnOffer = components["schemas"]["AddOnOfferDto"];
+export type AddOnPurchase = components["schemas"]["AddOnPurchaseDto"];
+export type LimitFeature = components["schemas"]["LimitFeature"];
+/** What an add-on adds: a bought one, or a payment for one. */
+export type AddOnAmount = { feature: LimitFeature; quantity: number; credits: number | null };
 
 const account = (accountId: string) => ({ params: { path: { accountId } } });
 
@@ -26,6 +33,16 @@ export async function getSubscription(
 /** What the account uses against its plan's limits, and where the limits come from. */
 export async function getUsage(accountId: string, signal?: AbortSignal): Promise<Usage> {
   return unwrap(await api.GET("/v1/accounts/{accountId}/usage", { ...account(accountId), signal }));
+}
+
+/** `purchaseKey` names this attempt: sending it again never charges twice. */
+export async function buyAddOn(
+  accountId: string,
+  body: { feature: LimitFeature; quantity: number; purchaseKey: string },
+): Promise<AddOnPurchase> {
+  return unwrap(
+    await api.POST("/v1/accounts/{accountId}/add-ons", { ...account(accountId), body }),
+  );
 }
 
 /** The packages on sale and each region's VAT note: the same list the landing shows. */

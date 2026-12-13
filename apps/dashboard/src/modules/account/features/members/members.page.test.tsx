@@ -7,12 +7,30 @@ import { MembersPage } from "./members.page";
 const members = [
   { id: "m1", name: "Test Owner", email: "owner@example.test", role: "owner", workspaces: [] },
   { id: "m3", name: "Test Admin", email: "admin@example.test", role: "admin", workspaces: [] },
-  { id: "m2", name: "Test Member", email: "member@example.test", role: "member", workspaces: [{ id: "w2", name: "Test Business 2" }] },
+  {
+    id: "m2",
+    name: "Test Member",
+    email: "member@example.test",
+    role: "member",
+    workspaces: [{ id: "w2", name: "Test Business 2" }],
+  },
 ];
-const invites = [{ id: "i1", email: "new@example.test", workspaces: [{ id: "w1", name: "Test Business 1" }], invitedByName: "Test Owner", expiresAt: "2026-12-19T00:00:00.000Z", createdAt: "2026-12-12T00:00:00.000Z" }];
+const invites = [
+  {
+    id: "i1",
+    email: "new@example.test",
+    workspaces: [{ id: "w1", name: "Test Business 1" }],
+    invitedByName: "Test Owner",
+    expiresAt: "2026-12-19T00:00:00.000Z",
+    createdAt: "2026-12-12T00:00:00.000Z",
+  },
+];
 
 function renderPage() {
-  mockApi({ "GET /v1/accounts/a1/members": () => ok(members), "GET /v1/accounts/a1/invites": () => ok(invites) });
+  mockApi({
+    "GET /v1/accounts/a1/members": () => ok(members),
+    "GET /v1/accounts/a1/invites": () => ok(invites),
+  });
   renderWithApp(
     <MembersPage
       accountId="a1"

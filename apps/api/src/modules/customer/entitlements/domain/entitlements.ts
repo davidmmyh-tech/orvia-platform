@@ -7,11 +7,10 @@ import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infr
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
 import { DailyCounters } from "../../../../infra/metrics/daily-counters";
-import { FeatureFlags } from "../../../admin/flags/flags.module";
-import type { AccountLimitsDto, LimitValueDto, UsageDto } from "./entitlements.dto";
+import type { AccountLimitsDto, CreditsDto, LimitValueDto, UsageDto } from "./entitlements.dto";
 import { EntitlementsEvent } from "./entitlements.events";
 import { accountNotFound, limitReached, planRequired } from "./errors";
-import { allows, type CountedFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, trialRunning, withOverrides } from "./limit-rules";
+import { allows, type CountedFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, trialRunning, withAddOns, withOverrides } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -22,6 +21,20 @@ export interface Plan {
   limits: Limits | null;
   trialEndsAt: Date | null;
   overridden: Set<LimitFeature>;
+  /** People and workspaces bought as add-ons, already in `limits`. */
+  addOns: Record<CountedFeature, number>;
+}
+
+/** The two credit balances as the apps show them. Monthly credits count only while there is a plan. */
+export function toCreditsDto(balance: { monthly: number; packs: number; nextResetAt: Date | null } | null, plan: Plan): CreditsDto {
+  const credits = plan.limits?.aiCredits ?? null;
+  return {
+    unlimited: credits?.unlimited ?? false,
+    allowance: credits && !credits.unlimited ? credits.max : null,
+    monthly: plan.limits ? (balance?.monthly ?? 0) : 0,
+    packs: balance?.packs ?? 0,
+    nextResetAt: plan.limits ? (balance?.nextResetAt ?? null) : null,
+  };
 }
 
 export const toLimitValue = (limit: Limit): LimitValueDto => (limit.unlimited ? { unlimited: true, max: null } : { unlimited: false, max: limit.max });
@@ -29,13 +42,13 @@ export const fromLimitValue = (value: LimitValueDto): Limit => (value.unlimited 
 
 /**
  * Answers what an account may add (trial-and-limits.md): a paying subscription's current period,
- * else the running trial, with staff overrides in place. The one place limits are checked.
+ * else the running trial, with staff overrides and add-ons in place. The one
+ * place limits are checked. Always enforced.
  */
 @Injectable()
 export class Entitlements {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly flags: FeatureFlags,
     private readonly audit: AuditLog,
     private readonly counters: DailyCounters,
     private readonly clock: Clock,
@@ -46,14 +59,17 @@ export class Entitlements {
 
   async plan(accountId: string, db: Db = this.prisma): Promise<Plan> {
     const now = this.clock.now();
-    const [subscription, trial, overrides] = await Promise.all([
+    const [subscription, trial, overrides, bought] = await Promise.all([
       db.subscription.findFirst({
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
         select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true } } },
       }),
       db.accountTrial.findUnique({ where: { accountId }, select: { endsAt: true, replacedAt: true, limits: true } }),
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
+      db.accountAddOn.groupBy({ by: ["feature"], where: { accountId, removedAt: null, feature: { in: ["users", "workspaces"] } }, _sum: { quantity: true } }),
     ]);
+    const addOns: Record<CountedFeature, number> = { users: 0, workspaces: 0 };
+    for (const row of bought) if (row.feature !== "aiCredits") addOns[row.feature] = row._sum.quantity ?? 0;
     const source = planSource(subscription?.status ?? null, trial, now);
     const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : null;
     const replaced: Partial<Limits> = {};
@@ -63,10 +79,12 @@ export class Entitlements {
     }
     return {
       source,
-      // Overrides change a plan's limits; they never make a plan where there is none.
-      limits: base ? withOverrides(base, replaced) : null,
+      // Overrides change a plan's limits; they never make a plan where there is none. Add-ons
+      // (paid, for good) add on top of whatever the limit is, the override included.
+      limits: base ? withAddOns(withOverrides(base, replaced), addOns) : null,
       trialEndsAt: source === "trial" && trial ? trial.endsAt : null,
       overridden: new Set(Object.keys(replaced) as LimitFeature[]),
+      addOns,
     };
   }
 
@@ -78,10 +96,22 @@ export class Entitlements {
   /**
    * Refuses adding one more of `feature` when it would pass the limit, or when the account has no
    * plan. Call it inside the transaction that adds: it locks the account row, so two requests at
-   * once cannot both take the last place. Does nothing while the flag `plan_limits` is off.
+   * once cannot both take the last place.
    */
+  /**
+   * Refuses work while the account has no plan (`plan_required`): the account stays read-only
+   * (trial-and-limits.md, With no plan). Every endpoint that does work calls it; AI work is refused
+   * by Credits.hold as well.
+   */
+  async assertPlan(accountId: string): Promise<void> {
+    const plan = await this.plan(accountId);
+    if (plan.limits) return;
+    this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "work", reason: "plan_required" }, "Refused: no plan");
+    await this.counters.add("plan_required_refused");
+    throw planRequired();
+  }
+
   async check(tx: Prisma.TransactionClient, accountId: string, feature: CountedFeature): Promise<void> {
-    if (!(await this.flags.isEnabled("plan_limits"))) return;
     await tx.$queryRaw`SELECT 1 FROM "accounts" WHERE "id" = ${accountId}::uuid FOR UPDATE`;
     const plan = await this.plan(accountId, tx);
     if (!plan.limits) {
@@ -99,33 +129,35 @@ export class Entitlements {
   }
 
   async usage(accountId: string, db: Db = this.prisma): Promise<UsageDto> {
-    const [plan, enforced, users, workspaces] = await Promise.all([
+    const [plan, users, workspaces, balance] = await Promise.all([
       this.plan(accountId, db),
-      this.flags.isEnabled("plan_limits"),
       this.count(db, accountId, "users"),
       this.count(db, accountId, "workspaces"),
+      db.creditBalance.findUnique({ where: { accountId }, select: { monthly: true, packs: true, nextResetAt: true } }),
     ]);
     const used: Record<LimitFeature, number | null> = { users, workspaces, aiCredits: null };
     return {
       plan: plan.source,
       trialEndsAt: plan.trialEndsAt,
-      enforced,
       features: LIMIT_FEATURES.map((feature) => ({
         feature,
         limit: plan.limits ? toLimitValue(plan.limits[feature]) : null,
         used: used[feature],
         overridden: plan.overridden.has(feature),
+        addOns: feature === "aiCredits" ? 0 : plan.addOns[feature],
       })),
+      credits: toCreditsDto(balance, plan),
     };
   }
 
   /** Staff's view of one account: its trial, usage and overrides. */
   async forStaff(accountId: string): Promise<AccountLimitsDto> {
     await this.assertAccount(accountId);
-    const [trial, usage, overrides] = await Promise.all([
+    const [trial, usage, overrides, addOns] = await Promise.all([
       this.prisma.accountTrial.findUnique({ where: { accountId }, select: { startsAt: true, endsAt: true, days: true, replacedAt: true } }),
       this.usage(accountId),
       this.prisma.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true, reason: true, setAt: true, setById: true } }),
+      this.prisma.accountAddOn.findMany({ where: { accountId }, orderBy: { boughtAt: "desc" }, select: { id: true, feature: true, quantity: true, credits: true, paymentId: true, boughtAt: true, removedAt: true } }),
     ]);
     const staffIds = [...new Set(overrides.map((o) => o.setById))];
     const staff = staffIds.length ? await this.prisma.staffUser.findMany({ where: { id: { in: staffIds } }, select: { id: true, displayName: true } }) : [];
@@ -140,6 +172,7 @@ export class Entitlements {
           return limit ? [{ feature: o.feature, limit: toLimitValue(limit), reason: o.reason, setAt: o.setAt, setByName: nameOf.get(o.setById) ?? null }] : [];
         })
         .sort((a, b) => order(a.feature) - order(b.feature)),
+      addOns,
     };
   }
 

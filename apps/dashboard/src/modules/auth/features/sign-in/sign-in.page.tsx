@@ -11,7 +11,13 @@ import { useSignIn } from "./use-sign-in";
 /** `notice`: why the visitor is here, after a password change or deleting their user. */
 export type SignInNotice = "password-changed" | "user-deleted";
 
-export function SignInPage({ onSignedIn, notice }: { onSignedIn: () => void; notice?: SignInNotice }) {
+export function SignInPage({
+  onSignedIn,
+  notice,
+}: {
+  onSignedIn: () => void;
+  notice?: SignInNotice;
+}) {
   const { t } = useT();
   const { form, submit, pending, problem } = useSignIn({ onSignedIn });
   const { errors } = form.formState;
@@ -21,14 +27,22 @@ export function SignInPage({ onSignedIn, notice }: { onSignedIn: () => void; not
       <div className="space-y-4">
         {notice && (
           <Alert>
-            <AlertDescription>{t(notice === "password-changed" ? "auth.signIn.passwordChanged" : "auth.signIn.userDeleted")}</AlertDescription>
+            <AlertDescription>
+              {t(
+                notice === "password-changed"
+                  ? "auth.signIn.passwordChanged"
+                  : "auth.signIn.userDeleted",
+              )}
+            </AlertDescription>
           </Alert>
         )}
         <form className="space-y-4" onSubmit={submit} noValidate>
           <FormError error={errors.root} />
           {problem?.kind === "delayed" && (
             <Alert variant="destructive" role="alert">
-              <AlertDescription>{t("auth.signIn.delayed", { seconds: problem.seconds })}</AlertDescription>
+              <AlertDescription>
+                {t("auth.signIn.delayed", { seconds: problem.seconds })}
+              </AlertDescription>
             </Alert>
           )}
           {problem?.kind === "notVerified" && (
@@ -36,7 +50,15 @@ export function SignInPage({ onSignedIn, notice }: { onSignedIn: () => void; not
               <AlertDescription>{t("auth.signIn.notVerified")}</AlertDescription>
             </Alert>
           )}
-          <TextField id="email" label={t("auth.field.email")} error={errors.email} type="email" autoComplete="email" dir="ltr" {...form.register("email")} />
+          <TextField
+            id="email"
+            label={t("auth.field.email")}
+            error={errors.email}
+            type="email"
+            autoComplete="email"
+            dir="ltr"
+            {...form.register("email")}
+          />
           <TextField
             id="password"
             label={t("auth.field.password")}

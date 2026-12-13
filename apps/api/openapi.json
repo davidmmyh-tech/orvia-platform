@@ -3190,7 +3190,7 @@
     },
     "/v1/auth/me": {
       "get": {
-        "description": "The user, their accounts with their role, and the workspaces they can open.",
+        "description": "The user, their accounts with their role, plan and usage (limits, add-ons, AI credits left), and the workspaces they can open.",
         "operationId": "auth_me",
         "parameters": [],
         "responses": {
@@ -5203,7 +5203,7 @@
         ]
       },
       "put": {
-        "description": "Staff admins. Applies to accounts activated from now; trials already started keep their days and limits. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.",
+        "description": "Staff admins. New trials start under it, and running trials follow it: its limits, and their end moved by the change in days (an end already passed ends the trial now); this month's AI credits move by the change in allowance. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.",
         "operationId": "trialSettings_update",
         "parameters": [],
         "requestBody": {
@@ -5282,6 +5282,148 @@
           }
         ],
         "summary": "Change the trial setting",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/add-on-prices": {
+      "get": {
+        "description": "Staff admins. The prices (null until first saved: nothing can be bought) and the numbers to watch: sales, totals per currency, credits spent and refused per day, accounts at 0 credits.",
+        "operationId": "addOnPrices_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AddOnPricesStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Add-on prices",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Staff admins. Applies to purchases from now; add-ons bought keep what they were bought at. Recorded as `add_on_prices.updated` with the fields changed.",
+        "operationId": "addOnPrices_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAddOnPricesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AddOnPricesStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`prices.users.egypt`, `creditPackSize`: `required` when a pack has a price)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: saved by someone else since `revision`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Change the add-on prices",
         "tags": [
           "billing",
           "admin"
@@ -5988,9 +6130,94 @@
         ]
       }
     },
+    "/v1/admin/customer-accounts/{accountId}/credit-ledger": {
+      "get": {
+        "description": "Read-only: every change to its AI credits (resets, packs bought or removed, spending), with the balances after it, newest first, 100 at a time.",
+        "operationId": "customerAccounts_listCreditLedger",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "The last entry id of the page before; omit for the newest.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CreditLedgerDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "An account's credit ledger",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/customer-accounts/{accountId}/limits": {
       "get": {
-        "description": "Read-only: the trial (null if it never had one), where its limits come from with what is in use, and staff overrides with their reasons.",
+        "description": "Read-only: the trial (null if it never had one), where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought.",
         "operationId": "customerAccounts_getLimits",
         "parameters": [
           {
@@ -7333,6 +7560,287 @@
           }
         ],
         "summary": "Usage against the plan's limits",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/add-ons": {
+      "get": {
+        "description": "Every member, read-only. Each add-on with its price in the account's region now, or why it cannot be bought (no plan, unlimited, not sold).",
+        "operationId": "addOns_list",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AddOnsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Add-ons bought, and what can be bought",
+        "tags": [
+          "billing"
+        ]
+      },
+      "post": {
+        "description": "The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.",
+        "operationId": "addOns_buy",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyAddOnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AddOnPurchaseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`add_ons_closed` (flag add_ons off); `forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Buy an add-on",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/plan-request": {
+      "post": {
+        "description": "Admins and members, while the account has no plan: emails the owner. Once a day per person and account.",
+        "operationId": "planRequest_send",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The owner was emailed."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the owner chooses the plan themselves; or not a member.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: the account has a plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: already asked today.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Ask the owner to choose a plan",
         "tags": [
           "billing"
         ]
@@ -8847,6 +9355,687 @@
         ]
       }
     },
+    "/v1/admin/ai-settings": {
+      "get": {
+        "description": "Staff admins. Token prices and the credit's value (null until first saved: AI actions are refused), the provider and model in use, and chat replies in the last 30 days by provider.",
+        "operationId": "aiSettings_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiSettingsStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "AI settings",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Staff admins. Applies to actions from now. Recorded as `ai_settings.updated` with the fields changed.",
+        "operationId": "aiSettings_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAiSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiSettingsStateDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: saved by someone else since it was read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Change the AI settings",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chat/conversations": {
+      "get": {
+        "description": "Newest first, with whether replies can be asked for now.",
+        "operationId": "chat_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatListDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The workspace's conversations",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "description": "Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.",
+        "operationId": "chat_start",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatConversationDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Start a conversation",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}": {
+      "get": {
+        "description": "Messages oldest first; replies with the credits each used.",
+        "operationId": "chat_get",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatConversationDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "A conversation with its messages",
+        "tags": [
+          "chat"
+        ]
+      },
+      "delete": {
+        "description": "By who started it, or the owner and admins (`forbidden` otherwise). Its messages go with it.",
+        "operationId": "chat_delete",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Delete a conversation",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages": {
+      "post": {
+        "description": "Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.",
+        "operationId": "chat_send",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChatMessageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Send a message",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply": {
+      "post": {
+        "description": "Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).",
+        "operationId": "chat_reply",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream. Each event's data is JSON.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatTextEventDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatMessageDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ai_unavailable`: no AI provider is configured, or staff have not set the AI prices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Stream the reply to the last message",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/v1/flags": {
+      "get": {
+        "description": "The customer-facing feature flags, so the apps hide or disable what is off. A few seconds behind a switch (the flags cache); the API refuses on its own either way.",
+        "operationId": "flags_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FlagStatesDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Which features are on",
+        "tags": [
+          "flags"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -10313,7 +11502,8 @@
           "account_purge_paused",
           "account_recovery",
           "customer_subscriptions",
-          "plan_limits"
+          "add_ons",
+          "ai_chat"
         ],
         "description": "The admin translates it to a name and description."
       },
@@ -11575,7 +12765,155 @@
           "trial",
           "none"
         ],
-        "description": "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced."
+        "description": "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused."
+      },
+      "LimitFeature": {
+        "type": "string",
+        "enum": [
+          "users",
+          "workspaces",
+          "aiCredits"
+        ]
+      },
+      "LimitValueDto": {
+        "type": "object",
+        "properties": {
+          "unlimited": {
+            "type": "boolean",
+            "description": "Unlimited is a flag, never a number. True: `max` is ignored.",
+            "example": false
+          },
+          "max": {
+            "type": "number",
+            "nullable": true,
+            "description": "The maximum when not unlimited. Null when unlimited.",
+            "example": 3,
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "unlimited",
+          "max"
+        ]
+      },
+      "UsageRowDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "example": "workspaces",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "limit": {
+            "nullable": true,
+            "description": "Null when the account has no plan.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitValueDto"
+              }
+            ]
+          },
+          "used": {
+            "type": "number",
+            "nullable": true,
+            "description": "In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.",
+            "example": 2
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "Staff set this limit for the account; it replaces the plan's."
+          },
+          "addOns": {
+            "type": "number",
+            "description": "People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.",
+            "example": 0
+          }
+        },
+        "required": [
+          "feature",
+          "limit",
+          "used",
+          "overridden",
+          "addOns"
+        ]
+      },
+      "CreditsDto": {
+        "type": "object",
+        "properties": {
+          "unlimited": {
+            "type": "boolean",
+            "description": "Monthly credits are unlimited: nothing is counted against them."
+          },
+          "allowance": {
+            "type": "number",
+            "nullable": true,
+            "description": "This month's allowance; null when unlimited.",
+            "example": 500
+          },
+          "monthly": {
+            "type": "number",
+            "description": "Left this month, rollover included.",
+            "example": 320
+          },
+          "packs": {
+            "type": "number",
+            "description": "Left in packs bought, which never expire. Spent after the monthly balance.",
+            "example": 1000
+          },
+          "nextResetAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the monthly balance resets; null while there is no plan."
+          }
+        },
+        "required": [
+          "unlimited",
+          "allowance",
+          "monthly",
+          "packs",
+          "nextResetAt"
+        ]
+      },
+      "UsageDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).",
+            "example": "trial",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanSource"
+              }
+            ]
+          },
+          "trialEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "While the trial counts: when it ends."
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageRowDto"
+            }
+          },
+          "credits": {
+            "$ref": "#/components/schemas/CreditsDto"
+          }
+        },
+        "required": [
+          "plan",
+          "trialEndsAt",
+          "features",
+          "credits"
+        ]
       },
       "MeAccountDto": {
         "type": "object",
@@ -11652,7 +12990,7 @@
             ]
           },
           "plan": {
-            "description": "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused while limits are enforced.",
+            "description": "Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PlanSource"
@@ -11664,6 +13002,23 @@
             "format": "date-time",
             "nullable": true,
             "description": "While the trial counts: when it ends."
+          },
+          "planEnded": {
+            "type": "string",
+            "enum": [
+              "trial",
+              "subscription"
+            ],
+            "nullable": true,
+            "description": "With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now."
+          },
+          "usage": {
+            "description": "What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UsageDto"
+              }
+            ]
           }
         },
         "required": [
@@ -11677,7 +13032,9 @@
           "region",
           "subscription",
           "plan",
-          "trialEndsAt"
+          "trialEndsAt",
+          "planEnded",
+          "usage"
         ]
       },
       "MeWorkspaceDto": {
@@ -12801,28 +14158,6 @@
           "text"
         ]
       },
-      "LimitValueDto": {
-        "type": "object",
-        "properties": {
-          "unlimited": {
-            "type": "boolean",
-            "description": "Unlimited is a flag, never a number. True: `max` is ignored.",
-            "example": false
-          },
-          "max": {
-            "type": "number",
-            "nullable": true,
-            "description": "The maximum when not unlimited. Null when unlimited.",
-            "example": 3,
-            "minimum": 0,
-            "maximum": 1000000
-          }
-        },
-        "required": [
-          "unlimited",
-          "max"
-        ]
-      },
       "TrialLimitsDto": {
         "type": "object",
         "properties": {
@@ -12838,7 +14173,7 @@
             "$ref": "#/components/schemas/LimitValueDto"
           },
           "aiCredits": {
-            "description": "Shown now; spent and enforced with the AI work (billing part D).",
+            "description": "Monthly AI credits during the trial (add-ons-and-credits.md).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/LimitValueDto"
@@ -12993,6 +14328,240 @@
           "showOnLanding"
         ]
       },
+      "RegionPricesDto": {
+        "type": "object",
+        "properties": {
+          "egypt": {
+            "type": "number",
+            "nullable": true,
+            "description": "EGP piastres.",
+            "example": 9900,
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "global": {
+            "type": "number",
+            "nullable": true,
+            "description": "USD cents.",
+            "example": 300,
+            "minimum": 1,
+            "maximum": 100000000
+          }
+        },
+        "required": [
+          "egypt",
+          "global"
+        ]
+      },
+      "AddOnPriceListDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "description": "One extra person.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegionPricesDto"
+              }
+            ]
+          },
+          "workspaces": {
+            "description": "One extra workspace.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegionPricesDto"
+              }
+            ]
+          },
+          "aiCredits": {
+            "description": "One pack of AI credits (its size: `creditPackSize`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegionPricesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "users",
+          "workspaces",
+          "aiCredits"
+        ]
+      },
+      "AddOnPriceSettingDto": {
+        "type": "object",
+        "properties": {
+          "prices": {
+            "$ref": "#/components/schemas/AddOnPriceListDto"
+          },
+          "creditPackSize": {
+            "type": "number",
+            "nullable": true,
+            "example": 500
+          },
+          "revision": {
+            "type": "number",
+            "example": 2
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff display name; null when the account is gone."
+          }
+        },
+        "required": [
+          "prices",
+          "creditPackSize",
+          "revision",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "AddOnSalesDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "region": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "purchases": {
+            "type": "number",
+            "description": "Purchases confirmed.",
+            "example": 4
+          },
+          "quantity": {
+            "type": "number",
+            "description": "People, workspaces or packs in them.",
+            "example": 7
+          }
+        },
+        "required": [
+          "feature",
+          "region",
+          "purchases",
+          "quantity"
+        ]
+      },
+      "CurrencyTotalDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Smallest unit. Never summed across currencies.",
+            "example": 69300
+          }
+        },
+        "required": [
+          "currency",
+          "amount"
+        ]
+      },
+      "AddOnPricesStateDto": {
+        "type": "object",
+        "properties": {
+          "setting": {
+            "nullable": true,
+            "description": "Null: never saved, so nothing can be bought.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddOnPriceSettingDto"
+              }
+            ]
+          },
+          "sales": {
+            "description": "The last 30 days, per feature and region.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddOnSalesDto"
+            }
+          },
+          "totals": {
+            "description": "Add-on payments confirmed in the last 30 days, per currency.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyTotalDto"
+            }
+          },
+          "days": {
+            "description": "The last 30 days, oldest first (YYYY-MM-DD).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "credits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "description": "Per day: credits_spent, credits_refused."
+          },
+          "accountsAtZero": {
+            "type": "number",
+            "description": "Accounts with a plan and no AI credits left in either balance.",
+            "example": 2
+          }
+        },
+        "required": [
+          "setting",
+          "sales",
+          "totals",
+          "days",
+          "credits",
+          "accountsAtZero"
+        ]
+      },
+      "SetAddOnPricesDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The revision read; 0 when never saved. Another save in between: `conflict`.",
+            "example": 2,
+            "minimum": 0
+          },
+          "prices": {
+            "$ref": "#/components/schemas/AddOnPriceListDto"
+          },
+          "creditPackSize": {
+            "type": "number",
+            "nullable": true,
+            "description": "Credits in one pack, the same in both regions. Required when a pack has a price.",
+            "example": 500,
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "revision",
+          "prices",
+          "creditPackSize"
+        ]
+      },
       "PaymentKind": {
         "type": "string",
         "enum": [
@@ -13042,6 +14611,32 @@
           "ar"
         ]
       },
+      "PaymentAddOnDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "example": 2
+          },
+          "credits": {
+            "type": "number",
+            "nullable": true,
+            "description": "Credit packs: the credits in all."
+          }
+        },
+        "required": [
+          "feature",
+          "quantity",
+          "credits"
+        ]
+      },
       "RefundRequestStatus": {
         "type": "string",
         "enum": [
@@ -13079,7 +14674,8 @@
         "type": "string",
         "enum": [
           "subscription_start",
-          "renewal"
+          "renewal",
+          "add_on"
         ]
       },
       "AdminPaymentDto": {
@@ -13154,6 +14750,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "addOn": {
+            "nullable": true,
+            "description": "Add-on charges: what was bought.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentAddOnDto"
               }
             ]
           },
@@ -13236,6 +14842,7 @@
           "card",
           "failureCode",
           "packageName",
+          "addOn",
           "period",
           "periodStartsAt",
           "periodEndsAt",
@@ -13961,6 +15568,97 @@
           "reason"
         ]
       },
+      "CreditEntryKind": {
+        "type": "string",
+        "enum": [
+          "monthly_reset",
+          "pack_bought",
+          "pack_removed",
+          "spent",
+          "held",
+          "settled",
+          "allowance_changed"
+        ]
+      },
+      "CreditEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreditEntryKind"
+              }
+            ]
+          },
+          "monthlyDelta": {
+            "type": "number",
+            "example": -1
+          },
+          "packsDelta": {
+            "type": "number",
+            "example": 0
+          },
+          "monthlyAfter": {
+            "type": "number",
+            "example": 319
+          },
+          "packsAfter": {
+            "type": "number",
+            "example": 1000
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Packs bought or removed: their payment."
+          },
+          "detail": {
+            "type": "object",
+            "nullable": true,
+            "description": "Resets: { allowance, carried }; spending: what used it."
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "monthlyDelta",
+          "packsDelta",
+          "monthlyAfter",
+          "packsAfter",
+          "paymentId",
+          "detail"
+        ]
+      },
+      "CreditLedgerDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `before` for older entries; null at the start."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
       "AccountTrialDto": {
         "type": "object",
         "properties": {
@@ -13989,89 +15687,6 @@
           "endsAt",
           "days",
           "replacedAt"
-        ]
-      },
-      "LimitFeature": {
-        "type": "string",
-        "enum": [
-          "users",
-          "workspaces",
-          "aiCredits"
-        ]
-      },
-      "UsageRowDto": {
-        "type": "object",
-        "properties": {
-          "feature": {
-            "example": "workspaces",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LimitFeature"
-              }
-            ]
-          },
-          "limit": {
-            "nullable": true,
-            "description": "Null when the account has no plan.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LimitValueDto"
-              }
-            ]
-          },
-          "used": {
-            "type": "number",
-            "nullable": true,
-            "description": "In use now: members plus invites still waiting, or workspaces. Null for AI credits until they are counted (billing part D).",
-            "example": 2
-          },
-          "overridden": {
-            "type": "boolean",
-            "description": "Staff set this limit for the account; it replaces the plan's."
-          }
-        },
-        "required": [
-          "feature",
-          "limit",
-          "used",
-          "overridden"
-        ]
-      },
-      "UsageDto": {
-        "type": "object",
-        "properties": {
-          "plan": {
-            "description": "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).",
-            "example": "trial",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlanSource"
-              }
-            ]
-          },
-          "trialEndsAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "While the trial counts: when it ends."
-          },
-          "enforced": {
-            "type": "boolean",
-            "description": "Limits are enforced (flag plan_limits). Off: shown, but nothing is refused."
-          },
-          "features": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UsageRowDto"
-            }
-          }
-        },
-        "required": [
-          "plan",
-          "trialEndsAt",
-          "enforced",
-          "features"
         ]
       },
       "LimitOverrideDto": {
@@ -14109,6 +15724,55 @@
           "setByName"
         ]
       },
+      "AccountAddOnDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "How many: people, workspaces or packs.",
+            "example": 2
+          },
+          "credits": {
+            "type": "number",
+            "nullable": true,
+            "description": "Credit packs: the credits bought."
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "boughtAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "A refund of its payment removed it."
+          }
+        },
+        "required": [
+          "id",
+          "feature",
+          "quantity",
+          "credits",
+          "paymentId",
+          "boughtAt",
+          "removedAt"
+        ]
+      },
       "AccountLimitsDto": {
         "type": "object",
         "properties": {
@@ -14130,12 +15794,20 @@
             "items": {
               "$ref": "#/components/schemas/LimitOverrideDto"
             }
+          },
+          "addOns": {
+            "description": "Newest first, removed ones included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountAddOnDto"
+            }
           }
         },
         "required": [
           "trial",
           "usage",
-          "overrides"
+          "overrides",
+          "addOns"
         ]
       },
       "SetTrialEndDto": {
@@ -14356,6 +16028,16 @@
               }
             ]
           },
+          "addOn": {
+            "nullable": true,
+            "description": "Add-on charges: what was bought.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentAddOnDto"
+              }
+            ]
+          },
           "period": {
             "nullable": true,
             "allOf": [
@@ -14410,6 +16092,7 @@
           "card",
           "failureCode",
           "packageName",
+          "addOn",
           "period",
           "periodStartsAt",
           "periodEndsAt",
@@ -14493,6 +16176,16 @@
               }
             ]
           },
+          "addOn": {
+            "nullable": true,
+            "description": "Add-on charges: what was bought.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentAddOnDto"
+              }
+            ]
+          },
           "period": {
             "nullable": true,
             "allOf": [
@@ -14557,6 +16250,7 @@
           "card",
           "failureCode",
           "packageName",
+          "addOn",
           "period",
           "periodStartsAt",
           "periodEndsAt",
@@ -14579,6 +16273,175 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "AddOnUnavailableReason": {
+        "type": "string",
+        "enum": [
+          "no_plan",
+          "unlimited",
+          "not_sold"
+        ],
+        "description": "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can."
+      },
+      "AddOnOfferDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "unitPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.",
+            "example": 9900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "packSize": {
+            "type": "number",
+            "nullable": true,
+            "description": "aiCredits: credits in one pack.",
+            "example": 500
+          },
+          "unavailable": {
+            "nullable": true,
+            "description": "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddOnUnavailableReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "feature",
+          "unitPrice",
+          "currency",
+          "packSize",
+          "unavailable"
+        ]
+      },
+      "AddOnsDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Buying is open (flag add_ons)."
+          },
+          "paymentsOpen": {
+            "type": "boolean",
+            "description": "The region's payment slot is running."
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "The region's slot runs the simulator: a payment now is a test."
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddOnOfferDto"
+            }
+          },
+          "bought": {
+            "description": "Newest first; removed ones (refunded) included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountAddOnDto"
+            }
+          }
+        },
+        "required": [
+          "region",
+          "open",
+          "paymentsOpen",
+          "simulated",
+          "offers",
+          "bought"
+        ]
+      },
+      "AddOnPurchaseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "succeeded: the add-on counts now. pending: it counts once the provider confirms.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addOn": {
+            "nullable": true,
+            "description": "Once paid.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountAddOnDto"
+              }
+            ]
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "A real provider's page to pay on; null with the simulator."
+          }
+        },
+        "required": [
+          "status",
+          "paymentId",
+          "addOn",
+          "checkoutUrl"
+        ]
+      },
+      "BuyAddOnDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "description": "users and workspaces add to the limit; aiCredits buys credit packs.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "How many people, workspaces or packs.",
+            "minimum": 1,
+            "maximum": 100,
+            "example": 2
+          },
+          "purchaseKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the client once per attempt: the same key again answers the same purchase instead of buying twice."
+          }
+        },
+        "required": [
+          "feature",
+          "quantity",
+          "purchaseKey"
         ]
       },
       "WorkspaceRefDto": {
@@ -15039,6 +16902,403 @@
         },
         "required": [
           "result"
+        ]
+      },
+      "AiSettingDto": {
+        "type": "object",
+        "properties": {
+          "inputMicroUsdPerMTok": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cost of a million tokens sent to the model, in millionths of a US dollar.",
+            "example": 500000
+          },
+          "outputMicroUsdPerMTok": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cost of a million tokens the model writes, in millionths of a US dollar.",
+            "example": 1500000
+          },
+          "creditMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "The cost one credit covers, in millionths of a US dollar.",
+            "example": 1000
+          },
+          "revision": {
+            "type": "number",
+            "example": 2
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true,
+            "example": "Test Admin"
+          }
+        },
+        "required": [
+          "inputMicroUsdPerMTok",
+          "outputMicroUsdPerMTok",
+          "creditMicroUsd",
+          "revision",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "AiProviderDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The text model provider in use (`AI_TEXT_PROVIDER`); null when disabled.",
+            "example": "ollama"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "example": "qwen3:4b"
+          }
+        },
+        "required": [
+          "name",
+          "model"
+        ]
+      },
+      "AiProviderUsageDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "example": "ollama"
+          },
+          "complete": {
+            "type": "number",
+            "description": "Replies written in full.",
+            "example": 120
+          },
+          "stopped": {
+            "type": "number",
+            "description": "Replies stopped while written.",
+            "example": 4
+          },
+          "failed": {
+            "type": "number",
+            "description": "Replies that failed (charged nothing).",
+            "example": 1
+          },
+          "credits": {
+            "type": "number",
+            "description": "Credits used.",
+            "example": 380
+          },
+          "costMicroUsd": {
+            "type": "number",
+            "description": "Cost, in millionths of a US dollar.",
+            "example": 380000
+          }
+        },
+        "required": [
+          "provider",
+          "complete",
+          "stopped",
+          "failed",
+          "credits",
+          "costMicroUsd"
+        ]
+      },
+      "AiSettingsStateDto": {
+        "type": "object",
+        "properties": {
+          "setting": {
+            "nullable": true,
+            "description": "Null until first saved. Until every price is set, AI actions are refused (`ai_unavailable`).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiSettingDto"
+              }
+            ]
+          },
+          "provider": {
+            "$ref": "#/components/schemas/AiProviderDto"
+          },
+          "usage": {
+            "description": "Chat replies in the last 30 days, by provider.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiProviderUsageDto"
+            }
+          }
+        },
+        "required": [
+          "setting",
+          "provider",
+          "usage"
+        ]
+      },
+      "SetAiSettingsDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "description": "The revision read; 0 when never saved. Another save in between: `conflict`.",
+            "example": 1,
+            "minimum": 0
+          },
+          "inputMicroUsdPerMTok": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "description": "Cost of a million tokens sent to the model. In millionths of a US dollar; null leaves it unset.",
+            "example": 500000
+          },
+          "outputMicroUsdPerMTok": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "description": "Cost of a million tokens the model writes. In millionths of a US dollar; null leaves it unset.",
+            "example": 1500000
+          },
+          "creditMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "description": "The cost one credit covers; at least 1. In millionths of a US dollar; null leaves it unset.",
+            "example": 1000
+          }
+        },
+        "required": [
+          "revision",
+          "inputMicroUsdPerMTok",
+          "outputMicroUsdPerMTok",
+          "creditMicroUsd"
+        ]
+      },
+      "ChatTextEventDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "Three ideas"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ChatRole": {
+        "type": "string",
+        "enum": [
+          "user",
+          "assistant"
+        ]
+      },
+      "ChatMessageStatus": {
+        "type": "string",
+        "enum": [
+          "complete",
+          "stopped",
+          "failed"
+        ],
+        "description": "`stopped`: stopped while it was written; `failed`: the provider failed (nothing charged)."
+      },
+      "ChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatRole"
+              }
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "What was written; a stopped reply keeps what was written so far.",
+            "example": "Three ideas for your spring campaign: …"
+          },
+          "status": {
+            "description": "`stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatMessageStatus"
+              }
+            ]
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who wrote it: a person's name; null for replies, and once they are deleted.",
+            "example": "Test Owner"
+          },
+          "credits": {
+            "type": "number",
+            "nullable": true,
+            "description": "Replies: the AI credits it used (its real cost, ai-and-chat.md).",
+            "example": 3
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "content",
+          "status",
+          "authorName",
+          "credits",
+          "createdAt"
+        ]
+      },
+      "ChatReplies": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed",
+          "unavailable"
+        ],
+        "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way."
+      },
+      "ChatConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "From the first message, cut short.",
+            "example": "Ideas for the spring campaign"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last message's time; the list is newest first."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ChatListDto": {
+        "type": "object",
+        "properties": {
+          "replies": {
+            "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatReplies"
+              }
+            ]
+          },
+          "conversations": {
+            "description": "The workspace's conversations, newest first, up to 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatConversationDto"
+            }
+          }
+        },
+        "required": [
+          "replies",
+          "conversations"
+        ]
+      },
+      "SendChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000,
+            "example": "Give me three ideas for our spring campaign."
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "ChatConversationDetailDto": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/ChatConversationDto"
+          },
+          "messages": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageDto"
+            }
+          }
+        },
+        "required": [
+          "conversation",
+          "messages"
+        ]
+      },
+      "FlagStatesDto": {
+        "type": "object",
+        "properties": {
+          "customer_signup": {
+            "type": "boolean",
+            "description": "Sign-up is open. Off: the sign-up page says it is closed.",
+            "example": true
+          },
+          "customer_invites": {
+            "type": "boolean",
+            "description": "People can be invited. Off: invite buttons are disabled.",
+            "example": true
+          },
+          "account_recovery": {
+            "type": "boolean",
+            "description": "Lost owner recovery requests are taken. Off: the request page says it is closed.",
+            "example": true
+          },
+          "customer_subscriptions": {
+            "type": "boolean",
+            "description": "Plans can be started. Off: choosing a plan is disabled.",
+            "example": true
+          },
+          "add_ons": {
+            "type": "boolean",
+            "description": "Add-ons can be bought. Off: Buy more is disabled.",
+            "example": true
+          },
+          "ai_chat": {
+            "type": "boolean",
+            "description": "Chat replies. Off: conversations stay readable; writing is disabled.",
+            "example": true
+          }
+        },
+        "required": [
+          "customer_signup",
+          "customer_invites",
+          "account_recovery",
+          "customer_subscriptions",
+          "add_ons",
+          "ai_chat"
         ]
       },
       "LivenessDto": {

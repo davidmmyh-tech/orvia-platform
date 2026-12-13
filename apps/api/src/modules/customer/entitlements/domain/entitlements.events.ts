@@ -5,12 +5,30 @@ export const EntitlementsEvent = {
   overrideCleared: "entitlements.override_cleared",
 } as const;
 
+/** AI credits (add-ons-and-credits.md). Counts, never what the AI work was about. */
+export const CreditsEvent = {
+  spent: "credits.spent",
+  refused: "credits.refused",
+  packBought: "credits.pack_bought",
+  packRemoved: "credits.pack_removed",
+  reset: "credits.reset",
+  allowanceChanged: "credits.allowance_changed",
+  jobRan: "credits.job_ran",
+  jobFailed: "credits.job_failed",
+} as const;
+
+/** "Ask the owner" (trial-and-limits.md). */
+export const PlanRequestsEvent = {
+  asked: "plan_requests.asked",
+} as const;
+
 export const TrialsEvent = {
   started: "trials.started",
   notGiven: "trials.not_given",
   ended: "trials.ended",
   endChanged: "trials.end_changed",
   backfilled: "trials.backfilled",
+  settingApplied: "trials.setting_applied",
   jobRan: "trials.job_ran",
   jobFailed: "trials.job_failed",
 } as const;

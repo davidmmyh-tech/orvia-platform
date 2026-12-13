@@ -12,12 +12,16 @@ const defaults: ChangeEmailValues = { newEmail: "", password: "" };
 
 /** Sends a link to the new address; a wrong password shows under its field. No markup. */
 export function useChangeEmail() {
-  const form = useAppForm<ChangeEmailValues>({ resolver: zodResolver(changeEmailSchema), defaultValues: defaults });
+  const form = useAppForm<ChangeEmailValues>({
+    resolver: zodResolver(changeEmailSchema),
+    defaultValues: defaults,
+  });
   const change = useMutation({
     mutationFn: (values: ChangeEmailValues) => requestEmailChange(values),
     onError: (error) => {
       form.resetField("password");
-      if (error instanceof ApiError && error.errorCode === "invalid_credentials") form.setError("password", { type: "server", message: "settings.wrongPassword" });
+      if (error instanceof ApiError && error.errorCode === "invalid_credentials")
+        form.setError("password", { type: "server", message: "settings.wrongPassword" });
       else form.setServerErrors(error);
     },
   });
@@ -25,5 +29,11 @@ export function useChangeEmail() {
     change.reset();
     form.reset(defaults);
   };
-  return { form, submit: form.handleSubmit((values) => change.mutate(values)), pending: change.isPending, sentTo: change.isSuccess ? change.variables.newEmail : null, reset };
+  return {
+    form,
+    submit: form.handleSubmit((values) => change.mutate(values)),
+    pending: change.isPending,
+    sentTo: change.isSuccess ? change.variables.newEmail : null,
+    reset,
+  };
 }

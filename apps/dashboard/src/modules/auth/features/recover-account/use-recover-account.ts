@@ -21,7 +21,11 @@ import {
  */
 export function useRecoverAccount() {
   const { locale } = useT();
-  const form = useAppForm<RecoverAccountValues>({ resolver: zodResolver(recoverAccountSchema), defaultValues: recoverAccountDefaults, shouldUnregister: false });
+  const form = useAppForm<RecoverAccountValues>({
+    resolver: zodResolver(recoverAccountSchema),
+    defaultValues: recoverAccountDefaults,
+    shouldUnregister: false,
+  });
   const [open, setOpen] = useState<SectionId | null>(SECTIONS[0].id);
   const [snapshot, setSnapshot] = useState<RecoverAccountValues | null>(null);
 
@@ -60,7 +64,16 @@ export function useRecoverAccount() {
     },
     (errors) => {
       // A section with an error opens by itself.
-      const first = SECTIONS.find((section) => sectionPaths(section.id).some((path) => path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], errors)));
+      const first = SECTIONS.find((section) =>
+        sectionPaths(section.id).some((path) =>
+          path
+            .split(".")
+            .reduce<unknown>(
+              (node, key) => (node as Record<string, unknown> | undefined)?.[key],
+              errors,
+            ),
+        ),
+      );
       if (first) {
         setSnapshot(null);
         setOpen(first.id);
@@ -68,5 +81,14 @@ export function useRecoverAccount() {
     },
   );
 
-  return { form, open, edit, done, cancel, submit, pending: send.isPending, sentTo: send.isSuccess ? send.variables.newEmail : null };
+  return {
+    form,
+    open,
+    edit,
+    done,
+    cancel,
+    submit,
+    pending: send.isPending,
+    sentTo: send.isSuccess ? send.variables.newEmail : null,
+  };
 }

@@ -23,7 +23,9 @@ type SignInSearch = { redirect?: string; notice?: SignInNotice };
 function SignInRoute() {
   const router = useRouter();
   const { redirect: back, notice } = signInRoute.useSearch();
-  return <SignInPage notice={notice} onSignedIn={() => router.history.replace(safeRedirect(back))} />;
+  return (
+    <SignInPage notice={notice} onSignedIn={() => router.history.replace(safeRedirect(back))} />
+  );
 }
 
 const signInRoute = createRoute({
@@ -31,7 +33,10 @@ const signInRoute = createRoute({
   path: "/sign-in",
   validateSearch: (search: Record<string, unknown>): SignInSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
-    notice: search.notice === "password-changed" || search.notice === "user-deleted" ? search.notice : undefined,
+    notice:
+      search.notice === "password-changed" || search.notice === "user-deleted"
+        ? search.notice
+        : undefined,
   }),
   beforeLoad: ({ search }) => signedOutOnly(safeRedirect(search.redirect))(),
   component: SignInRoute,
@@ -46,11 +51,21 @@ const signUpRoute = createRoute({
 
 function VerifyEmailRoute() {
   const router = useRouter();
-  return <VerifyEmailPage onVerified={(workspaceId) => void router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true })} />;
+  return (
+    <VerifyEmailPage
+      onVerified={(workspaceId) =>
+        void router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true })
+      }
+    />
+  );
 }
 
 /** Anyone: opening the link signs in, whoever was signed in before. */
-const verifyEmailRoute = createRoute({ getParentRoute: () => rootRoute, path: "/verify-email", component: VerifyEmailRoute });
+const verifyEmailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/verify-email",
+  component: VerifyEmailRoute,
+});
 
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -61,25 +76,72 @@ const forgotPasswordRoute = createRoute({
 
 function ResetPasswordRoute() {
   const router = useRouter();
-  return <ResetPasswordPage onDone={() => void router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: "password-changed" }, replace: true })} />;
+  return (
+    <ResetPasswordPage
+      onDone={() =>
+        void router.navigate({
+          to: "/sign-in",
+          search: { redirect: undefined, notice: "password-changed" },
+          replace: true,
+        })
+      }
+    />
+  );
 }
 
-const resetPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: ResetPasswordRoute });
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reset-password",
+  component: ResetPasswordRoute,
+});
 
-const confirmEmailRoute = createRoute({ getParentRoute: () => rootRoute, path: "/confirm-email", component: ConfirmEmailPage });
+const confirmEmailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/confirm-email",
+  component: ConfirmEmailPage,
+});
 
 function AcceptInviteRoute() {
   const router = useRouter();
-  return <AcceptInvitePage onJoined={(workspaceId) => void router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true })} />;
+  return (
+    <AcceptInvitePage
+      onJoined={(workspaceId) =>
+        void router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true })
+      }
+    />
+  );
 }
 
 /** Anyone: the page itself handles signed in, signed out and signed in as someone else (members-and-workspaces.md). */
-const acceptInviteRoute = createRoute({ getParentRoute: () => rootRoute, path: "/invite", component: AcceptInviteRoute });
+const acceptInviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/invite",
+  component: AcceptInviteRoute,
+});
 
 /** Lost owner recovery (admin-views-bounces-and-recovery.md): signed out only, the person has no sign-in left. */
-const recoverAccountRoute = createRoute({ getParentRoute: () => rootRoute, path: "/recover-account", beforeLoad: signedOutOnly("/"), component: RecoverAccountPage });
+const recoverAccountRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/recover-account",
+  beforeLoad: signedOutOnly("/"),
+  component: RecoverAccountPage,
+});
 
 /** Anyone: the link comes from the new address. */
-const recoverConfirmRoute = createRoute({ getParentRoute: () => rootRoute, path: "/recover-account/confirm", component: RecoverConfirmPage });
+const recoverConfirmRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/recover-account/confirm",
+  component: RecoverConfirmPage,
+});
 
-export const authRoutes = [signInRoute, signUpRoute, verifyEmailRoute, forgotPasswordRoute, resetPasswordRoute, confirmEmailRoute, acceptInviteRoute, recoverAccountRoute, recoverConfirmRoute] as const;
+export const authRoutes = [
+  signInRoute,
+  signUpRoute,
+  verifyEmailRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
+  confirmEmailRoute,
+  acceptInviteRoute,
+  recoverAccountRoute,
+  recoverConfirmRoute,
+] as const;

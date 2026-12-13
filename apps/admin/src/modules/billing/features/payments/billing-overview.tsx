@@ -1,21 +1,9 @@
 import { errorText } from "@/lib/error-text";
+import { StatCard } from "@orvia/ui/app/stat-card";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Card, CardContent } from "@orvia/ui/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { billingOverviewQuery } from "../../shared/billing-queries";
 import { money, when } from "../../shared/billing-labels";
-
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <Card>
-      <CardContent className="space-y-1 pt-6">
-        <p className="text-[13px] text-muted-foreground">{label}</p>
-        <p className="font-display text-2xl font-semibold">{value}</p>
-        {hint && <p className="text-[13px] text-muted-foreground">{hint}</p>}
-      </CardContent>
-    </Card>
-  );
-}
 
 /** The numbers to watch: subscriptions by state, stuck payments, open refunds, revenue per currency, and the jobs' last runs. */
 export function BillingOverviewTiles() {
@@ -37,12 +25,12 @@ export function BillingOverviewTiles() {
         </Alert>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="Active subscriptions" value={String(o.active)} />
-        <Tile label="Past due" value={String(o.pastDue)} hint="Retrying the renewal" />
-        <Tile label="Waiting for first payment" value={String(o.pendingPayment)} />
-        <Tile label="Refund requests waiting" value={String(o.openRefundRequests)} />
+        <StatCard label="Active subscriptions" value={String(o.active)} />
+        <StatCard label="Past due" value={String(o.pastDue)} hint="Retrying the renewal" />
+        <StatCard label="Waiting for first payment" value={String(o.pendingPayment)} />
+        <StatCard label="Refund requests waiting" value={String(o.openRefundRequests)} />
         {o.revenue.map((r) => (
-          <Tile
+          <StatCard
             key={r.currency}
             label={`Revenue, last ${o.days.length} days (${r.currency})`}
             value={money(
@@ -52,8 +40,8 @@ export function BillingOverviewTiles() {
             hint={r.simulated ? "Includes test payments" : undefined}
           />
         ))}
-        <Tile label="Renewals job" value={when(o.renewalsLastRunAt)} hint="Runs daily" />
-        <Tile
+        <StatCard label="Renewals job" value={when(o.renewalsLastRunAt)} hint="Runs daily" />
+        <StatCard
           label="Reconciliation job"
           value={when(o.reconcileLastRunAt)}
           hint="Runs every 10 minutes"

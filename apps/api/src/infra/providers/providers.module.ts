@@ -1,6 +1,8 @@
 import { Global, Module } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppConfig } from "../../config/app-config";
+import { TEXT_MODEL } from "./ai/text-model.port";
+import { createTextModel } from "./ai/text-model.registry";
 import { EMAIL_PROVIDER } from "./email/email-provider.port";
 import { createEmailProvider } from "./email/email-provider.registry";
 import { PAYMENT_SLOTS } from "./payments/payment-provider.port";
@@ -48,7 +50,24 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
         );
       },
     },
+    {
+      provide: TEXT_MODEL,
+      inject: [AppConfig, PinoLogger],
+      useFactory: (config: AppConfig, logger: PinoLogger) => {
+        logger.setContext("TextModel");
+        return createTextModel(
+          {
+            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"),
+            AI_TEXT_PROVIDER: config.get("AI_TEXT_PROVIDER"),
+            OLLAMA_URL: config.get("OLLAMA_URL"),
+            OLLAMA_MODEL: config.get("OLLAMA_MODEL"),
+            AI_SIMULATOR_DELAY_MS: config.get("AI_SIMULATOR_DELAY_MS"),
+          },
+          logger,
+        );
+      },
+    },
   ],
-  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS],
+  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, TEXT_MODEL],
 })
 export class ProvidersModule {}

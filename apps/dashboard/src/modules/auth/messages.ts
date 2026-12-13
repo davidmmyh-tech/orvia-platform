@@ -23,7 +23,8 @@ export const authMessages = defineMessages("auth", {
     "signUp.signInLink": "Sign in",
 
     "checkEmail.title": "Check your email",
-    "checkEmail.body": "We sent a link to {email}. Open it within 24 hours to finish setting up your account.",
+    "checkEmail.body":
+      "We sent a link to {email}. Open it within 24 hours to finish setting up your account.",
     "checkEmail.resend": "Send the link again",
     "checkEmail.resending": "Sending…",
     "checkEmail.resent": "If a sign-up is waiting for this email, a new link is on its way.",
@@ -33,17 +34,20 @@ export const authMessages = defineMessages("auth", {
     "signIn.submitting": "Signing in…",
     "signIn.invalid": "That email and password don't match. Check them and try again.",
     "signIn.delayed": "Too many tries. Wait {seconds} seconds, then try again.",
-    "signIn.notVerified": "Confirm your email first. Check your inbox for the link, or send it again.",
+    "signIn.notVerified":
+      "Confirm your email first. Check your inbox for the link, or send it again.",
     "signIn.forgot": "Forgot your password?",
     "signIn.noAccount": "New to Orvia?",
     "signIn.signUpLink": "Create an account",
     "signIn.passwordChanged": "Your password was changed. Sign in with the new one.",
-    "signIn.userDeleted": "Your user was deleted, and you're signed out. Thank you for working with us.",
+    "signIn.userDeleted":
+      "Your user was deleted, and you're signed out. Thank you for working with us.",
 
     "verify.title": "Confirming your email",
     "verify.working": "Setting up your account…",
     "verify.failedTitle": "This link doesn't work anymore",
-    "verify.failed": "It has expired or was already used. Enter your email and we'll send a new one.",
+    "verify.failed":
+      "It has expired or was already used. Enter your email and we'll send a new one.",
     "verify.signInLink": "Already confirmed? Sign in",
 
     "forgot.title": "Reset your password",
@@ -76,18 +80,21 @@ export const authMessages = defineMessages("auth", {
     "invite.newIntro": "Choose your name and a password to join.",
     "invite.existingIntro": "This email already has an Orvia sign-in. Enter its password to join.",
     "invite.signedInIntro": "You're signed in as this email. Join with one click.",
-    "invite.otherUser": "You're signed in as {email}. This invite is for another email: sign out, then join.",
+    "invite.otherUser":
+      "You're signed in as {email}. This invite is for another email: sign out, then join.",
     "invite.signOut": "Sign out",
     "invite.join": "Join",
     "invite.joining": "Joining…",
     "invite.failedTitle": "This invite doesn't work anymore",
-    "invite.failed": "It was used, revoked or has expired. Ask the person who invited you for a new one.",
+    "invite.failed":
+      "It was used, revoked or has expired. Ask the person who invited you for a new one.",
     "invite.wrongPassword": "That password isn't right.",
     "signIn.lostEmail": "Lost access to your email too?",
     "signIn.recoverLink": "Recover your account",
 
     "recover.title": "Recover your account",
-    "recover.intro": "Lost both your email and your password? Tell us about your account. Our team reads every answer by hand, then emails you at a new address you choose. Answer what you remember; \"I don't remember\" is fine.",
+    "recover.intro":
+      'Lost both your email and your password? Tell us about your account. Our team reads every answer by hand, then emails you at a new address you choose. Answer what you remember; "I don\'t remember" is fine.',
     "recover.dontRemember": "I don't remember",
     "recover.edit": "Edit",
     "recover.done": "Done",
@@ -97,7 +104,8 @@ export const authMessages = defineMessages("auth", {
     "recover.submit": "Send request",
     "recover.submitting": "Sending…",
     "recover.sentTitle": "Check your new email",
-    "recover.sent": "We sent a link to {email}. Open it within 24 hours so our team can review your request.",
+    "recover.sent":
+      "We sent a link to {email}. Open it within 24 hours so our team can review your request.",
     "recover.back": "Back to sign in",
     "recover.section.you": "You",
     "recover.section.business": "Your business",
@@ -134,8 +142,10 @@ export const authMessages = defineMessages("auth", {
 
     "recoverConfirm.title": "Confirming your request",
     "recoverConfirm.working": "Confirming…",
-    "recoverConfirm.done": "Your request is confirmed. Our team will review it and email you at this address.",
-    "recoverConfirm.failed": "This link doesn't work anymore. It has expired or was already used. Send a new request.",
+    "recoverConfirm.done":
+      "Your request is confirmed. Our team will review it and email you at this address.",
+    "recoverConfirm.failed":
+      "This link doesn't work anymore. It has expired or was already used. Send a new request.",
     "recoverConfirm.again": "Send a new request",
   },
   ar: {
@@ -212,7 +222,8 @@ export const authMessages = defineMessages("auth", {
     "invite.newIntro": "اختر اسمك وكلمة مرور للانضمام.",
     "invite.existingIntro": "لهذا البريد حساب في أورفيا بالفعل. أدخل كلمة مروره للانضمام.",
     "invite.signedInIntro": "أنت مسجّل الدخول بهذا البريد. انضم بنقرة واحدة.",
-    "invite.otherUser": "أنت مسجّل الدخول بالبريد {email}. هذه الدعوة لبريد آخر: سجّل الخروج ثم انضم.",
+    "invite.otherUser":
+      "أنت مسجّل الدخول بالبريد {email}. هذه الدعوة لبريد آخر: سجّل الخروج ثم انضم.",
     "invite.signOut": "تسجيل الخروج",
     "invite.join": "انضمام",
     "invite.joining": "جارٍ الانضمام…",
@@ -223,7 +234,8 @@ export const authMessages = defineMessages("auth", {
     "signIn.recoverLink": "استعد حسابك",
 
     "recover.title": "استعد حسابك",
-    "recover.intro": "فقدت بريدك الإلكتروني وكلمة المرور معًا؟ أخبرنا عن حسابك. يقرأ فريقنا كل إجابة بنفسه، ثم يراسلك على بريد جديد تختاره. أجب عمّا تتذكره؛ \"لا أتذكر\" إجابة مقبولة.",
+    "recover.intro":
+      'فقدت بريدك الإلكتروني وكلمة المرور معًا؟ أخبرنا عن حسابك. يقرأ فريقنا كل إجابة بنفسه، ثم يراسلك على بريد جديد تختاره. أجب عمّا تتذكره؛ "لا أتذكر" إجابة مقبولة.',
     "recover.dontRemember": "لا أتذكر",
     "recover.edit": "تعديل",
     "recover.done": "تم",
@@ -271,7 +283,8 @@ export const authMessages = defineMessages("auth", {
     "recoverConfirm.title": "تأكيد طلبك",
     "recoverConfirm.working": "جارٍ التأكيد…",
     "recoverConfirm.done": "تم تأكيد طلبك. سيراجعه فريقنا ويراسلك على هذا البريد.",
-    "recoverConfirm.failed": "هذا الرابط لم يعد يعمل. انتهت صلاحيته أو استُخدم من قبل. أرسل طلبًا جديدًا.",
+    "recoverConfirm.failed":
+      "هذا الرابط لم يعد يعمل. انتهت صلاحيته أو استُخدم من قبل. أرسل طلبًا جديدًا.",
     "recoverConfirm.again": "إرسال طلب جديد",
   },
 });

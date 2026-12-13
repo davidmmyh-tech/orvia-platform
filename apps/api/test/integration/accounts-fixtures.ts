@@ -5,7 +5,7 @@ import { newBrowser, type TestApp } from "./helpers";
 export const PASSWORD = "test-password-123";
 
 /** Customer accounts test data, straight into the database (members-and-workspaces, deleting-accounts-and-users). */
-export function accountsFixtures(t: () => TestApp) {
+export function accountsFixtures(t: () => TestApp, options: { trial?: boolean } = {}) {
   /** A verified user. */
   async function user(email: string, name = "Test Person") {
     return t().prisma.user.create({
@@ -15,12 +15,18 @@ export function accountsFixtures(t: () => TestApp) {
 
   /**
    * An account with its owner, signed in, and the named workspaces. Reuses the owner's user if it
-   * exists (a member elsewhere); the database refuses a user who already owns one.
+   * exists (a member elsewhere); the database refuses a user who already owns one. With `trial`, the
+   * account has a year-long unlimited trial: for suites not about limits, which are always enforced.
    */
   async function account(ownerEmail = "owner-1@example.test", workspaceNames = ["Test Business 1", "Test Business 2"]) {
     const owner = (await t().prisma.user.findUnique({ where: { email: ownerEmail } })) ?? (await user(ownerEmail, "Test Owner"));
     const created = await t().prisma.account.create({ data: { billingCountry: "EG", currency: "EGP", createdAt: t().clock.now(), activatedAt: t().clock.now() } });
     const ownerMember = await t().prisma.accountMember.create({ data: { accountId: created.id, userId: owner.id, role: "owner", createdAt: t().clock.now() } });
+    if (options.trial) {
+      const now = t().clock.now();
+      const unlimited = { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: true } };
+      await t().prisma.accountTrial.create({ data: { accountId: created.id, startsAt: now, endsAt: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000), days: 365, limits: unlimited } });
+    }
     const workspaces = [];
     for (const name of workspaceNames) {
       t().clock.advance(1000);

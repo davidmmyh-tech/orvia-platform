@@ -1,14 +1,31 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { meAccount, meUsage } from "@/test/me-fixtures";
 import { renderWithRouter } from "@/test/render";
 import type { Me } from "./session";
 import { addTarget, WorkspaceMenu } from "./workspace-menu";
 
-const account = (id: string, role: "owner" | "admin" | "member") => ({ id, role, billingCountry: "EG", currency: "EGP" as const, deletionScheduledFor: null, workspaceNames: [], suspension: null });
+const account = (id: string, role: "owner" | "admin" | "member", usage = meUsage()) =>
+  meAccount({ id, role, usage });
 
-const me = (accounts: ReturnType<typeof account>[], workspaces: { id: string; accountId: string; name: string }[]) =>
-  ({ user: { id: "u1", email: "test-owner-1@example.test", name: "Test Owner", locale: "en", emailSuppressed: false, recoveryRequestWaiting: false }, accounts, workspaces, pendingInvites: [] }) as unknown as Me;
+const me = (
+  accounts: ReturnType<typeof account>[],
+  workspaces: { id: string; accountId: string; name: string }[],
+) =>
+  ({
+    user: {
+      id: "u1",
+      email: "test-owner-1@example.test",
+      name: "Test Owner",
+      locale: "en",
+      emailSuppressed: false,
+      recoveryRequestWaiting: false,
+    },
+    accounts,
+    workspaces,
+    pendingInvites: [],
+  }) as unknown as Me;
 
 const both = me(
   [account("a-own", "owner"), account("a-shared", "member")],
@@ -20,7 +37,8 @@ const both = me(
 );
 
 /** Radix opens menus on a pointer press or Enter; jsdom has no pointer, so use the key. */
-const open = (name: string) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+const open = (name: string) =>
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
 
 describe("addTarget", () => {
   it("adds to the current account when the user manages it, else to the one they own", () => {
@@ -36,13 +54,18 @@ describe("WorkspaceMenu", () => {
 
   it("shows the current workspace, lists every workspace by account, and offers to add one", async () => {
     const { router } = await renderWithRouter(<WorkspaceMenu me={both} currentId="w1" />, "/w/w1");
-    expect(screen.getByRole("button", { name: "Switch workspace" })).toHaveTextContent("Test Business");
+    expect(screen.getByRole("button", { name: "Switch workspace" })).toHaveTextContent(
+      "Test Business",
+    );
 
     open("Switch workspace");
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByText("Your account")).toBeInTheDocument();
     expect(within(menu).getByText("Shared with you")).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: /Test Business/ })).toHaveAttribute("aria-current", "page");
+    expect(within(menu).getByRole("menuitem", { name: /Test Business/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
 
     fireEvent.click(within(menu).getByRole("menuitem", { name: /Shared Studio/ }));
     await screen.findByText("page: /w/w3");
@@ -50,11 +73,58 @@ describe("WorkspaceMenu", () => {
     await router.navigate({ to: "/w/$workspaceId", params: { workspaceId: "w1" } });
     open("Switch workspace");
     fireEvent.click(await screen.findByRole("menuitem", { name: "Add workspace" }));
-    expect(await screen.findByText("page: /accounts/a-own/workspaces?add=true")).toBeInTheDocument();
+    expect(
+      await screen.findByText("page: /accounts/a-own/workspaces?add=true"),
+    ).toBeInTheDocument();
+  });
+
+  it("at the plan's workspace limit, offers the owner Buy more workspaces, and an admin nothing", async () => {
+    const full = meUsage({
+      features: [
+        {
+          feature: "users",
+          limit: { unlimited: false, max: 3 },
+          used: 1,
+          overridden: false,
+          addOns: 0,
+        },
+        {
+          feature: "workspaces",
+          limit: { unlimited: false, max: 2 },
+          used: 2,
+          overridden: false,
+          addOns: 0,
+        },
+      ],
+    });
+    const workspaces = [{ id: "w1", accountId: "a-own", name: "Test Business" }];
+    const { unmount } = await renderWithRouter(
+      <WorkspaceMenu me={me([account("a-own", "owner", full)], workspaces)} currentId="w1" />,
+      "/w/w1",
+    );
+    open("Switch workspace");
+    await screen.findByRole("menu");
+    expect(screen.queryByRole("menuitem", { name: "Add workspace" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Buy more workspaces" }));
+    expect(
+      await screen.findByText("page: /accounts/a-own/billing?buy=workspaces"),
+    ).toBeInTheDocument();
+    unmount();
+
+    await renderWithRouter(
+      <WorkspaceMenu me={me([account("a-own", "admin", full)], workspaces)} currentId="w1" />,
+      "/w/w1",
+    );
+    open("Switch workspace");
+    await screen.findByRole("menu");
+    expect(screen.queryByRole("menuitem", { name: /workspace/i })).not.toBeInTheDocument();
   });
 
   it("offers no add to someone who only has member access", async () => {
-    const member = me([account("a-shared", "member")], [{ id: "w3", accountId: "a-shared", name: "Shared Studio" }]);
+    const member = me(
+      [account("a-shared", "member")],
+      [{ id: "w3", accountId: "a-shared", name: "Shared Studio" }],
+    );
     await renderWithRouter(<WorkspaceMenu me={member} currentId="w3" />, "/w/w3");
     open("Switch workspace");
     await screen.findByRole("menu");

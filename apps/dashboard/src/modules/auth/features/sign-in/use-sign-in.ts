@@ -8,9 +8,11 @@ import { signIn as signInRequest } from "../../shared/auth.service";
 import { signInSchema, type SignInValues } from "./sign-in.schema";
 
 /** A refusal the page explains with more than a line of text. */
-export type SignInProblem = { kind: "delayed"; seconds: number } | { kind: "notVerified"; email: string } | null;
+export type SignInProblem =
+  { kind: "delayed"; seconds: number } | { kind: "notVerified"; email: string } | null;
 
-const retryAfter = (error: ApiError) => Number(error.details.find((detail) => detail.field === "retryAfter")?.rule ?? 1);
+const retryAfter = (error: ApiError) =>
+  Number(error.details.find((detail) => detail.field === "retryAfter")?.rule ?? 1);
 
 /**
  * Sign-in logic: the form, the call and what follows. No markup.
@@ -18,7 +20,10 @@ const retryAfter = (error: ApiError) => Number(error.details.find((detail) => de
  */
 export function useSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [problem, setProblem] = useState<SignInProblem>(null);
-  const form = useAppForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { email: "", password: "" } });
+  const form = useAppForm<SignInValues>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
   const signIn = useMutation({
     mutationFn: (values: SignInValues) => signInRequest(values),
@@ -41,5 +46,10 @@ export function useSignIn({ onSignedIn }: { onSignedIn: () => void }) {
     },
   });
 
-  return { form, submit: form.handleSubmit((values) => signIn.mutate(values)), pending: signIn.isPending, problem };
+  return {
+    form,
+    submit: form.handleSubmit((values) => signIn.mutate(values)),
+    pending: signIn.isPending,
+    problem,
+  };
 }

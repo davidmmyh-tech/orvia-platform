@@ -8,6 +8,7 @@ import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
+import { chatMessages } from "@/modules/chat/messages";
 
 /** App shell strings. Arabic copy needs native review before launch. */
 const appMessages = defineMessages("app", {
@@ -20,6 +21,7 @@ const navMessages = defineMessages("nav", {
     label: "Main",
     home: "Home",
     approvals: "Approvals",
+    chat: "Chat",
     members: "Members",
     workspaces: "Workspaces",
     account: "Account settings",
@@ -30,6 +32,12 @@ const navMessages = defineMessages("nav", {
     signOut: "Sign out",
     switchWorkspace: "Switch workspace",
     addWorkspace: "Add workspace",
+    buyWorkspaces: "Buy more workspaces",
+    credits: "AI credits: {count}",
+    "credits.unlimited": "AI credits: unlimited",
+    "credits.split": "{monthly} this month, {packs} from packs",
+    "credits.buy": "Select to buy more",
+    "credits.perAction": "Each action uses credits for what it costs",
     yourAccount: "Your account",
     sharedAccount: "Shared with you",
     "role.owner": "You own this",
@@ -40,6 +48,7 @@ const navMessages = defineMessages("nav", {
     label: "الرئيسية",
     home: "الرئيسية",
     approvals: "الموافقات",
+    chat: "المحادثة",
     members: "الأعضاء",
     workspaces: "مساحات العمل",
     account: "إعدادات الحساب",
@@ -50,6 +59,12 @@ const navMessages = defineMessages("nav", {
     signOut: "تسجيل الخروج",
     switchWorkspace: "تبديل مساحة العمل",
     addWorkspace: "إضافة مساحة عمل",
+    buyWorkspaces: "شراء مساحات عمل إضافية",
+    credits: "أرصدة الذكاء الاصطناعي: {count}",
+    "credits.unlimited": "أرصدة الذكاء الاصطناعي: غير محدودة",
+    "credits.split": "{monthly} هذا الشهر، و{packs} من الحزم",
+    "credits.buy": "اختر لشراء المزيد",
+    "credits.perAction": "كل إجراء يستخدم رصيدًا بقدر تكلفته",
     yourAccount: "حسابك",
     sharedAccount: "مشترك معك",
     "role.owner": "أنت المالك",
@@ -58,11 +73,60 @@ const navMessages = defineMessages("nav", {
   },
 });
 
+/** Adding at a plan's limit (trial-and-limits.md): the button that replaces the add button. */
+const limitsMessages = defineMessages("limits", {
+  en: {
+    buyMore: "Buy more",
+    choosePlan: "Choose a plan",
+    ownerBuys: "Your plan's limit is reached. The account's owner can buy more.",
+    ownerChooses: "This account has no plan yet. The account's owner can choose one.",
+    notOnSale: "Your plan's limit is reached, and buying more is not open right now.",
+  },
+  ar: {
+    buyMore: "شراء المزيد",
+    choosePlan: "اختر خطة",
+    ownerBuys: "وصلت خطتك إلى حدها. يمكن لمالك الحساب شراء المزيد.",
+    ownerChooses: "لا توجد خطة لهذا الحساب بعد. يمكن لمالك الحساب اختيار خطة.",
+    notOnSale: "وصلت خطتك إلى حدها، وشراء المزيد غير متاح الآن.",
+  },
+});
+
+/** An account with no plan (trial-and-limits.md, With no plan): read-only work pages. */
+const planEndedMessages = defineMessages("planEnded", {
+  en: {
+    "title.trial": "Your trial has ended",
+    "title.subscription": "Your plan has ended",
+    "title.none": "Choose a plan to start",
+    body: "Your work is safe. You can still see it, export it and manage the account. Choose a plan to get your team working again.",
+    people: "People",
+    workspaces: "Workspaces",
+    choose: "Choose a plan",
+    ownerChooses: "The account's owner chooses the plan.",
+    ask: "Ask the owner",
+    asked: "Done. We emailed the owner.",
+    alreadyAsked: "You already asked the owner today.",
+  },
+  ar: {
+    "title.trial": "انتهت فترتك التجريبية",
+    "title.subscription": "انتهت خطتك",
+    "title.none": "اختر خطة لتبدأ",
+    body: "عملك محفوظ. لا يزال بإمكانك رؤيته وتصديره وإدارة الحساب. اختر خطة ليعود فريقك إلى العمل.",
+    people: "الأشخاص",
+    workspaces: "مساحات العمل",
+    choose: "اختر خطة",
+    ownerChooses: "مالك الحساب هو من يختار الخطة.",
+    ask: "اطلب من المالك",
+    asked: "تم. راسلنا المالك.",
+    alreadyAsked: "طلبت من المالك اليوم بالفعل.",
+  },
+});
+
 /** Account state shown across the app: suspension, stopped emails, recovery requests. */
 const statusMessages = defineMessages("status", {
   en: {
     "suspended.title": "This account is paused",
-    "suspended.body": "Our team paused this account, so nobody can work in it for now. You can still export or delete its data, or leave it.",
+    "suspended.body":
+      "Our team paused this account, so nobody can work in it for now. You can still export or delete its data, or leave it.",
     "suspended.reason": "Why: {reason}",
     "suspended.message": "A note from our team",
     "suspended.contact": "Reply to the email we sent the owner, and we'll help sort it out.",
@@ -72,15 +136,18 @@ const statusMessages = defineMessages("status", {
     "reason.terms_violation": "It was used in a way our terms don't allow.",
     "reason.security_review": "We're checking its security.",
     "reason.other": "Our team needs to talk with you.",
-    "suppressed.body": "Our emails to {email} aren't arriving, so we stopped sending them. Change your email in your profile, or fix the mailbox and contact us.",
+    "suppressed.body":
+      "Our emails to {email} aren't arriving, so we stopped sending them. Change your email in your profile, or fix the mailbox and contact us.",
     "suppressed.profile": "Go to your profile",
-    "recovery.body": "Someone asked our team to recover this account and move it to another email. If this wasn't you, tell us now.",
+    "recovery.body":
+      "Someone asked our team to recover this account and move it to another email. If this wasn't you, tell us now.",
     "recovery.cancel": "This wasn't me",
     "recovery.canceled": "Done. We canceled the request.",
   },
   ar: {
     "suspended.title": "هذا الحساب موقوف مؤقتًا",
-    "suspended.body": "أوقف فريقنا هذا الحساب مؤقتًا، لذا لا يمكن لأحد العمل فيه الآن. لا يزال بإمكانك تصدير بياناته أو حذفها، أو مغادرته.",
+    "suspended.body":
+      "أوقف فريقنا هذا الحساب مؤقتًا، لذا لا يمكن لأحد العمل فيه الآن. لا يزال بإمكانك تصدير بياناته أو حذفها، أو مغادرته.",
     "suspended.reason": "السبب: {reason}",
     "suspended.message": "ملاحظة من فريقنا",
     "suspended.contact": "رد على الرسالة التي أرسلناها إلى المالك وسنساعدك في حل الأمر.",
@@ -90,14 +157,29 @@ const statusMessages = defineMessages("status", {
     "reason.terms_violation": "استُخدم بطريقة لا تسمح بها شروطنا.",
     "reason.security_review": "نراجع أمانه.",
     "reason.other": "يحتاج فريقنا إلى التحدث معك.",
-    "suppressed.body": "رسائلنا إلى {email} لا تصل، لذا توقفنا عن إرسالها. غيّر بريدك من ملفك الشخصي، أو أصلح صندوق البريد وتواصل معنا.",
+    "suppressed.body":
+      "رسائلنا إلى {email} لا تصل، لذا توقفنا عن إرسالها. غيّر بريدك من ملفك الشخصي، أو أصلح صندوق البريد وتواصل معنا.",
     "suppressed.profile": "الذهاب إلى ملفك الشخصي",
-    "recovery.body": "طلب أحدهم من فريقنا استعادة هذا الحساب ونقله إلى بريد آخر. إذا لم تكن أنت، أخبرنا الآن.",
+    "recovery.body":
+      "طلب أحدهم من فريقنا استعادة هذا الحساب ونقله إلى بريد آخر. إذا لم تكن أنت، أخبرنا الآن.",
     "recovery.cancel": "لم أكن أنا",
     "recovery.canceled": "تم. ألغينا الطلب.",
   },
 });
 
-export const { I18nProvider, useT, messages } = createI18n(appMessages, navMessages, statusMessages, accountMessages, approvalsMessages, authMessages, billingMessages, settingsMessages, workspaceMessages);
+export const { I18nProvider, useT, messages } = createI18n(
+  appMessages,
+  navMessages,
+  limitsMessages,
+  planEndedMessages,
+  statusMessages,
+  accountMessages,
+  approvalsMessages,
+  chatMessages,
+  authMessages,
+  billingMessages,
+  settingsMessages,
+  workspaceMessages,
+);
 
 export type MessageKey = KeysOf<typeof messages>;

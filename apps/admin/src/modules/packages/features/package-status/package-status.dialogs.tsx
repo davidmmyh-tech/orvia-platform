@@ -1,7 +1,15 @@
 import { errorText } from "@/lib/error-text";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { Label } from "@orvia/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
 import { type ReactNode, useState } from "react";
@@ -15,7 +23,10 @@ const NONE = "none";
 function Refusal({ error }: { error: unknown }) {
   if (error == null) return null;
   const details = (error as { details?: { field: string }[] }).details ?? [];
-  const missing = (error as { errorCode?: string }).errorCode === "package_not_publishable" ? details.map((d) => missingLabel(d.field)) : [];
+  const missing =
+    (error as { errorCode?: string }).errorCode === "package_not_publishable"
+      ? details.map((d) => missingLabel(d.field))
+      : [];
   return (
     <Alert variant="destructive">
       <AlertDescription>
@@ -27,7 +38,12 @@ function Refusal({ error }: { error: unknown }) {
 }
 
 /** One status change, as the dialog uses it. */
-type Action<V> = { mutate: (variables: V, options: { onSuccess: () => void }) => void; isPending: boolean; error: unknown; reset: () => void };
+type Action<V> = {
+  mutate: (variables: V, options: { onSuccess: () => void }) => void;
+  isPending: boolean;
+  error: unknown;
+  reset: () => void;
+};
 
 /** A confirmation dialog around one mutation. Closes when it succeeds; cannot close while waiting. */
 function Confirm<V>({
@@ -60,7 +76,9 @@ function Confirm<V>({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant={destructive ? "destructive" : primary ? "default" : "outline"}>{trigger}</Button>
+        <Button variant={destructive ? "destructive" : primary ? "default" : "outline"}>
+          {trigger}
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -74,7 +92,11 @@ function Confirm<V>({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button variant={destructive ? "destructive" : "default"} loading={mutation.isPending} onClick={() => mutation.mutate(variables, { onSuccess: () => setOpen(false) })}>
+            <Button
+              variant={destructive ? "destructive" : "default"}
+              loading={mutation.isPending}
+              onClick={() => mutation.mutate(variables, { onSuccess: () => setOpen(false) })}
+            >
               {confirm}
             </Button>
           </DialogFooter>
@@ -114,7 +136,16 @@ export function PackageStatusActions({ pkg, onDeleted }: { pkg: Package; onDelet
     );
   }
   if (pkg.status === "archived") {
-    return <Confirm trigger="Restore" title="Restore this package?" description="It's active again: on the landing where a card names it, and open to new subscribers." confirm="Restore" mutation={restore} variables={undefined} />;
+    return (
+      <Confirm
+        trigger="Restore"
+        title="Restore this package?"
+        description="It's active again: on the landing where a card names it, and open to new subscribers."
+        confirm="Restore"
+        mutation={restore}
+        variables={undefined}
+      />
+    );
   }
   return (
     <Confirm

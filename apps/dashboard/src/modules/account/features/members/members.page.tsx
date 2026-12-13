@@ -1,7 +1,18 @@
 import { errorKeyOf } from "@orvia/api-client/form";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
-import { Table, TableActions, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import {
+  Table,
+  TableActions,
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableLoadingRows,
+  TableRow,
+  TableRowHeader,
+} from "@orvia/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
@@ -35,7 +46,9 @@ export function MembersPage({ accountId, myEmail, invite, memberActions, inviteA
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="font-display text-3xl font-semibold">{t("account.members.title")}</h1>
-          <p className="max-w-prose text-sm text-muted-foreground">{t("account.members.description")}</p>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            {t("account.members.description")}
+          </p>
         </div>
         {invite}
       </div>
@@ -64,7 +77,11 @@ export function MembersPage({ accountId, myEmail, invite, memberActions, inviteA
               <TableRowHeader>
                 <span className="block font-semibold">
                   {member.name}
-                  {member.email === myEmail && <span className="ms-2 text-sm font-normal text-muted-foreground">({t("account.members.you")})</span>}
+                  {member.email === myEmail && (
+                    <span className="ms-2 text-sm font-normal text-muted-foreground">
+                      ({t("account.members.you")})
+                    </span>
+                  )}
                 </span>
                 <span className="block text-sm text-muted-foreground">
                   <bdi dir="ltr">{member.email}</bdi>
@@ -73,8 +90,14 @@ export function MembersPage({ accountId, myEmail, invite, memberActions, inviteA
               <TableCell>
                 <Badge variant={roleBadge[member.role]}>{t(`account.role.${member.role}`)}</Badge>
               </TableCell>
-              <TableCell>{manages(member.role) ? t("account.members.allWorkspaces") : member.workspaces.map((w) => w.name).join(locale === "ar" ? "، " : ", ")}</TableCell>
-              <TableCell>{member.role !== "owner" && <TableActions>{memberActions(member)}</TableActions>}</TableCell>
+              <TableCell>
+                {manages(member.role)
+                  ? t("account.members.allWorkspaces")
+                  : member.workspaces.map((w) => w.name).join(locale === "ar" ? "، " : ", ")}
+              </TableCell>
+              <TableCell>
+                {member.role !== "owner" && <TableActions>{memberActions(member)}</TableActions>}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -94,7 +117,9 @@ export function MembersPage({ accountId, myEmail, invite, memberActions, inviteA
           </TableHeader>
           <TableBody>
             {invites.isPending && <TableLoadingRows columns={3} rows={1} />}
-            {invites.data?.length === 0 && <TableEmpty colSpan={3} title={t("account.invites.empty")} />}
+            {invites.data?.length === 0 && (
+              <TableEmpty colSpan={3} title={t("account.invites.empty")} />
+            )}
             {invites.data?.map((row) => (
               <TableRow key={row.id}>
                 <TableRowHeader>
@@ -102,11 +127,16 @@ export function MembersPage({ accountId, myEmail, invite, memberActions, inviteA
                     <bdi dir="ltr">{row.email}</bdi>
                   </span>
                   <span className="block text-sm text-muted-foreground">
-                    {row.invitedByName && `${t("account.invites.by", { name: row.invitedByName })} · `}
-                    {t("account.invites.until", { date: dateFormat.format(new Date(row.expiresAt)) })}
+                    {row.invitedByName &&
+                      `${t("account.invites.by", { name: row.invitedByName })} · `}
+                    {t("account.invites.until", {
+                      date: dateFormat.format(new Date(row.expiresAt)),
+                    })}
                   </span>
                 </TableRowHeader>
-                <TableCell>{row.workspaces.map((w) => w.name).join(locale === "ar" ? "، " : ", ")}</TableCell>
+                <TableCell>
+                  {row.workspaces.map((w) => w.name).join(locale === "ar" ? "، " : ", ")}
+                </TableCell>
                 <TableCell>{inviteActions(row)}</TableCell>
               </TableRow>
             ))}

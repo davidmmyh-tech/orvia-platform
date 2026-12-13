@@ -14,6 +14,7 @@ export const validationMessages = defineMessages("validation", {
     invalid: "Check this field.",
     email: "Enter an email address, like name@example.com.",
     pickOne: "Choose at least one.",
+    quantity: "Choose a whole number from 1 to 100.",
   },
   ar: {
     required: "هذا الحقل مطلوب.",
@@ -24,6 +25,7 @@ export const validationMessages = defineMessages("validation", {
     invalid: "تحقق من هذا الحقل.",
     email: "أدخل بريدًا إلكترونيًا، مثل name@example.com.",
     pickOne: "اختر واحدًا على الأقل.",
+    quantity: "اختر عددًا صحيحًا من 1 إلى 100.",
   },
 });
 

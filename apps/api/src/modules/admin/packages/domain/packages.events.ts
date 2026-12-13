@@ -10,5 +10,6 @@ export const PackagesEvent = {
   vatNotesSaved: "packages.vat_notes_saved",
   pricingTextSaved: "packages.pricing_text_saved",
   trialSettingSaved: "packages.trial_setting_saved",
+  addOnPricesSaved: "packages.add_on_prices_saved",
   landingRefreshQueued: "packages.landing_refresh_queued",
 } as const;

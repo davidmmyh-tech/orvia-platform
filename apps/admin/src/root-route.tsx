@@ -13,11 +13,13 @@ import {
   MailX,
   Package,
   ToggleRight,
+  Sparkles,
   Undo2,
   UserCheck,
   Users,
 } from "lucide-react";
 import { FullPageError } from "@orvia/ui/app/full-page-error";
+import { ThemeSwitch } from "@orvia/ui/app/theme-switch";
 import { Button } from "@orvia/ui/ui/button";
 import {
   createRootRoute,
@@ -87,6 +89,12 @@ function AppShell() {
             </Link>
           )}
           {staff.role === "admin" && (
+            <Link to="/ai" className={sideNavLinkClassName}>
+              <Sparkles aria-hidden />
+              AI
+            </Link>
+          )}
+          {staff.role === "admin" && (
             <Link to="/billing/payments" search={{}} className={sideNavLinkClassName}>
               <CreditCard aria-hidden />
               Payments
@@ -123,16 +131,20 @@ function AppShell() {
       actions={
         <>
           <span className="truncate text-sm text-muted-foreground">{staff.displayName}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              await signOut();
-              await router.navigate({ to: "/login", search: { redirect: undefined } });
-            }}
-          >
-            Sign out
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              onClick={async () => {
+                await signOut();
+                await router.navigate({ to: "/login", search: { redirect: undefined } });
+              }}
+            >
+              Sign out
+            </Button>
+            <ThemeSwitch />
+          </div>
         </>
       }
     >

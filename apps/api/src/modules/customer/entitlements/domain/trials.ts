@@ -7,6 +7,7 @@ import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infr
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
 import { type EmailMessage, emailHash, Notifications } from "../../notifications/notifications.module";
+import { Credits } from "./credits";
 import { TrialsEvent } from "./entitlements.events";
 import { accountNotFound, invalidField, noTrial } from "./errors";
 
@@ -31,6 +32,7 @@ export class Trials {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: Notifications,
+    private readonly credits: Credits,
     private readonly audit: AuditLog,
     private readonly config: AppConfig,
     private readonly clock: Clock,
@@ -40,21 +42,28 @@ export class Trials {
   }
 
   /**
-   * Gives or refuses the account's trial, once, inside the transaction that activates it. Returns
-   * true when a trial started: then call `announce` after the transaction commits.
+   * Gives or refuses the account's trial, once, inside the transaction that activates it; while the
+   * trial is off nothing is decided, so the account gets it when it is turned on. Returns true when a
+   * trial started: then call `announce` after the transaction commits.
    */
   async decide(tx: Prisma.TransactionClient, accountId: string): Promise<boolean> {
     const now = this.clock.now();
     const account = await tx.account.findUnique({ where: { id: accountId }, select: { activatedAt: true, trialDecidedAt: true } });
     if (!account?.activatedAt || account.trialDecidedAt) return false;
+    const setting = await tx.trialSetting.findUnique({ where: { id: TRIAL_SETTING_ID } });
+    // Every account gets the trial: one activated while it is off waits, undecided, and gets it
+    // when staff turn it on (backfill).
+    if (!setting?.enabled) {
+      this.logger.info({ event: TrialsEvent.notGiven, accountId, reason: "trial_off" }, "No trial yet: the trial is off");
+      return false;
+    }
     await tx.account.update({ where: { id: accountId }, data: { trialDecidedAt: now } });
 
-    const setting = await tx.trialSetting.findUnique({ where: { id: TRIAL_SETTING_ID } });
     const owner = await tx.accountMember.findFirst({ where: { accountId, role: "owner" }, select: { user: { select: { email: true } } } });
     // An account that already paid (older accounts, given trials late) has no use for one.
     const paid = (await tx.subscription.count({ where: { accountId, activatedAt: { not: null } } })) > 0;
-    if (!setting?.enabled || !owner || paid) {
-      this.logger.info({ event: TrialsEvent.notGiven, accountId, reason: !setting?.enabled ? "trial_off" : paid ? "already_paid" : "no_owner" }, "No trial");
+    if (!owner || paid) {
+      this.logger.info({ event: TrialsEvent.notGiven, accountId, reason: paid ? "already_paid" : "no_owner" }, "No trial");
       return false;
     }
     const claimed = await tx.trialClaim.createMany({ data: [{ emailHash: emailHash(owner.user.email), claimedAt: now }], skipDuplicates: true });
@@ -64,6 +73,8 @@ export class Trials {
     }
     const endsAt = new Date(now.getTime() + setting.days * DAY_MS);
     await tx.accountTrial.create({ data: { accountId, startsAt: now, endsAt, days: setting.days, limits: setting.limits as Prisma.InputJsonValue } });
+    // The trial's monthly credits, reset on this day of the month (add-ons-and-credits.md).
+    await this.credits.startCycle(tx, accountId, now);
     this.logger.info({ event: TrialsEvent.started, accountId, days: setting.days }, "Trial started");
     return true;
   }
@@ -76,8 +87,8 @@ export class Trials {
   }
 
   /**
-   * Accounts activated before part B have no decision yet: each gets one under the setting now in
-   * force. Runs when staff save the setting turned on. Returns how many trials started.
+   * Accounts with no decision yet (activated before part B, or while the trial was off): each gets
+   * one under the setting now in force. Runs when staff save the setting turned on. Returns how many trials started.
    */
   async backfill(): Promise<number> {
     const waiting = await this.prisma.account.findMany({ where: { activatedAt: { not: null }, trialDecidedAt: null }, select: { id: true } });
@@ -119,6 +130,36 @@ export class Trials {
       );
     });
     this.logger.info({ event: TrialsEvent.endChanged, accountId, actorId }, "Trial end changed by staff");
+  }
+
+  /**
+   * The trial setting changed: running trials take its limits, and their length moves by the
+   * change in days (an end staff moved for one account keeps its move; an end already passed ends
+   * the trial now). Monthly AI credits move by the change in allowance. One account at a time.
+   * Returns how many trials changed.
+   */
+  async applySetting(change: { daysDelta: number; limits: Prisma.InputJsonValue | null }): Promise<number> {
+    if (!change.daysDelta && change.limits === null) return 0;
+    const now = this.clock.now();
+    const running = await this.prisma.accountTrial.findMany({ where: { replacedAt: null, endsAt: { gt: now } }, select: { accountId: true } });
+    for (const { accountId } of running) {
+      await this.prisma.$transaction(async (tx) => {
+        const trial = await tx.accountTrial.findUniqueOrThrow({ where: { accountId }, select: { endsAt: true, days: true } });
+        const moved = new Date(trial.endsAt.getTime() + change.daysDelta * DAY_MS);
+        const endsAt = moved <= now ? now : moved;
+        await tx.accountTrial.update({
+          where: { accountId },
+          data: {
+            ...(change.limits !== null ? { limits: change.limits } : {}),
+            // A new end gets its own emails: the 3-day notice and the end.
+            ...(change.daysDelta ? { days: Math.max(1, trial.days + change.daysDelta), endsAt, noticeSentFor: null, endedEmailAt: null } : {}),
+          },
+        });
+        if (change.limits !== null) await this.credits.changeAllowance(tx, accountId);
+      });
+    }
+    this.logger.info({ event: TrialsEvent.settingApplied, trials: running.length, daysDelta: change.daysDelta, limits: change.limits !== null }, "Trial setting applied to running trials");
+    return running.length;
   }
 
   /** The hourly job: the "ends soon" and "ended" emails. One account failing does not stop the others. */

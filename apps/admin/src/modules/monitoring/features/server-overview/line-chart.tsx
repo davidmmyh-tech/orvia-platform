@@ -43,7 +43,9 @@ function useWidth() {
   useEffect(() => {
     const element = ref.current;
     if (!element || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, entry!.contentRect.width)));
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(Math.max(240, entry!.contentRect.width)),
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -55,11 +57,14 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
   const { ref, width } = useWidth();
   const [active, setActive] = useState<number | null>(null);
 
-  const values = points.map((point) => point.value).filter((value): value is number => value !== null);
+  const values = points
+    .map((point) => point.value)
+    .filter((value): value is number => value !== null);
   const max = niceMax(Math.max(minMax, limit ? limit.value * 1.1 : 0, ...values));
   const plotWidth = width - PAD.left - PAD.right;
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
-  const x = (index: number) => PAD.left + (points.length <= 1 ? plotWidth : (index / (points.length - 1)) * plotWidth);
+  const x = (index: number) =>
+    PAD.left + (points.length <= 1 ? plotWidth : (index / (points.length - 1)) * plotWidth);
   const y = (value: number) => PAD.top + plotHeight - (Math.min(value, max) / max) * plotHeight;
 
   // One path per unbroken run of values.
@@ -93,7 +98,12 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
   const onKeyDown = (event: KeyboardEvent) => {
     if (points.length === 0) return;
     const current = active ?? points.length - 1;
-    const moves: Record<string, number> = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: points.length - 1 };
+    const moves: Record<string, number> = {
+      ArrowLeft: current - 1,
+      ArrowRight: current + 1,
+      Home: 0,
+      End: points.length - 1,
+    };
     if (event.key === "Escape") return setActive(null);
     if (!(event.key in moves)) return;
     event.preventDefault();
@@ -119,8 +129,19 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
         {/* Hairline gridlines at 0, half and the top: recessive, solid. */}
         {[0, 0.5, 1].map((share) => (
           <g key={share}>
-            <line x1={PAD.left} x2={PAD.left + plotWidth} y1={y(max * share)} y2={y(max * share)} className="stroke-border" strokeWidth={1} />
-            <text x={PAD.left + plotWidth + 6} y={y(max * share) + 4} className="fill-muted-foreground text-[11px]">
+            <line
+              x1={PAD.left}
+              x2={PAD.left + plotWidth}
+              y1={y(max * share)}
+              y2={y(max * share)}
+              className="stroke-border"
+              strokeWidth={1}
+            />
+            <text
+              x={PAD.left + plotWidth + 6}
+              y={y(max * share) + 4}
+              className="fill-muted-foreground text-[11px]"
+            >
               {format(max * share)}
             </text>
           </g>
@@ -136,17 +157,51 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
               strokeWidth={1.5}
               strokeDasharray="6 4"
             />
-            <text x={PAD.left + 4} y={y(limit.value) - 5} className="fill-muted-foreground text-[11px] font-medium">
+            <text
+              x={PAD.left + 4}
+              y={y(limit.value) - 5}
+              className="fill-muted-foreground text-[11px] font-medium"
+            >
               {limit.label}
             </text>
           </g>
         )}
-        <path d={path} fill="none" className="stroke-primary" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        {last && !shown && <circle cx={x(lastIndex)} cy={y(last.value!)} r={4} className="fill-primary stroke-card" strokeWidth={2} />}
+        <path
+          d={path}
+          fill="none"
+          className="stroke-primary"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {last && !shown && (
+          <circle
+            cx={x(lastIndex)}
+            cy={y(last.value!)}
+            r={4}
+            className="fill-primary stroke-card"
+            strokeWidth={2}
+          />
+        )}
         {shown && active !== null && (
           <g>
-            <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + plotHeight} className="stroke-muted-foreground" strokeWidth={1} />
-            {shown.value !== null && <circle cx={x(active)} cy={y(shown.value)} r={4} className="fill-primary stroke-card" strokeWidth={2} />}
+            <line
+              x1={x(active)}
+              x2={x(active)}
+              y1={PAD.top}
+              y2={PAD.top + plotHeight}
+              className="stroke-muted-foreground"
+              strokeWidth={1}
+            />
+            {shown.value !== null && (
+              <circle
+                cx={x(active)}
+                cy={y(shown.value)}
+                r={4}
+                className="fill-primary stroke-card"
+                strokeWidth={2}
+              />
+            )}
           </g>
         )}
         {points.length > 0 && (
@@ -154,7 +209,12 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
             <text x={PAD.left} y={HEIGHT - 4} className="fill-muted-foreground text-[11px]">
               {formatTime(points[0]!.at, locale, false)}
             </text>
-            <text x={PAD.left + plotWidth} y={HEIGHT - 4} textAnchor="end" className="fill-muted-foreground text-[11px]">
+            <text
+              x={PAD.left + plotWidth}
+              y={HEIGHT - 4}
+              textAnchor="end"
+              className="fill-muted-foreground text-[11px]"
+            >
               {formatTime(points[points.length - 1]!.at, locale, false)}
             </text>
           </>
@@ -166,7 +226,9 @@ export function LineChart({ label, points, format, limit, minMax = 0 }: Props) {
           className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs shadow-md"
           style={{ left: Math.min(Math.max(x(active), 60), width - 60) }}
         >
-          <div className="text-sm font-semibold text-foreground">{shown.value === null ? "No data" : format(shown.value)}</div>
+          <div className="text-sm font-semibold text-foreground">
+            {shown.value === null ? "No data" : format(shown.value)}
+          </div>
           <div className="text-muted-foreground">{formatTime(shown.at, locale)}</div>
         </div>
       )}

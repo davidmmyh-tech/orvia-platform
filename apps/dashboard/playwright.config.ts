@@ -22,6 +22,9 @@ const apiEnv = {
   // E2E runs on the simulators (email, payments), which need this switch.
   SIMULATIONS_ENABLED: "true",
   EMAIL_PROVIDER: "simulated",
+  // Chat replies come from the simulator, a word at a time (ai-and-chat.md).
+  AI_TEXT_PROVIDER: "simulated",
+  AI_SIMULATOR_DELAY_MS: "20",
   EMAIL_OUTBOX_DIR: OUTBOX_DIR,
   SWAGGER_ENABLED: "false",
   // Per-IP limits read X-Forwarded-For, which each test sets (e2e/test.ts).

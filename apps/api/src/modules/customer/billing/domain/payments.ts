@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "../../../../generated/prisma/client";
-import type { BillingPeriod, Currency, PaymentPurpose, PriceRegion } from "../../../../generated/prisma/enums";
+import type { BillingPeriod, Currency, LimitFeature, PaymentPurpose, PriceRegion } from "../../../../generated/prisma/enums";
 import type { Payment } from "../../../../generated/prisma/client";
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
@@ -13,17 +13,18 @@ import { paymentsUnavailable } from "./errors";
 
 type Tx = Prisma.TransactionClient;
 
-export interface NewCharge {
+interface ChargeBase {
   accountId: string;
-  subscriptionId: string;
-  purpose: PaymentPurpose;
   slot: PriceRegion;
   provider: PaymentProvider;
   amount: number;
   currency: Currency;
-  packageVersionId: string;
-  billingPeriod: BillingPeriod;
 }
+
+/** A subscription's period, or an add-on (add-ons-and-credits.md), with what it buys locked on it. */
+export type NewCharge =
+  | (ChargeBase & { purpose: Exclude<PaymentPurpose, "add_on">; subscriptionId: string; packageVersionId: string; billingPeriod: BillingPeriod })
+  | (ChargeBase & { purpose: "add_on"; addOn: { feature: LimitFeature; quantity: number; credits: number | null }; purchaseKey: string });
 
 /** The failure code a payment gets when its provider call threw: the provider's own code. */
 export const failureOf = (error: unknown): PaymentOutcome & { status: "failed" } => ({
@@ -73,10 +74,13 @@ export class Payments {
 
   /** A pending charge, written before the provider is called, so a crash never loses a payment. */
   createCharge(tx: Tx, charge: NewCharge): Promise<Payment> {
+    const buys =
+      charge.purpose === "add_on"
+        ? { addOnFeature: charge.addOn.feature, addOnQuantity: charge.addOn.quantity, addOnCredits: charge.addOn.credits, purchaseKey: charge.purchaseKey }
+        : { subscriptionId: charge.subscriptionId, packageVersionId: charge.packageVersionId, billingPeriod: charge.billingPeriod };
     return tx.payment.create({
       data: {
         accountId: charge.accountId,
-        subscriptionId: charge.subscriptionId,
         kind: "charge",
         purpose: charge.purpose,
         slot: charge.slot,
@@ -84,8 +88,7 @@ export class Payments {
         amount: charge.amount,
         currency: charge.currency,
         status: "pending",
-        packageVersionId: charge.packageVersionId,
-        billingPeriod: charge.billingPeriod,
+        ...buys,
         simulated: charge.provider.simulated,
         createdAt: this.clock.now(),
       },

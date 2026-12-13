@@ -3,17 +3,26 @@ import { ApiError } from "@orvia/api-client";
 import { useAppForm } from "@orvia/api-client/form";
 import { useMutation } from "@tanstack/react-query";
 import { changePassword } from "../../shared/settings.service";
-import { changePasswordDefaults, changePasswordSchema, type ChangePasswordValues } from "./change-password.schema";
+import {
+  changePasswordDefaults,
+  changePasswordSchema,
+  type ChangePasswordValues,
+} from "./change-password.schema";
 
 /** Needs the current password; a wrong one shows under its field. No markup. */
 export function useChangePassword() {
-  const form = useAppForm<ChangePasswordValues>({ resolver: zodResolver(changePasswordSchema), defaultValues: changePasswordDefaults });
+  const form = useAppForm<ChangePasswordValues>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: changePasswordDefaults,
+  });
   const change = useMutation({
-    mutationFn: (values: ChangePasswordValues) => changePassword({ currentPassword: values.currentPassword, newPassword: values.password }),
+    mutationFn: (values: ChangePasswordValues) =>
+      changePassword({ currentPassword: values.currentPassword, newPassword: values.password }),
     onSuccess: () => form.reset(changePasswordDefaults),
     onError: (error) => {
       form.resetField("currentPassword");
-      if (error instanceof ApiError && error.errorCode === "invalid_credentials") form.setError("currentPassword", { type: "server", message: "settings.wrongPassword" });
+      if (error instanceof ApiError && error.errorCode === "invalid_credentials")
+        form.setError("currentPassword", { type: "server", message: "settings.wrongPassword" });
       else form.setServerErrors(error);
     },
   });
@@ -21,5 +30,11 @@ export function useChangePassword() {
     change.reset();
     form.reset(changePasswordDefaults);
   };
-  return { form, submit: form.handleSubmit((values) => change.mutate(values)), pending: change.isPending, done: change.isSuccess, reset };
+  return {
+    form,
+    submit: form.handleSubmit((values) => change.mutate(values)),
+    pending: change.isPending,
+    done: change.isSuccess,
+    reset,
+  };
 }

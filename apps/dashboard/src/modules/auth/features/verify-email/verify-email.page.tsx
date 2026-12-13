@@ -21,12 +21,19 @@ export function VerifyEmailPage({ onVerified }: { onVerified: (workspaceId: stri
     );
   }
 
-  const tokenRefused = missingToken || (error instanceof ApiError && error.errorCode === "token_invalid");
+  const tokenRefused =
+    missingToken || (error instanceof ApiError && error.errorCode === "token_invalid");
   return (
     <AuthLayout brandName={t("app.name")} title={t("auth.verify.failedTitle")}>
       <div className="space-y-4">
         <Alert variant="destructive">
-          <AlertDescription>{missingToken ? t("auth.noToken") : tokenRefused ? t("auth.verify.failed") : t(errorKeyOf(error))}</AlertDescription>
+          <AlertDescription>
+            {missingToken
+              ? t("auth.noToken")
+              : tokenRefused
+                ? t("auth.verify.failed")
+                : t(errorKeyOf(error))}
+          </AlertDescription>
         </Alert>
         {tokenRefused && <ResendVerification />}
         <AuthFooterLink to="/sign-in">{t("auth.verify.signInLink")}</AuthFooterLink>

@@ -200,6 +200,8 @@ model User {
   memberships    AccountMember[]
   tokens         UserToken[]
   refundRequests RefundRequest[]
+  chatMessages   ChatMessage[]      @relation("ChatAuthor")
+  chatsStarted   ChatConversation[] @relation("ChatStartedBy")
 
   @@map("users")
 }
@@ -226,6 +228,9 @@ model Account {
   trial          AccountTrial?
   limitOverrides AccountLimitOverride[]
   payments       Payment[]
+  addOns         AccountAddOn[]
+  credits        CreditBalance?
+  creditEntries  CreditEntry[]
   savedCards     SavedCard[]
 
   @@map("accounts")
@@ -254,9 +259,10 @@ model Workspace {
   name      String
   createdAt DateTime @map("created_at")
 
-  account Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
   access  WorkspaceAccess[]
   invites InviteWorkspace[]
+  chats   ChatConversation[]
 
   @@index([accountId])
   @@map("workspaces")
@@ -671,6 +677,7 @@ enum PaymentStatus {
 enum PaymentPurpose {
   subscription_start
   renewal
+  add_on
 
   @@map("payment_purpose")
 }
@@ -765,6 +772,13 @@ model Payment {
   /// What a charge pays for, locked when it starts.
   packageVersionId  String?         @map("package_version_id") @db.Uuid
   billingPeriod     BillingPeriod?  @map("billing_period")
+  /// Add-on charges (add-ons-and-credits.md): what is bought, locked when the charge starts.
+  addOnFeature      LimitFeature?   @map("add_on_feature")
+  addOnQuantity     Int?            @map("add_on_quantity")
+  /// Credit packs: the credits bought (quantity × the pack size then).
+  addOnCredits      Int?            @map("add_on_credits")
+  /// The owner's key for one add-on purchase: a repeated request buys once.
+  purchaseKey       String?         @map("purchase_key")
   cardBrand         String?         @map("card_brand")
   cardLast4         String?         @map("card_last4")
   cardCountry       String?         @map("card_country") @db.Char(2)
@@ -782,8 +796,10 @@ model Payment {
   period         SubscriptionPeriod?
   refundRequests RefundRequest[]     @relation("RefundRequestPayment")
   refundPaid     RefundRequest?      @relation("RefundRequestRefund")
+  addOn          AccountAddOn?
 
   @@unique([provider, providerPaymentId])
+  @@unique([accountId, purchaseKey])
   @@index([accountId, createdAt])
   @@index([status, createdAt])
   @@map("payments")
@@ -906,6 +922,97 @@ model TrialClaim {
 }
 
 /// Staff replaced one feature's limit for one account, until cleared.
+/// Add-on prices for the product (add-ons-and-credits.md): one row, id "product".
+model AddOnSetting {
+  id             String   @id
+  /// { users, workspaces, aiCredits }, each { egypt: amount | null, global: amount | null },
+  /// in the region's smallest unit. Null: not sold in that region.
+  prices         Json
+  /// Credits in one pack, the same in both regions. Null: packs are not sold.
+  creditPackSize Int?     @map("credit_pack_size")
+  /// Goes up by one on every save; a save must name the one it read.
+  revision       Int      @default(1)
+  updatedAt      DateTime @map("updated_at")
+  updatedById    String?  @map("updated_by_id") @db.Uuid
+
+  @@map("add_on_settings")
+}
+
+/// What an account bought on top of its plan, for good, once its payment is confirmed.
+model AccountAddOn {
+  id        String       @id @default(uuid()) @db.Uuid
+  accountId String       @map("account_id") @db.Uuid
+  feature   LimitFeature
+  quantity  Int
+  /// Credit packs: the credits bought.
+  credits   Int?
+  paymentId String       @unique @map("payment_id") @db.Uuid
+  boughtAt  DateTime     @map("bought_at")
+  /// A refund of its payment removes it.
+  removedAt DateTime?    @map("removed_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([accountId])
+  @@map("account_add_ons")
+}
+
+enum CreditEntryKind {
+  monthly_reset
+  pack_bought
+  pack_removed
+  spent
+  /// An AI action holds the most it can cost before it runs (ai-and-chat.md).
+  held
+  /// After it runs: what it used is kept, the rest of the hold given back (delta >= 0).
+  settled
+  /// The plan's monthly allowance changed mid-month (a trial setting change): this month's balance moves by the difference.
+  allowance_changed
+
+  @@map("credit_entry_kind")
+}
+
+/// An account's two credit balances. Always what its ledger (credit_entries) adds up to.
+model CreditBalance {
+  accountId   String    @id @map("account_id") @db.Uuid
+  /// This month's allowance; null: unlimited.
+  allowance   Int?
+  monthly     Int       @default(0)
+  packs       Int       @default(0)
+  /// Resets fall on this date's day of the month: when the trial or subscription started.
+  anchorAt    DateTime? @map("anchor_at")
+  /// Null while the account has no plan: nothing to reset.
+  nextResetAt DateTime? @map("next_reset_at")
+  updatedAt   DateTime  @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([nextResetAt])
+  @@map("credit_balances")
+}
+
+/// Append-only: every change to an account's credits, with the balances after it.
+model CreditEntry {
+  id           String          @id @default(uuid()) @db.Uuid
+  accountId    String          @map("account_id") @db.Uuid
+  at           DateTime
+  kind         CreditEntryKind
+  monthlyDelta Int             @map("monthly_delta")
+  packsDelta   Int             @map("packs_delta")
+  monthlyAfter Int             @map("monthly_after")
+  packsAfter   Int             @map("packs_after")
+  /// Packs bought or removed: the payment.
+  paymentId    String?         @map("payment_id") @db.Uuid
+  /// Resets: { allowance, carried }; spending: what used it, with the provider's token counts.
+  detail       Json?
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, at])
+  @@map("credit_entries")
+}
+
 model AccountLimitOverride {
   accountId String       @map("account_id") @db.Uuid
   feature   LimitFeature
@@ -919,4 +1026,84 @@ model AccountLimitOverride {
 
   @@id([accountId, feature])
   @@map("account_limit_overrides")
+}
+
+/// AI settings for the product (docs/features/ai-and-chat.md): one row, id "product". Amounts in
+/// millionths of a US dollar. Until all three are set, AI actions are refused (ai_unavailable).
+model AiSetting {
+  id                    String   @id
+  /// Cost of a million tokens sent to the model.
+  inputMicroUsdPerMTok  Int?     @map("input_micro_usd_per_mtok")
+  /// Cost of a million tokens the model writes.
+  outputMicroUsdPerMTok Int?     @map("output_micro_usd_per_mtok")
+  /// The cost one credit covers.
+  creditMicroUsd        Int?     @map("credit_micro_usd")
+  /// Goes up by one on every save; a save must name the one it read.
+  revision              Int      @default(1)
+  updatedAt             DateTime @map("updated_at")
+  updatedById           String?  @map("updated_by_id") @db.Uuid
+
+  @@map("ai_settings")
+}
+
+enum ChatRole {
+  user
+  assistant
+
+  @@map("chat_role")
+}
+
+enum ChatMessageStatus {
+  /// Written in full.
+  complete
+  /// The person stopped it, or the connection closed: what was written so far.
+  stopped
+  /// The provider failed before or while writing.
+  failed
+
+  @@map("chat_message_status")
+}
+
+/// A conversation in a workspace chat (ai-and-chat.md). Everyone who can open the workspace sees it.
+model ChatConversation {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  /// From the first message, cut short.
+  title       String
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @map("created_at")
+  /// The last message time: the list order.
+  updatedAt   DateTime @map("updated_at")
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("ChatStartedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  messages  ChatMessage[]
+
+  @@index([workspaceId, updatedAt])
+  @@map("chat_conversations")
+}
+
+/// One message. A reply keeps what it cost: credits, the cost, tokens, the provider and model.
+model ChatMessage {
+  id             String            @id @default(uuid()) @db.Uuid
+  conversationId String            @map("conversation_id") @db.Uuid
+  role           ChatRole
+  content        String
+  status         ChatMessageStatus @default(complete)
+  /// Who wrote it (user messages). Null for replies, and once the person is deleted.
+  authorId       String?           @map("author_id") @db.Uuid
+  credits        Int?
+  /// In millionths of a US dollar.
+  costMicroUsd   Int?              @map("cost_micro_usd")
+  inputTokens    Int?              @map("input_tokens")
+  outputTokens   Int?              @map("output_tokens")
+  provider       String?
+  model          String?
+  createdAt      DateTime          @map("created_at")
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User?            @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
 }

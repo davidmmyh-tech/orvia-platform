@@ -45,6 +45,7 @@ sequenceDiagram
 | `GET /v1/admin/flags` | `flags_list` | staff, `admin` |
 | `PUT /v1/admin/flags/{flagKey}` | `flags_set` | staff, `admin` |
 | `GET /v1/admin/audit-events` | `audit_list` | staff, `admin` |
+| `GET /v1/flags` | `flags_get` | anyone, signed in or not |
 
 ## Actions
 
@@ -57,6 +58,7 @@ sequenceDiagram
 ## Rules and edge cases
 
 - **Flags are global for now.** Per-account overrides come with customer accounts, once accounts exist.
+- **The customer apps read the flags** (`flags_get`) to hide or disable what is off before anyone asks: sign-up and recovery requests say they are closed, invite buttons are disabled with why. It lists only the customer-facing flags (`CUSTOMER_FLAG_KEYS`), never staff-only switches. It is public because the sign-up page reads it before anyone signs in. The API still refuses on its own; the screen may lag a switch by the flags cache.
 - **Setting a flag to its current value** changes nothing and writes no audit event.
 - **What an audit event holds:** actor (`staff`, `user` or `system` with no id, for scripts and jobs), action, target, the changed fields before and after, and the request id, which joins it to that request's log lines. Ids and enums only: never secrets, names, emails or content. A name change is recorded as `displayNameChanged: true`.
 - **Audit events are never changed or deleted**, and have no foreign keys, so they outlive the staff member or object they mention. Deleting a customer's personal data (customer-accounts, part C) must not need to touch them.

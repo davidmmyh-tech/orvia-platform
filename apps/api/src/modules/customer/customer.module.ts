@@ -4,7 +4,9 @@ import { isCustomerPath } from "../../common/security/route-groups";
 import { AppConfig } from "../../config/app-config";
 import { AccountsModule } from "./accounts/accounts.module";
 import { CustomerAuthModule } from "./auth/auth.module";
+import { AiModule } from "./ai/ai.module";
 import { BillingModule } from "./billing/billing.module";
+import { CustomerFlagsModule } from "./flags/flags.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { RecoveryModule } from "./recovery/recovery.module";
 
@@ -14,7 +16,7 @@ import { RecoveryModule } from "./recovery/recovery.module";
  * (customer-accounts/README.md, Staff and customer isolation).
  */
 @Module({
-  imports: [CustomerAuthModule, AccountsModule, NotificationsModule, RecoveryModule, BillingModule],
+  imports: [CustomerAuthModule, AccountsModule, NotificationsModule, RecoveryModule, BillingModule, AiModule, CustomerFlagsModule],
 })
 export class CustomerModule implements NestModule {
   constructor(private readonly config: AppConfig) {}

@@ -14,7 +14,8 @@ import type { ScheduleChangeDto, StartSubscriptionDto, SubscriptionDto, Subscrip
 import { canMove, LIVE_STATUSES, NOTICE_BEFORE_MS, nextRetryAt, PENDING_LIMIT_MS, periodEnd, REGION_CURRENCY, regionOf, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
 import { cardRegionMismatch, notFound, packageUnavailable, paymentFailed, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
-import { Trials } from "../../entitlements/entitlements.module";
+import { Credits, Trials } from "../../entitlements/entitlements.module";
+import { AddOnPurchases } from "./add-on-purchases";
 import { failureOf, Payments } from "./payments";
 
 type Tx = Prisma.TransactionClient;
@@ -47,6 +48,8 @@ export class Subscriptions {
     private readonly clock: Clock,
     private readonly counters: DailyCounters,
     private readonly trials: Trials,
+    private readonly credits: Credits,
+    private readonly addOns: AddOnPurchases,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(Subscriptions.name);
@@ -175,12 +178,17 @@ export class Subscriptions {
    */
   async settleAndApply(paymentId: string, outcome: PaymentOutcome): Promise<Payment> {
     const current = await this.prisma.payment.findUniqueOrThrow({ where: { id: paymentId }, select: { purpose: true } });
-    const { payment, changed } = await this.payments.settle(paymentId, outcome, { checkCard: current.purpose === "subscription_start" });
+    // A card paying for the first time (a first period, or an add-on) must fit the region.
+    const { payment, changed } = await this.payments.settle(paymentId, outcome, { checkCard: current.purpose !== "renewal" });
     if (changed) await this.afterPayment(payment);
     return payment;
   }
 
   private async afterPayment(payment: Payment): Promise<void> {
+    if (payment.kind === "charge" && payment.purpose === "add_on") {
+      await this.addOns.afterPayment(payment);
+      return;
+    }
     if (payment.kind !== "charge" || !payment.subscriptionId) return;
     const sub = await this.prisma.subscription.findUnique({ where: { id: payment.subscriptionId } });
     if (!sub) return;
@@ -225,8 +233,10 @@ export class Subscriptions {
       const common = { periodEndsAt: endsAt, packageId: version.packageId, period: payment.billingPeriod!, retries: 0, nextRetryAt: null, noticeSentFor: null };
       if (first) {
         await this.move(tx, sub, "activate", { ...common, activatedAt: this.clock.now() });
-        // The first confirmed payment ends the trial; unused days are not carried over.
+        // The first confirmed payment ends the trial; unused days are not carried over. The plan's
+        // monthly credits start now, reset on this day of the month (add-ons-and-credits.md).
         await this.trials.replace(tx, sub.accountId);
+        await this.credits.startCycle(tx, sub.accountId, this.clock.now());
       } else {
         await this.move(tx, sub, "renew", { ...common, scheduledPackageId: null, scheduledPeriod: null });
       }
@@ -337,7 +347,7 @@ export class Subscriptions {
       }
     }
 
-    const stale = await this.prisma.payment.findMany({ where: { status: "pending", purpose: "subscription_start", createdAt: { lte: new Date(now.getTime() - PENDING_LIMIT_MS) } }, select: { id: true } });
+    const stale = await this.prisma.payment.findMany({ where: { status: "pending", purpose: { in: ["subscription_start", "add_on"] }, createdAt: { lte: new Date(now.getTime() - PENDING_LIMIT_MS) } }, select: { id: true } });
     for (const payment of stale) {
       await this.settleAndApply(payment.id, { status: "failed", providerPaymentId: "", failureCode: "not_confirmed" }).catch((err: unknown) => {
         summary.errors += 1;

@@ -30,7 +30,10 @@ function useSectionForm<T extends DetailsValues | LimitsValues | CardValues>(
   close: () => void,
 ) {
   const complete = pkg?.status === "active";
-  const form = useAppForm<T>({ resolver: zodResolver(schema(complete)) as never, values: pkg ? toValues(pkg) : undefined });
+  const form = useAppForm<T>({
+    resolver: zodResolver(schema(complete)) as never,
+    values: pkg ? toValues(pkg) : undefined,
+  });
   const save = useMutation({
     mutationFn: (values: T) => send(pkg!, values),
     onSuccess: (saved) => {
@@ -68,7 +71,11 @@ function useFeatureList(card: ReturnType<typeof useSectionForm<CardValues>>) {
       setEditing(list.fields.length);
     },
     done: async () => {
-      if (editing !== null && (await card.form.trigger(`features.${String(editing)}` as `features.${number}`))) setEditing(null);
+      if (
+        editing !== null &&
+        (await card.form.trigger(`features.${String(editing)}` as `features.${number}`))
+      )
+        setEditing(null);
     },
     remove: (index: number) => {
       list.remove(index);
@@ -86,10 +93,29 @@ export function usePackageDetail(packageId: string) {
   const close = () => setOpen(null);
   const data = pkg.data;
 
-  const details = useSectionForm<DetailsValues>(data, detailsSchema, toDetailsValues, (pkg, values) => updatePackage(pkg.id, { revision: pkg.revision, ...values }), close);
-  const limits = useSectionForm<LimitsValues>(data, limitsSchema, toLimitsValues, (pkg, values) => updatePackage(pkg.id, { revision: pkg.revision, ...toLimitsRequest(values) }), close);
+  const details = useSectionForm<DetailsValues>(
+    data,
+    detailsSchema,
+    toDetailsValues,
+    (pkg, values) => updatePackage(pkg.id, { revision: pkg.revision, ...values }),
+    close,
+  );
+  const limits = useSectionForm<LimitsValues>(
+    data,
+    limitsSchema,
+    toLimitsValues,
+    (pkg, values) => updatePackage(pkg.id, { revision: pkg.revision, ...toLimitsRequest(values) }),
+    close,
+  );
   // The card has its own endpoint: display copy, saved in place, never a new version.
-  const card = useSectionForm<CardValues>(data, cardSchema, toCardValues, (pkg, values) => setPackageCard(pkg.id, { revision: pkg.revision, card: toCardRequest(values) }), close);
+  const card = useSectionForm<CardValues>(
+    data,
+    cardSchema,
+    toCardValues,
+    (pkg, values) =>
+      setPackageCard(pkg.id, { revision: pkg.revision, card: toCardRequest(values) }),
+    close,
+  );
   const features = useFeatureList(card);
 
   return {

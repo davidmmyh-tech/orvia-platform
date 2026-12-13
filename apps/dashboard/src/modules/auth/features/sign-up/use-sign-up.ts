@@ -10,7 +10,10 @@ import { signUpDefaults, signUpSchema, type SignUpValues, toRegisterBody } from 
 export function useSignUp() {
   const { locale } = useT();
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const form = useAppForm<SignUpValues>({ resolver: zodResolver(signUpSchema), defaultValues: signUpDefaults });
+  const form = useAppForm<SignUpValues>({
+    resolver: zodResolver(signUpSchema),
+    defaultValues: signUpDefaults,
+  });
 
   const signUp = useMutation({
     mutationFn: (values: SignUpValues) => register(toRegisterBody(values, locale)),
@@ -18,5 +21,10 @@ export function useSignUp() {
     onError: (error) => form.setServerErrors(error),
   });
 
-  return { form, submit: form.handleSubmit((values) => signUp.mutate(values)), pending: signUp.isPending, sentTo };
+  return {
+    form,
+    submit: form.handleSubmit((values) => signUp.mutate(values)),
+    pending: signUp.isPending,
+    sentTo,
+  };
 }

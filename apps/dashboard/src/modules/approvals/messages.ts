@@ -4,7 +4,8 @@ import { defineMessages } from "@orvia/i18n";
 export const approvalsMessages = defineMessages("approvals", {
   en: {
     "inbox.title": "Approval inbox",
-    "inbox.empty": "Nothing waiting for you. When your team finishes a draft, it shows up here for you to approve.",
+    "inbox.empty":
+      "Nothing waiting for you. When your team finishes a draft, it shows up here for you to approve.",
   },
   ar: {
     "inbox.title": "صندوق الموافقات",

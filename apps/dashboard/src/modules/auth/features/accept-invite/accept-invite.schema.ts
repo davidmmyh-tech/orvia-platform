@@ -1,8 +1,16 @@
 import { z } from "zod";
-import { anyText, newPassword, passwordMismatch, passwordsMatch, personName } from "@/lib/form/fields";
+import {
+  anyText,
+  newPassword,
+  passwordMismatch,
+  passwordsMatch,
+  personName,
+} from "@/lib/form/fields";
 
 /** A new person: their name and a new password, typed twice. */
-export const newPersonSchema = z.object({ name: personName, password: newPassword, confirm: z.string() }).refine(passwordsMatch, passwordMismatch);
+export const newPersonSchema = z
+  .object({ name: personName, password: newPassword, confirm: z.string() })
+  .refine(passwordsMatch, passwordMismatch);
 export type NewPersonValues = z.infer<typeof newPersonSchema>;
 
 /** Someone with an Orvia sign-in already: its password. */

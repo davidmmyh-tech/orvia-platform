@@ -1,10 +1,20 @@
 import { errorText } from "@/lib/error-text";
+import { StatCard } from "@orvia/ui/app/stat-card";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Input } from "@orvia/ui/ui/input";
 import { Label } from "@orvia/ui/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableLoadingRows,
+  TableRow,
+  TableRowHeader,
+} from "@orvia/ui/ui/table";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { customerAccountsQuery, customerOverviewQuery } from "../../shared/customers-queries";
@@ -35,7 +45,9 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
     <section className="space-y-8">
       <div className="space-y-1">
         <h1 className="font-display text-3xl font-semibold">Customer accounts</h1>
-        <p className="max-w-prose text-sm text-muted-foreground">Read-only views of customer accounts. Suspend an account from its page.</p>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          Read-only views of customer accounts. Suspend an account from its page.
+        </p>
       </div>
 
       {overview.isError && (
@@ -55,7 +67,13 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
       >
         <div className="flex-1 space-y-1.5">
           <Label htmlFor="accounts-q">Search</Label>
-          <Input id="accounts-q" autoComplete="off" placeholder="Owner email, owner or workspace name" value={typed} onChange={(event) => setTyped(event.target.value)} />
+          <Input
+            id="accounts-q"
+            autoComplete="off"
+            placeholder="Owner email, owner or workspace name"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+          />
         </div>
         <Button type="submit">Search</Button>
       </form>
@@ -67,7 +85,9 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
       )}
 
       {accounts.isSuccess && items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{q ? `No accounts match "${q}".` : "No customer accounts yet."}</p>
+        <p className="text-sm text-muted-foreground">
+          {q ? `No accounts match "${q}".` : "No customer accounts yet."}
+        </p>
       ) : (
         <Table aria-busy={accounts.isPending || undefined}>
           <TableHeader>
@@ -84,7 +104,14 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
             {accounts.isPending && <TableLoadingRows columns={6} />}
             {items.map((account) => (
               <TableRow key={account.id}>
-                <TableRowHeader>{accountLink(account, <span className="font-semibold">{account.workspaceNames.join(", ") || "No workspace"}</span>)}</TableRowHeader>
+                <TableRowHeader>
+                  {accountLink(
+                    account,
+                    <span className="font-semibold">
+                      {account.workspaceNames.join(", ") || "No workspace"}
+                    </span>,
+                  )}
+                </TableRowHeader>
                 <TableCell>
                   <span className="block">{account.ownerName}</span>
                   <bdi dir="ltr" className="block text-sm text-muted-foreground">
@@ -93,15 +120,21 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
                 </TableCell>
                 <TableCell className="tabular-nums">{account.memberCount}</TableCell>
                 <TableCell>
-                  <span className="block">{countryNames.of(account.billingCountry) ?? account.billingCountry}</span>
+                  <span className="block">
+                    {countryNames.of(account.billingCountry) ?? account.billingCountry}
+                  </span>
                   <span className="block text-sm text-muted-foreground">{account.currency}</span>
                 </TableCell>
                 <TableCell>{dateFormat.format(new Date(account.createdAt))}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
                     {account.suspended && <Badge variant="bad">Suspended</Badge>}
-                    {account.deletionScheduledFor && <Badge variant="warn">{`Deleting ${dateFormat.format(new Date(account.deletionScheduledFor))}`}</Badge>}
-                    {!account.suspended && !account.deletionScheduledFor && <Badge variant="ok">Active</Badge>}
+                    {account.deletionScheduledFor && (
+                      <Badge variant="warn">{`Deleting ${dateFormat.format(new Date(account.deletionScheduledFor))}`}</Badge>
+                    )}
+                    {!account.suspended && !account.deletionScheduledFor && (
+                      <Badge variant="ok">Active</Badge>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>
@@ -111,21 +144,15 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
       )}
 
       {accounts.hasNextPage && (
-        <Button variant="outline" loading={accounts.isFetchingNextPage} onClick={() => void accounts.fetchNextPage()}>
+        <Button
+          variant="outline"
+          loading={accounts.isFetchingNextPage}
+          onClick={() => void accounts.fetchNextPage()}
+        >
           Show more
         </Button>
       )}
     </section>
-  );
-}
-
-function Tile({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-5">
-      <span className="text-sm font-medium text-muted-foreground">{label}</span>
-      <span className="font-display text-3xl font-bold tabular-nums">{value}</span>
-      {hint && <span className="text-[13px] text-muted-foreground">{hint}</span>}
-    </div>
   );
 }
 
@@ -135,13 +162,17 @@ function OverviewNumbers({ overview }: { overview: CustomerOverview }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Tile label="Accounts" value={overview.accounts} hint={`${overview.members} people`} />
-        <Tile label="Suspended" value={overview.suspended} />
-        <Tile label="Deletions scheduled" value={overview.deletionsScheduled} />
-        <Tile
+        <StatCard label="Accounts" value={overview.accounts} hint={`${overview.members} people`} />
+        <StatCard label="Suspended" value={overview.suspended} />
+        <StatCard label="Deletions scheduled" value={overview.deletionsScheduled} />
+        <StatCard
           label="Recovery requests waiting"
           value={overview.recoveryWaiting}
-          hint={overview.recoveryOldestAt ? `Oldest since ${dateTimeFormat.format(new Date(overview.recoveryOldestAt))}` : undefined}
+          hint={
+            overview.recoveryOldestAt
+              ? `Oldest since ${dateTimeFormat.format(new Date(overview.recoveryOldestAt))}`
+              : undefined
+          }
         />
       </div>
       <Table>
@@ -166,7 +197,9 @@ function OverviewNumbers({ overview }: { overview: CustomerOverview }) {
         </TableBody>
       </Table>
       <p className="text-[13px] text-muted-foreground">
-        {overview.purgeLastRunAt ? `The account purge last ran ${dateTimeFormat.format(new Date(overview.purgeLastRunAt))}.` : "The account purge has not run in the last 30 days."}
+        {overview.purgeLastRunAt
+          ? `The account purge last ran ${dateTimeFormat.format(new Date(overview.purgeLastRunAt))}.`
+          : "The account purge has not run in the last 30 days."}
       </p>
     </div>
   );

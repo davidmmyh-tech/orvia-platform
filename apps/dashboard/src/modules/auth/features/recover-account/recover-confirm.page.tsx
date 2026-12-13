@@ -14,7 +14,13 @@ export function RecoverConfirmPage() {
   const { t } = useT();
   const { missingToken, pending, done, error } = useLinkAction(confirmRecovery);
   const expired = error instanceof ApiError && error.errorCode === "token_invalid";
-  const message = missingToken ? t("auth.noToken") : expired ? t("auth.recoverConfirm.failed") : error ? t(errorKeyOf(error)) : null;
+  const message = missingToken
+    ? t("auth.noToken")
+    : expired
+      ? t("auth.recoverConfirm.failed")
+      : error
+        ? t(errorKeyOf(error))
+        : null;
 
   return (
     <AuthLayout brandName={t("app.name")} title={t("auth.recoverConfirm.title")}>

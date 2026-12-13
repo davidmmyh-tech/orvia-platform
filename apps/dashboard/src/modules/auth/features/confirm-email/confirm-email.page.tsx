@@ -14,7 +14,10 @@ import { useLinkAction } from "../../shared/use-link-action";
 /** Opens the email-change link. Works signed in or out. */
 export function ConfirmEmailPage() {
   const { t } = useT();
-  const { missingToken, pending, done, error } = useLinkAction(confirmEmailChange, () => void queryClient.invalidateQueries({ queryKey: meQuery.queryKey }));
+  const { missingToken, pending, done, error } = useLinkAction(
+    confirmEmailChange,
+    () => void queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
+  );
 
   const message = missingToken
     ? t("auth.noToken")

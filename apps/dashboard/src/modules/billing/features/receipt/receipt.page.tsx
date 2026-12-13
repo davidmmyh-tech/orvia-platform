@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { receiptQuery } from "../../shared/billing-queries";
 import type { Receipt } from "../../shared/billing.service";
 import { TestBadge } from "../../shared/test-badge";
+import { useAddOnText } from "../../shared/use-add-on-text";
 import { useBillingFormat } from "../../shared/use-billing-format";
 
 /** A refund can be asked for a paid charge with money left on it, and no request yet. */
@@ -30,6 +31,7 @@ export function ReceiptPage({
 }) {
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
+  const addOnText = useAddOnText();
   const receipt = useQuery(receiptQuery(accountId, paymentId));
 
   if (receipt.isPending) return <PageLoader label={t("billing.loading")} />;
@@ -42,6 +44,7 @@ export function ReceiptPage({
   }
   const r = receipt.data;
   const rows: [string, string][] = [[t("billing.payments.date"), date(r.settledAt ?? r.createdAt)]];
+  if (r.addOn) rows.push([t("billing.payments.what"), addOnText(r.addOn)]);
   if (r.packageName && r.period)
     rows.push([
       t("billing.payments.what"),

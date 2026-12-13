@@ -9,7 +9,15 @@ import { DeletionSummary } from "../../shared/deletion-summary";
 import { useCancelDeletion } from "./use-cancel-deletion";
 
 /** A scheduled deletion: what goes and when, Export, and Cancel. UI only; see useCancelDeletion. */
-export function DeletionPage({ accountId, exportButton, onCanceled }: { accountId: string; exportButton: ReactNode; onCanceled: () => void }) {
+export function DeletionPage({
+  accountId,
+  exportButton,
+  onCanceled,
+}: {
+  accountId: string;
+  exportButton: ReactNode;
+  onCanceled: () => void;
+}) {
   const { t, locale } = useT();
   const { deletion, cancel } = useCancelDeletion(accountId, onCanceled);
 
@@ -21,7 +29,9 @@ export function DeletionPage({ accountId, exportButton, onCanceled }: { accountI
       </Alert>
     );
   }
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(deletion.data.dueAt));
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
+    new Date(deletion.data.dueAt),
+  );
 
   return (
     <section className="max-w-2xl space-y-6">

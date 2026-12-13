@@ -1,4 +1,4 @@
-import { createRoute, redirect, useRouter } from "@tanstack/react-router";
+import { createRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { signedInRoute, useMe } from "@/root-route";
 import { BillingPage } from "./features/overview/billing.page";
 import { PaymentsPage } from "./features/payments/payments.page";
@@ -29,18 +29,27 @@ const ownerOnly = (args: AccountContext) => {
 
 function BillingRoute() {
   const { accountId } = billingRoute.useParams();
+  const { buy } = billingRoute.useSearch();
+  const navigate = useNavigate({ from: billingRoute.fullPath });
   const me = useMe();
   return (
     <BillingPage
       accountId={accountId}
       isOwner={me.accounts.some((a) => a.id === accountId && a.role === "owner")}
+      buy={buy ?? null}
+      onBuyClosed={() => void navigate({ search: {}, replace: true })}
     />
   );
 }
 
+const BUYABLE = ["users", "workspaces", "aiCredits"] as const;
+
 const billingRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/accounts/$accountId/billing",
+  // ?buy opens that add-on's dialog: "Buy more" at a limit links here.
+  validateSearch: (search: Record<string, unknown>): { buy?: (typeof BUYABLE)[number] } =>
+    BUYABLE.includes(search.buy as never) ? { buy: search.buy as (typeof BUYABLE)[number] } : {},
   beforeLoad: membersOnly,
   component: BillingRoute,
 });

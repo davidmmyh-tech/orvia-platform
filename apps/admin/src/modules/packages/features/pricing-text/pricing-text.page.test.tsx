@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, ok, renderWithApp } from "@/test/render";
 import { PricingTextPage } from "./pricing-text.page";
 
-const saved = { text: localPackages.text, updatedAt: "2026-01-05T09:00:00.000Z", updatedBy: "Test Admin" };
+const saved = {
+  text: localPackages.text,
+  updatedAt: "2026-01-05T09:00:00.000Z",
+  updatedBy: "Test Admin",
+};
 
 describe("PricingTextPage", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -22,8 +26,13 @@ describe("PricingTextPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
-    const body = (await requests.find((r) => r.method === "PUT")!.json()) as { text: typeof localPackages.text };
-    expect(body.text).toEqual({ ...localPackages.text, badge: { ...localPackages.text!.badge, en: "Popular" } });
+    const body = (await requests.find((r) => r.method === "PUT")!.json()) as {
+      text: typeof localPackages.text;
+    };
+    expect(body.text).toEqual({
+      ...localPackages.text,
+      badge: { ...localPackages.text!.badge, en: "Popular" },
+    });
   });
 
   it("refuses an empty field: the landing shows the text at once", async () => {
@@ -37,7 +46,9 @@ describe("PricingTextPage", () => {
   });
 
   it("says how to start when there is no text yet", async () => {
-    mockApi({ "GET /v1/admin/pricing-text": () => ok({ text: null, updatedAt: null, updatedBy: null }) });
+    mockApi({
+      "GET /v1/admin/pricing-text": () => ok({ text: null, updatedAt: null, updatedBy: null }),
+    });
     renderWithApp(<PricingTextPage back={null} />);
     expect(await screen.findByText(/has no text yet/)).toBeInTheDocument();
   });

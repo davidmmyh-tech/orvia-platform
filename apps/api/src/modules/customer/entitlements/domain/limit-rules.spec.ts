@@ -1,4 +1,4 @@
-import { allows, parseLimits, planSource, trialRunning, withOverrides } from "./limit-rules";
+import { allows, parseLimits, planSource, trialRunning, withAddOns, withOverrides } from "./limit-rules";
 
 const now = new Date("2026-06-10T12:00:00Z");
 const later = new Date("2026-06-11T12:00:00Z");
@@ -50,5 +50,10 @@ describe("limit rules", () => {
   it("an override replaces one feature only", () => {
     const base = parseLimits({ users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: true } });
     expect(withOverrides(base, { workspaces: { unlimited: true } })).toEqual({ ...base, workspaces: { unlimited: true } });
+  });
+
+  it("add-ons add to a limited feature and leave unlimited ones as they are", () => {
+    const base = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 } });
+    expect(withAddOns(base, { users: 2, workspaces: 4 })).toEqual({ users: { unlimited: false, max: 5 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 } });
   });
 });

@@ -12,10 +12,14 @@ import { resetPasswordSchema, type ResetPasswordValues } from "./reset-password.
 export function useResetPassword({ onDone }: { onDone: () => void }) {
   const [token] = useState(takeLinkToken);
   const [linkRefused, setLinkRefused] = useState(false);
-  const form = useAppForm<ResetPasswordValues>({ resolver: zodResolver(resetPasswordSchema), defaultValues: { password: "", confirm: "" } });
+  const form = useAppForm<ResetPasswordValues>({
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: { password: "", confirm: "" },
+  });
 
   const reset = useMutation({
-    mutationFn: (values: ResetPasswordValues) => resetPassword({ token: token!, password: values.password }),
+    mutationFn: (values: ResetPasswordValues) =>
+      resetPassword({ token: token!, password: values.password }),
     onSuccess: () => {
       queryClient.clear();
       onDone();
@@ -26,5 +30,11 @@ export function useResetPassword({ onDone }: { onDone: () => void }) {
     },
   });
 
-  return { form, submit: form.handleSubmit((values) => reset.mutate(values)), pending: reset.isPending, missingToken: !token, linkRefused };
+  return {
+    form,
+    submit: form.handleSubmit((values) => reset.mutate(values)),
+    pending: reset.isPending,
+    missingToken: !token,
+    linkRefused,
+  };
 }

@@ -18,6 +18,7 @@ import { useT } from "@/lib/i18n";
 import { paymentsQuery } from "../../shared/billing-queries";
 import type { Payment } from "../../shared/billing.service";
 import { TestBadge } from "../../shared/test-badge";
+import { useAddOnText } from "../../shared/use-add-on-text";
 import { useBillingFormat } from "../../shared/use-billing-format";
 
 const TONE = { pending: "info", succeeded: "ok", failed: "bad" } as const;
@@ -27,15 +28,18 @@ export function PaymentsPage({ accountId }: { accountId: string }) {
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
   const payments = useQuery(paymentsQuery(accountId));
+  const addOnText = useAddOnText();
   const what = (payment: Payment) =>
     payment.kind === "refund"
       ? t("billing.payments.refund")
-      : payment.packageName && payment.period
-        ? t("billing.receipt.for", {
-            package: text(payment.packageName),
-            period: t(`billing.period.${payment.period}`),
-          })
-        : "";
+      : payment.addOn
+        ? addOnText(payment.addOn)
+        : payment.packageName && payment.period
+          ? t("billing.receipt.for", {
+              package: text(payment.packageName),
+              period: t(`billing.period.${payment.period}`),
+            })
+          : "";
 
   return (
     <section className="space-y-6">

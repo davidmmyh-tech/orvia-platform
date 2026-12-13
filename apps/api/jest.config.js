@@ -26,6 +26,8 @@ module.exports = {
       displayName: "integration",
       testMatch: ["<rootDir>/test/integration/**/*.int-spec.ts"],
       globalSetup: "<rootDir>/test/integration/global-setup.ts",
+      // Each test signs people in (password hashing): past Jest's 5 s default on a busy machine.
+      testTimeout: 30_000,
     },
     { ...shared, displayName: "e2e", testMatch: ["<rootDir>/test/e2e/**/*.e2e-spec.ts"] },
   ],

@@ -1,7 +1,9 @@
 import { ApiError, createApiClient } from "@orvia/api-client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
-export const api = createApiClient({ baseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:4000" });
+export const api = createApiClient({
+  baseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:4000",
+});
 
 export { ApiError, unwrap } from "@orvia/api-client";
 
@@ -11,7 +13,8 @@ export const setOnSessionLost = (handler: () => void) => {
   onSessionLost = handler;
 };
 const handleError = (error: unknown) => {
-  if (error instanceof ApiError && error.status === 401 && error.errorCode === "unauthorized") onSessionLost();
+  if (error instanceof ApiError && error.status === 401 && error.errorCode === "unauthorized")
+    onSessionLost();
 };
 
 export const queryClient = new QueryClient({
@@ -21,7 +24,8 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       // Retry once for network and server errors only: a 4xx will not change on retry.
-      retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status < 500),
+      retry: (failures, error) =>
+        failures < 1 && !(error instanceof ApiError && error.status < 500),
       refetchOnWindowFocus: false,
     },
   },

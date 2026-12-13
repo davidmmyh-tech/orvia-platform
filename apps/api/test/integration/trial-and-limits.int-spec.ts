@@ -1,4 +1,4 @@
-import { Trials } from "../../src/modules/customer/entitlements/entitlements.module";
+import { Entitlements, Trials } from "../../src/modules/customer/entitlements/entitlements.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
@@ -69,25 +69,63 @@ describe("Trial and limits (integration)", () => {
       expect(trial.limits).toEqual({ users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 100 } });
       expect(a.me.accounts[0]).toMatchObject({ plan: "trial", trialEndsAt: trial.endsAt.toISOString() });
       expect(await templates()).toContain("trial_started");
+      // The trial's monthly AI credits (add-ons-and-credits.md), reset on its start day.
+      expect(await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).toMatchObject({ allowance: 100, monthly: 100, packs: 0, anchorAt: trial.startsAt });
     });
 
-    it("editing or turning off the setting later leaves started trials unchanged", async () => {
+    it("running trials follow a change: new limits, the end moved by the change in days, credits by the change in allowance", async () => {
       await saveTrial();
       const a = await signUp();
       const before = await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: a.accountId } });
-      await saveTrial({ days: 3, limits: { ...TRIAL_LIMITS, workspaces: limit(9) } });
-      await saveTrial({ enabled: false });
-      expect(await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: a.accountId } })).toEqual(before);
+      // 30 of the 100 monthly credits used.
+      await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { monthly: 70 } });
+
+      await saveTrial({ days: 21, limits: { ...TRIAL_LIMITS, workspaces: limit(9), aiCredits: limit(150) } });
+      const after = await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: a.accountId } });
+      expect(after.days).toBe(21);
+      expect(after.endsAt.getTime() - before.endsAt.getTime()).toBe(7 * DAY);
+      expect(after.limits).toMatchObject({ workspaces: { unlimited: false, max: 9 } });
+      expect(await usage(a.browser, a.accountId)).toMatchObject({ plan: "trial" });
+      // 50 more allowed this month: 70 + 50, never a fresh 150.
+      expect(await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).toMatchObject({ allowance: 150, monthly: 120 });
+      expect(await t.prisma.creditEntry.findFirstOrThrow({ where: { accountId: a.accountId, kind: "allowance_changed" } })).toMatchObject({ monthlyDelta: 50, detail: { before: 100, after: 150 } });
+
+      // Lower: never below 0.
+      await saveTrial({ days: 21, limits: { ...TRIAL_LIMITS, aiCredits: limit(10) } });
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(0);
+      // Turning the trial off leaves running trials running.
+      await saveTrial({ enabled: false, days: 21, limits: { ...TRIAL_LIMITS, aiCredits: limit(10) } });
+      expect(await usage(a.browser, a.accountId)).toMatchObject({ plan: "trial" });
     });
 
-    it("off at first sign-in means no trial, and the account has no plan", async () => {
+    it("a shorter trial whose end has passed ends now; an end staff moved keeps its move; replaced and ended trials stay as they were", async () => {
+      await saveTrial();
+      const a = await signUp("owner-1@example.test");
+      const b = await signUp("owner-2@example.test");
+      const c = await signUp("owner-3@example.test");
+      const moved = new Date(t.clock.now().getTime() + 40 * DAY);
+      await t.prisma.accountTrial.update({ where: { accountId: b.accountId }, data: { endsAt: moved } });
+      await t.prisma.accountTrial.update({ where: { accountId: c.accountId }, data: { replacedAt: t.clock.now() } });
+      const replaced = await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: c.accountId } });
+      t.clock.advance(5 * DAY);
+
+      await saveTrial({ days: 3 });
+      expect((await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: a.accountId } })).endsAt).toEqual(t.clock.now());
+      expect(await usage(a.browser, a.accountId)).toMatchObject({ plan: "none" });
+      expect((await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: b.accountId } })).endsAt.getTime()).toBe(moved.getTime() - 11 * DAY);
+      expect(await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: c.accountId } })).toEqual(replaced);
+    });
+
+    it("off at first sign-in: no plan yet, and the account gets the trial when it is turned on", async () => {
       await saveTrial({ enabled: false });
       const a = await signUp();
       expect(await t.prisma.accountTrial.count()).toBe(0);
       expect(a.me.accounts[0]).toMatchObject({ plan: "none", trialEndsAt: null });
-      // Turning it on later does not reach an account that was already decided.
+      expect((await addWorkspace(a.browser, a.accountId).expect(403)).body.errorCode).toBe("plan_required");
       await saveTrial();
-      expect(await t.prisma.accountTrial.count()).toBe(0);
+      expect(await t.prisma.accountTrial.count({ where: { accountId: a.accountId } })).toBe(1);
+      expect(await usage(a.browser, a.accountId)).toMatchObject({ plan: "trial" });
+      await addWorkspace(a.browser, a.accountId).expect(201);
     });
 
     it("never saved means no trial", async () => {
@@ -146,9 +184,47 @@ describe("Trial and limits (integration)", () => {
     });
   });
 
+  describe("with no plan", () => {
+    it("the account stays readable, work is refused, and me says what ended", async () => {
+      await saveTrial({ days: 14 });
+      const a = await signUp();
+      expect(a.me.accounts[0]).toMatchObject({ plan: "trial", planEnded: null });
+      await t.app.get(Entitlements).assertPlan(a.accountId);
+
+      t.clock.advance(15 * DAY);
+      // The session ran out with the clock: sign in again.
+      expect((await a.browser.signInCustomer("owner-1@example.test")).status).toBe(204);
+      const me = (await a.browser.get("/v1/auth/me").expect(200)).body.data;
+      expect(me.accounts[0]).toMatchObject({ plan: "none", planEnded: "trial" });
+      await a.browser.get(`/v1/accounts/${a.accountId}/usage`).expect(200);
+      await expect(t.app.get(Entitlements).assertPlan(a.accountId)).rejects.toThrow("The account has no plan");
+    });
+
+    it("never had a plan: planEnded is null", async () => {
+      const a = await fx.account();
+      const me = (await a.browser.get("/v1/auth/me").expect(200)).body.data;
+      expect(me.accounts[0]).toMatchObject({ plan: "none", planEnded: null });
+    });
+
+    it("someone who is not the owner asks the owner by email, once a day; the owner cannot, nor anyone once there is a plan", async () => {
+      const a = await fx.account();
+      const m = await fx.member(a.accountId, [a.workspaces[0]!.id]);
+      await m.browser.post(`/v1/accounts/${a.accountId}/plan-request`).expect(204);
+      const sent = (await t.emails()).filter((e) => e.template === "plan_requested");
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({ to: a.owner.email, params: { requester: "Test Member" } });
+      expect((await m.browser.post(`/v1/accounts/${a.accountId}/plan-request`).expect(429)).body.errorCode).toBe("rate_limited");
+      expect((await a.browser.post(`/v1/accounts/${a.accountId}/plan-request`).expect(403)).body.errorCode).toBe("forbidden");
+
+      const admin = await fx.member(a.accountId, [], "admin-1@example.test", "admin");
+      const now = t.clock.now();
+      await t.prisma.accountTrial.create({ data: { accountId: a.accountId, startsAt: now, endsAt: new Date(now.getTime() + DAY), days: 1, limits: TRIAL_LIMITS } });
+      expect((await admin.browser.post(`/v1/accounts/${a.accountId}/plan-request`).expect(409)).body.errorCode).toBe("conflict");
+    });
+  });
+
   describe("limits", () => {
     beforeEach(async () => {
-      await t.setFlag("plan_limits", true);
       await saveTrial();
     });
 
@@ -183,7 +259,7 @@ describe("Trial and limits (integration)", () => {
       await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { ...TRIAL_LIMITS, workspaces: { unlimited: false, max: 1 } } } });
       expect(await t.prisma.workspace.count()).toBe(2);
       await addWorkspace(a.browser, a.accountId, "Third").expect(403);
-      expect((await usage(a.browser, a.accountId)).features).toContainEqual({ feature: "workspaces", limit: limit(1), used: 2, overridden: false });
+      expect((await usage(a.browser, a.accountId)).features).toContainEqual({ feature: "workspaces", limit: limit(1), used: 2, overridden: false, addOns: 0 });
     });
 
     it("unlimited never refuses", async () => {
@@ -204,12 +280,6 @@ describe("Trial and limits (integration)", () => {
       expect(sent).toBeDefined();
     });
 
-    it("off, nothing is refused; usage still shows", async () => {
-      await t.setFlag("plan_limits", false);
-      const a = await signUp();
-      for (const name of ["Two", "Three"]) await addWorkspace(a.browser, a.accountId, name).expect(201);
-      expect(await usage(a.browser, a.accountId)).toMatchObject({ plan: "trial", enforced: false });
-    });
   });
 
   describe("staff", () => {
@@ -236,7 +306,6 @@ describe("Trial and limits (integration)", () => {
     });
 
     it("override one limit until cleared; it replaces the plan's, never makes a plan", async () => {
-      await t.setFlag("plan_limits", true);
       await saveTrial();
       const a = await signUp();
       await admin.put(`/v1/admin/customer-accounts/${a.accountId}/overrides/workspaces`, { limit: limit(null), reason: "Agency pilot" }).expect(200);

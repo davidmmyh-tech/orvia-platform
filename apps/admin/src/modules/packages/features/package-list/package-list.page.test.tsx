@@ -4,8 +4,10 @@ import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { activePackage, draftPackage } from "../../shared/test-data";
 import { PackageListPage } from "./package-list.page";
 
-const render = () => renderWithApp(<PackageListPage packageLink={(_pkg, children) => children} actions={null} />);
-const keys = () => screen.getAllByRole("rowheader").map((cell) => within(cell).getByText(/^test-/).textContent);
+const render = () =>
+  renderWithApp(<PackageListPage packageLink={(_pkg, children) => children} actions={null} />);
+const keys = () =>
+  screen.getAllByRole("rowheader").map((cell) => within(cell).getByText(/^test-/).textContent);
 
 describe("PackageListPage", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -28,7 +30,9 @@ describe("PackageListPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Move test-draft up" }));
     await waitFor(() => expect(keys()).toEqual(["test-draft", "test-starter"]));
     expect(requests.some((r) => r.method === "PUT")).toBe(true);
-    expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({ packageIds: ["p2", "p1"] });
+    expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({
+      packageIds: ["p2", "p1"],
+    });
   });
 
   it("puts the order back when the API refuses it", async () => {

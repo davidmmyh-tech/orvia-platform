@@ -13,7 +13,12 @@ import type { ReactNode } from "react";
 import { Controller, type FieldError } from "react-hook-form";
 import { EditPricesDialog } from "../../shared/edit-prices.dialog";
 import { orEmpty, Section, SectionButtons, Summary } from "../../shared/section";
-import { LIMIT_LABELS, missingLabel, STATUS_LABELS, STATUS_TONE } from "../../shared/package-labels";
+import {
+  LIMIT_LABELS,
+  missingLabel,
+  STATUS_LABELS,
+  STATUS_TONE,
+} from "../../shared/package-labels";
 import type { Package } from "../../shared/packages.service";
 import { PriceTable } from "../../shared/price-table";
 import { limitText, MAX_FEATURES } from "./package-detail.schema";
@@ -27,7 +32,6 @@ type Props = {
 };
 
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
-
 
 /** One package: its details, limits, landing card, prices and versions. Staff admins only (the route and the API check). */
 export function PackageDetailPage({ packageId, back, statusActions }: Props) {
@@ -55,7 +59,11 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
 
   const data = pkg.data;
   const archived = data.status === "archived";
-  const sectionProps = (id: SectionId) => ({ open: open === id, locked: archived || (open !== null && open !== id), onEdit: () => edit(id) });
+  const sectionProps = (id: SectionId) => ({
+    open: open === id,
+    locked: archived || (open !== null && open !== id),
+    onEdit: () => edit(id),
+  });
   const detailErrors = details.form.formState.errors;
   const limitErrors = limits.form.formState.errors;
   const cardErrors = card.form.formState.errors;
@@ -80,13 +88,19 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
 
       {data.status !== "archived" && data.missing.length > 0 && (
         <Alert>
-          <AlertTitle>{data.status === "draft" ? "Before you can publish" : "Still missing"}</AlertTitle>
+          <AlertTitle>
+            {data.status === "draft" ? "Before you can publish" : "Still missing"}
+          </AlertTitle>
           <AlertDescription>{data.missing.map(missingLabel).join(", ")}.</AlertDescription>
         </Alert>
       )}
       {data.status === "active" && (
         <Alert>
-          <AlertDescription>Saving details, limits or prices makes a new version, live at once on the landing and for new subscribers; current subscribers keep theirs until renewal. The landing card saves in place.</AlertDescription>
+          <AlertDescription>
+            Saving details, limits or prices makes a new version, live at once on the landing and
+            for new subscribers; current subscribers keep theirs until renewal. The landing card
+            saves in place.
+          </AlertDescription>
         </Alert>
       )}
       {archived && (
@@ -102,9 +116,19 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
           <Summary
             rows={[
               ["Name in English", orEmpty(data.name.en)],
-              ["Name in Arabic", <bdi key="ar" dir="rtl" lang="ar">{orEmpty(data.name.ar)}</bdi>],
+              [
+                "Name in Arabic",
+                <bdi key="ar" dir="rtl" lang="ar">
+                  {orEmpty(data.name.ar)}
+                </bdi>,
+              ],
               ["Description in English", orEmpty(data.description.en)],
-              ["Description in Arabic", <bdi key="ar" dir="rtl" lang="ar">{orEmpty(data.description.ar)}</bdi>],
+              [
+                "Description in Arabic",
+                <bdi key="ar" dir="rtl" lang="ar">
+                  {orEmpty(data.description.ar)}
+                </bdi>,
+              ],
             ]}
           />
         }
@@ -112,10 +136,34 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
         <form className="space-y-4" onSubmit={details.submit} noValidate>
           <FormError error={detailErrors.root} />
           <div className="grid gap-4 md:grid-cols-2">
-            <TextField id="details-name-en" label="Name in English" error={detailErrors.name?.en} {...details.form.register("name.en")} />
-            <TextField id="details-name-ar" label="Name in Arabic" dir="rtl" lang="ar" error={detailErrors.name?.ar} {...details.form.register("name.ar")} />
-            <TextField id="details-description-en" label="Description in English" error={detailErrors.description?.en} {...details.form.register("description.en")} />
-            <TextField id="details-description-ar" label="Description in Arabic" dir="rtl" lang="ar" error={detailErrors.description?.ar} {...details.form.register("description.ar")} />
+            <TextField
+              id="details-name-en"
+              label="Name in English"
+              error={detailErrors.name?.en}
+              {...details.form.register("name.en")}
+            />
+            <TextField
+              id="details-name-ar"
+              label="Name in Arabic"
+              dir="rtl"
+              lang="ar"
+              error={detailErrors.name?.ar}
+              {...details.form.register("name.ar")}
+            />
+            <TextField
+              id="details-description-en"
+              label="Description in English"
+              error={detailErrors.description?.en}
+              {...details.form.register("description.en")}
+            />
+            <TextField
+              id="details-description-ar"
+              label="Description in Arabic"
+              dir="rtl"
+              lang="ar"
+              error={detailErrors.description?.ar}
+              {...details.form.register("description.ar")}
+            />
           </div>
           <SectionButtons pending={details.pending} onCancel={details.cancel} />
         </form>
@@ -127,15 +175,26 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
         summary={
           <Summary
             rows={[
-              ...(["users", "workspaces", "aiCredits"] as const).map((key): [string, ReactNode] => [LIMIT_LABELS[key], limitText(data.limits[key])]),
-              ["Unused credits", data.rollover.enabled ? `Roll over, up to ${(data.rollover.cap ?? 0).toLocaleString("en")}` : "Don't roll over"],
+              ...(["users", "workspaces", "aiCredits"] as const).map((key): [string, ReactNode] => [
+                LIMIT_LABELS[key],
+                limitText(data.limits[key]),
+              ]),
+              [
+                "Unused credits",
+                data.rollover.enabled
+                  ? `Roll over, up to ${(data.rollover.cap ?? 0).toLocaleString("en")}`
+                  : "Don't roll over",
+              ],
             ]}
           />
         }
       >
         <form className="space-y-5" onSubmit={limits.submit} noValidate>
           <FormError error={limitErrors.root} />
-          <p className="text-sm text-muted-foreground">Users counts members and pending invites. Limits are enforced while the flag plan_limits is on.</p>
+          <p className="text-sm text-muted-foreground">
+            Users counts members and pending invites. Limits are always enforced; add-ons and staff
+            overrides apply on top.
+          </p>
           {(["users", "workspaces", "aiCredits"] as const).map((key) => {
             const id = `limit-${key}`;
             const error = limitErrors[key]?.max as FieldError | undefined;
@@ -146,7 +205,11 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                   name={`${key}.unlimited`}
                   render={({ field }) => (
                     <div className="flex items-center gap-3 pt-2">
-                      <Switch id={`${id}-unlimited`} checked={field.value} onCheckedChange={field.onChange} />
+                      <Switch
+                        id={`${id}-unlimited`}
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
                       <Label htmlFor={`${id}-unlimited`}>{`${LIMIT_LABELS[key]}: unlimited`}</Label>
                     </div>
                   )}
@@ -171,7 +234,14 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
               render={({ field }) => (
                 <div className="space-y-1 pt-2">
                   <div className="flex items-center gap-3">
-                    <Switch id="rollover-enabled" checked={field.value} onCheckedChange={field.onChange} aria-describedby={limitErrors.rollover?.enabled ? "rollover-enabled-error" : undefined} />
+                    <Switch
+                      id="rollover-enabled"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      aria-describedby={
+                        limitErrors.rollover?.enabled ? "rollover-enabled-error" : undefined
+                      }
+                    />
                     <Label htmlFor="rollover-enabled">Roll over unused credits</Label>
                   </div>
                   {limitErrors.rollover?.enabled && (
@@ -182,7 +252,11 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                 </div>
               )}
             />
-            <Field id="rollover-cap" label="Most credits rolled over" error={limitErrors.rollover?.cap}>
+            <Field
+              id="rollover-cap"
+              label="Most credits rolled over"
+              error={limitErrors.rollover?.cap}
+            >
               <Input
                 inputMode="numeric"
                 dir="ltr"
@@ -222,7 +296,12 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                 ),
               ],
               ["Button in English", orEmpty(data.card.cta.en)],
-              ["Button in Arabic", <bdi key="ar" dir="rtl" lang="ar">{orEmpty(data.card.cta.ar)}</bdi>],
+              [
+                "Button in Arabic",
+                <bdi key="ar" dir="rtl" lang="ar">
+                  {orEmpty(data.card.cta.ar)}
+                </bdi>,
+              ],
               ["Most popular", data.card.highlighted ? "Yes, shows the badge" : "No"],
             ]}
           />
@@ -230,10 +309,14 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
       >
         <form className="space-y-5" onSubmit={card.submit} noValidate>
           <FormError error={cardErrors.root} />
-          <p className="text-sm text-muted-foreground">What the landing's pricing card says around this package's name and prices.</p>
+          <p className="text-sm text-muted-foreground">
+            What the landing's pricing card says around this package's name and prices.
+          </p>
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm font-medium">Features</legend>
-            {features.rows.length === 0 && <p className="text-sm text-muted-foreground">No features yet.</p>}
+            {features.rows.length === 0 && (
+              <p className="text-sm text-muted-foreground">No features yet.</p>
+            )}
             <ul className="space-y-2">
               {features.rows.map((row, index) => {
                 const errors = cardErrors.features?.[index];
@@ -241,7 +324,12 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                   return (
                     <li key={row.id} className="space-y-3 rounded-md border border-primary p-3">
                       <div className="grid gap-3 md:grid-cols-2">
-                        <TextField id={`feature-${String(index)}-en`} label={`Feature ${String(index + 1)} in English`} error={errors?.en} {...card.form.register(`features.${index}.en`)} />
+                        <TextField
+                          id={`feature-${String(index)}-en`}
+                          label={`Feature ${String(index + 1)} in English`}
+                          error={errors?.en}
+                          {...card.form.register(`features.${index}.en`)}
+                        />
                         <TextField
                           id={`feature-${String(index)}-ar`}
                           label={`Feature ${String(index + 1)} in Arabic`}
@@ -252,10 +340,20 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                         />
                       </div>
                       <div className="flex gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => void features.done()}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void features.done()}
+                        >
                           Done
                         </Button>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => features.remove(index)}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => features.remove(index)}
+                        >
                           <Trash2 aria-hidden />
                           Remove
                         </Button>
@@ -265,7 +363,10 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                 }
                 const value = card.form.getValues(`features.${index}`);
                 return (
-                  <li key={row.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 ps-3 text-sm ${errors ? "border-error" : ""}`}>
+                  <li
+                    key={row.id}
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 ps-3 text-sm ${errors ? "border-error" : ""}`}
+                  >
                     <span>
                       {value.en || <span className="text-muted-foreground italic">Empty</span>}
                       {value.ar && (
@@ -278,7 +379,14 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                       )}
                     </span>
                     <span className="flex gap-1">
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Move feature ${String(index + 1)} up`} disabled={index === 0 || features.editing !== null} onClick={() => features.move(index, -1)}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Move feature ${String(index + 1)} up`}
+                        disabled={index === 0 || features.editing !== null}
+                        onClick={() => features.move(index, -1)}
+                      >
                         <ArrowUp aria-hidden />
                       </Button>
                       <Button
@@ -291,7 +399,14 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                       >
                         <ArrowDown aria-hidden />
                       </Button>
-                      <Button type="button" variant="ghost" size="sm" aria-label={`Edit feature ${String(index + 1)}`} disabled={features.editing !== null} onClick={() => features.edit(index)}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Edit feature ${String(index + 1)}`}
+                        disabled={features.editing !== null}
+                        onClick={() => features.edit(index)}
+                      >
                         <Pencil aria-hidden />
                         Edit
                       </Button>
@@ -301,23 +416,47 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
               })}
             </ul>
             {cardErrors.features?.root?.message || cardErrors.features?.message ? (
-              <p className="text-[13px] font-semibold text-error">{cardErrors.features.root?.message ?? cardErrors.features.message}</p>
+              <p className="text-[13px] font-semibold text-error">
+                {cardErrors.features.root?.message ?? cardErrors.features.message}
+              </p>
             ) : null}
-            <Button type="button" variant="outline" size="sm" disabled={features.editing !== null || features.rows.length >= MAX_FEATURES} onClick={features.add}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={features.editing !== null || features.rows.length >= MAX_FEATURES}
+              onClick={features.add}
+            >
               <Plus aria-hidden />
               Add feature
             </Button>
           </fieldset>
           <div className="grid gap-4 md:grid-cols-2">
-            <TextField id="card-cta-en" label="Button in English" error={cardErrors.cta?.en} {...card.form.register("cta.en")} />
-            <TextField id="card-cta-ar" label="Button in Arabic" dir="rtl" lang="ar" error={cardErrors.cta?.ar} {...card.form.register("cta.ar")} />
+            <TextField
+              id="card-cta-en"
+              label="Button in English"
+              error={cardErrors.cta?.en}
+              {...card.form.register("cta.en")}
+            />
+            <TextField
+              id="card-cta-ar"
+              label="Button in Arabic"
+              dir="rtl"
+              lang="ar"
+              error={cardErrors.cta?.ar}
+              {...card.form.register("cta.ar")}
+            />
           </div>
           <Controller
             control={card.form.control}
             name="highlighted"
             render={({ field }) => (
               <div className="flex items-center gap-3">
-                <Switch id="card-highlighted" checked={field.value} onCheckedChange={field.onChange} />
+                <Switch
+                  id="card-highlighted"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
                 <Label htmlFor="card-highlighted">Most popular (shows the section's badge)</Label>
               </div>
             )}
@@ -332,7 +471,9 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
           {!archived && <EditPricesDialog pkg={data} />}
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">The final amounts customers pay, per region and billing period.</p>
+          <p className="text-sm text-muted-foreground">
+            The final amounts customers pay, per region and billing period.
+          </p>
           <PriceTable prices={data.prices} caption="Prices" />
         </CardContent>
       </Card>
@@ -344,7 +485,9 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
         <CardContent>
           <ul className="space-y-1 text-sm">
             {data.versions.map((version) => (
-              <li key={version.version}>{`Version ${String(version.version)} · ${dateTime.format(new Date(version.savedAt))} · ${version.savedBy ?? "Unknown"}`}</li>
+              <li
+                key={version.version}
+              >{`Version ${String(version.version)} · ${dateTime.format(new Date(version.savedAt))} · ${version.savedBy ?? "Unknown"}`}</li>
             ))}
           </ul>
         </CardContent>

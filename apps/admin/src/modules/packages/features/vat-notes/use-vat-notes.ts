@@ -4,12 +4,21 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { vatNotesQuery } from "../../shared/packages-queries";
 import { updateVatNotes } from "../../shared/packages.service";
-import { toVatNotesRequest, toVatNotesValues, vatNotesSchema, type VatNotesValues } from "./vat-notes.schema";
+import {
+  toVatNotesRequest,
+  toVatNotesValues,
+  vatNotesSchema,
+  type VatNotesValues,
+} from "./vat-notes.schema";
 
 /** The VAT notes: waits for the API (the landing shows them). No markup. */
 export function useVatNotes(onSaved: () => void) {
   const notes = useQuery(vatNotesQuery);
-  const form = useAppForm<VatNotesValues>({ resolver: zodResolver(vatNotesSchema), defaultValues: toVatNotesValues(undefined), values: notes.data ? toVatNotesValues(notes.data) : undefined });
+  const form = useAppForm<VatNotesValues>({
+    resolver: zodResolver(vatNotesSchema),
+    defaultValues: toVatNotesValues(undefined),
+    values: notes.data ? toVatNotesValues(notes.data) : undefined,
+  });
   const save = useMutation({
     mutationFn: (values: VatNotesValues) => updateVatNotes(toVatNotesRequest(values)),
     onSuccess: (saved) => {

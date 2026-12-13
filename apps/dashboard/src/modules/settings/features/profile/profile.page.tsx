@@ -41,14 +41,31 @@ export function ProfilePage({
         <CardContent className="pt-6">
           <form className="space-y-4" onSubmit={submit} noValidate>
             <FormError error={errors.root} />
-            <TextField id="profile-name" label={t("settings.profile.name")} error={errors.name} autoComplete="name" {...form.register("name")} />
+            <TextField
+              id="profile-name"
+              label={t("settings.profile.name")}
+              error={errors.name}
+              autoComplete="name"
+              {...form.register("name")}
+            />
             <Controller
               control={form.control}
               name="locale"
               render={({ field }) => (
-                <Field id="profile-locale" label={t("settings.profile.language")} hint={t("settings.profile.languageHint")} error={errors.locale}>
+                <Field
+                  id="profile-locale"
+                  label={t("settings.profile.language")}
+                  hint={t("settings.profile.languageHint")}
+                  error={errors.locale}
+                >
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger {...fieldAria("profile-locale", { hint: t("settings.profile.languageHint"), error: errors.locale })} className="w-full">
+                    <SelectTrigger
+                      {...fieldAria("profile-locale", {
+                        hint: t("settings.profile.languageHint"),
+                        error: errors.locale,
+                      })}
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

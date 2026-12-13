@@ -1,0 +1,145 @@
+import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
+import { addOns, boughtWorkspaces, state, usage } from "../../shared/billing.fixtures";
+import { BillingPage } from "./billing.page";
+
+const path = "/accounts/a1/billing";
+const page = (extra: Record<string, () => unknown> = {}) => ({
+  "GET /v1/accounts/a1/subscription": () => ok(state()),
+  "GET /v1/accounts/a1/usage": () => ok(usage()),
+  "GET /v1/accounts/a1/add-ons": () => ok(addOns()),
+  ...extra,
+});
+
+describe("Add-ons on the billing page", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
+
+  it("lists what can be added, with its price; unlimited features are not offered", async () => {
+    mockApi(page());
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByRole("heading", { name: "Add to your plan" })).toBeInTheDocument();
+    expect(screen.getByText("More workspaces")).toBeInTheDocument();
+    expect(screen.getByText(/for each workspace, once/)).toBeInTheDocument();
+    expect(screen.queryByText("AI credit packs")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add more" })).toHaveLength(2);
+  });
+
+  it("the owner buys two workspaces: the total follows the quantity, and the page refreshes", async () => {
+    let bought = false;
+    const requests = mockApi(
+      page({
+        "GET /v1/accounts/a1/add-ons": () =>
+          ok(addOns(bought ? { bought: [boughtWorkspaces] } : {})),
+        "POST /v1/accounts/a1/add-ons": () => {
+          bought = true;
+          return ok(
+            { status: "succeeded", paymentId: "p2", addOn: boughtWorkspaces, checkoutUrl: null },
+            201,
+          );
+        },
+        "GET /v1/accounts/a1/payments": () => ok([]),
+        "GET /v1/auth/me": () => apiError(401, "unauthorized"),
+      }),
+    );
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    await screen.findByText("More workspaces");
+    fireEvent.click(screen.getAllByRole("button", { name: "Add more" })[1]!);
+    expect(
+      await screen.findByRole("heading", { name: "Add workspaces to your plan" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("This is a test payment: no money is taken.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("How many workspaces"), { target: { value: "2" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Pay EGP\s?398/ }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const sent = await requests.find((r) => r.method === "POST")!.json();
+    expect(sent).toMatchObject({
+      feature: "workspaces",
+      quantity: 2,
+      purchaseKey: expect.any(String),
+    });
+    expect(await screen.findByText("Workspaces added: 2")).toBeInTheDocument();
+  });
+
+  it("opens the add-on asked for on arrival (Buy more at a limit), and says when it closes", async () => {
+    mockApi(page());
+    const closed = vi.fn();
+    await renderWithRouter(
+      <BillingPage accountId="a1" isOwner buy="workspaces" onBuyClosed={closed} />,
+      path,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Add workspaces to your plan" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(closed).toHaveBeenCalled());
+  });
+
+  it("refuses a quantity outside 1 to 100 before calling the API", async () => {
+    const requests = mockApi(page());
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add more" }))[0]!);
+    fireEvent.change(await screen.findByLabelText("How many people"), { target: { value: "101" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pay" }));
+    expect(await screen.findByText("Choose a whole number from 1 to 100.")).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "POST")).toBe(false);
+  });
+
+  it("shows a refusal from the API in the dialog", async () => {
+    mockApi(page({ "POST /v1/accounts/a1/add-ons": () => apiError(403, "add_ons_closed") }));
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add more" }))[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: /Pay EGP/ }));
+    expect(await screen.findByText(/Adding to a plan is paused for now/)).toBeInTheDocument();
+  });
+
+  it("members see the prices and what was bought, without buying", async () => {
+    mockApi(
+      page({
+        "GET /v1/accounts/a1/add-ons": () =>
+          ok(addOns({ bought: [{ ...boughtWorkspaces, removedAt: "2026-01-12T09:00:00.000Z" }] })),
+      }),
+    );
+    await renderWithRouter(<BillingPage accountId="a1" isOwner={false} />, path);
+    expect(await screen.findByText("More workspaces")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add more" })).not.toBeInTheDocument();
+    expect(screen.getByText("Workspaces added: 2")).toBeInTheDocument();
+    expect(screen.getByText("Refunded")).toBeInTheDocument();
+  });
+
+  it("is hidden while buying is closed and nothing was bought", async () => {
+    mockApi(page({ "GET /v1/accounts/a1/add-ons": () => ok(addOns({ open: false })) }));
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    await screen.findByText("2 of 3");
+    expect(screen.queryByRole("heading", { name: "Add to your plan" })).not.toBeInTheDocument();
+  });
+
+  it("shows the AI credits left, when they reset, and packs, in Arabic", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    mockApi(
+      page({
+        "GET /v1/accounts/a1/usage": () =>
+          ok(
+            usage({
+              credits: {
+                unlimited: false,
+                allowance: 500,
+                monthly: 320,
+                packs: 100,
+                nextResetAt: "2026-02-05T09:00:00.000Z",
+              },
+            }),
+          ),
+      }),
+    );
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByText("تبقّى 320 من 500")).toBeInTheDocument();
+    expect(screen.getAllByText(/تتجدد في/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/كل إجراء يقوم به فريقك يستخدم رصيدًا بقدر تكلفته الفعلية/)).toBeInTheDocument();
+    expect(screen.getByText("100")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "أضف إلى خطتك" })).toBeInTheDocument();
+  });
+});

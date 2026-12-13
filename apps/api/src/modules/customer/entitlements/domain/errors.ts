@@ -16,6 +16,9 @@ export const limitReached = (feature: CountedFeature, max: number) =>
 /** No paying subscription and no running trial: adding is refused until the owner subscribes. */
 export const planRequired = () => new AppException(ErrorCode.plan_required, HttpStatus.FORBIDDEN, "The account has no plan");
 
+/** Both credit balances are at 0 (or too low for the action): new AI work waits for a reset or a pack. */
+export const creditsExhausted = () => new AppException(ErrorCode.credits_exhausted, HttpStatus.FORBIDDEN, "No AI credits left");
+
 /** The account never had a trial, so there is no end to move. */
 export const noTrial = () => new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The account has no trial");
 

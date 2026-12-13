@@ -10,8 +10,10 @@ import type { Me } from "@/lib/session";
 export function NoWorkspacePage({ me }: { me: Me }) {
   const { t, locale } = useT();
   const deleting = me.accounts.filter((a) => a.deletionScheduledFor);
-  const list = (names: string[]) => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
-  const day = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
+  const list = (names: string[]) =>
+    new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
 
   if (deleting.length > 0) {
     return (
@@ -19,10 +21,15 @@ export function NoWorkspacePage({ me }: { me: Me }) {
         <h1 className="font-display text-2xl font-semibold">{t("workspace.deleting.title")}</h1>
         <ul className="space-y-3">
           {deleting.map((account) => (
-            <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+            <li
+              key={account.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"
+            >
               <div>
                 <p className="font-medium">{list(account.workspaceNames)}</p>
-                <p className="text-sm text-muted-foreground">{t("workspace.deleting.on", { date: day(account.deletionScheduledFor!) })}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t("workspace.deleting.on", { date: day(account.deletionScheduledFor!) })}
+                </p>
               </div>
               {account.role === "owner" && (
                 <Button asChild variant="outline" size="sm">

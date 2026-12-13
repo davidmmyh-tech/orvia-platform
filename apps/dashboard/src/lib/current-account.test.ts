@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
+import { meAccount } from "@/test/me-fixtures";
 import { currentAccountId, currentWorkspaceId } from "./current-account";
 import type { Me } from "./session";
 
-const account = (id: string, role: "owner" | "admin" | "member") => ({ id, role, billingCountry: "EG", currency: "EGP" as const, deletionScheduledFor: null, workspaceNames: [], suspension: null, region: "egypt" as const, subscription: null, plan: "subscription" as const, trialEndsAt: null });
+const account = (id: string, role: "owner" | "admin" | "member") => meAccount({ id, role });
 
 const me: Me = {
-  user: { id: "u1", email: "owner@example.test", name: "Test Owner", locale: "en", emailSuppressed: false, recoveryRequestWaiting: false },
-  accounts: [account("a-member", "member"), account("a-admin", "admin"), account("a-owner", "owner")],
+  user: {
+    id: "u1",
+    email: "owner@example.test",
+    name: "Test Owner",
+    locale: "en",
+    emailSuppressed: false,
+    recoveryRequestWaiting: false,
+  },
+  accounts: [
+    account("a-member", "member"),
+    account("a-admin", "admin"),
+    account("a-owner", "owner"),
+  ],
   workspaces: [
     { id: "w1", accountId: "a-member", name: "Test Business 1" },
     { id: "w2", accountId: "a-admin", name: "Test Business 2" },

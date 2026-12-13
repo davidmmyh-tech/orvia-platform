@@ -29,7 +29,9 @@ export function FlagListPage({ control }: Props) {
     <section className="space-y-6">
       <div className="space-y-1">
         <h1 className="font-display text-3xl font-semibold">Feature flags</h1>
-        <p className="text-sm text-muted-foreground">Switch features on or off for everyone, without a deploy. Every change is recorded.</p>
+        <p className="text-sm text-muted-foreground">
+          Switch features on or off for everyone, without a deploy. Every change is recorded.
+        </p>
       </div>
 
       {flags.isError && (
@@ -48,16 +50,29 @@ export function FlagListPage({ control }: Props) {
         </TableHeader>
         <TableBody>
           {flags.isPending && <TableLoadingRows columns={3} />}
-          {flags.data?.map((flag) => (
-            <TableRow key={flag.key}>
-              <TableRowHeader>
-                <span className="block font-semibold">{FLAG_LABELS[flag.key].name}</span>
-                <span className="block max-w-prose text-sm text-muted-foreground">{FLAG_LABELS[flag.key].description}</span>
-              </TableRowHeader>
-              <TableCell>{control(flag)}</TableCell>
-              <TableCell>{flag.updatedAt ? dateFormat.format(new Date(flag.updatedAt)) : "Never"}</TableCell>
-            </TableRow>
-          ))}
+          {flags.data?.map((flag) => {
+            // An API newer or older than this page can list a flag it has no text for: show its key.
+            const label = (FLAG_LABELS as Partial<typeof FLAG_LABELS>)[flag.key] ?? {
+              name: flag.key,
+              description: "",
+            };
+            return (
+              <TableRow key={flag.key}>
+                <TableRowHeader>
+                  <span className="block font-semibold">{label.name}</span>
+                  {label.description && (
+                    <span className="block max-w-prose text-sm text-muted-foreground">
+                      {label.description}
+                    </span>
+                  )}
+                </TableRowHeader>
+                <TableCell>{control(flag)}</TableCell>
+                <TableCell>
+                  {flag.updatedAt ? dateFormat.format(new Date(flag.updatedAt)) : "Never"}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </section>

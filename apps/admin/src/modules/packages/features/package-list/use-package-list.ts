@@ -11,10 +11,17 @@ export function usePackageList() {
     onMutate: async (ids: string[]) => {
       await queryClient.cancelQueries({ queryKey: packagesQuery.queryKey });
       const previous = queryClient.getQueryData(packagesQuery.queryKey);
-      queryClient.setQueryData(packagesQuery.queryKey, (list) => (list ? ids.map((id) => list.find((p) => p.id === id)).filter((p): p is Package => p !== undefined) : list));
+      queryClient.setQueryData(packagesQuery.queryKey, (list) =>
+        list
+          ? ids
+              .map((id) => list.find((p) => p.id === id))
+              .filter((p): p is Package => p !== undefined)
+          : list,
+      );
       return { previous };
     },
-    onError: (_error, _ids, context) => queryClient.setQueryData(packagesQuery.queryKey, context?.previous),
+    onError: (_error, _ids, context) =>
+      queryClient.setQueryData(packagesQuery.queryKey, context?.previous),
     onSuccess: (list) => queryClient.setQueryData(packagesQuery.queryKey, list),
   });
 

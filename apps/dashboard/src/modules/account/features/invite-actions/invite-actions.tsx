@@ -10,18 +10,31 @@ import { ConfirmDialog } from "../../shared/confirm-dialog";
 /** Send again (waits, then says so) and Revoke (asks first) for one invite row. */
 export function InviteActions({ accountId, invite }: { accountId: string; invite: Invite }) {
   const { t } = useT();
-  const resend = useMutation({ mutationFn: () => resendInvite(accountId, invite.id), onSuccess: () => refreshAccount(accountId) });
-  const revoke = useMutation({ mutationFn: () => revokeInvite(accountId, invite.id), onSuccess: () => refreshAccount(accountId) });
+  const resend = useMutation({
+    mutationFn: () => resendInvite(accountId, invite.id),
+    onSuccess: () => refreshAccount(accountId),
+  });
+  const revoke = useMutation({
+    mutationFn: () => revokeInvite(accountId, invite.id),
+    onSuccess: () => refreshAccount(accountId),
+  });
 
   return (
     <div className="flex flex-col items-end gap-1">
       <TableActions>
-        <TableAction label={t("account.inviteActions.resend", { email: invite.email })} disabled={resend.isPending} onClick={() => resend.mutate()}>
+        <TableAction
+          label={t("account.inviteActions.resend", { email: invite.email })}
+          disabled={resend.isPending}
+          onClick={() => resend.mutate()}
+        >
           <Send aria-hidden className="rtl:-scale-x-100" />
         </TableAction>
         <ConfirmDialog
           trigger={
-            <TableAction label={t("account.inviteActions.revoke", { email: invite.email })} tone="negative">
+            <TableAction
+              label={t("account.inviteActions.revoke", { email: invite.email })}
+              tone="negative"
+            >
               <X aria-hidden />
             </TableAction>
           }
@@ -35,8 +48,12 @@ export function InviteActions({ accountId, invite }: { accountId: string; invite
         />
       </TableActions>
       <span role="status" className="text-[13px]">
-        {resend.isSuccess && <span className="text-muted-foreground">{t("account.inviteActions.resent")}</span>}
-        {resend.error != null && <span className="font-semibold text-error">{t(errorKeyOf(resend.error))}</span>}
+        {resend.isSuccess && (
+          <span className="text-muted-foreground">{t("account.inviteActions.resent")}</span>
+        )}
+        {resend.error != null && (
+          <span className="font-semibold text-error">{t(errorKeyOf(resend.error))}</span>
+        )}
       </span>
     </div>
   );

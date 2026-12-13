@@ -13,16 +13,32 @@ const TRIAL_BANNER_DAYS = 3;
  * the account has no plan. The owner gets the way to choose one. Text from the billing module's
  * messages (`billing.banner.*`). UI only.
  */
-export function PlanBanner({ account, now = new Date() }: { account: Me["accounts"][number]; now?: Date }) {
+export function PlanBanner({
+  account,
+  now = new Date(),
+}: {
+  account: Me["accounts"][number];
+  now?: Date;
+}) {
   const { t, locale } = useT();
-  const date = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "long", numberingSystem: "latn" }).format(new Date(iso));
+  const date = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "long", numberingSystem: "latn" }).format(
+      new Date(iso),
+    );
   if (account.deletionScheduledFor) return null;
-  const endsSoon = account.plan === "trial" && account.trialEndsAt != null && new Date(account.trialEndsAt).getTime() - now.getTime() <= TRIAL_BANNER_DAYS * DAY_MS;
+  const endsSoon =
+    account.plan === "trial" &&
+    account.trialEndsAt != null &&
+    new Date(account.trialEndsAt).getTime() - now.getTime() <= TRIAL_BANNER_DAYS * DAY_MS;
   if (!endsSoon && account.plan !== "none") return null;
   return (
     <Alert variant={endsSoon ? "warning" : "default"} className="mb-6">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-        <span>{endsSoon ? t("billing.banner.trial", { date: date(account.trialEndsAt!) }) : t("billing.banner.none")}</span>
+        <span>
+          {endsSoon
+            ? t("billing.banner.trial", { date: date(account.trialEndsAt!) })
+            : t("billing.banner.none")}
+        </span>
         {account.role === "owner" && (
           <Button asChild size="sm" variant="outline">
             <Link to="/accounts/$accountId/billing/plans" params={{ accountId: account.id }}>

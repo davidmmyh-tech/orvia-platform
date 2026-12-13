@@ -14,10 +14,19 @@ export const FLAG_KEYS = [
   "account_recovery",
   /** Starting subscriptions (docs/features/billing/subscriptions-and-payments.md). Off: new subscriptions are refused; existing ones keep renewing. */
   "customer_subscriptions",
-  /** Enforcing plan limits (docs/features/billing/trial-and-limits.md). Off: nothing is refused for limits or for having no plan; usage is still shown. */
-  "plan_limits",
+  /** Buying add-ons (docs/features/billing/add-ons-and-credits.md). Off: nothing can be bought; add-ons bought keep counting. */
+  "add_ons",
+  /** The workspace chat (docs/features/ai-and-chat.md). Off: no new replies (the kill switch); conversations stay readable. */
+  "ai_chat",
 ] as const;
 
 export type FlagKey = (typeof FLAG_KEYS)[number];
 
 export const isFlagKey = (value: string): value is FlagKey => (FLAG_KEYS as readonly string[]).includes(value);
+
+/**
+ * The flags the customer apps read (`flags_get`), to hide or disable what is off before anyone
+ * asks. Staff-only switches (`account_purge_paused`) are left out. The API still refuses on its own.
+ */
+export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "ai_chat"] as const satisfies readonly FlagKey[];
+export type CustomerFlagKey = (typeof CUSTOMER_FLAG_KEYS)[number];

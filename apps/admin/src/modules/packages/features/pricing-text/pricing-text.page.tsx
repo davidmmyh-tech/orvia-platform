@@ -23,7 +23,10 @@ export function PricingTextPage({ back }: { back: ReactNode }) {
     <div className="space-y-1">
       {back}
       <h1 className="font-display text-3xl font-semibold">Landing text</h1>
-      <p className="text-sm text-muted-foreground">The pricing section's words around the packages' cards, in English and Arabic. Each save is live on the landing at once.</p>
+      <p className="text-sm text-muted-foreground">
+        The pricing section's words around the packages' cards, in English and Arabic. Each save is
+        live on the landing at once.
+      </p>
     </div>
   );
 
@@ -53,8 +56,9 @@ export function PricingTextPage({ back }: { back: ReactNode }) {
       {text === null ? (
         <Alert>
           <AlertDescription>
-            The pricing section has no text yet, so the landing doesn't show it. Run the content seed on the server (<code>content:seed</code>) to start from the
-            repo's text, then change it here.
+            The pricing section has no text yet, so the landing doesn't show it. Run the content
+            seed on the server (<code>content:seed</code>) to start from the repo's text, then
+            change it here.
           </AlertDescription>
         </Alert>
       ) : (
@@ -99,14 +103,27 @@ export function PricingTextPage({ back }: { back: ReactNode }) {
                         {(["en", "ar"] as const).map((locale) => {
                           const name = `text.${field.path}.${locale}` as "text.title.en";
                           const error = get(errors, name) as FieldError | undefined;
-                          const props = { id: `${id}-${locale}`, ...(locale === "ar" ? { dir: "rtl", lang: "ar" } : {}) };
+                          const props = {
+                            id: `${id}-${locale}`,
+                            ...(locale === "ar" ? { dir: "rtl", lang: "ar" } : {}),
+                          };
                           const label = locale === "en" ? "English" : "Arabic";
                           return field.long ? (
                             <Field key={locale} id={props.id} label={label} error={error}>
-                              <Textarea {...props} {...fieldAria(props.id, { error })} {...form.register(name)} />
+                              <Textarea
+                                {...props}
+                                {...fieldAria(props.id, { error })}
+                                {...form.register(name)}
+                              />
                             </Field>
                           ) : (
-                            <TextField key={locale} label={label} error={error} {...props} {...form.register(name)} />
+                            <TextField
+                              key={locale}
+                              label={label}
+                              error={error}
+                              {...props}
+                              {...form.register(name)}
+                            />
                           );
                         })}
                       </div>

@@ -28,7 +28,7 @@ export class TrialSettingsController {
     operationId: "trialSettings_update",
     summary: "Change the trial setting",
     description:
-      "Staff admins. Applies to accounts activated from now; trials already started keep their days and limits. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.",
+      "Staff admins. New trials start under it, and running trials follow it: its limits, and their end moved by the change in days (an end already passed ends the trial now); this month's AI credits move by the change in allowance. Saved on: older accounts that never had a decision get their trial now. A change to what the landing shows refreshes it. Recorded as `trial_settings.updated` with the fields changed.",
   })
   @ApiDataResponse(TrialSettingStateDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`days`, `limits.users.max`, `card.name.ar`: `required`, `tooLong`, `unknownField` or `invalid`)" })

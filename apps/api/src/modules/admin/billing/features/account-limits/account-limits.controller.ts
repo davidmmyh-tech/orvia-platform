@@ -1,11 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Put } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Put, Query } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { AppException } from "../../../../../common/errors/app-exception";
 import { ErrorCode } from "../../../../../common/errors/error-codes";
 import { ErrorResponse } from "../../../../../common/errors/error-response";
 import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
 import { LimitFeature } from "../../../../../generated/prisma/enums";
-import { AccountLimitsDto, ClearLimitOverrideDto, Entitlements, SetLimitOverrideDto, SetTrialEndDto, Trials } from "../../../../customer/entitlements/entitlements.module";
+import { AccountLimitsDto, ClearLimitOverrideDto, CreditLedgerDto, Credits, Entitlements, SetLimitOverrideDto, SetTrialEndDto, Trials } from "../../../../customer/entitlements/entitlements.module";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
 
 const featurePipe = new ParseEnumPipe(LimitFeature, { exceptionFactory: () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Unknown feature", [{ field: "feature", rule: "invalid" }]) });
@@ -22,10 +22,19 @@ export class AccountLimitsController {
   constructor(
     private readonly entitlements: Entitlements,
     private readonly trials: Trials,
+    private readonly credits: Credits,
   ) {}
 
+  @Get("credit-ledger")
+  @ApiQuery({ name: "before", required: false, description: "The last entry id of the page before; omit for the newest." })
+  @ApiOperation({ operationId: "customerAccounts_listCreditLedger", summary: "An account's credit ledger", description: "Read-only: every change to its AI credits (resets, packs bought or removed, spending), with the balances after it, newest first, 100 at a time." })
+  @ApiDataResponse(CreditLedgerDto)
+  ledger(@Param("accountId", ParseUUIDPipe) accountId: string, @Query("before", new ParseUUIDPipe({ optional: true })) before?: string): Promise<CreditLedgerDto> {
+    return this.credits.ledger(accountId, before);
+  }
+
   @Get("limits")
-  @ApiOperation({ operationId: "customerAccounts_getLimits", summary: "An account's trial, usage and overrides", description: "Read-only: the trial (null if it never had one), where its limits come from with what is in use, and staff overrides with their reasons." })
+  @ApiOperation({ operationId: "customerAccounts_getLimits", summary: "An account's trial, usage and overrides", description: "Read-only: the trial (null if it never had one), where its limits come from with what is in use, its credit balances, staff overrides with their reasons, and add-ons bought." })
   @ApiDataResponse(AccountLimitsDto)
   get(@Param("accountId", ParseUUIDPipe) accountId: string): Promise<AccountLimitsDto> {
     return this.entitlements.forStaff(accountId);

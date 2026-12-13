@@ -6,7 +6,8 @@ import { z } from "zod";
  * both languages (the API checks again with the same shape from @orvia/content).
  */
 
-const text = (max: number) => z.string().trim().min(1, "validation.required").max(max, "validation.tooLong");
+const text = (max: number) =>
+  z.string().trim().min(1, "validation.required").max(max, "validation.tooLong");
 const localized = (max: number) => z.object({ en: text(max), ar: text(max) });
 const period = z.object({ label: localized(40), suffix: localized(40) });
 
@@ -29,7 +30,11 @@ export type TextSection = { id: string; title: string; fields: TextField[] };
 
 const periodFields = (key: string, name: string): TextField[] => [
   { path: `periods.${key}.label`, label: `${name}: switch` },
-  { path: `periods.${key}.suffix`, label: `${name}: after the price`, hint: "For example “/ month”." },
+  {
+    path: `periods.${key}.suffix`,
+    label: `${name}: after the price`,
+    hint: "For example “/ month”.",
+  },
 ];
 
 /** The page's sections, one open at a time. */
@@ -56,18 +61,36 @@ export const TEXT_SECTIONS: TextSection[] = [
   {
     id: "periods",
     title: "Billing periods",
-    fields: [...periodFields("month_1", "1 month"), ...periodFields("month_3", "3 months"), ...periodFields("month_6", "6 months"), ...periodFields("month_12", "12 months")],
+    fields: [
+      ...periodFields("month_1", "1 month"),
+      ...periodFields("month_3", "3 months"),
+      ...periodFields("month_6", "6 months"),
+      ...periodFields("month_12", "12 months"),
+    ],
   },
   {
     id: "saving",
     title: "Saving",
-    fields: [{ path: "saving", label: "Saving line", hint: "Shown on longer periods. {percent} and {amount} are filled in, for example “Save {percent}% · {amount}”." }],
+    fields: [
+      {
+        path: "saving",
+        label: "Saving line",
+        hint: "Shown on longer periods. {percent} and {amount} are filled in, for example “Save {percent}% · {amount}”.",
+      },
+    ],
   },
 ];
 
 /** A field's two languages, read from the text by path. */
 export function textAt(text: PricingText, path: string): { en: string; ar: string } {
-  return path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], text) as { en: string; ar: string };
+  return path
+    .split(".")
+    .reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], text) as {
+    en: string;
+    ar: string;
+  };
 }
 
-export const toPricingTextValues = (text: PricingText): PricingTextValues => ({ text: structuredClone(text) });
+export const toPricingTextValues = (text: PricingText): PricingTextValues => ({
+  text: structuredClone(text),
+});

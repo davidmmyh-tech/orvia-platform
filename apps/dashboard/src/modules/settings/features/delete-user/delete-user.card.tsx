@@ -4,7 +4,15 @@ import { Loader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { UserDeletion } from "../../shared/settings.service";
@@ -13,16 +21,25 @@ import { useDeleteUser } from "./use-delete-user";
 /** Everything "Delete my user" deletes, from the API's preview (deleting-accounts-and-users.md, Rules). */
 function Summary({ preview }: { preview: UserDeletion }) {
   const { t, locale } = useT();
-  const list = (names: string[]) => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
-  const date = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
+  const list = (names: string[]) =>
+    new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
+  const date = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   return (
     <div className="space-y-3 text-sm">
       {preview.account == null ? (
         <p className="font-semibold">{t("settings.deleteUser.now")}</p>
       ) : (
         <>
-          <p>{t("settings.deleteUser.account", { workspaces: list(preview.account.workspaces), date: date(preview.account.scheduledFor ?? preview.dueAt) })}</p>
-          {preview.account.memberCount > 0 && <p>{t("settings.deleteUser.members", { count: preview.account.memberCount })}</p>}
+          <p>
+            {t("settings.deleteUser.account", {
+              workspaces: list(preview.account.workspaces),
+              date: date(preview.account.scheduledFor ?? preview.dueAt),
+            })}
+          </p>
+          {preview.account.memberCount > 0 && (
+            <p>{t("settings.deleteUser.members", { count: preview.account.memberCount })}</p>
+          )}
           <p className="font-semibold">{t("settings.deleteUser.later")}</p>
         </>
       )}
@@ -41,7 +58,13 @@ function Summary({ preview }: { preview: UserDeletion }) {
 }
 
 /** UI only; see useDeleteUser. */
-export function DeleteUserCard({ onDeleted, onScheduled }: { onDeleted: () => void; onScheduled: () => void }) {
+export function DeleteUserCard({
+  onDeleted,
+  onScheduled,
+}: {
+  onDeleted: () => void;
+  onScheduled: () => void;
+}) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const { preview, form, submit, pending, reset } = useDeleteUser(open, { onDeleted, onScheduled });
@@ -81,7 +104,15 @@ export function DeleteUserCard({ onDeleted, onScheduled }: { onDeleted: () => vo
               <form className="space-y-4" onSubmit={submit} noValidate>
                 <Summary preview={preview.data} />
                 <FormError error={errors.root} />
-                <TextField id="delete-user-password" label={t("settings.deleteUser.password")} error={errors.password} type="password" autoComplete="current-password" dir="ltr" {...form.register("password")} />
+                <TextField
+                  id="delete-user-password"
+                  label={t("settings.deleteUser.password")}
+                  error={errors.password}
+                  type="password"
+                  autoComplete="current-password"
+                  dir="ltr"
+                  {...form.register("password")}
+                />
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                     {t("common.cancel")}

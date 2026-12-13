@@ -14,6 +14,7 @@ export const FLAG_LABELS: Record<FlagKey, { name: string; description: string }>
   customer_invites: { name: "Customer invites", description: "Account admins can invite people by email. Off: no new invites; invites already sent still work." },
   account_purge_paused: { name: "Pause account purge", description: "On: accounts past their 14 days are not deleted, and wait. Customers can still ask for and cancel deletions. Turn off to resume; waiting accounts are deleted on the next daily run." },
   account_recovery: { name: "Owner recovery", description: "Owners who lost their email can ask to recover their account. Off: new requests are refused; requests already sent can still be linked, approved or rejected." },
-  plan_limits: { name: "Plan limits", description: "Adding people and workspaces is checked against the account's plan or trial. Off: nothing is refused for limits or for having no plan; usage still shows." },
+  add_ons: { name: "Add-ons", description: "Account owners can buy extra people, workspaces and AI credit packs. Off: nothing new can be bought; add-ons already bought keep counting." },
+  ai_chat: { name: "Chat", description: "The workspace chat writes replies. Off: no new messages or replies (the AI kill switch); conversations stay readable." },
   customer_subscriptions: { name: "New subscriptions", description: "Account owners can subscribe to a package and pay. Off: new subscriptions are refused; existing ones keep renewing, and owners can still cancel, resume and ask for refunds." },
 };

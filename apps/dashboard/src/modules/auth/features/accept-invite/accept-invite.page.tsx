@@ -16,9 +16,14 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
 
   if (invite.mode === "missing" || invite.mode === "failed") {
     return (
-      <AuthLayout brandName={t("app.name")} title={invite.mode === "failed" ? t("auth.invite.failedTitle") : t("auth.invite.title")}>
+      <AuthLayout
+        brandName={t("app.name")}
+        title={invite.mode === "failed" ? t("auth.invite.failedTitle") : t("auth.invite.title")}
+      >
         <Alert variant="destructive">
-          <AlertDescription>{invite.mode === "failed" ? t("auth.invite.failed") : t("auth.noToken")}</AlertDescription>
+          <AlertDescription>
+            {invite.mode === "failed" ? t("auth.invite.failed") : t("auth.noToken")}
+          </AlertDescription>
         </Alert>
       </AuthLayout>
     );
@@ -38,8 +43,12 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
     );
   }
 
-  const workspaces = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(preview.workspaces.map((w) => w.name));
-  const intro = preview.invitedByName ? t("auth.invite.from", { name: preview.invitedByName, workspaces }) : t("auth.invite.fromNobody", { workspaces });
+  const workspaces = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(
+    preview.workspaces.map((w) => w.name),
+  );
+  const intro = preview.invitedByName
+    ? t("auth.invite.from", { name: preview.invitedByName, workspaces })
+    : t("auth.invite.fromNobody", { workspaces });
   const joinLabel = invite.pending ? t("auth.invite.joining") : t("auth.invite.join");
   const { errors: newErrors } = invite.newForm.formState;
   const { errors: existingErrors } = invite.existingForm.formState;
@@ -59,7 +68,9 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
         {invite.mode === "otherUser" && (
           <>
             <Alert>
-              <AlertDescription>{t("auth.invite.otherUser", { email: invite.signedInEmail ?? "" })}</AlertDescription>
+              <AlertDescription>
+                {t("auth.invite.otherUser", { email: invite.signedInEmail ?? "" })}
+              </AlertDescription>
             </Alert>
             <Button variant="outline" className="w-full" onClick={invite.signOut}>
               {t("auth.invite.signOut")}
@@ -105,7 +116,13 @@ export function AcceptInvitePage({ onJoined }: { onJoined: (workspaceId: string)
           <form className="space-y-4" onSubmit={invite.submitNew} noValidate>
             <p className="text-muted-foreground">{t("auth.invite.newIntro")}</p>
             <FormError error={newErrors.root} />
-            <TextField id="invite-name" label={t("auth.field.name")} error={newErrors.name} autoComplete="name" {...invite.newForm.register("name")} />
+            <TextField
+              id="invite-name"
+              label={t("auth.field.name")}
+              error={newErrors.name}
+              autoComplete="name"
+              {...invite.newForm.register("name")}
+            />
             <TextField
               id="invite-new-password"
               label={t("auth.field.password")}

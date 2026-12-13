@@ -10,6 +10,8 @@ export const commonMessages = defineMessages("common", {
     retry: "Try again",
     cancel: "Cancel",
     done: "Done",
+    "theme.dark": "Switch to dark mode",
+    "theme.light": "Switch to light mode",
   },
   ar: {
     language: "اللغة",
@@ -19,5 +21,7 @@ export const commonMessages = defineMessages("common", {
     retry: "حاول مرة أخرى",
     cancel: "إلغاء",
     done: "تم",
+    "theme.dark": "التبديل إلى الوضع الداكن",
+    "theme.light": "التبديل إلى الوضع الفاتح",
   },
 });

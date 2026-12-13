@@ -17,7 +17,9 @@ export function ResetPasswordPage({ onDone }: { onDone: () => void }) {
       <AuthLayout brandName={t("app.name")} title={t("auth.reset.title")}>
         <div className="space-y-4">
           <Alert variant="destructive">
-            <AlertDescription>{missingToken ? t("auth.noToken") : t("auth.reset.failed")}</AlertDescription>
+            <AlertDescription>
+              {missingToken ? t("auth.noToken") : t("auth.reset.failed")}
+            </AlertDescription>
           </Alert>
           <AuthFooterLink to="/forgot-password">{t("auth.reset.again")}</AuthFooterLink>
         </div>
@@ -26,7 +28,11 @@ export function ResetPasswordPage({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <AuthLayout brandName={t("app.name")} title={t("auth.reset.title")} description={t("auth.reset.intro")}>
+    <AuthLayout
+      brandName={t("app.name")}
+      title={t("auth.reset.title")}
+      description={t("auth.reset.intro")}
+    >
       <form className="space-y-4" onSubmit={submit} noValidate>
         <FormError error={errors.root} />
         <TextField
@@ -39,7 +45,15 @@ export function ResetPasswordPage({ onDone }: { onDone: () => void }) {
           dir="ltr"
           {...form.register("password")}
         />
-        <TextField id="confirm" label={t("auth.field.confirmPassword")} error={errors.confirm} type="password" autoComplete="new-password" dir="ltr" {...form.register("confirm")} />
+        <TextField
+          id="confirm"
+          label={t("auth.field.confirmPassword")}
+          error={errors.confirm}
+          type="password"
+          autoComplete="new-password"
+          dir="ltr"
+          {...form.register("confirm")}
+        />
         <Button type="submit" className="w-full" loading={pending}>
           {pending ? t("auth.reset.submitting") : t("auth.reset.submit")}
         </Button>

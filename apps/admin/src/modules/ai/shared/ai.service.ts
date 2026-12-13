@@ -1,0 +1,22 @@
+import type { components } from "@orvia/api-client";
+import { queryOptions } from "@tanstack/react-query";
+import { api, unwrap } from "@/lib/api";
+
+type Schemas = components["schemas"];
+export type AiSettingsState = Schemas["AiSettingsStateDto"];
+export type AiSetting = Schemas["AiSettingDto"];
+export type SetAiSettingsBody = Schemas["SetAiSettingsDto"];
+
+/** The AI settings (null until first saved), the provider in use, and the numbers to watch. */
+export async function getAiSettings(signal?: AbortSignal): Promise<AiSettingsState> {
+  return unwrap(await api.GET("/v1/admin/ai-settings", { signal }));
+}
+
+export async function updateAiSettings(body: SetAiSettingsBody): Promise<AiSettingsState> {
+  return unwrap(await api.PUT("/v1/admin/ai-settings", { body }));
+}
+
+export const aiSettingsQuery = queryOptions({
+  queryKey: ["ai-settings"],
+  queryFn: ({ signal }) => getAiSettings(signal),
+});

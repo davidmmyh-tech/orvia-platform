@@ -22,7 +22,9 @@ export function ChartCard({ spec, series, format, limit }: Props) {
     <figure className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-5">
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-medium text-muted-foreground">{label}</span>
-        <span className="font-display text-xl font-bold tabular-nums">{newest === null ? "—" : format(newest)}</span>
+        <span className="font-display text-xl font-bold tabular-nums">
+          {newest === null ? "—" : format(newest)}
+        </span>
       </figcaption>
       <LineChart
         label={label}
@@ -32,21 +34,29 @@ export function ChartCard({ spec, series, format, limit }: Props) {
         limit={limit === undefined ? undefined : { value: limit, label: `Limit ${format(limit)}` }}
       />
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Show as table</summary>
+        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+          Show as table
+        </summary>
         <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-border">
           <table className="w-full text-sm">
             <caption className="sr-only">{label}</caption>
             <thead className="sticky top-0 bg-card">
               <tr>
-                <th scope="col" className="px-3 py-2 text-start font-medium text-muted-foreground">Time</th>
-                <th scope="col" className="px-3 py-2 text-end font-medium text-muted-foreground">Value</th>
+                <th scope="col" className="px-3 py-2 text-start font-medium text-muted-foreground">
+                  Time
+                </th>
+                <th scope="col" className="px-3 py-2 text-end font-medium text-muted-foreground">
+                  Value
+                </th>
               </tr>
             </thead>
             <tbody>
               {[...points].reverse().map((point) => (
                 <tr key={point.at} className="border-t border-border">
                   <td className="px-3 py-1.5 tabular-nums">{formatTime(point.at, locale)}</td>
-                  <td className="px-3 py-1.5 text-end tabular-nums">{point.value === null ? "No data" : format(point.value)}</td>
+                  <td className="px-3 py-1.5 text-end tabular-nums">
+                    {point.value === null ? "No data" : format(point.value)}
+                  </td>
                 </tr>
               ))}
             </tbody>

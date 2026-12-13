@@ -27,14 +27,16 @@ export const settingsMessages = defineMessages("settings", {
 
     "email.open": "Change email",
     "email.title": "Change your email",
-    "email.description": "We'll send a link to the new address. Your email changes when you open it.",
+    "email.description":
+      "We'll send a link to the new address. Your email changes when you open it.",
     "email.new": "New email",
     "email.password": "Your password",
     "email.submit": "Send link",
     "email.done": "Check {email}. The link works for 1 hour.",
 
     "everywhere.title": "Sign out everywhere",
-    "everywhere.description": "Ends every session, this one too. Use it if you signed in on a device you no longer have.",
+    "everywhere.description":
+      "Ends every session, this one too. Use it if you signed in on a device you no longer have.",
     "everywhere.button": "Sign out everywhere",
 
     "accounts.title": "Your accounts",
@@ -46,22 +48,27 @@ export const settingsMessages = defineMessages("settings", {
     "accounts.leave": "Leave",
     "accounts.leaveLabel": "Leave the account with {workspaces}",
     "accounts.leaveTitle": "Leave this account?",
-    "accounts.leaveDescription": "You lose access to {workspaces} at once. Someone in the account can invite you again.",
+    "accounts.leaveDescription":
+      "You lose access to {workspaces} at once. Someone in the account can invite you again.",
     "accounts.ownerNote": "The owner stays with the account. To end it, delete the account.",
     "accounts.deleting": "Deleted on {date}",
     "accounts.reviewDeletion": "Review deletion",
     "accounts.settings": "Account settings",
 
     "deleteUser.title": "Delete my user",
-    "deleteUser.description": "Deletes your Orvia sign-in. If you own an account, it is deleted too, after 14 days.",
+    "deleteUser.description":
+      "Deletes your Orvia sign-in. If you own an account, it is deleted too, after 14 days.",
     "deleteUser.open": "Delete my user",
     "deleteUser.dialogTitle": "Delete your user?",
     "deleteUser.dialogDescription": "Read what this deletes, then enter your password.",
     "deleteUser.loading": "Checking what this deletes…",
-    "deleteUser.now": "Your Orvia user and sign-in are deleted now, and you are signed out everywhere.",
-    "deleteUser.account": "The account you own, with {workspaces}, stops now and is deleted with all its work on {date}.",
+    "deleteUser.now":
+      "Your Orvia user and sign-in are deleted now, and you are signed out everywhere.",
+    "deleteUser.account":
+      "The account you own, with {workspaces}, stops now and is deleted with all its work on {date}.",
     "deleteUser.members": "Other people who lose access: {count}.",
-    "deleteUser.later": "Your user and sign-in are deleted with it. Until then you can sign in to cancel.",
+    "deleteUser.later":
+      "Your user and sign-in are deleted with it. Until then you can sign in to cancel.",
     "deleteUser.leaves": "With your user, you also leave these accounts, where you are a member:",
     "deleteUser.password": "Your password",
     "deleteUser.wrongPassword": "That password isn't right.",
@@ -99,7 +106,8 @@ export const settingsMessages = defineMessages("settings", {
     "email.done": "تحقق من {email}. يعمل الرابط لمدة ساعة واحدة.",
 
     "everywhere.title": "تسجيل الخروج من كل الأجهزة",
-    "everywhere.description": "ينهي كل الجلسات، بما فيها هذه. استخدمه إذا سجّلت الدخول على جهاز لم يعد معك.",
+    "everywhere.description":
+      "ينهي كل الجلسات، بما فيها هذه. استخدمه إذا سجّلت الدخول على جهاز لم يعد معك.",
     "everywhere.button": "تسجيل الخروج من كل الأجهزة",
 
     "accounts.title": "حساباتك",
@@ -111,20 +119,23 @@ export const settingsMessages = defineMessages("settings", {
     "accounts.leave": "مغادرة",
     "accounts.leaveLabel": "مغادرة الحساب الذي يضم {workspaces}",
     "accounts.leaveTitle": "مغادرة هذا الحساب؟",
-    "accounts.leaveDescription": "ستفقد الوصول إلى {workspaces} فورًا. يمكن لأحد أعضاء الحساب دعوتك مجددًا.",
+    "accounts.leaveDescription":
+      "ستفقد الوصول إلى {workspaces} فورًا. يمكن لأحد أعضاء الحساب دعوتك مجددًا.",
     "accounts.ownerNote": "يبقى المالك مع الحساب. لإنهائه، احذف الحساب.",
     "accounts.deleting": "يُحذف في {date}",
     "accounts.reviewDeletion": "مراجعة الحذف",
     "accounts.settings": "إعدادات الحساب",
 
     "deleteUser.title": "حذف مستخدمي",
-    "deleteUser.description": "يحذف تسجيل دخولك إلى أورفيا. إذا كنت تملك حسابًا، يُحذف هو أيضًا بعد 14 يومًا.",
+    "deleteUser.description":
+      "يحذف تسجيل دخولك إلى أورفيا. إذا كنت تملك حسابًا، يُحذف هو أيضًا بعد 14 يومًا.",
     "deleteUser.open": "حذف مستخدمي",
     "deleteUser.dialogTitle": "حذف مستخدمك؟",
     "deleteUser.dialogDescription": "اقرأ ما سيُحذف، ثم أدخل كلمة المرور.",
     "deleteUser.loading": "جارٍ التحقق مما سيُحذف…",
     "deleteUser.now": "يُحذف مستخدمك وتسجيل دخولك في أورفيا الآن، ويُسجَّل خروجك من كل الأجهزة.",
-    "deleteUser.account": "الحساب الذي تملكه، مع {workspaces}، يتوقف الآن ويُحذف مع كل عمله في {date}.",
+    "deleteUser.account":
+      "الحساب الذي تملكه، مع {workspaces}، يتوقف الآن ويُحذف مع كل عمله في {date}.",
     "deleteUser.members": "عدد الأشخاص الآخرين الذين يفقدون الوصول: {count}.",
     "deleteUser.later": "يُحذف مستخدمك وتسجيل دخولك معه. حتى ذلك الحين يمكنك تسجيل الدخول للإلغاء.",
     "deleteUser.leaves": "مع مستخدمك، تغادر أيضًا هذه الحسابات التي أنت عضو فيها:",

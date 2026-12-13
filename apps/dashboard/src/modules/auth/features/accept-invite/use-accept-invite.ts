@@ -7,12 +7,19 @@ import { useT } from "@/lib/i18n";
 import { forgetMe, meQuery, signOut } from "@/lib/session";
 import { acceptInvite, previewInvite } from "../../shared/auth.service";
 import { takeLinkToken } from "../../shared/link-token";
-import { type ExistingUserValues, existingUserSchema, type NewPersonValues, newPersonSchema } from "./accept-invite.schema";
+import {
+  type ExistingUserValues,
+  existingUserSchema,
+  type NewPersonValues,
+  newPersonSchema,
+} from "./accept-invite.schema";
 
 /** Which screen the invite page shows. */
-export type InviteMode = "missing" | "loading" | "failed" | "otherUser" | "signedIn" | "existing" | "new";
+export type InviteMode =
+  "missing" | "loading" | "failed" | "otherUser" | "signedIn" | "existing" | "new";
 
-const isTokenInvalid = (error: unknown) => error instanceof ApiError && error.errorCode === "token_invalid";
+const isTokenInvalid = (error: unknown) =>
+  error instanceof ApiError && error.errorCode === "token_invalid";
 
 /**
  * The invite link: reads it, then joins as a new person (name, password), an existing user
@@ -22,14 +29,27 @@ export function useAcceptInvite({ onJoined }: { onJoined: (workspaceId: string) 
   const { locale } = useT();
   const [token] = useState(takeLinkToken);
   const [refused, setRefused] = useState(false);
-  const preview = useQuery({ queryKey: ["invite-preview", token], queryFn: ({ signal }) => previewInvite(token!, signal), enabled: !!token, retry: false, staleTime: Infinity });
+  const preview = useQuery({
+    queryKey: ["invite-preview", token],
+    queryFn: ({ signal }) => previewInvite(token!, signal),
+    enabled: !!token,
+    retry: false,
+    staleTime: Infinity,
+  });
   const me = useQuery({ ...meQuery, retry: false });
 
-  const newForm = useAppForm<NewPersonValues>({ resolver: zodResolver(newPersonSchema), defaultValues: { name: "", password: "", confirm: "" } });
-  const existingForm = useAppForm<ExistingUserValues>({ resolver: zodResolver(existingUserSchema), defaultValues: { password: "" } });
+  const newForm = useAppForm<NewPersonValues>({
+    resolver: zodResolver(newPersonSchema),
+    defaultValues: { name: "", password: "", confirm: "" },
+  });
+  const existingForm = useAppForm<ExistingUserValues>({
+    resolver: zodResolver(existingUserSchema),
+    defaultValues: { password: "" },
+  });
 
   const join = useMutation({
-    mutationFn: (body: { name?: string; password?: string }) => acceptInvite({ token: token!, ...body, ...(body.name ? { locale } : {}) }),
+    mutationFn: (body: { name?: string; password?: string }) =>
+      acceptInvite({ token: token!, ...body, ...(body.name ? { locale } : {}) }),
     onSuccess: (workspaceId) => {
       forgetMe();
       onJoined(workspaceId);
@@ -38,7 +58,10 @@ export function useAcceptInvite({ onJoined }: { onJoined: (workspaceId: string) 
       if (isTokenInvalid(error)) return setRefused(true);
       if (error instanceof ApiError && error.errorCode === "invalid_credentials") {
         existingForm.resetField("password");
-        return existingForm.setError("password", { type: "server", message: "auth.invite.wrongPassword" });
+        return existingForm.setError("password", {
+          type: "server",
+          message: "auth.invite.wrongPassword",
+        });
       }
       (mode === "new" ? newForm : existingForm).setServerErrors(error);
     },

@@ -12,6 +12,8 @@ describe("inviteSchema", () => {
   });
 
   it("trims the email", () => {
-    expect(inviteSchema.parse({ email: " person@example.test ", workspaceIds: ["w1"] }).email).toBe("person@example.test");
+    expect(inviteSchema.parse({ email: " person@example.test ", workspaceIds: ["w1"] }).email).toBe(
+      "person@example.test",
+    );
   });
 });

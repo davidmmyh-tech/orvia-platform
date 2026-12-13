@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { getPackage, getPricingText, getTrialSettings, getVatNotes, listPackages, type Package } from "./packages.service";
+import { getAddOnPrices, getPackage, getPricingText, getTrialSettings, getVatNotes, listPackages, type Package } from "./packages.service";
 
 export const packagesQuery = queryOptions({ queryKey: ["packages"], queryFn: ({ signal }) => listPackages(signal) });
 
@@ -9,6 +9,7 @@ export const packageQuery = (packageId: string) => queryOptions({ queryKey: ["pa
 export const vatNotesQuery = queryOptions({ queryKey: ["vat-notes"], queryFn: ({ signal }) => getVatNotes(signal) });
 
 export const trialSettingsQuery = queryOptions({ queryKey: ["trial-settings"], queryFn: ({ signal }) => getTrialSettings(signal) });
+export const addOnPricesQuery = queryOptions({ queryKey: ["add-on-prices"], queryFn: ({ signal }) => getAddOnPrices(signal) });
 
 export const pricingTextQuery = queryOptions({ queryKey: ["pricing-text"], queryFn: ({ signal }) => getPricingText(signal) });
 

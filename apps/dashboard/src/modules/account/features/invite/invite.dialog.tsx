@@ -1,6 +1,14 @@
 import { FormError, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
@@ -9,7 +17,13 @@ import { WorkspaceCheckboxes } from "../../shared/workspace-checkboxes";
 import { useInvite } from "./use-invite";
 
 /** UI only; see useInvite. */
-export function InviteDialog({ accountId, workspaces }: { accountId: string; workspaces: { id: string; name: string }[] }) {
+export function InviteDialog({
+  accountId,
+  workspaces,
+}: {
+  accountId: string;
+  workspaces: { id: string; name: string }[];
+}) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const { form, submit, pending, sentTo, reset } = useInvite(accountId);
@@ -44,12 +58,27 @@ export function InviteDialog({ accountId, workspaces }: { accountId: string; wor
         ) : (
           <form className="space-y-4" onSubmit={submit} noValidate>
             <FormError error={errors.root} />
-            <TextField id="invite-email" label={t("account.invite.email")} error={errors.email} type="email" autoComplete="off" dir="ltr" {...form.register("email")} />
+            <TextField
+              id="invite-email"
+              label={t("account.invite.email")}
+              error={errors.email}
+              type="email"
+              autoComplete="off"
+              dir="ltr"
+              {...form.register("email")}
+            />
             <Controller
               control={form.control}
               name="workspaceIds"
               render={({ field }) => (
-                <WorkspaceCheckboxes id="invite-workspaces" legend={t("account.invite.workspaces")} workspaces={workspaces} value={field.value} onChange={field.onChange} error={errors.workspaceIds} />
+                <WorkspaceCheckboxes
+                  id="invite-workspaces"
+                  legend={t("account.invite.workspaces")}
+                  workspaces={workspaces}
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.workspaceIds}
+                />
               )}
             />
             <DialogFooter>

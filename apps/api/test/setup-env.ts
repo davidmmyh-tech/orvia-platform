@@ -4,6 +4,8 @@ process.env.NODE_ENV ??= "test";
 process.env.APP_ENV ??= "local";
 // Tests run on the simulators (email, payments); nothing else switches them on.
 process.env.SIMULATIONS_ENABLED ??= "true";
+// AI replies come from the simulator, never a real model (ai-and-chat.md).
+process.env.AI_TEXT_PROVIDER ??= "simulated";
 process.env.DATABASE_URL ??= "postgresql://orvia:orvia@localhost:5432/orvia_test";
 process.env.REDIS_URL ??= "redis://localhost:6379/1";
 // The admin app's origin; /v1/admin/* refuses others (test/integration/isolation.int-spec.ts).

@@ -92,6 +92,13 @@ export async function setBillingCountry(
 export type AccountLimits = components["schemas"]["AccountLimitsDto"];
 export type LimitFeature = components["schemas"]["LimitFeature"];
 export type LimitValue = components["schemas"]["LimitValueDto"];
+export type CreditLedger = components["schemas"]["CreditLedgerDto"];
+export type CreditEntry = components["schemas"]["CreditEntryDto"];
+
+/** Every change to an account's AI credits, newest first; `before` is the last id of the page before. */
+export async function getCreditLedger(accountId: string, before?: string, signal?: AbortSignal): Promise<CreditLedger> {
+  return unwrap(await api.GET("/v1/admin/customer-accounts/{accountId}/credit-ledger", { params: { path: { accountId }, query: before ? { before } : {} }, signal }));
+}
 
 /** One account's trial, usage against its limits, and staff overrides. */
 export async function getAccountLimits(accountId: string, signal?: AbortSignal): Promise<AccountLimits> {

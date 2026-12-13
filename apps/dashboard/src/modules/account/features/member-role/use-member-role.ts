@@ -16,7 +16,10 @@ export function useMemberRole(accountId: string, member: Member) {
   const next = member.role === "admin" ? ("member" as const) : ("admin" as const);
   const change = useMutation({
     mutationFn: (role: "admin" | "member") => setMemberRole(accountId, member.id, role),
-    ...optimisticUpdate<Member[], "admin" | "member">({ queryKey: membersQuery(accountId).queryKey, apply: (list, role) => applyRole(list, member.id, role) }),
+    ...optimisticUpdate<Member[], "admin" | "member">({
+      queryKey: membersQuery(accountId).queryKey,
+      apply: (list, role) => applyRole(list, member.id, role),
+    }),
   });
   return { next, switchRole: () => change.mutate(next), error: change.error };
 }

@@ -1,0 +1,48 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAppForm } from "@orvia/api-client/form";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { queryClient } from "@/lib/api";
+import { aiSettingsQuery, updateAiSettings } from "../../shared/ai.service";
+import {
+  aiSettingsSchema,
+  type AiSettingsValues,
+  EMPTY_VALUES,
+  toRequest,
+  toValues,
+} from "./ai-settings.schema";
+
+/** The AI settings page: the prices from a locked summary, saved with the revision read. Waits for the API. No markup. */
+export function useAiSettings() {
+  const state = useQuery(aiSettingsQuery);
+  const saved = state.data?.setting ?? null;
+  const [editing, setEditing] = useState(false);
+  const initial = saved ? toValues(saved) : EMPTY_VALUES;
+  const form = useAppForm<AiSettingsValues>({
+    resolver: zodResolver(aiSettingsSchema),
+    values: initial,
+  });
+  const save = useMutation({
+    mutationFn: (values: AiSettingsValues) =>
+      updateAiSettings(toRequest(saved?.revision ?? 0, values)),
+    onSuccess: (next) => {
+      queryClient.setQueryData(aiSettingsQuery.queryKey, next);
+      setEditing(false);
+    },
+    onError: (error) => form.setServerErrors(error),
+  });
+  return {
+    state,
+    saved,
+    editing: editing || !saved,
+    edit: () => setEditing(true),
+    form,
+    submit: form.handleSubmit((values) => save.mutate(values)),
+    pending: save.isPending,
+    cancel: () => {
+      form.reset(initial);
+      save.reset();
+      setEditing(false);
+    },
+  };
+}

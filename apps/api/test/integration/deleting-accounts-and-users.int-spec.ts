@@ -33,7 +33,8 @@ describe("Deleting accounts and users (integration)", () => {
     process.env.LOG_LEVEL = savedEnv.LOG_LEVEL;
   });
 
-  const { user, account, member } = accountsFixtures(() => t);
+  // Not about limits: an unlimited trial lets these accounts add people and workspaces.
+  const { user, account, member } = accountsFixtures(() => t, { trial: true });
   const purge = () => t.app.get(AccountDeletions).purgeDue();
   const auditActions = async () => (await t.prisma.auditEvent.findMany({ orderBy: { occurredAt: "asc" } })).map((e) => e.action);
   const sent = async () => (await t.emails()).map((e) => [e.template, e.to]);

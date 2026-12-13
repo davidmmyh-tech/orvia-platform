@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { VerifyEmailPage } from "./verify-email.page";
 
-vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a> }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
+}));
 
 describe("VerifyEmailPage", () => {
   afterEach(() => {
@@ -15,7 +17,10 @@ describe("VerifyEmailPage", () => {
 
   it("sends the token from the fragment once, and opens the new workspace", async () => {
     window.history.replaceState(null, "", "/verify-email#token=tok-ok-1");
-    const requests = mockApi({ "POST /v1/auth/email-verification": () => ok({ workspaceId: "ws-1" }), "GET /v1/auth/me": () => apiError(401, "unauthorized") });
+    const requests = mockApi({
+      "POST /v1/auth/email-verification": () => ok({ workspaceId: "ws-1" }),
+      "GET /v1/auth/me": () => apiError(401, "unauthorized"),
+    });
     const onVerified = vi.fn();
     renderWithApp(<VerifyEmailPage onVerified={onVerified} />);
 
@@ -30,7 +35,11 @@ describe("VerifyEmailPage", () => {
     window.history.replaceState(null, "", "/verify-email#token=tok-used-1");
     mockApi({ "POST /v1/auth/email-verification": () => apiError(400, "token_invalid") });
     renderWithApp(<VerifyEmailPage onVerified={vi.fn()} />);
-    expect(await screen.findByText("It has expired or was already used. Enter your email and we'll send a new one.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "It has expired or was already used. Enter your email and we'll send a new one.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
   });
 
@@ -39,6 +48,8 @@ describe("VerifyEmailPage", () => {
     window.history.replaceState(null, "", "/verify-email#token=tok-used-2");
     mockApi({ "POST /v1/auth/email-verification": () => apiError(400, "token_invalid") });
     renderWithApp(<VerifyEmailPage onVerified={vi.fn()} />);
-    expect(await screen.findByRole("heading", { name: "هذا الرابط لم يعد يعمل" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "هذا الرابط لم يعد يعمل" }),
+    ).toBeInTheDocument();
   });
 });

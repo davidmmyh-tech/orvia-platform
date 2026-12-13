@@ -32,7 +32,12 @@ export async function signOut(): Promise<void> {
 
 /** Only same-app paths: never another site after sign-in. */
 export function safeRedirect(value: unknown): string {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : "/";
+  return typeof value === "string" &&
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.startsWith("/\\")
+    ? value
+    : "/";
 }
 
 const LAST_WORKSPACE_KEY = "orvia-last-workspace";

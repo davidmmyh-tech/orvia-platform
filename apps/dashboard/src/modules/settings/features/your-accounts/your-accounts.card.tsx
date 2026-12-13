@@ -3,7 +3,15 @@ import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
@@ -24,14 +32,20 @@ function LeaveDialog({ account, workspaces }: { account: Account; workspaces: st
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={t("settings.accounts.leaveLabel", { workspaces })}>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={t("settings.accounts.leaveLabel", { workspaces })}
+        >
           {t("settings.accounts.leave")}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("settings.accounts.leaveTitle")}</DialogTitle>
-          <DialogDescription>{t("settings.accounts.leaveDescription", { workspaces })}</DialogDescription>
+          <DialogDescription>
+            {t("settings.accounts.leaveDescription", { workspaces })}
+          </DialogDescription>
         </DialogHeader>
         {leave.error != null && (
           <Alert variant="destructive">
@@ -57,8 +71,10 @@ const roleBadge = { owner: "chip", admin: "info", member: "outline" } as const;
 export function YourAccountsCard({ me }: { me: Me }) {
   const { t, locale } = useT();
   if (me.accounts.length === 0) return null;
-  const join = (names: string[]) => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
-  const day = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
+  const join = (names: string[]) =>
+    new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
 
   return (
     <Card>
@@ -73,12 +89,21 @@ export function YourAccountsCard({ me }: { me: Me }) {
           const workspaces = join(account.workspaceNames);
           const deleting = account.deletionScheduledFor;
           return (
-            <div key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div
+              key={account.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
               <div className="space-y-1">
                 <p className="font-medium">{workspaces}</p>
                 <div className="flex flex-wrap gap-2">
-                  <Badge variant={roleBadge[account.role]}>{t(`settings.accounts.${account.role}`)}</Badge>
-                  {deleting && <Badge variant="bad">{t("settings.accounts.deleting", { date: day(deleting) })}</Badge>}
+                  <Badge variant={roleBadge[account.role]}>
+                    {t(`settings.accounts.${account.role}`)}
+                  </Badge>
+                  {deleting && (
+                    <Badge variant="bad">
+                      {t("settings.accounts.deleting", { date: day(deleting) })}
+                    </Badge>
+                  )}
                 </div>
               </div>
               <div className="flex flex-col items-end gap-1">
@@ -104,9 +129,15 @@ export function YourAccountsCard({ me }: { me: Me }) {
                       </Link>
                     </Button>
                   )}
-                  {account.role !== "owner" && <LeaveDialog account={account} workspaces={workspaces} />}
+                  {account.role !== "owner" && (
+                    <LeaveDialog account={account} workspaces={workspaces} />
+                  )}
                 </div>
-                {account.role === "owner" && <p className="text-[13px] text-muted-foreground">{t("settings.accounts.ownerNote")}</p>}
+                {account.role === "owner" && (
+                  <p className="text-[13px] text-muted-foreground">
+                    {t("settings.accounts.ownerNote")}
+                  </p>
+                )}
               </div>
             </div>
           );

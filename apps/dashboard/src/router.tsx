@@ -6,6 +6,7 @@ import { accountRoutes } from "./modules/account";
 import { approvalsRoutes } from "./modules/approvals";
 import { authRoutes } from "./modules/auth";
 import { billingRoutes } from "./modules/billing";
+import { chatRoutes } from "./modules/chat";
 import { settingsRoutes } from "./modules/settings";
 import { teamRoutes } from "./modules/team";
 import { workspaceRoutes } from "./modules/workspace";
@@ -13,14 +14,25 @@ import { rootRoute, signedInRoute } from "./root-route";
 
 const routeTree = rootRoute.addChildren([
   ...authRoutes,
-  signedInRoute.addChildren([...workspaceRoutes, ...accountRoutes, ...teamRoutes, ...approvalsRoutes, ...billingRoutes, ...settingsRoutes]),
+  signedInRoute.addChildren([
+    ...workspaceRoutes,
+    ...accountRoutes,
+    ...teamRoutes,
+    ...approvalsRoutes,
+    ...chatRoutes,
+    ...billingRoutes,
+    ...settingsRoutes,
+  ]),
 ]);
 
 /**
  * A route still checking (the session when the app opens, first): the Orvia loader over the whole
  * screen, after a second, so fast loads show nothing. The same as the admin.
  */
-export const router = createRouter({ routeTree, defaultPendingComponent: () => <PageLoader className="min-h-dvh" /> });
+export const router = createRouter({
+  routeTree,
+  defaultPendingComponent: () => <PageLoader className="min-h-dvh" />,
+});
 
 // A session that ends elsewhere (sign out everywhere, password reset) sends this tab to sign-in.
 setOnSessionLost(() => {

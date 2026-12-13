@@ -85,6 +85,7 @@ export function toPaymentDto(row: PaymentRow): PaymentDto {
     card: row.cardBrand && row.cardLast4 ? { brand: row.cardBrand, last4: row.cardLast4 } : null,
     failureCode: row.failureCode,
     packageName: (row.packageVersion?.name as LocalizedTextDto | undefined) ?? null,
+    addOn: row.addOnFeature && row.addOnQuantity ? { feature: row.addOnFeature, quantity: row.addOnQuantity, credits: row.addOnCredits } : null,
     period: row.billingPeriod,
     periodStartsAt: iso(row.period?.startsAt ?? null),
     periodEndsAt: iso(row.period?.endsAt ?? null),

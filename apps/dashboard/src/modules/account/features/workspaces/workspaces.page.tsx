@@ -1,4 +1,13 @@
-import { Table, TableActions, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import {
+  Table,
+  TableActions,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@orvia/ui/ui/table";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { Workspace } from "../../shared/account.service";
@@ -19,7 +28,9 @@ export function WorkspacesPage({ workspaces, add, actions }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="font-display text-3xl font-semibold">{t("account.workspaces.title")}</h1>
-          <p className="max-w-prose text-sm text-muted-foreground">{t("account.workspaces.description")}</p>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            {t("account.workspaces.description")}
+          </p>
         </div>
         {add}
       </div>
@@ -45,7 +56,9 @@ export function WorkspacesPage({ workspaces, add, actions }: Props) {
           ))}
         </TableBody>
       </Table>
-      {workspaces.length === 1 && <p className="text-sm text-muted-foreground">{t("account.delete.lastNote")}</p>}
+      {workspaces.length === 1 && (
+        <p className="text-sm text-muted-foreground">{t("account.delete.lastNote")}</p>
+      )}
     </section>
   );
 }

@@ -48,6 +48,8 @@ export const AuditAction = {
   refundRequestRefused: "refund_request.refused",
   accountBillingCountryChanged: "account.billing_country_changed",
   trialSettingsUpdated: "trial_settings.updated",
+  addOnPricesUpdated: "add_on_prices.updated",
+  aiSettingsUpdated: "ai_settings.updated",
   accountTrialEndChanged: "account.trial_end_changed",
   accountLimitOverrideSet: "account.limit_override_set",
   accountLimitOverrideCleared: "account.limit_override_cleared",
@@ -78,6 +80,8 @@ export const AuditTarget = {
   refundRequest: "refund_request",
   /** The product's trial setting (target id `product`). */
   trialSettings: "trial_settings",
+  addOnPrices: "add_on_prices",
+  aiSettings: "ai_settings",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

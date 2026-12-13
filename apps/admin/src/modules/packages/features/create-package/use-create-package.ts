@@ -4,11 +4,18 @@ import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { packagesQuery } from "../../shared/packages-queries";
 import { createPackage, type Package } from "../../shared/packages.service";
-import { createPackageSchema, type CreatePackageValues, emptyCreatePackage } from "./create-package.schema";
+import {
+  createPackageSchema,
+  type CreatePackageValues,
+  emptyCreatePackage,
+} from "./create-package.schema";
 
 /** Creating a draft: waits for the API, then opens it. No markup. */
 export function useCreatePackage(onCreated: (pkg: Package) => void) {
-  const form = useAppForm<CreatePackageValues>({ resolver: zodResolver(createPackageSchema), defaultValues: emptyCreatePackage });
+  const form = useAppForm<CreatePackageValues>({
+    resolver: zodResolver(createPackageSchema),
+    defaultValues: emptyCreatePackage,
+  });
   const create = useMutation({
     mutationFn: createPackage,
     onSuccess: (pkg) => {

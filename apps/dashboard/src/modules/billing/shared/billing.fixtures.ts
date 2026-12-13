@@ -1,6 +1,10 @@
 /** Test data for the billing module's tests: one Egypt account on a test (simulated) plan. */
 
-export const limits = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: true } };
+export const limits = {
+  users: { unlimited: false, max: 3 },
+  workspaces: { unlimited: false, max: 1 },
+  aiCredits: { unlimited: true },
+};
 
 export const activeSubscription = {
   id: "s1",
@@ -76,6 +80,7 @@ export const payment = {
   period: "month_1",
   periodStartsAt: "2026-01-05T09:00:00.000Z",
   periodEndsAt: "2026-02-05T09:00:00.000Z",
+  addOn: null,
   refundOfId: null,
   refunded: 0,
   refundRequest: null,
@@ -85,11 +90,72 @@ export const payment = {
 export const usage = (extra: object = {}) => ({
   plan: "subscription",
   trialEndsAt: null,
-  enforced: true,
   features: [
-    { feature: "users", limit: { unlimited: false, max: 3 }, used: 2, overridden: false },
-    { feature: "workspaces", limit: { unlimited: false, max: 1 }, used: 1, overridden: false },
-    { feature: "aiCredits", limit: { unlimited: true, max: null }, used: null, overridden: false },
+    {
+      feature: "users",
+      limit: { unlimited: false, max: 3 },
+      used: 2,
+      overridden: false,
+      addOns: 0,
+    },
+    {
+      feature: "workspaces",
+      limit: { unlimited: false, max: 1 },
+      used: 1,
+      overridden: false,
+      addOns: 0,
+    },
+    {
+      feature: "aiCredits",
+      limit: { unlimited: true, max: null },
+      used: null,
+      overridden: false,
+      addOns: 0,
+    },
   ],
+  credits: {
+    unlimited: true,
+    allowance: null,
+    monthly: 0,
+    packs: 0,
+    nextResetAt: null,
+  },
   ...extra,
 });
+
+/** What `addOns_list` answers: Egypt prices on the test payments, nothing bought yet. */
+export const addOns = (extra: object = {}) => ({
+  region: "egypt",
+  open: true,
+  paymentsOpen: true,
+  simulated: true,
+  offers: [
+    { feature: "users", unitPrice: 9_900, currency: "EGP", packSize: null, unavailable: null },
+    {
+      feature: "workspaces",
+      unitPrice: 19_900,
+      currency: "EGP",
+      packSize: null,
+      unavailable: null,
+    },
+    {
+      feature: "aiCredits",
+      unitPrice: null,
+      currency: "EGP",
+      packSize: null,
+      unavailable: "unlimited",
+    },
+  ],
+  bought: [],
+  ...extra,
+});
+
+export const boughtWorkspaces = {
+  id: "ao1",
+  feature: "workspaces",
+  quantity: 2,
+  credits: null,
+  paymentId: "p2",
+  boughtAt: "2026-01-10T09:00:00.000Z",
+  removedAt: null,
+};

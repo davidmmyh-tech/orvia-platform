@@ -9,7 +9,13 @@ describe("accept-invite schemas", () => {
       ["password", "validation.passwordLength"],
       ["confirm", "validation.passwordMismatch"],
     ]);
-    expect(newPersonSchema.safeParse({ name: "Test Member", password: "a-long-password-1", confirm: "different-pass-1" }).error?.issues[0]).toMatchObject({ path: ["confirm"], message: "validation.passwordMismatch" });
+    expect(
+      newPersonSchema.safeParse({
+        name: "Test Member",
+        password: "a-long-password-1",
+        confirm: "different-pass-1",
+      }).error?.issues[0],
+    ).toMatchObject({ path: ["confirm"], message: "validation.passwordMismatch" });
   });
 
   it("an existing user needs any password", () => {

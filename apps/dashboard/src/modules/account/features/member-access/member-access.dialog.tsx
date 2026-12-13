@@ -1,6 +1,14 @@
 import { FormError } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@orvia/ui/ui/dialog";
 import { TableAction } from "@orvia/ui/ui/table";
 import { LayoutGrid } from "lucide-react";
 import { useState } from "react";
@@ -11,7 +19,15 @@ import { WorkspaceCheckboxes } from "../../shared/workspace-checkboxes";
 import { useMemberAccess } from "./use-member-access";
 
 /** UI only; see useMemberAccess. */
-export function MemberAccessDialog({ accountId, member, workspaces }: { accountId: string; member: Member; workspaces: { id: string; name: string }[] }) {
+export function MemberAccessDialog({
+  accountId,
+  member,
+  workspaces,
+}: {
+  accountId: string;
+  member: Member;
+  workspaces: { id: string; name: string }[];
+}) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const { form, submit, pending, reset } = useMemberAccess(accountId, member, () => setOpen(false));
@@ -41,7 +57,14 @@ export function MemberAccessDialog({ accountId, member, workspaces }: { accountI
             control={form.control}
             name="workspaceIds"
             render={({ field }) => (
-              <WorkspaceCheckboxes id={`access-${member.id}`} legend={t("account.members.column.workspaces")} workspaces={workspaces} value={field.value} onChange={field.onChange} error={errors.workspaceIds} />
+              <WorkspaceCheckboxes
+                id={`access-${member.id}`}
+                legend={t("account.members.column.workspaces")}
+                workspaces={workspaces}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.workspaceIds}
+              />
             )}
           />
           <DialogFooter>

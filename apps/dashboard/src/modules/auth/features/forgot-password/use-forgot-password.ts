@@ -10,10 +10,18 @@ type ForgotValues = z.infer<typeof forgotSchema>;
 
 /** Asks for a reset link. The answer is the same whether or not the email has an account. No markup. */
 export function useForgotPassword() {
-  const form = useAppForm<ForgotValues>({ resolver: zodResolver(forgotSchema), defaultValues: { email: "" } });
+  const form = useAppForm<ForgotValues>({
+    resolver: zodResolver(forgotSchema),
+    defaultValues: { email: "" },
+  });
   const request = useMutation({
     mutationFn: (values: ForgotValues) => requestPasswordReset(values.email),
     onError: (error) => form.setServerErrors(error),
   });
-  return { form, submit: form.handleSubmit((values) => request.mutate(values)), pending: request.isPending, sentTo: request.isSuccess ? request.variables.email : null };
+  return {
+    form,
+    submit: form.handleSubmit((values) => request.mutate(values)),
+    pending: request.isPending,
+    sentTo: request.isSuccess ? request.variables.email : null,
+  };
 }

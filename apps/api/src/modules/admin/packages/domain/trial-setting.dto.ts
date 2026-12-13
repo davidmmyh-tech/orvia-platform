@@ -16,7 +16,7 @@ export class TrialLimitsDto {
   @Type(() => LimitValueDto)
   workspaces: LimitValueDto;
 
-  @ApiProperty({ type: LimitValueDto, description: "Shown now; spent and enforced with the AI work (billing part D)." })
+  @ApiProperty({ type: LimitValueDto, description: "Monthly AI credits during the trial (add-ons-and-credits.md)." })
   @ValidateNested()
   @Type(() => LimitValueDto)
   aiCredits: LimitValueDto;

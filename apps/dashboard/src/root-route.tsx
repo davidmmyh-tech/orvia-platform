@@ -1,15 +1,31 @@
-import { AppShell as Shell, BrandMark, brandLinkClassName, sideNavLinkClassName } from "@orvia/ui/app/app-shell";
+import {
+  AppShell as Shell,
+  BrandMark,
+  brandLinkClassName,
+  sideNavLinkClassName,
+} from "@orvia/ui/app/app-shell";
 import { FullPageError } from "@orvia/ui/app/full-page-error";
+import { ThemeSwitch } from "@orvia/ui/app/theme-switch";
 import { useQuery } from "@tanstack/react-query";
-import { createRootRoute, createRoute, Link, Outlet, redirect, useRouter, useRouterState } from "@tanstack/react-router";
-import { House, Inbox } from "lucide-react";
+import {
+  createRootRoute,
+  createRoute,
+  Link,
+  Outlet,
+  redirect,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
+import { House, Inbox, MessagesSquare } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
+import { CreditsIndicator } from "./lib/credits-indicator";
 import { queryClient } from "./lib/api";
 import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
 import { PlanBanner } from "./lib/plan-banner";
+import { isWorkPage, PlanEnded } from "./lib/plan-ended";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
 
@@ -18,7 +34,7 @@ export const rootRoute = createRootRoute({ component: Outlet });
 
 /**
  * The signed-in layout (design/UserDashboard.dc.html): a top bar with the workspace being worked
- * in, a side bar with the work (home, approvals), and the person's menu at its foot, which also
+ * in, the account's AI credits left and the light/dark switch, a side bar with the work (home, chat, approvals), and the person's menu at its foot, which also
  * holds managing the account: Members and Workspaces for the owner and admins of the workspace's
  * account, its settings for its owner.
  */
@@ -32,7 +48,8 @@ function AppShell() {
   const accountId = currentAccountId(me, pathname, last);
   const current = me.accounts.find((a) => a.id === accountId);
   const role = current?.role;
-  const suspension = current?.suspension && !openWhileSuspended(pathname) ? current.suspension : null;
+  const suspension =
+    current?.suspension && !openWhileSuspended(pathname) ? current.suspension : null;
   const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
   const leave = async () => {
     await signOut();
@@ -53,7 +70,15 @@ function AppShell() {
           <BrandMark name={t("app.name")} />
         </Link>
       }
-      topBar={<WorkspaceMenu me={me} currentId={workspaceId} />}
+      topBar={
+        <>
+          <WorkspaceMenu me={me} currentId={workspaceId} />
+          <div className="ms-auto flex items-center gap-2">
+            {current && <CreditsIndicator account={current} />}
+            <ThemeSwitch />
+          </div>
+        </>
+      }
       nav={
         <>
           {workspaceId && (
@@ -62,17 +87,45 @@ function AppShell() {
               {t("nav.home")}
             </Link>
           )}
+          {workspaceId && (
+            <Link
+              to="/w/$workspaceId/chat"
+              params={{ workspaceId }}
+              search={{}}
+              className={sideNavLinkClassName}
+            >
+              <MessagesSquare aria-hidden />
+              {t("nav.chat")}
+            </Link>
+          )}
           <Link to="/approvals" className={sideNavLinkClassName}>
             <Inbox aria-hidden />
             {t("nav.approvals")}
           </Link>
         </>
       }
-      user={(placement) => <UserMenu me={me} managedAccountId={accountId && (role === "owner" || role === "admin") ? accountId : null} ownedAccountId={ownedAccountId} onSignOut={() => void leave()} compact={placement === "corner"} />}
+      user={(placement) => (
+        <UserMenu
+          me={me}
+          managedAccountId={accountId && (role === "owner" || role === "admin") ? accountId : null}
+          ownedAccountId={ownedAccountId}
+          onSignOut={() => void leave()}
+          compact={placement === "corner"}
+        />
+      )}
     >
       <AccountBanners me={me} />
-      {current && <PlanBanner account={current} />}
-      {suspension && accountId ? <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} /> : <Outlet />}
+      {current &&
+        (current.plan === "none" && !current.deletionScheduledFor && isWorkPage(pathname) ? (
+          <PlanEnded account={current} />
+        ) : (
+          <PlanBanner account={current} />
+        ))}
+      {suspension && accountId ? (
+        <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} />
+      ) : (
+        <Outlet />
+      )}
     </Shell>
   );
 }
@@ -81,7 +134,12 @@ function AppShell() {
 function ApiUnreachable() {
   const { t } = useT();
   const router = useRouter();
-  return <FullPageError message={t("error.service_unavailable")} onRetry={() => void router.invalidate()} />;
+  return (
+    <FullPageError
+      message={t("error.service_unavailable")}
+      onRetry={() => void router.invalidate()}
+    />
+  );
 }
 
 /**
@@ -93,7 +151,8 @@ export const signedInRoute = createRoute({
   id: "signed-in",
   beforeLoad: async ({ location }) => {
     const me = await queryClient.ensureQueryData(meQuery);
-    if (!me) throw redirect({ to: "/sign-in", search: { redirect: location.href, notice: undefined } });
+    if (!me)
+      throw redirect({ to: "/sign-in", search: { redirect: location.href, notice: undefined } });
     return { me };
   },
   component: AppShell,

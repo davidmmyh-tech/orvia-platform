@@ -15,7 +15,15 @@ export function MemberRoleButton({ accountId, member }: { accountId: string; mem
           {t(errorKeyOf(error))}
         </span>
       )}
-      <Button variant="outline" size="sm" onClick={switchRole} aria-label={t(next === "admin" ? "account.role.makeAdminLabel" : "account.role.makeMemberLabel", { name: member.name })}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={switchRole}
+        aria-label={t(
+          next === "admin" ? "account.role.makeAdminLabel" : "account.role.makeMemberLabel",
+          { name: member.name },
+        )}
+      >
         {t(next === "admin" ? "account.role.makeAdmin" : "account.role.makeMember")}
       </Button>
     </>

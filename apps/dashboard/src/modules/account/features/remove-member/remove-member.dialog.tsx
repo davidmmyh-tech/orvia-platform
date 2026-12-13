@@ -9,7 +9,10 @@ import { ConfirmDialog } from "../../shared/confirm-dialog";
 /** Removes a member after asking. Waits for the API: it ends someone's access. */
 export function RemoveMemberDialog({ accountId, member }: { accountId: string; member: Member }) {
   const { t } = useT();
-  const remove = useMutation({ mutationFn: () => removeMember(accountId, member.id), onSuccess: () => refreshAccount(accountId) });
+  const remove = useMutation({
+    mutationFn: () => removeMember(accountId, member.id),
+    onSuccess: () => refreshAccount(accountId),
+  });
   return (
     <ConfirmDialog
       trigger={

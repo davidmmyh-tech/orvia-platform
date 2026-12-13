@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EMAIL_PROVIDER_NAMES } from "../infra/providers/email/email-provider.port";
+import { TEXT_MODEL_ADAPTER_NAMES } from "../infra/providers/ai/text-model.port";
 import { PAYMENT_ADAPTER_NAMES } from "../infra/providers/payments/payment-provider.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
@@ -86,6 +87,18 @@ export const envSchema = z
     PAYMENTS_GLOBAL_PROVIDER: optional(z.enum(PAYMENT_ADAPTER_NAMES)),
     /** Signs simulated payment events. Unset: POST /v1/payments/events/simulated refuses everything. Never logged. */
     PAYMENTS_SIMULATOR_SECRET: optional(z.string().min(32)),
+    /**
+     * The text model (docs/features/ai-and-chat.md): `ollama`, `simulated` (tests; needs
+     * SIMULATIONS_ENABLED) or `disabled` (AI actions refused). Switching provider is this setting.
+     * Unset: `simulated` with simulations on, else `disabled`.
+     */
+    AI_TEXT_PROVIDER: optional(z.enum(TEXT_MODEL_ADAPTER_NAMES)),
+    /** Ollama's address; on the server, the internal network. */
+    OLLAMA_URL: z.url().default("http://localhost:11434"),
+    /** The installed model that answers (`ollama list`). */
+    OLLAMA_MODEL: z.string().min(1).default("qwen3:4b"),
+    /** The simulated model only: wait between pieces, so a stream can be watched and stopped. */
+    AI_SIMULATOR_DELAY_MS: z.coerce.number().int().min(0).max(1000).default(0),
   })
   .superRefine((env, ctx) => {
     if (env.LANDING_REVALIDATE_URL && !env.LANDING_REVALIDATE_SECRET) {
@@ -100,7 +113,7 @@ export const envSchema = z
     if (env.APP_ENV === "production" && env.SIMULATIONS_ENABLED) {
       ctx.addIssue({ code: "custom", path: ["SIMULATIONS_ENABLED"], message: "must be off in production" });
     }
-    for (const key of ["EMAIL_PROVIDER", "PAYMENTS_EGYPT_PROVIDER", "PAYMENTS_GLOBAL_PROVIDER"] as const) {
+    for (const key of ["EMAIL_PROVIDER", "PAYMENTS_EGYPT_PROVIDER", "PAYMENTS_GLOBAL_PROVIDER", "AI_TEXT_PROVIDER"] as const) {
       if (env[key] === "simulated" && !env.SIMULATIONS_ENABLED) ctx.addIssue({ code: "custom", path: [key], message: "simulated needs SIMULATIONS_ENABLED=true" });
     }
     if (!env.EMAIL_PROVIDER && !env.SIMULATIONS_ENABLED) {
@@ -141,6 +154,7 @@ export const envSchema = z
       EMAIL_PROVIDER: env.EMAIL_PROVIDER ?? "simulated",
       PAYMENTS_EGYPT_PROVIDER: env.PAYMENTS_EGYPT_PROVIDER ?? fallback,
       PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? fallback,
+      AI_TEXT_PROVIDER: env.AI_TEXT_PROVIDER ?? fallback,
     };
   });
 

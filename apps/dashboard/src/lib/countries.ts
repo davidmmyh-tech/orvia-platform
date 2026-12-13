@@ -14,5 +14,7 @@ export const COUNTRY_CODES = (
 /** Every country as `{ code, name }`, sorted by name in that language. */
 export function countryOptions(locale: Locale): { code: string; name: string }[] {
   const names = new Intl.DisplayNames([locale], { type: "region" });
-  return COUNTRY_CODES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name, locale));
+  return COUNTRY_CODES.map((code) => ({ code, name: names.of(code) ?? code })).sort((a, b) =>
+    a.name.localeCompare(b.name, locale),
+  );
 }

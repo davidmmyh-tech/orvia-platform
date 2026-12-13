@@ -10,17 +10,27 @@ import { profileSchema, type ProfileValues } from "./profile.schema";
 /** Name and language. Saving switches the language at once. No markup. */
 export function useProfile(me: Me) {
   const { setLocale } = useT();
-  const form = useAppForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: { name: me.user.name, locale: me.user.locale } });
+  const form = useAppForm<ProfileValues>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: { name: me.user.name, locale: me.user.locale },
+  });
 
   const save = useMutation({
     mutationFn: (values: ProfileValues) => updateMe(values),
     onSuccess: (profile) => {
-      queryClient.setQueryData(meQuery.queryKey, (old) => (old ? { ...old, user: { ...old.user, ...profile } } : old));
+      queryClient.setQueryData(meQuery.queryKey, (old) =>
+        old ? { ...old, user: { ...old.user, ...profile } } : old,
+      );
       setLocale(profile.locale);
       form.reset({ name: profile.name, locale: profile.locale });
     },
     onError: (error) => form.setServerErrors(error),
   });
 
-  return { form, submit: form.handleSubmit((values) => save.mutate(values)), pending: save.isPending, saved: save.isSuccess && !form.formState.isDirty };
+  return {
+    form,
+    submit: form.handleSubmit((values) => save.mutate(values)),
+    pending: save.isPending,
+    saved: save.isSuccess && !form.formState.isDirty,
+  };
 }

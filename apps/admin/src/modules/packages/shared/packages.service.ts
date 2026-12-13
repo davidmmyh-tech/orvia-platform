@@ -80,6 +80,19 @@ export type TrialSettingState = Schemas["TrialSettingStateDto"];
 export type TrialSetting = Schemas["TrialSettingDto"];
 export type SetTrialSettingBody = Schemas["SetTrialSettingDto"];
 
+export type AddOnPricesState = Schemas["AddOnPricesStateDto"];
+export type AddOnPriceSetting = Schemas["AddOnPriceSettingDto"];
+export type SetAddOnPricesBody = Schemas["SetAddOnPricesDto"];
+
+/** Add-on prices (null until first saved) and the numbers to watch. */
+export async function getAddOnPrices(signal?: AbortSignal): Promise<AddOnPricesState> {
+  return unwrap(await api.GET("/v1/admin/add-on-prices", { signal }));
+}
+
+export async function updateAddOnPrices(body: SetAddOnPricesBody): Promise<AddOnPricesState> {
+  return unwrap(await api.PUT("/v1/admin/add-on-prices", { body }));
+}
+
 /** The trial setting (null until first saved) and the numbers to watch. */
 export async function getTrialSettings(signal?: AbortSignal): Promise<TrialSettingState> {
   return unwrap(await api.GET("/v1/admin/trial-settings", { signal }));
