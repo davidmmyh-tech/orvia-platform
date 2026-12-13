@@ -6,6 +6,8 @@ import { Entitlements } from "./domain/entitlements";
 import { PlanRequests } from "./domain/plan-requests";
 import { Trials } from "./domain/trials";
 
+export { entitlementsRules } from "./retention";
+
 /** Public surface for other modules (they import only this file). */
 export { Entitlements, fromLimitValue, type Plan, toLimitValue } from "./domain/entitlements";
 export { type CreditHold, Credits, type CreditSettlement } from "./domain/credits";

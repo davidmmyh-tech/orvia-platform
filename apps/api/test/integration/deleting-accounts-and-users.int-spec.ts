@@ -1,7 +1,10 @@
 // First: sets TRUST_PROXY and LOG_LEVEL before the app's config is read.
 import { savedEnv } from "./customer-auth.env";
 import { unzipSync, strFromU8 } from "fflate";
+import { RetentionRunner } from "../../src/infra/retention/retention-runner";
+import { Retention } from "../../src/modules/admin/retention/retention.module";
 import { AccountDeletions } from "../../src/modules/customer/accounts/accounts.module";
+import { RETENTION_RULE_LIST } from "../../src/retention.rules";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
@@ -123,6 +126,89 @@ describe("Deleting accounts and users (integration)", () => {
 
       t.clock.advance(GRACE_MS + 1);
       expect(await purge()).toMatchObject({ purged: 0 });
+    });
+  });
+
+  describe("through the daily retention run", () => {
+    const daily = () => t.app.get(Retention, { strict: false }).runDaily();
+    const purgeRule = RETENTION_RULE_LIST.find((rule) => rule.id === "accounts.purge")!;
+    const lastRun = (ruleId: string) => t.prisma.retentionRun.findFirst({ where: { ruleId, mode: "live" }, orderBy: { startedAt: "desc" } });
+
+    it("a dry run counts the accounts due and deletes nothing; the daily run then deletes them", async () => {
+      const a = await account();
+      await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(201);
+      t.clock.advance(GRACE_MS);
+
+      expect(await t.app.get(RetentionRunner, { strict: false }).run(purgeRule, { mode: "dry" })).toMatchObject({ status: "ok", rowsDeleted: 1 });
+      expect(await t.prisma.account.count()).toBe(1);
+
+      await daily();
+      expect(await lastRun("accounts.purge")).toMatchObject({ status: "ok", rowsDeleted: 1, moreLeft: false });
+      expect(await t.prisma.account.count()).toBe(0);
+      expect(await t.prisma.accountDeletion.findMany({ select: { status: true } })).toEqual([{ status: "completed" }]);
+    });
+
+    it("money records outlive the account: payments without card details, the credit ledger without its account", async () => {
+      const a = await account();
+      const now = t.clock.now();
+      const payment = await t.prisma.payment.create({
+        data: { accountId: a.accountId, kind: "charge", purpose: "add_on", addOnFeature: "aiCredits", addOnQuantity: 1, purchaseKey: "test-purchase-1", slot: "egypt", provider: "simulator", amount: 5000, currency: "EGP", status: "succeeded", simulated: true, cardBrand: "visa", cardLast4: "4242", cardCountry: "EG", receiptNumber: "2026-000001", createdAt: now },
+      });
+      await t.prisma.creditEntry.create({ data: { accountId: a.accountId, at: now, kind: "pack_bought", monthlyDelta: 0, packsDelta: 100, monthlyAfter: 0, packsAfter: 100, paymentId: payment.id } });
+      await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(201);
+      t.clock.advance(GRACE_MS);
+
+      expect(await daily()).toMatchObject({ failed: 0 });
+      expect(await t.prisma.account.count()).toBe(0);
+      expect(await t.prisma.payment.findMany({ select: { accountId: true, amount: true, receiptNumber: true, cardBrand: true, cardLast4: true, cardCountry: true } })).toEqual([
+        { accountId: null, amount: 5000, receiptNumber: "2026-000001", cardBrand: null, cardLast4: null, cardCountry: "EG" },
+      ]);
+      expect(await t.prisma.creditEntry.findMany({ select: { accountId: true, packsDelta: true, paymentId: true } })).toEqual([{ accountId: null, packsDelta: 100, paymentId: payment.id }]);
+      expect(await t.prisma.creditBalance.count()).toBe(0);
+    });
+
+    it("account_purge_paused still holds the purge alone, and retention_paused holds everything", async () => {
+      const a = await account();
+      await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(201);
+      t.clock.advance(GRACE_MS);
+
+      await t.setFlag("account_purge_paused", true);
+      await daily();
+      expect(await lastRun("accounts.purge")).toMatchObject({ status: "ok", rowsDeleted: 0, moreLeft: false });
+      expect(await t.prisma.account.count()).toBe(1);
+
+      await t.setFlag("account_purge_paused", false);
+      await t.setFlag("retention_paused", true);
+      expect(await daily()).toMatchObject({ paused: true });
+      expect(await t.prisma.account.count()).toBe(1);
+    });
+
+    it("removes expired sign-ups, links and invites, and leaves those still open", async () => {
+      const a = await account();
+      const now = t.clock.now();
+      const at = (ms: number) => new Date(now.getTime() + ms);
+      const signup = (email: string, expiresAt: Date) => ({ email, name: "Test Person", passwordHash: "test-hash", locale: "en" as const, businessName: "Test Business 3", billingCountry: "EG", tokenHash: `test-${email}`, expiresAt, createdAt: now });
+      await t.prisma.pendingSignup.deleteMany();
+      await t.prisma.pendingSignup.createMany({ data: [signup("late-1@example.test", at(-1)), signup("open-1@example.test", at(DAY_MS))] });
+      const other = await user("member-2@example.test");
+      await t.prisma.userToken.createMany({
+        data: [
+          { userId: a.owner.id, kind: "password_reset", tokenHash: "test-token-late", expiresAt: at(-1), createdAt: now },
+          { userId: other.id, kind: "password_reset", tokenHash: "test-token-open", expiresAt: at(DAY_MS), createdAt: now },
+        ],
+      });
+      const invite = (email: string, expiresAt: Date) =>
+        t.prisma.invite.create({ data: { accountId: a.accountId, email, tokenHash: `test-${email}`, expiresAt, createdAt: now, workspaces: { create: { workspaceId: a.workspaces[0]!.id } } } });
+      await invite("late-2@example.test", at(-1));
+      await invite("open-2@example.test", at(DAY_MS));
+
+      expect(await daily()).toMatchObject({ paused: false, failed: 0, rowsDeleted: 3 });
+
+      expect(await t.prisma.pendingSignup.findMany({ select: { email: true } })).toEqual([{ email: "open-1@example.test" }]);
+      expect(await t.prisma.userToken.findMany({ select: { tokenHash: true } })).toEqual([{ tokenHash: "test-token-open" }]);
+      expect(await t.prisma.invite.findMany({ select: { email: true } })).toEqual([{ email: "open-2@example.test" }]);
+      expect(await t.prisma.inviteWorkspace.count()).toBe(1);
+      expect(await t.prisma.account.count()).toBe(1);
     });
   });
 

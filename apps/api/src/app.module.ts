@@ -8,6 +8,7 @@ import { AdminModule } from "./modules/admin/admin.module";
 import { MonitoringModule, RequestTimingMiddleware } from "./modules/admin/monitoring/monitoring.module";
 import { CustomerModule } from "./modules/customer/customer.module";
 import { PublicModule } from "./modules/public/public.module";
+import { RetentionRulesModule } from "./retention.rules";
 
 /**
  * The HTTP API. Each business module is added here as it is built (SETUP.md step 0.2).
@@ -18,7 +19,7 @@ import { PublicModule } from "./modules/public/public.module";
  */
 @Module({
   // MonitoringModule again here (same instance) so the timing middleware below can resolve.
-  imports: [InfraModule, SecurityModule, AdminModule, CustomerModule, PublicModule, MonitoringModule],
+  imports: [InfraModule, RetentionRulesModule, SecurityModule, AdminModule, CustomerModule, PublicModule, MonitoringModule],
   providers: [
     // Every response has one of two shapes: `{ data }` on success, ErrorResponse on failure.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

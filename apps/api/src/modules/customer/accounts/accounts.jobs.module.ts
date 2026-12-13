@@ -1,18 +1,16 @@
-import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { FlagsModule } from "../../admin/flags/flags.module";
 import { CustomerAuthModule } from "../auth/auth.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { AccountDeletions } from "./domain/account-deletions";
 import { AccountLifecycle } from "./domain/account-lifecycle";
-import { PURGE_DELETED_QUEUE, PurgeDeletedProcessor } from "./jobs/purge-deleted.processor";
 
-/** Public surface, for tests. */
-export { PURGE_DELETED_QUEUE, PurgeDeletedProcessor } from "./jobs/purge-deleted.processor";
-
-/** Accounts' scheduled jobs. Only the worker imports this. */
+/**
+ * What the worker needs of accounts: the purge of deleted accounts. It has no job of its own;
+ * the daily retention run starts it through the rule `accounts.purge` (retention.ts).
+ */
 @Module({
-  imports: [BullModule.registerQueue({ name: PURGE_DELETED_QUEUE }), CustomerAuthModule, FlagsModule, NotificationsModule],
-  providers: [AccountDeletions, AccountLifecycle, PurgeDeletedProcessor],
+  imports: [CustomerAuthModule, FlagsModule, NotificationsModule],
+  providers: [AccountDeletions, AccountLifecycle],
 })
 export class AccountsJobsModule {}

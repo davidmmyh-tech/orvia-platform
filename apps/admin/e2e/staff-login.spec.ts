@@ -6,7 +6,7 @@ const admin = () => JSON.parse(readFileSync(ADMIN_FILE, "utf8")) as { username: 
 
 async function signIn(page: Page, username: string, password: string, labels = { username: "Username", password: "Password", submit: "Sign in" }) {
   await page.getByLabel(labels.username, { exact: true }).fill(username);
-  await page.getByLabel(labels.password).fill(password);
+  await page.getByLabel(labels.password, { exact: true }).fill(password);
   await page.getByRole("button", { name: labels.submit }).click();
 }
 

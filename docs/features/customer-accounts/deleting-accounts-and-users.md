@@ -116,12 +116,12 @@ flowchart LR
   - that nobody can work in it from now on, and that it is deleted on the date shown unless they cancel;
   - whether their user goes too: "Your user is deleted with it", or "Your user stays, because you also work in {accounts}";
   - for "Delete my user", the accounts they leave;
-  - that records the law requires are kept (once plan 05 adds them), and that they can export first.
+  - that records the law requires are kept (payments and the credit ledger, without the account or the card's details: data-retention.md), and that they can export first.
 - **Invites into an account being deleted** are refused (`account_pending_deletion`) on preview and accept. They work again if the deletion is canceled.
 - **Export** is one ZIP file: `data.json` (the account's country, currency and dates, its workspaces, members with name, email, role and workspaces, and open invites) and a `files/` folder with every file the account's work holds, one folder per workspace id (images, assets, models and any other file later plans store). `data.json` carries an `exportVersion`, raised when its layout changes. No password hashes, tokens or session data. Today the account holds no files, so `files/` is empty and the ZIP is built on request. When the plan that adds file storage lands, export becomes a job: it builds the ZIP in storage, and emails the owner a download link that expires. That plan adds its files to the export and the purge, with tests.
 - **Grace period: 14 days**, counted from the request. Canceling restores everything as it was: nothing is deleted before the purge.
-- **The purge job** runs daily (queue `accounts.purge-deleted`, on the same scheduler as part A's clean-up). It takes each `scheduled` row whose due date has passed, deletes the account (and the user, by the rule above) in one transaction, marks the row `completed`, then sends the emails. One summary log line per run: counts only. A deletion that fails is retried the next day and logged at `error`; the others go on.
-- **Pausing the purge:** the staff flag `account_purge_paused` (off by default, so the purge runs) holds every purge during an incident, with no deploy. Due deletions wait, still scheduled, and run on the first day after it is turned off. Asking and canceling keep working.
+- **The purge** runs daily, started by the retention run as the rule `accounts.purge` (data-retention.md); it has no job of its own. It takes each `scheduled` row whose due date has passed, deletes the account (and the user, by the rule above) in one transaction, marks the row `completed`, then sends the emails. One summary log line per run: counts only. A deletion that fails is retried the next day and logged at `error`; the others go on.
+- **Pausing the purge:** the staff flag `account_purge_paused` (off by default, so the purge runs) holds every purge during an incident, with no deploy. `retention_paused` holds it too, with every other retention rule. Due deletions wait, still scheduled, and run on the first day after it is turned off. Asking and canceling keep working.
 - **Emails,** each in the reader's language:
   - the owner: deletion started (with the date and how to cancel), and user deleted if their user goes;
   - admins and members of the account: deletion canceled, account deleted. They get no email when it starts; the account stops for them then and shows as being deleted;
@@ -153,7 +153,7 @@ Agreed 2026-12-12:
 ## Links
 
 - Swagger operations: `accounts_deletion`, `accounts_requestDeletion`, `accounts_cancelDeletion`, `accounts_export`, `me_deletionPreview`, `me_delete`
-- Code: `apps/api/src/modules/customer/accounts/domain/account-deletions.ts` (the rules), `jobs/purge-deleted.processor.ts`; dashboard `modules/account` (settings, deletion) and `modules/settings` (Delete my user)
+- Code: `apps/api/src/modules/customer/accounts/domain/account-deletions.ts` (the rules), `retention.ts` (the rule that starts the purge); dashboard `modules/account` (settings, deletion) and `modules/settings` (Delete my user)
 - Log events: `accounts.deletion_requested`, `accounts.deletion_canceled`, `accounts.account_purged`, `accounts.purge_ran`, `accounts.purge_failed`, `accounts.purge_paused`, `accounts.user_deleted`, `accounts.exported`
 - Plan: `plans/01-customer-accounts.md` (Delete my user; Delete account and data)
 - Part B: [members-and-workspaces.md](members-and-workspaces.md) (deleting one workspace)

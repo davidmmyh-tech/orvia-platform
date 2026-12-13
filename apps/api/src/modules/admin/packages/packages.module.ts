@@ -10,6 +10,8 @@ import { PricingTextController } from "./features/pricing-text/pricing-text.cont
 import { TrialSettingsController } from "./features/trial-settings/trial-settings.controller";
 import { VatNotesController } from "./features/vat-notes/vat-notes.controller";
 
+export { packagesRules } from "./retention";
+
 /** Public surface: the public read (modules/public/packages) and, later, subscriptions. */
 export { Packages, PUBLIC_PACKAGES_CACHE_KEY } from "./domain/packages";
 export { PublicPackagesDto } from "./domain/package.dto";

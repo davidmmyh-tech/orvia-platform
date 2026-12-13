@@ -3,7 +3,13 @@
 #   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> docker compose -f compose.staging.yml up -d --wait
 name: orvia-staging
 
+# Every container's log is capped: 5 files of 10 MB, the oldest dropped (plan 09, application logs).
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
 x-app: &app
+  logging: *logging
   image: ${API_IMAGE:?Set API_IMAGE to the image tag to deploy}
   env_file: /etc/orvia/staging/api.env
   restart: unless-stopped
@@ -43,6 +49,7 @@ services:
   # The landing (Next server). Reads CMS content from api on the internal network; the worker
   # calls its /api/revalidate after a publish. Caddy refuses that path from outside.
   landing:
+    logging: *logging
     image: ${LANDING_IMAGE:?Set LANDING_IMAGE to the image tag to deploy}
     env_file: /etc/orvia/staging/landing.env
     restart: unless-stopped
@@ -57,6 +64,7 @@ services:
     deploy: { resources: { limits: { memory: 256m } } }
 
   postgres:
+    logging: *logging
     image: postgres:18-alpine
     restart: unless-stopped
     env_file: /etc/orvia/staging/postgres.env
@@ -70,6 +78,7 @@ services:
     deploy: { resources: { limits: { memory: 512m } } }
 
   redis:
+    logging: *logging
     image: redis:8-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]

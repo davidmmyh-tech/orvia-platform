@@ -24,6 +24,7 @@ export { AccountLifecycle } from "./domain/account-lifecycle";
 export type { Membership } from "./domain/membership";
 export { AccountDeletions } from "./domain/account-deletions";
 export { accountPendingDeletion } from "./domain/errors";
+export { accountsRules } from "./retention";
 
 /**
  * Members and roles, invites, workspace access and workspaces

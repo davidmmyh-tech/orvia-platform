@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Two things every feature needs (feature-creation skill). **Flags** let an admin stop a feature, or keep a new one closed, without a deploy. **Audit events** record who changed what, for good: logs can be dropped, these cannot. Both are platform pieces: features use them, and they have no customer-facing side.
+Two things every feature needs (feature-creation skill). **Flags** let an admin stop a feature, or keep a new one closed, without a deploy. **Audit events** record who changed what, and outlive the logs: the before and after of a change are cleared after 1 year and the event is deleted after 2 (data-retention.md). Both are platform pieces: features use them, and they have no customer-facing side.
 
 ## Main flow
 

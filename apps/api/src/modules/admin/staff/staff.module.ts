@@ -7,6 +7,8 @@ import { ResetStaffPasswordController } from "./features/reset-staff-password/re
 import { ResetStaffPasswordService } from "./features/reset-staff-password/reset-staff-password.service";
 import { UpdateStaffController } from "./features/update-staff/update-staff.controller";
 
+export { staffRules } from "./retention";
+
 /** Public surface, used by the staff:create and staff:reset-password scripts. */
 export { CreateStaffService } from "./features/create-staff/create-staff.service";
 export { ResetStaffPasswordService } from "./features/reset-staff-password/reset-staff-password.service";

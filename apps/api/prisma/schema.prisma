@@ -995,7 +995,8 @@ model CreditBalance {
 /// Append-only: every change to an account's credits, with the balances after it.
 model CreditEntry {
   id           String          @id @default(uuid()) @db.Uuid
-  accountId    String          @map("account_id") @db.Uuid
+  /// Null once the account is purged: the ledger stays.
+  accountId    String?         @map("account_id") @db.Uuid
   at           DateTime
   kind         CreditEntryKind
   monthlyDelta Int             @map("monthly_delta")
@@ -1007,7 +1008,7 @@ model CreditEntry {
   /// Resets: { allowance, carried }; spending: what used it, with the provider's token counts.
   detail       Json?
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
   @@index([accountId, at])
   @@map("credit_entries")
@@ -1106,4 +1107,50 @@ model ChatMessage {
 
   @@index([conversationId, createdAt])
   @@map("chat_messages")
+}
+
+// ---------------------------------------------------------------------------
+// Data retention (docs/features/data-retention.md). Rules are declared in code (src/retention.rules.ts).
+
+enum RetentionRunMode {
+  /// Deletes or clears what the rule covers.
+  live
+  /// Counts what a live run would touch; changes nothing.
+  dry
+
+  @@map("retention_run_mode")
+}
+
+enum RetentionRunStatus {
+  ok
+  failed
+  /// Skipped: `retention_paused` was on.
+  paused
+
+  @@map("retention_run_status")
+}
+
+/// One run of one retention rule: counts and times only, never row content.
+model RetentionRun {
+  id             String             @id @default(uuid()) @db.Uuid
+  /// The rule's id in the registry, for example `retention.runs`.
+  ruleId         String             @map("rule_id")
+  mode           RetentionRunMode
+  status         RetentionRunStatus
+  startedAt      DateTime           @map("started_at")
+  finishedAt     DateTime           @map("finished_at")
+  /// For a dry run: the rows a live run would delete.
+  rowsDeleted    Int                @default(0) @map("rows_deleted")
+  /// For a dry run: the rows a live run would clear.
+  rowsAnonymised Int                @default(0) @map("rows_anonymised")
+  /// True when the run stopped at its time budget with rows left; the next run continues.
+  moreLeft       Boolean            @default(false) @map("more_left")
+  /// A stable code, never the error text.
+  errorCode      String?            @map("error_code")
+  /// The staff member who started it from the admin; null for the daily run.
+  requestedById  String?            @map("requested_by_id") @db.Uuid
+
+  @@index([ruleId, startedAt(sort: Desc)])
+  @@index([startedAt(sort: Desc), id(sort: Desc)])
+  @@map("retention_runs")
 }

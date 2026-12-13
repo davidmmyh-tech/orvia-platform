@@ -47,3 +47,24 @@ docker run --rm --network orvia-staging_internal \
 ```
 
 Bring the age private key to the server only for the drill, and delete it afterwards.
+
+## Restoring a backup
+
+A backup holds rows that were deleted after it was taken. Every restore, the drill included, applies the retention rules again before anyone uses the app (`docs/features/data-retention.md`):
+
+1. Stop `api` and `worker` in that environment (`docker compose -f compose.<env>.yml stop api worker`).
+2. Run `restore.sh` as above.
+3. Apply the migrations the backup does not have: `docker compose -f compose.<env>.yml run --rm migrate`.
+4. See what the rules would remove, then apply them:
+
+   ```bash
+   docker compose -f compose.<env>.yml run --rm api node dist/scripts/retention-run.js --dry
+   docker compose -f compose.<env>.yml run --rm api node dist/scripts/retention-run.js
+   ```
+
+   It prints counts only and exits 1 if it could not finish (retention paused, or a rule failed: the admin's Data retention page says which).
+5. Start `api` and `worker`.
+
+What it cannot redo: a deletion a person made at once and that no rule describes (a workspace deleted by its owner, a user with no account of their own). Those come back with the backup; delete them again by hand from the audit trail if a restore to production is ever needed.
+
+In the drill, the purge of accounts whose 14 days have passed sends its "account deleted" emails from staging. Keep staging's email on the simulator, or turn `account_purge_paused` on in staging before step 4.

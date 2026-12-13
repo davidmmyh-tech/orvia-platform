@@ -171,8 +171,16 @@ export class AccountDeletions {
     return "deleted";
   }
 
-  /** Deletes every account whose grace period has passed, one at a time. A failure waits for the next run. */
-  async purgeDue(): Promise<{ purged: number; failed: number; paused: boolean }> {
+  /** Accounts whose deletion is due now: what the next purge would delete. */
+  countDue(): Promise<number> {
+    return this.prisma.accountDeletion.count({ where: { status: "scheduled", dueAt: { lte: this.clock.now() } } });
+  }
+
+  /**
+   * Deletes every account whose grace period has passed, one at a time. A failure waits for the next run.
+   * `shouldStop` is asked before each account: the retention runner's time budget.
+   */
+  async purgeDue(shouldStop: () => boolean = () => false): Promise<{ purged: number; failed: number; paused: boolean }> {
     if (await this.flags.isEnabled("account_purge_paused")) {
       this.logger.warn({ event: AccountsEvent.purgePaused }, "Account purge paused by flag");
       return { purged: 0, failed: 0, paused: true };
@@ -181,6 +189,7 @@ export class AccountDeletions {
     let purged = 0;
     let failed = 0;
     for (const row of due) {
+      if (shouldStop()) break;
       try {
         await this.purgeOne(row);
         purged++;
@@ -201,6 +210,8 @@ export class AccountDeletions {
     const requester = await this.prisma.user.findUnique({ where: { id: row.requestedById }, select: { id: true, name: true, email: true, locale: true } });
 
     const userDeleted = await this.prisma.$transaction(async (tx) => {
+      // Payments stay, without their account or the card's details (retention rule billing.payment_cards).
+      await tx.payment.updateMany({ where: { accountId: row.accountId }, data: { cardBrand: null, cardLast4: null } });
       // Workspaces, members, access rows, invites and suspensions go with it (ON DELETE CASCADE).
       await tx.account.deleteMany({ where: { id: row.accountId } });
       // Recovery requests hold no foreign key (admin-views-bounces-and-recovery.md): deleted here, with the answers.

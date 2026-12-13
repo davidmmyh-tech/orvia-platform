@@ -4,6 +4,8 @@ import { EmailSuppressions } from "./domain/email-suppressions";
 import { Notifications, SEND_EMAIL_QUEUE } from "./domain/notifications";
 import { EmailWebhookController } from "./features/email-webhook/email-webhook.controller";
 
+export { notificationsRules } from "./retention";
+
 /** Public surface for other modules (they import only this file). */
 export { Notifications, SEND_EMAIL_QUEUE, type SendEmailJob } from "./domain/notifications";
 export type { EmailMessage, EmailTemplate } from "./domain/email-templates";

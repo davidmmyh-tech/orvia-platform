@@ -2,6 +2,9 @@ import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { AppConfig } from "../../config/app-config";
 
+/** How long a finished or failed job stays in Redis (retention rule `platform.finished_jobs`). */
+export const FINISHED_JOB_KEEP_SECONDS = 7 * 24 * 60 * 60;
+
 /**
  * BullMQ on the shared Redis (SETUP.md step 0.7).
  *
@@ -22,9 +25,9 @@ import { AppConfig } from "../../config/app-config";
         defaultJobOptions: {
           attempts: 5,
           backoff: { type: "exponential", delay: 5_000 },
-          removeOnComplete: { count: 1_000 },
-          // Failed jobs are kept so the admin can inspect and retry them.
-          removeOnFail: false,
+          removeOnComplete: { age: FINISHED_JOB_KEEP_SECONDS, count: 1_000 },
+          // Failed jobs are kept a week so the admin can inspect and retry them.
+          removeOnFail: { age: FINISHED_JOB_KEEP_SECONDS },
         },
       }),
     }),

@@ -7,6 +7,7 @@ import {
 import {
   Activity,
   Building2,
+  CalendarClock,
   CreditCard,
   FileText,
   KeyRound,
@@ -124,6 +125,12 @@ function AppShell() {
             <Link to="/flags" className={sideNavLinkClassName}>
               <ToggleRight aria-hidden />
               Feature flags
+            </Link>
+          )}
+          {staff.role === "admin" && (
+            <Link to="/retention" className={sideNavLinkClassName}>
+              <CalendarClock aria-hidden />
+              Data retention
             </Link>
           )}
         </>

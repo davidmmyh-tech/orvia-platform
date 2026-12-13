@@ -1,0 +1,66 @@
+# Providers
+
+Outside services the product calls: AI models, email, payments, and file storage. One folder per
+provider, with:
+
+- `README.md`: how we use it. Only what we use and how.
+- The provider's full API, so we know what is available: `openapi.yaml` where the vendor publishes
+  one (Ollama), or the vendor's generic reference (Runware, in `docs/`). Large, changing copies such
+  as Runware's per-model OpenAPI documents live in `plans/providers/` instead, which git ignores.
+  Each copy says where it came from and when.
+
+## Rule: a port, an adapter, a registry
+
+Modules inject a port and never import a vendor's SDK or URL (lint-enforced). Code lives in
+`apps/api/src/infra/providers/<capability>/`:
+
+| Part | File | What it does |
+| --- | --- | --- |
+| Port | `<capability>.port.ts` | The interface modules use, and the injection token |
+| Adapters | `adapters/<name>.adapter.ts` | One per vendor, plus the simulator; only these touch the vendor |
+| Registry | `<capability>.registry.ts` | Builds the adapter named by config; the only switch on names |
+| Contract | `contract/<capability>.contract.ts` | Tests every adapter, the simulator included, against the same expectations |
+| Errors | `provider-error.ts` | Vendor errors mapped to our codes, with `retryable` set |
+
+Every call goes through `callProvider` (`call-provider.ts`): timeout, retries with a limit for
+retryable errors, and a log line per call (provider, operation, outcome, duration; never a secret or
+a person's text).
+
+## Switching a provider
+
+A config change and a restart. Adding one:
+
+1. Write an adapter that passes the contract tests.
+2. Add its name to the capability's adapter-name list and a case to the registry.
+3. Add its settings to the env schema (secrets are never logged).
+4. Write its folder here.
+
+## Simulators
+
+Every capability has a simulator. It needs `SIMULATIONS_ENABLED=true`, which is off by default and
+refused in production. Local development and the tests use it.
+
+## Cost
+
+Every AI call has a cost in US dollars, and `AiRunner` charges it as credits (`docs/features/ai-and-chat.md`).
+Two kinds of provider:
+
+- Reports its own cost per call (Runware, with `includeCost`): the adapter returns it as
+  `costMicroUsd` and the runner charges that.
+- Reports tokens only (Ollama): staff set the token prices and the runner prices the tokens.
+
+Media (images, 3D) is priced per output, so it needs a price per model that staff set, used to hold
+the most an action may cost before the call.
+
+## Current providers
+
+| Capability | Provider | Status | Folder |
+| --- | --- | --- | --- |
+| Text model | Ollama (local, `qwen3:4b`) | built (plan 06); to be removed when text moves to Runware (plan 06, part C) | [ollama](ollama/README.md) |
+| Text model | Runware text models | decided 2026-12-13, not built | [runware](runware/README.md) |
+| Media: images and 3D | Runware | decided 2026-12-13, not built | [runware](runware/README.md) |
+| Email | Resend | built (plan 04) | `apps/api/src/infra/providers/email/` |
+| Payments | Simulator; real gateways open | simulated (plan 05) | `apps/api/src/infra/providers/payments/` |
+| File storage | Local disk | planned (plan 07, part B) | not yet |
+
+Decisions and open items for each provider live in its own README and in `docs/later-decisions.md`.

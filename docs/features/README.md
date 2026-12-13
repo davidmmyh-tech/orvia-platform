@@ -13,3 +13,4 @@ How each Orvia feature works: its purpose, flow and rules. One file per feature,
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
 | Billing: packages, subscriptions and payments, trial and limits, add-ons and AI credits (parts A to D built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
 | AI and chat | api, dashboard, admin | [ai-and-chat.md](ai-and-chat.md) |
+| Data retention (chat's rules still owed, with plan 08) | api, admin | [data-retention.md](data-retention.md) |

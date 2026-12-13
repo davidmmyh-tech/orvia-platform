@@ -43,6 +43,7 @@ export { clearCustomerSessionCookie, setCustomerSessionCookie } from "./domain/s
 export { SignInLimiter } from "./domain/sign-in-limiter";
 export { UserSessionStore } from "./domain/user-session.store";
 export { PasswordHasher } from "../../../common/security/password";
+export { customerAuthRules } from "./retention";
 
 /**
  * Customer sign-up, sign-in, sessions and profile (docs/features/customer-accounts/sign-up-and-sign-in.md).

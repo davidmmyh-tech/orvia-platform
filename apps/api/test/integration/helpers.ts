@@ -54,7 +54,7 @@ export async function createTestApp() {
     /** Each test owns its data: empty tables and Redis (sessions, rate limits). */
     reset: async () => {
       await prisma.$executeRawUnsafe(
-        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions, account_suspensions, account_recovery_requests, email_suppressions, packages, package_versions, package_prices, vat_notes, pricing_texts, subscriptions, subscription_periods, payments, saved_cards, payment_events, refund_requests, receipt_counters, trial_settings, account_trials, trial_claims, account_limit_overrides, add_on_settings, account_add_ons, credit_balances, credit_entries, ai_settings, chat_conversations, chat_messages CASCADE",
+        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_deploys, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions, account_suspensions, account_recovery_requests, email_suppressions, packages, package_versions, package_prices, vat_notes, pricing_texts, subscriptions, subscription_periods, payments, saved_cards, payment_events, refund_requests, receipt_counters, trial_settings, account_trials, trial_claims, account_limit_overrides, add_on_settings, account_add_ons, credit_balances, credit_entries, ai_settings, chat_conversations, chat_messages, retention_runs CASCADE",
       );
       await redis.flushdb();
     },

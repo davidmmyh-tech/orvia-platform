@@ -14,7 +14,6 @@ export const CustomerAuthEvent = {
   passwordChanged: "users.password_changed",
   emailChangeRequested: "users.email_change_requested",
   emailChanged: "users.email_changed",
-  expiredRemoved: "auth.expired_removed",
 } as const;
 
 /** Why a sign-in failed. Logged as a code; the client sees invalid_credentials, email_not_verified or sign_in_delayed. */

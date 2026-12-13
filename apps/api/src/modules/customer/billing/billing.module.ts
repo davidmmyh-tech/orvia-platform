@@ -19,6 +19,8 @@ import { PaymentsController } from "./features/payments/payments.controller";
 import { SubscriptionController } from "./features/subscription/subscription.controller";
 import { UsageController } from "./features/usage/usage.controller";
 
+export { billingRules } from "./retention";
+
 /** Public surface: the admin's billing pages and the worker's jobs use these. */
 export { BillingRecords, type PaymentFilter } from "./domain/billing-records";
 export { Refunds } from "./domain/refunds";

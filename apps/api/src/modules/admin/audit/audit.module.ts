@@ -3,6 +3,7 @@ import { ListAuditEventsController } from "./features/list-audit-events/list-aud
 
 /** Public surface for other modules (they import only this file). */
 export { AuditEventDto, toAuditEvent } from "./domain/audit-event.dto";
+export { auditRules } from "./retention";
 
 /**
  * The admin's read of audit events (docs/features/feature-flags-and-audit.md). Modules write

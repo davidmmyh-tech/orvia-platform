@@ -36,7 +36,7 @@ sequenceDiagram
 - **Opening the link is the first sign-in.** It sets `accounts.activated_at`, which starts the trial (plan 05).
 - **Tokens:** 32 random bytes, only a SHA-256 hash stored, single use. Verification: 24 hours. Reset and email change: 1 hour. A new token of the same kind ends the previous one.
 - **Tokens travel in the URL fragment** (`#token=…`), never the query string, so they stay out of server logs and `Referer` headers. The page sends the token in the request body, then removes it from the address bar.
-- **Expired** pending sign-ups and tokens are removed by a daily job.
+- **Expired** pending sign-ups and tokens are removed by the daily retention run (data-retention.md).
 
 ## Routes
 

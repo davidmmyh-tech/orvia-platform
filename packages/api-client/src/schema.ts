@@ -2120,6 +2120,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every retention rule, with its last runs
+         * @description Admin role only. The rules are declared in code, in a fixed order; each carries its last live run and its last dry run.
+         */
+        get: operations["retention_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention runs, newest first
+         * @description Admin role only. Live and dry runs of every rule, or of one rule. Counts and times only. Pass nextCursor as cursor for older runs.
+         */
+        get: operations["retention_listRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention/rules/{ruleId}/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count what a rule would delete or clear now
+         * @description Admin role only. Runs the rule's own query as a count and changes nothing, so it also works while `retention_paused` is on. Answers when the count is done. Writes the audit event `retention.dry_run_requested` with the counts. A run that failed is returned with status `failed` and its `errorCode`.
+         */
+        post: operations["retention_dryRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/chat/conversations": {
         parameters: {
             query?: never;
@@ -2942,7 +3002,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -5122,6 +5182,183 @@ export interface components {
              * @example 1000
              */
             creditMicroUsd: number | null;
+        };
+        /** @enum {string} */
+        RetentionRuleKind: "expire" | "age" | "withParent" | "anonymise" | "keep" | "custom" | "external";
+        /**
+         * @description `anonymise`: by age, or inside the account purge.
+         * @enum {string}
+         */
+        RetentionTrigger: "age" | "account-deleted";
+        /**
+         * @description `dry` counted what a live run would touch and changed nothing.
+         * @enum {string}
+         */
+        RetentionRunMode: "live" | "dry";
+        /**
+         * @description `paused`: skipped because `retention_paused` was on.
+         * @enum {string}
+         */
+        RetentionRunStatus: "ok" | "failed" | "paused";
+        RetentionRunDto: {
+            /**
+             * Format: uuid
+             * @example 8d0f7c3e-1a2b-4c5d-9e8f-0a1b2c3d4e5f
+             */
+            id: string;
+            /**
+             * @description The rule's id in the registry.
+             * @example retention.runs
+             */
+            ruleId: string;
+            /**
+             * @description `dry` counted what a live run would touch and changed nothing.
+             * @example dry
+             */
+            mode: components["schemas"]["RetentionRunMode"];
+            /**
+             * @description `paused`: skipped because `retention_paused` was on.
+             * @example ok
+             */
+            status: components["schemas"]["RetentionRunStatus"];
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string;
+            /**
+             * @description Rows deleted; for a dry run, the rows a live run would delete.
+             * @example 12
+             */
+            rowsDeleted: number;
+            /**
+             * @description Rows whose fields were cleared; for a dry run, the rows a live run would clear.
+             * @example 0
+             */
+            rowsAnonymised: number;
+            /**
+             * @description The run stopped at its time budget with rows left; the next run continues.
+             * @example false
+             */
+            moreLeft: boolean;
+            /**
+             * @description A stable code when the run failed, never the error text.
+             * @example null
+             */
+            errorCode: string | null;
+            /**
+             * Format: uuid
+             * @description The staff member who started it; null for the daily run.
+             */
+            requestedById: string | null;
+        };
+        RetentionRuleDto: {
+            /**
+             * @description Dotted and unique.
+             * @example retention.runs
+             */
+            id: string;
+            /**
+             * @description The module that owns the rule.
+             * @example retention
+             */
+            module: string;
+            /** @example age */
+            kind: components["schemas"]["RetentionRuleKind"];
+            /**
+             * @description The model the rule covers, or for `external` the system that holds the data.
+             * @example RetentionRun
+             */
+            target: string;
+            /**
+             * @description Whether the data can identify a person.
+             * @example false
+             */
+            personalData: boolean;
+            /** @example The record of each retention run (counts only) is deleted 12 months after the run. */
+            description: string;
+            /**
+             * @description Whether the daily run applies it. The others are done by the database, by the account purge, or by nobody (`keep`, `external`).
+             * @example true
+             */
+            scheduled: boolean;
+            /**
+             * @description `expire`, `age` and `anonymise` by age: the date field counted from.
+             * @example startedAt
+             */
+            field: string | null;
+            /**
+             * @description `age` and `anonymise` by age: the days after which it applies.
+             * @example 365
+             */
+            days: number | null;
+            /**
+             * @description `withParent`: the model whose removal removes these rows.
+             * @example null
+             */
+            parent: string | null;
+            /**
+             * @description `anonymise`: the fields cleared.
+             * @example null
+             */
+            fields: string[] | null;
+            /**
+             * @description `anonymise`: by age, or inside the account purge.
+             * @example null
+             */
+            trigger: components["schemas"]["RetentionTrigger"] | null;
+            /**
+             * @description `keep`: why it is kept.
+             * @example null
+             */
+            reason: string | null;
+            /**
+             * Format: date
+             * @description `keep`: when the reason is looked at again.
+             * @example null
+             */
+            reviewBy: string | null;
+            /**
+             * @description `keep`: the law or duty behind it.
+             * @example null
+             */
+            legalBasis: string | null;
+            /**
+             * @description `external`: how long the system keeps it.
+             * @example null
+             */
+            period: string | null;
+            /**
+             * @description `external`: where the period is set.
+             * @example null
+             */
+            setBy: string | null;
+            /** @description The last live run, the daily one or one started by staff. Null: never ran. */
+            lastRun: components["schemas"]["RetentionRunDto"] | null;
+            /** @description The last dry run. Null: never asked. */
+            lastDryRun: components["schemas"]["RetentionRunDto"] | null;
+        };
+        RetentionOverviewDto: {
+            /**
+             * @description `retention_paused` is on: the daily run deletes and clears nothing.
+             * @example false
+             */
+            paused: boolean;
+            /**
+             * Format: date-time
+             * @description When the daily run next starts. Null until a worker has started once.
+             */
+            nextRunAt: string | null;
+            /** @description Every rule, in registry order. */
+            rules: components["schemas"]["RetentionRuleDto"][];
+        };
+        RetentionRunPageDto: {
+            /** @description This page's items. */
+            items: components["schemas"]["RetentionRunDto"][];
+            /**
+             * @description Pass it back for the next page; null on the last page.
+             * @example 1042
+             */
+            nextCursor: string | null;
         };
         ChatTextEventDto: {
             /** @example Three ideas */
@@ -11967,6 +12204,159 @@ export interface operations {
                 };
             };
             /** @description `conflict`: saved by someone else since it was read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionOverviewDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_listRuns: {
+        parameters: {
+            query?: {
+                /** @description Only runs of this rule. */
+                ruleId?: string;
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionRunPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (bad filter or limit) or `bad_request` (invalid cursor). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_dryRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The rule's id, from `retention_get`. */
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionRunDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not an admin) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such rule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the rule is running now, or it is not one the daily run applies (`scheduled` false). */
             409: {
                 headers: {
                     [name: string]: unknown;

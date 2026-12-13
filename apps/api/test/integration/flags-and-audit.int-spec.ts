@@ -29,6 +29,7 @@ describe("Feature flags and audit events (integration)", () => {
         { key: "customer_subscriptions", enabled: false, updatedAt: null, updatedById: null },
         { key: "add_ons", enabled: false, updatedAt: null, updatedById: null },
         { key: "ai_chat", enabled: false, updatedAt: null, updatedById: null },
+        { key: "retention_paused", enabled: false, updatedAt: null, updatedById: null },
       ]);
     });
 

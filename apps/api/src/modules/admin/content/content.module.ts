@@ -12,6 +12,8 @@ import { RollbackEntryController } from "./features/rollback-entry/rollback-entr
 import { SaveDraftController } from "./features/save-draft/save-draft.controller";
 import { SeedContentService } from "./features/seed-content/seed-content.service";
 
+export { contentRules } from "./retention";
+
 /** Public surface: the content:seed script, and the queue for tests. */
 export { SeedContentService } from "./features/seed-content/seed-content.service";
 export { type DeployLandingJob, LANDING_DEPLOY_QUEUE } from "./domain/landing-deploys";

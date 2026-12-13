@@ -70,7 +70,7 @@ erDiagram
     account_members ||--o{ workspace_access : "may open"
 ```
 
-- **`invites`:** account, email (lowercase), token hash, invited by (member id), expiry, created. Accepted and revoked invites are deleted, expired ones by the daily job of part A; the audit trail keeps the history.
+- **`invites`:** account, email (lowercase), token hash, invited by (member id), expiry, created. Accepted and revoked invites are deleted, expired ones by the daily retention run (data-retention.md); the audit trail keeps the history.
 - **One open invite per email per account.** Inviting the same email again replaces the old invite (new token, new workspaces).
 - **`invite_workspaces`:** the workspaces the person gets on accepting. At least one.
 

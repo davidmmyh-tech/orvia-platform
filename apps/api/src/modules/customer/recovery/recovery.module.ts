@@ -6,6 +6,8 @@ import { AccountRecoveries } from "./domain/account-recoveries";
 import { CancelRecoveryController } from "./features/cancel-recovery/cancel-recovery.controller";
 import { RequestRecoveryController } from "./features/request-recovery/request-recovery.controller";
 
+export { recoveryRules } from "./retention";
+
 /** Public surface for other modules (they import only this file). */
 export { AccountRecoveries, approvableAt, RECOVERY_LINKS_PER_WEEK } from "./domain/account-recoveries";
 export { answersOf, RECOVERY_QUESTIONS, type RecoveryAnswers } from "./domain/recovery-answers";

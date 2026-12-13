@@ -53,6 +53,9 @@ export const AuditAction = {
   accountTrialEndChanged: "account.trial_end_changed",
   accountLimitOverrideSet: "account.limit_override_set",
   accountLimitOverrideCleared: "account.limit_override_cleared",
+  /** A retention rule ran live: by the daily job (system) or from the admin (staff). Counts only. */
+  retentionRan: "retention.ran",
+  retentionDryRunRequested: "retention.dry_run_requested",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -82,6 +85,8 @@ export const AuditTarget = {
   trialSettings: "trial_settings",
   addOnPrices: "add_on_prices",
   aiSettings: "ai_settings",
+  /** A retention rule (target id: the rule's id, for example `retention.runs`). */
+  retentionRule: "retention_rule",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

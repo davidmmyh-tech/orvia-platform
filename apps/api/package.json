@@ -21,7 +21,8 @@
     "staff:create": "node dist/scripts/staff-create.js",
     "staff:reset-password": "node dist/scripts/staff-reset-password.js",
     "postinstall": "prisma generate",
-    "content:seed": "node dist/scripts/content-seed.js"
+    "content:seed": "node dist/scripts/content-seed.js",
+    "retention:run": "node dist/scripts/retention-run.js"
   },
   "dependencies": {
     "@keyv/redis": "^6.2.0",

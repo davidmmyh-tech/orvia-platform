@@ -2,12 +2,13 @@ import { Inject, Module, type OnApplicationBootstrap, type OnApplicationShutdown
 import type { Redis } from "ioredis";
 import { InfraModule } from "./infra/infra.module";
 import { ContentJobsModule } from "./modules/admin/content/content.jobs.module";
+import { RetentionJobsModule } from "./modules/admin/retention/retention.jobs.module";
 import { AccountsJobsModule } from "./modules/customer/accounts/accounts.jobs.module";
 import { BillingJobsModule } from "./modules/customer/billing/billing.jobs.module";
 import { EntitlementsJobsModule } from "./modules/customer/entitlements/entitlements.jobs.module";
-import { CustomerAuthJobsModule } from "./modules/customer/auth/auth.jobs.module";
 import { NotificationsJobsModule } from "./modules/customer/notifications/notifications.jobs.module";
 import { REDIS } from "./infra/redis/redis.module";
+import { RetentionRulesModule } from "./retention.rules";
 
 /** Key the worker refreshes while it runs. The admin monitoring view reads it. */
 export const WORKER_HEARTBEAT_KEY = "worker:heartbeat";
@@ -18,7 +19,7 @@ const HEARTBEAT_EVERY_MS = 15_000;
  * added here through its `<module>.jobs.module.ts` (SETUP.md step 0.7).
  */
 @Module({
-  imports: [InfraModule, ContentJobsModule, NotificationsJobsModule, CustomerAuthJobsModule, AccountsJobsModule, BillingJobsModule, EntitlementsJobsModule],
+  imports: [InfraModule, RetentionRulesModule, ContentJobsModule, RetentionJobsModule, NotificationsJobsModule, AccountsJobsModule, BillingJobsModule, EntitlementsJobsModule],
 })
 export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdown {
   private timer?: NodeJS.Timeout;
