@@ -15,39 +15,39 @@ import { ApiDataResponse } from "../../../../../common/responses/api-data-respon
 import { RequestId } from "../../../../../common/responses/request-id.middleware";
 import { PrismaService } from "../../../../../infra/database/prisma.service";
 import { type AuthenticatedStaff, CurrentStaff } from "../../../auth/auth.module";
-import { LandingDeployDto } from "../../domain/landing-deploy.dto";
-import { LandingDeploys } from "../../domain/landing-deploys";
+import { LandingRefreshDto } from "../../domain/landing-refresh.dto";
+import { LandingRefreshes } from "../../domain/landing-refreshes";
 
 @ApiTags("content", "admin")
 @ApiCookieAuth("orvia_staff_session")
-@Controller("content/deploys")
-export class RetryDeployController {
+@Controller("content/refreshes")
+export class RetryRefreshController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly deploys: LandingDeploys,
+    private readonly refreshes: LandingRefreshes,
   ) {}
 
-  @Post(":deployId/retry")
+  @Post(":refreshId/retry")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    operationId: "content_retryDeploy",
+    operationId: "content_retryRefresh",
     summary: "Retry a failed landing refresh",
-    description: "Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.",
+    description: "Any signed-in staff member. Only a failed refresh; it is queued again with a fresh set of attempts.",
   })
-  @ApiDataResponse(LandingDeployDto)
+  @ApiDataResponse(LandingRefreshDto)
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`csrf_invalid`" })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`content_deploy_not_failed`: it is queued, running or done." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`content_refresh_not_failed`: it is queued, running or done." })
   async retry(
-    @Param("deployId", new ParseUUIDPipe()) deployId: string,
+    @Param("refreshId", new ParseUUIDPipe()) refreshId: string,
     @CurrentStaff() actor: AuthenticatedStaff,
     @RequestId() requestId: string,
-  ): Promise<LandingDeployDto> {
-    const retried = await this.deploys.retry(deployId, actor.id, requestId);
+  ): Promise<LandingRefreshDto> {
+    const retried = await this.refreshes.retry(refreshId, actor.id, requestId);
     if (retried) return retried;
-    const exists = await this.prisma.landingDeploy.count({ where: { id: deployId } });
-    if (!exists) throw new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Deploy not found");
-    throw new AppException(ErrorCode.content_deploy_not_failed, HttpStatus.CONFLICT, "Only a failed deploy can be retried");
+    const exists = await this.prisma.landingRefresh.count({ where: { id: refreshId } });
+    if (!exists) throw new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Refresh not found");
+    throw new AppException(ErrorCode.content_refresh_not_failed, HttpStatus.CONFLICT, "Only a failed refresh can be retried");
   }
 }

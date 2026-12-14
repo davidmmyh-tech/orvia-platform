@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { expect, test as setup } from "@playwright/test";
-import { ADMIN_FILE, OWNER } from "./env";
+import { ADMIN_FILE, ADMIN_STATE_FILE, OWNER } from "./env";
 
 /**
  * Runs before every other test, on the empty e2e database: first-time setup in the browser
@@ -25,4 +25,5 @@ setup("on an empty install, the owner creates the first admin and is signed in",
 
   mkdirSync(dirname(ADMIN_FILE), { recursive: true });
   writeFileSync(ADMIN_FILE, JSON.stringify({ username: OWNER.username, password: OWNER.password }));
+  await page.context().storageState({ path: ADMIN_STATE_FILE });
 });

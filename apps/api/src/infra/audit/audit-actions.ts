@@ -9,7 +9,7 @@ export const AuditAction = {
   staffUpdated: "staff.updated",
   contentPublished: "content.published",
   contentRolledBack: "content.rolled_back",
-  contentDeployRetried: "content.deploy_retried",
+  contentRefreshRetried: "content.refresh_retried",
   userEmailVerifiedByStaff: "user.email_verified_by_staff",
   inviteCreated: "invite.created",
   inviteRevoked: "invite.revoked",
@@ -57,6 +57,10 @@ export const AuditAction = {
   retentionRan: "retention.ran",
   alertDismissed: "alert.dismissed",
   retentionDryRunRequested: "retention.dry_run_requested",
+  /** Output feedback (docs/features/output-feedback.md). Never the notes or the internal note's text. */
+  feedbackReviewed: "feedback.reviewed",
+  feedbackRequestViewed: "feedback.request_viewed",
+  feedbackDeleted: "feedback.deleted",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -66,7 +70,7 @@ export const AuditTarget = {
   flag: "flag",
   staff: "staff",
   contentEntry: "content_entry",
-  landingDeploy: "landing_deploy",
+  landingRefresh: "landing_refresh",
   user: "user",
   invite: "invite",
   member: "member",
@@ -89,6 +93,7 @@ export const AuditTarget = {
   /** A retention rule (target id: the rule's id, for example `retention.runs`). */
   retentionRule: "retention_rule",
   staffAlert: "staff_alert",
+  outputFeedback: "output_feedback",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

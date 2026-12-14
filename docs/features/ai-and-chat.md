@@ -47,6 +47,7 @@ Credits follow the real cost of each call, never a flat price per request.
 - **Every call is recorded** (`AiCall`): the provider's task id, the action, account and workspace, the model, the prices the hold used, the hold, the cost and where it came from (`provider`, `rates`, `estimate`, `none`), the token counts (input, output, cached, cache-written, reasoning), the input estimate, and how it ended. Never a prompt or a reply.
 - **The provider's bill is checked daily.** For the UTC day before, what was recorded is compared with what Runware billed, by model. A gap above 2% (and above one cent) alerts staff.
 - Each reply shows the credits it used, and the credit ledger records the hold and the settlement.
+- A reply can be rated and reported ([output-feedback.md](output-feedback.md)).
 
 ## The gate
 

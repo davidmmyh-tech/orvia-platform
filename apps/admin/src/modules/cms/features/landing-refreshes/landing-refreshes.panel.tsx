@@ -4,11 +4,11 @@ import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@orvia/ui/ui/table";
 import { Rocket } from "lucide-react";
-import { DEPLOY_STATUS_LABELS, deployReason } from "../../shared/cms-labels";
-import type { LandingDeploy } from "../../shared/cms.service";
-import { useLandingDeploys } from "./use-landing-deploys";
+import { REFRESH_STATUS_LABELS, refreshReason } from "../../shared/cms-labels";
+import type { LandingRefresh } from "../../shared/cms.service";
+import { useLandingRefreshes } from "./use-landing-refreshes";
 
-const STATUS_VARIANT: Record<LandingDeploy["status"], "info" | "ok" | "bad" | "off"> = {
+const STATUS_VARIANT: Record<LandingRefresh["status"], "info" | "ok" | "bad" | "off"> = {
   queued: "info",
   running: "info",
   succeeded: "ok",
@@ -16,16 +16,16 @@ const STATUS_VARIANT: Record<LandingDeploy["status"], "info" | "ok" | "bad" | "o
   skipped: "off",
 };
 
-/** The latest landing refreshes and their result; a failed one can be retried. UI only; see useLandingDeploys. */
-export function LandingDeploysPanel() {
+/** The latest landing refreshes and their result; a failed one can be retried. UI only; see useLandingRefreshes. */
+export function LandingRefreshesPanel() {
   const locale = "en";
-  const { deploys, retry, retryingId, retryError } = useLandingDeploys();
+  const { refreshes, retry, retryingId, retryError } = useLandingRefreshes();
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
-  const reasonOf = (deploy: LandingDeploy) => {
-    if (deploy.status === "skipped") return "No landing address is set on this server.";
-    if (!deploy.errorCode) return "";
-    return deployReason(deploy.errorCode);
+  const reasonOf = (refresh: LandingRefresh) => {
+    if (refresh.status === "skipped") return "No landing address is set on this server.";
+    if (!refresh.errorCode) return "";
+    return refreshReason(refresh.errorCode);
   };
 
   return (
@@ -34,9 +34,9 @@ export function LandingDeploysPanel() {
         <h2 className="font-display text-lg font-semibold">Landing refreshes</h2>
         <p className="text-sm text-muted-foreground">Each publish tells the landing to show the new content. Publishes close together share one refresh.</p>
       </div>
-      {(deploys.isError || retryError) && (
+      {(refreshes.isError || retryError) && (
         <Alert variant="destructive">
-          <AlertDescription>{errorText(retryError ?? deploys.error)}</AlertDescription>
+          <AlertDescription>{errorText(retryError ?? refreshes.error)}</AlertDescription>
         </Alert>
       )}
       <Table>
@@ -50,24 +50,24 @@ export function LandingDeploysPanel() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {deploys.data?.length === 0 && (
+          {refreshes.data?.length === 0 && (
             <TableEmpty colSpan={5} icon={<Rocket aria-hidden />} title="No refreshes yet." />
           )}
-          {deploys.data?.map((deploy) => (
-            <TableRow key={deploy.id}>
+          {refreshes.data?.map((refresh) => (
+            <TableRow key={refresh.id}>
               <TableCell>
-                {deploy.requestedByName
-                  ? `${dateFormat.format(new Date(deploy.requestedAt))} by ${deploy.requestedByName}`
-                  : dateFormat.format(new Date(deploy.requestedAt))}
+                {refresh.requestedByName
+                  ? `${dateFormat.format(new Date(refresh.requestedAt))} by ${refresh.requestedByName}`
+                  : dateFormat.format(new Date(refresh.requestedAt))}
               </TableCell>
               <TableCell>
-                <Badge variant={STATUS_VARIANT[deploy.status]}>{DEPLOY_STATUS_LABELS[deploy.status]}</Badge>
+                <Badge variant={STATUS_VARIANT[refresh.status]}>{REFRESH_STATUS_LABELS[refresh.status]}</Badge>
               </TableCell>
-              <TableCell>{deploy.attempts}</TableCell>
-              <TableCell className="text-sm text-muted-foreground">{reasonOf(deploy)}</TableCell>
+              <TableCell>{refresh.attempts}</TableCell>
+              <TableCell className="text-sm text-muted-foreground">{reasonOf(refresh)}</TableCell>
               <TableCell className="text-end">
-                {deploy.status === "failed" && (
-                  <Button variant="outline" size="sm" loading={retryingId === deploy.id} onClick={() => retry(deploy.id)}>
+                {refresh.status === "failed" && (
+                  <Button variant="outline" size="sm" loading={retryingId === refresh.id} onClick={() => retry(refresh.id)}>
                     Retry
                   </Button>
                 )}

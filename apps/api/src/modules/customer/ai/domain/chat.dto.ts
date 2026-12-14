@@ -2,6 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsString, MaxLength, MinLength } from "class-validator";
 import { ChatMessageStatus, ChatRole } from "../../../../generated/prisma/enums";
+import { OutputFeedbackDto } from "./output-feedback.dto";
 
 export const MAX_MESSAGE_LENGTH = 8_000;
 
@@ -52,6 +53,9 @@ export class ChatMessageDto {
 
   @ApiProperty({ type: Number, nullable: true, description: "Replies: the AI credits it used (its real cost, ai-and-chat.md).", example: 3 })
   credits: number | null;
+
+  @ApiProperty({ type: OutputFeedbackDto, nullable: true, description: "Replies: the caller's own rating of it, if they gave one (`feedback_rateChatReply`). Null on the reply stream's `done` event." })
+  feedback: OutputFeedbackDto | null;
 
   @ApiProperty({ type: String, format: "date-time" })
   createdAt: Date;

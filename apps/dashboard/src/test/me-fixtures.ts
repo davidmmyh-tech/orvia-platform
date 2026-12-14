@@ -67,4 +67,5 @@ export const flagsOn = {
   customer_subscriptions: true,
   add_ons: true,
   ai_chat: true,
+  ai_feedback: true,
 };

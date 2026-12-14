@@ -43,6 +43,7 @@ model User {
   refundRequests RefundRequest[]
   chatMessages   ChatMessage[]      @relation("ChatAuthor")
   chatsStarted   ChatConversation[] @relation("ChatStartedBy")
+  outputFeedback OutputFeedback[]
 
   @@map("users")
 }
@@ -101,11 +102,12 @@ model Workspace {
   name      String
   createdAt DateTime @map("created_at")
 
-  account Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  access  WorkspaceAccess[]
-  invites InviteWorkspace[]
-  chats   ChatConversation[]
-  aiCalls AiCall[]
+  account        Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  access         WorkspaceAccess[]
+  invites        InviteWorkspace[]
+  chats          ChatConversation[]
+  aiCalls        AiCall[]
+  outputFeedback OutputFeedback[]
 
   @@index([accountId])
   @@map("workspaces")

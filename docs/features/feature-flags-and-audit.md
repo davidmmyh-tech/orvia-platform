@@ -70,5 +70,5 @@ sequenceDiagram
 
 - Swagger operations: `flags_list`, `flags_set`, `audit_list`
 - Code: `apps/api/src/infra/audit/`, `apps/api/src/modules/admin/flags/`, `apps/api/src/modules/admin/audit/`, `apps/admin/src/modules/flags/`
-- Audit actions: `flag.changed`, `staff.created`, `staff.password_reset`, `staff.updated`, `content.published`, `content.rolled_back`, `content.deploy_retried`
+- Audit actions: `flag.changed`, `staff.created`, `staff.password_reset`, `staff.updated`, `content.published`, `content.rolled_back`, `content.refresh_retried`
 - Log events: `flag.changed`

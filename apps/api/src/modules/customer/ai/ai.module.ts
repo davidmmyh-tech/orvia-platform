@@ -9,6 +9,8 @@ import { AiRates } from "./domain/ai-rates";
 import { AiRunner } from "./domain/ai-runner";
 import { AiSpendCheck } from "./domain/ai-spend-check";
 import { Chats } from "./domain/chats";
+import { OutputFeedbacks } from "./domain/output-feedback";
+import { OutputFeedbackController } from "./features/output-feedback/output-feedback.controller";
 import { ChatController } from "./features/chat/chat.controller";
 
 /** Public surface for other modules (they import only this file). */
@@ -19,6 +21,7 @@ export { AiRunner } from "./domain/ai-runner";
 export { AiSpendCheck } from "./domain/ai-spend-check";
 export { aiRules } from "./retention";
 export { Chats } from "./domain/chats";
+export { FeedbackEvent } from "./domain/ai.events";
 
 /**
  * AI actions and the workspace chat (docs/features/ai-and-chat.md). Every AI action runs through
@@ -27,8 +30,8 @@ export { Chats } from "./domain/chats";
  */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule],
-  controllers: [ChatController],
-  providers: [AiGate, AiBalance, AiRates, AiSpendCheck, AiRunner, Chats],
+  controllers: [ChatController, OutputFeedbackController],
+  providers: [AiGate, AiBalance, AiRates, AiSpendCheck, AiRunner, Chats, OutputFeedbacks],
   exports: [AiRunner, AiGate, AiBalance, AiRates],
 })
 export class AiModule {}

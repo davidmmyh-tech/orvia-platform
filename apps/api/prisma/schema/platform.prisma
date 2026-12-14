@@ -19,10 +19,11 @@ model StaffUser {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  contentDrafts   ContentEntry[]   @relation("ContentDraftUpdatedBy")
-  contentVersions ContentVersion[] @relation("ContentPublishedBy")
-  landingDeploys  LandingDeploy[]  @relation("LandingDeployRequestedBy")
-  featureFlags    FeatureFlag[]    @relation("FeatureFlagUpdatedBy")
+  contentDrafts    ContentEntry[]   @relation("ContentDraftUpdatedBy")
+  contentVersions  ContentVersion[] @relation("ContentPublishedBy")
+  landingRefreshes LandingRefresh[] @relation("LandingRefreshRequestedBy")
+  featureFlags     FeatureFlag[]    @relation("FeatureFlagUpdatedBy")
+  feedbackReviews  OutputFeedback[] @relation("OutputFeedbackReviewedBy")
 
   @@map("staff_users")
 }
@@ -67,7 +68,7 @@ model ContentVersion {
   @@map("content_versions")
 }
 
-enum LandingDeployStatus {
+enum LandingRefreshStatus {
   queued
   running
   succeeded
@@ -75,26 +76,26 @@ enum LandingDeployStatus {
   /// The landing revalidate URL is not configured here (LANDING_REVALIDATE_URL unset).
   skipped
 
-  @@map("landing_deploy_status")
+  @@map("landing_refresh_status")
 }
 
 /// One landing refresh (revalidate call): a publish or rollback queues one (or joins the one still queued).
-model LandingDeploy {
-  id            String              @id @default(uuid()) @db.Uuid
-  status        LandingDeployStatus @default(queued)
+model LandingRefresh {
+  id            String               @id @default(uuid()) @db.Uuid
+  status        LandingRefreshStatus @default(queued)
   /// Attempts at calling the landing so far.
-  attempts      Int                 @default(0)
+  attempts      Int                  @default(0)
   /// Stable code of the last failure (`hook_timeout`, `hook_status_500`, …).
-  errorCode     String?             @map("error_code")
-  requestedAt   DateTime            @map("requested_at")
-  requestedById String?             @map("requested_by_id") @db.Uuid
-  finishedAt    DateTime?           @map("finished_at")
+  errorCode     String?              @map("error_code")
+  requestedAt   DateTime             @map("requested_at")
+  requestedById String?              @map("requested_by_id") @db.Uuid
+  finishedAt    DateTime?            @map("finished_at")
 
-  requestedBy StaffUser? @relation("LandingDeployRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  requestedBy StaffUser? @relation("LandingRefreshRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([requestedAt])
-  @@map("landing_deploys")
+  @@map("landing_refreshes")
 }
 
 /// Feature flags (docs/features/feature-flags-and-audit.md). Flags are declared in code

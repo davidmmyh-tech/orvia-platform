@@ -27,6 +27,7 @@ Orvia: hire your marketing team in minutes.
 
 ## Status
 
+- Still building: there is no live server, no deployed env file and no real data yet (noted 2026-12-14). Renames and breaking changes to config, schema or API need no migration plan for a server and no deploy warning.
 - Dashboard designs are identity reference only, not final.
 - Placeholders needing real input before launch: pricing, legal `[bracketed]` facts, Arabic copy (needs native review).
 - The shadcn CLI writes a wrong `cn` import, adds a `cn` npm package and uses `@/` imports; fix them after every `add` (`frontend` skill).

@@ -5,7 +5,7 @@ import { api, unwrap } from "@/lib/api";
 export type ContentEntrySummary = components["schemas"]["ContentEntrySummaryDto"];
 export type ContentEntry = components["schemas"]["ContentEntryDto"];
 export type ContentVersion = components["schemas"]["ContentVersionDto"];
-export type LandingDeploy = components["schemas"]["LandingDeployDto"];
+export type LandingRefresh = components["schemas"]["LandingRefreshDto"];
 export type PublishResult = components["schemas"]["PublishResultDto"];
 
 /** API calls of the cms module (docs/features/landing-cms.md). Hooks and queries call these, never `api` directly. */
@@ -37,10 +37,10 @@ export async function rollbackEntry(key: ContentKey, version: number): Promise<P
   return unwrap(await api.POST("/v1/admin/content/entries/{key}/versions/{version}/rollback", { params: { path: { key, version } } }));
 }
 
-export async function listDeploys(signal?: AbortSignal): Promise<LandingDeploy[]> {
-  return unwrap(await api.GET("/v1/admin/content/deploys", { signal }));
+export async function listRefreshes(signal?: AbortSignal): Promise<LandingRefresh[]> {
+  return unwrap(await api.GET("/v1/admin/content/refreshes", { signal }));
 }
 
-export async function retryDeploy(deployId: string): Promise<LandingDeploy> {
-  return unwrap(await api.POST("/v1/admin/content/deploys/{deployId}/retry", { params: { path: { deployId } } }));
+export async function retryRefresh(refreshId: string): Promise<LandingRefresh> {
+  return unwrap(await api.POST("/v1/admin/content/refreshes/{refreshId}/retry", { params: { path: { refreshId } } }));
 }

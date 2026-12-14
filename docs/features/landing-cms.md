@@ -23,7 +23,7 @@ sequenceDiagram
     Staff->>Admin: publish
     Admin->>API: publish entry (draftVersion)
     API->>API: new published version, clear the published cache
-    API->>Worker: job content.deploy-landing (or join the one still queued)
+    API->>Worker: job content.refresh-landing (or join the one still queued)
     Worker->>Landing: POST /api/revalidate (shared secret)
     Landing->>Landing: mark the cached content stale
     Landing->>API: get published content
@@ -36,7 +36,7 @@ sequenceDiagram
 - An entry holds both languages. Its shape is a zod schema in `@orvia/content` (`contentSchemas`); the TypeScript types (`LandingContent`, `ContactPage`, `LegalDocument`) are inferred from it. The API validates saves with it, the landing validates what it reads, and the admin builds its editor form from it. A field added to a schema later gets a `.default(...)`, so content saved before it still validates (the header's `signIn` label is one).
 - The API runs `@orvia/content` from its `dist/` (the API build builds it first); the landing and admin compile its source.
 - The landing caches the content until a publish, with no time limit (decided 2026-12-11). All pages share one cached read, so one refresh updates every page. Until the refresh completes, and whenever the API is down, visitors get the last cached copy. A new landing container starts with an empty cache and reads on the first visit.
-- The refresh runs as a job, so a slow or down landing never blocks the publish. Publishes close together collapse into one refresh: while one is still `queued`, a new publish joins it. In code and in the API these are still named deploys (`LandingDeploy`, `content_listDeploys`).
+- The refresh runs as a job, so a slow or down landing never blocks the publish. Publishes close together collapse into one refresh: while one is still `queued`, a new publish joins it.
 - Without `CMS_API_URL`, the landing uses the local files in `@orvia/content`. They also seed the database once (`pnpm --filter @orvia/api content:seed`).
 
 ## Routes
@@ -61,8 +61,8 @@ sequenceDiagram
 | `POST /v1/admin/content/entries/{key}/publish` | `content_publish` | staff |
 | `GET /v1/admin/content/entries/{key}/versions` | `content_listVersions` | staff |
 | `POST /v1/admin/content/entries/{key}/versions/{version}/rollback` | `content_rollback` | staff |
-| `GET /v1/admin/content/deploys` | `content_listDeploys` | staff |
-| `POST /v1/admin/content/deploys/{deployId}/retry` | `content_retryDeploy` | staff |
+| `GET /v1/admin/content/refreshes` | `content_listRefreshes` | staff |
+| `POST /v1/admin/content/refreshes/{refreshId}/retry` | `content_retryRefresh` | staff |
 | `GET /v1/content/published` | `content_published` | anyone (cached 60 s, 30 a minute per IP) |
 | landing `POST /api/revalidate` | — | the worker, with `x-revalidate-secret`; Caddy answers 404 from outside |
 
@@ -73,7 +73,7 @@ flowchart LR
     editor[entry editor] -- Save draft --> draft[draft saved]
     editor -- Publish --> published[new version] --> refresh[landing refresh]
     history[version history] -- Publish again --> published
-    deploys[landing refreshes] -- Retry --> refresh
+    refreshes[landing refreshes] -- Retry --> refresh
 ```
 
 | Action | Where, who | Calls | While waiting | Result, errors |
@@ -81,7 +81,7 @@ flowchart LR
 | Save draft | entry editor, staff | `content_saveDraft` | button disabled | a new form from the saved draft; `validation_failed` under the field (`hero.headline.ar`), `content_draft_conflict` on the form |
 | Publish | entry editor, staff; only with no unsaved edits | `content_publish` | button disabled | new published version, landing refresh queued; empty fields are named before calling the API (`validation_failed`, `rule: required`); `content_no_changes`, `content_draft_conflict` |
 | Publish again (roll back) | version history, staff, after a confirm dialog | `content_rollback` | dialog stays open | an older version published again as a new version, the draft reset to it; `content_no_changes` for the live version |
-| Retry | landing refreshes, staff, failed refreshes only | `content_retryDeploy` | button disabled | the deploy is queued again with fresh attempts; `content_deploy_not_failed` |
+| Retry | landing refreshes, staff, failed refreshes only | `content_retryRefresh` | button disabled | the refresh is queued again with fresh attempts; `content_refresh_not_failed` |
 
 ## States
 
@@ -125,11 +125,11 @@ stateDiagram-v2
 ## Prerequisites
 
 - **Staff sign-in:** built (staff-login.md).
-- **Audit:** publish, rollback and a retried landing refresh are audit events (`content.published`, `content.rolled_back`, `content.deploy_retried`) with the version numbers. Draft saves are not: nothing public changes, and the entry records who saved last.
+- **Audit:** publish, rollback and a retried landing refresh are audit events (`content.published`, `content.rolled_back`, `content.refresh_retried`) with the version numbers. Draft saves are not: nothing public changes, and the entry records who saved last.
 - **Still deferred (decided 2026-12-10): the `landing-cms` flag and the kill switch.** The flags module now exists (feature-flags-and-audit.md); add the flag (off: the admin hides the editors and the API refuses writes, reads keep working) and the kill switch (pause the landing refresh) when this feature is next changed.
 
 ## Links
 
 - Swagger operations: `content_*`
 - Code: `apps/api/src/modules/admin/content/`, `apps/api/src/modules/public/published-content/`, `apps/admin/src/modules/cms/`, `packages/content/`
-- Log events: `content.saved`, `content.published`, `content.rolled_back`, `content.deploy_failed`; audit events `content.published`, `content.rolled_back`, `content.deploy_retried`
+- Log events: `content.saved`, `content.published`, `content.rolled_back`, `content.refresh_failed`; audit events `content.published`, `content.rolled_back`, `content.refresh_retried`

@@ -1,6 +1,8 @@
 import { createRoute, redirect } from "@tanstack/react-router";
+import { useFlag } from "@/lib/flags";
 import { signedInRoute, useMe } from "@/root-route";
 import { ChatPage } from "./features/conversation/chat.page";
+import { ReplyFeedback } from "./features/reply-feedback/reply-feedback";
 
 /**
  * The workspace chat (ai-and-chat.md, Routes). The open conversation is `?c=`, so starting one
@@ -21,7 +23,26 @@ const chatRoute = createRoute({
     const { c } = chatRoute.useSearch();
     const { workspace } = chatRoute.useRouteContext();
     const account = useMe().accounts.find((a) => a.id === workspace.accountId)!;
-    return <ChatPage workspaceId={workspaceId} conversationId={c ?? null} account={account} />;
+    // Rating and reporting replies (output-feedback.md), while the flag is on.
+    const feedbackOpen = useFlag("ai_feedback");
+    return (
+      <ChatPage
+        workspaceId={workspaceId}
+        conversationId={c ?? null}
+        account={account}
+        replyActions={
+          feedbackOpen
+            ? (message, conversationId) => (
+                <ReplyFeedback
+                  workspaceId={workspaceId}
+                  conversationId={conversationId}
+                  message={message}
+                />
+              )
+            : undefined
+        }
+      />
+    );
   },
 });
 

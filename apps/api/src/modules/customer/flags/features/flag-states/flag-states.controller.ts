@@ -25,6 +25,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
 
   @flag("Chat replies. Off: conversations stay readable; writing is disabled.")
   ai_chat: boolean;
+
+  @flag("Outputs can be rated and reported. Off: the rating buttons are hidden.")
+  ai_feedback: boolean;
 }
 
 /** Public: the sign-up page reads it before anyone signs in. Flags hold no secrets. */

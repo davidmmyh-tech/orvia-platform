@@ -77,8 +77,8 @@ export class PublishEntryController {
     const version = await this.publisher.addVersion({ key, content, actorId: actor.id, draftVersion: body.draftVersion });
     this.logger.info({ event: ContentEvent.published, actorId: actor.id, entryKey: key, version }, "Content published");
 
-    const deploy = await this.publisher.afterPublish(actor.id, requestId);
+    const refresh = await this.publisher.afterPublish(actor.id, requestId);
     const updated = await this.prisma.contentEntry.findUniqueOrThrow({ where: { key }, include: entryInclude });
-    return { entry: toEntry(updated), deploy };
+    return { entry: toEntry(updated), refresh };
   }
 }

@@ -14,6 +14,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@orvia/ui/ui/table";
+import type { ReactNode } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { errorText } from "@/lib/error-text";
 import type { AiSettingsState } from "../../shared/ai.service";
@@ -32,7 +33,7 @@ const DEFAULT_MODEL = "default";
  * prices, the cost one credit covers, the daily cap and the provider balance, and the numbers to
  * watch. The kill switch is the flag ai_chat. Staff admins only.
  */
-export function AiSettingsPage() {
+export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
   const page = useAiSettings();
   const { state, saved } = page;
   const credit = useWatch({ control: page.form.control, name: "credit" });
@@ -61,7 +62,10 @@ export function AiSettingsPage() {
   return (
     <section className="space-y-6">
       <div className="space-y-1">
-        <h1 className="font-display text-3xl font-semibold">AI</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-semibold">AI</h1>
+          {actions}
+        </div>
         {saved && (
           <p className="text-sm text-muted-foreground">{`Last saved ${dateTime.format(new Date(saved.updatedAt))}${saved.updatedBy ? ` by ${saved.updatedBy}` : ""}`}</p>
         )}

@@ -42,7 +42,7 @@ export default async function globalSetup(): Promise<void> {
   await resetE2eStores(stores);
   runSql(
     stores,
-    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now());`,
+    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('ai_feedback', true, now());`,
   );
   runSql(stores, TEST_PACKAGE);
   runSql(stores, TEST_TRIAL);

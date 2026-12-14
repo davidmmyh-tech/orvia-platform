@@ -9,7 +9,7 @@ export const FINISHED_JOB_KEEP_SECONDS = 7 * 24 * 60 * 60;
  * BullMQ on the shared Redis (SETUP.md step 0.7).
  *
  * Each module declares its queues in `modules/<module>/jobs/`, named `<module>.<job>`
- * (for example `content.deploy-landing`). The API only adds jobs; processors are
+ * (for example `content.refresh-landing`). The API only adds jobs; processors are
  * registered in `<module>.jobs.module.ts`, which only the worker imports.
  *
  * Every job must be safe to run twice, and its data carries the `requestId` that

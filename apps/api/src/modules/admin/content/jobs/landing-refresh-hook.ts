@@ -4,7 +4,7 @@ import { AppConfig } from "../../../../config/app-config";
 const HOOK_TIMEOUT_MS = 10_000;
 
 /** Why a call failed, as a stable code for logs and the admin. */
-export class DeployHookError extends Error {
+export class RefreshHookError extends Error {
   constructor(readonly errorCode: string) {
     super(`Landing revalidate failed: ${errorCode}`);
   }
@@ -15,15 +15,15 @@ export class DeployHookError extends Error {
  * stale, so the next visit shows what was published. Tests replace it with a fake.
  */
 @Injectable()
-export class LandingDeployHook {
+export class LandingRefreshHook {
   constructor(private readonly config: AppConfig) {}
 
-  /** False when LANDING_REVALIDATE_URL is unset (local): deploys are skipped. */
+  /** False when LANDING_REVALIDATE_URL is unset (local): refreshes are skipped. */
   get configured(): boolean {
     return Boolean(this.config.get("LANDING_REVALIDATE_URL"));
   }
 
-  /** Resolves when the landing accepted it. Throws DeployHookError otherwise. */
+  /** Resolves when the landing accepted it. Throws RefreshHookError otherwise. */
   async trigger(): Promise<void> {
     let res: Response;
     try {
@@ -33,8 +33,8 @@ export class LandingDeployHook {
         signal: AbortSignal.timeout(HOOK_TIMEOUT_MS),
       });
     } catch (error) {
-      throw new DeployHookError((error as Error).name === "TimeoutError" ? "hook_timeout" : "hook_unreachable");
+      throw new RefreshHookError((error as Error).name === "TimeoutError" ? "hook_timeout" : "hook_unreachable");
     }
-    if (!res.ok) throw new DeployHookError(`hook_status_${res.status}`);
+    if (!res.ok) throw new RefreshHookError(`hook_status_${res.status}`);
   }
 }

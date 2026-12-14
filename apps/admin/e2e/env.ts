@@ -15,4 +15,10 @@ export const API_DIR = resolve(here, "../../api");
 
 /** The admin created by first-time setup at the start of each run; the other tests sign in with it. */
 export const ADMIN_FILE = resolve(here, "../test-results/e2e-admin.json");
+/**
+ * The first admin's signed-in session, saved by first-time setup. A test that only needs to be
+ * signed in starts from it (`test.use({ storageState: ADMIN_STATE_FILE })`) in place of signing in:
+ * sign-in is limited to 10 tries in 15 minutes, and the whole run shares that limit.
+ */
+export const ADMIN_STATE_FILE = resolve(here, "../test-results/e2e-admin-state.json");
 export const OWNER = { displayName: "Test Owner", username: "test-owner", password: "test-owner-password-1" };

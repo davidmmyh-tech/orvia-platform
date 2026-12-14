@@ -2,19 +2,19 @@ import { getQueueToken } from "@nestjs/bullmq";
 import { localContent } from "@orvia/content";
 import type { Job, Queue } from "bullmq";
 import type { PinoLogger } from "nestjs-pino";
-import { DeployHookError, DeployLandingProcessor, type LandingDeployHook } from "../../src/modules/admin/content/content.jobs.module";
-import { type DeployLandingJob, LANDING_DEPLOY_QUEUE, SeedContentService } from "../../src/modules/admin/content/content.module";
+import { RefreshHookError, RefreshLandingProcessor, type LandingRefreshHook } from "../../src/modules/admin/content/content.jobs.module";
+import { type RefreshLandingJob, LANDING_REFRESH_QUEUE, SeedContentService } from "../../src/modules/admin/content/content.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 const ENTRY = "/v1/admin/content/entries/landing";
 
 describe("Landing CMS (integration)", () => {
   let t: TestApp;
-  let queue: Queue<DeployLandingJob>;
+  let queue: Queue<RefreshLandingJob>;
 
   beforeAll(async () => {
     t = await createTestApp();
-    queue = t.app.get(getQueueToken(LANDING_DEPLOY_QUEUE));
+    queue = t.app.get(getQueueToken(LANDING_REFRESH_QUEUE));
   });
   beforeEach(async () => {
     await t.reset();
@@ -113,7 +113,7 @@ describe("Landing CMS (integration)", () => {
 
       const res = await browser.post(`${ENTRY}/publish`, { draftVersion: 2 }).expect(201);
       expect(res.body.data.entry).toMatchObject({ publishedVersion: 2, hasUnpublishedChanges: false });
-      expect(res.body.data.deploy).toMatchObject({ status: "queued", requestedByName: "Test test-editor-1" });
+      expect(res.body.data.refresh).toMatchObject({ status: "queued", requestedByName: "Test test-editor-1" });
 
       const published = await t.http().get("/v1/content/published").expect(200);
       expect(published.body.data.landing.hero.headline).toEqual({ en: "New headline", ar: "عنوان جديد" });
@@ -124,14 +124,14 @@ describe("Landing CMS (integration)", () => {
       const audit = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "content.published", targetId: "landing", actorId: editor.id } });
       expect(audit).toMatchObject({ actorType: "staff", before: { publishedVersion: 1 }, after: { publishedVersion: 2 }, requestId: res.headers["x-request-id"] });
 
-      const job = await queue.getJob(res.body.data.deploy.id);
-      expect(job?.data).toEqual({ deployId: res.body.data.deploy.id, requestId: expect.any(String) });
+      const job = await queue.getJob(res.body.data.refresh.id);
+      expect(job?.data).toEqual({ refreshId: res.body.data.refresh.id, requestId: expect.any(String) });
 
-      // A second publish while that deploy is still queued joins it.
+      // A second publish while that refresh is still queued joins it.
       await browser.put("/v1/admin/content/entries/contact/draft", { baseVersion: 1, content: { ...localContent.contact, note: { en: "A new note.", ar: "ملاحظة جديدة." } } }).expect(200);
       const second = await browser.post("/v1/admin/content/entries/contact/publish", { draftVersion: 2 }).expect(201);
-      expect(second.body.data.deploy.id).toBe(res.body.data.deploy.id);
-      expect(await t.prisma.landingDeploy.count()).toBe(1);
+      expect(second.body.data.refresh.id).toBe(res.body.data.refresh.id);
+      expect(await t.prisma.landingRefresh.count()).toBe(1);
     });
 
     it("refuses a stale draft version and a draft with nothing new", async () => {
@@ -176,25 +176,25 @@ describe("Landing CMS (integration)", () => {
     });
   });
 
-  describe("deploys", () => {
-    it("lists deploys and retries only a failed one", async () => {
+  describe("refreshes", () => {
+    it("lists refreshes and retries only a failed one", async () => {
       const { browser } = await signedInEditor();
       await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("New", "جديد") }).expect(200);
       const { body } = await browser.post(`${ENTRY}/publish`, { draftVersion: 2 }).expect(201);
-      const deployId = body.data.deploy.id;
+      const refreshId = body.data.refresh.id;
 
-      const notFailed = await browser.post(`/v1/admin/content/deploys/${deployId}/retry`);
+      const notFailed = await browser.post(`/v1/admin/content/refreshes/${refreshId}/retry`);
       expect(notFailed.status).toBe(409);
-      expect(notFailed.body.errorCode).toBe("content_deploy_not_failed");
+      expect(notFailed.body.errorCode).toBe("content_refresh_not_failed");
 
-      await t.prisma.landingDeploy.update({ where: { id: deployId }, data: { status: "failed", attempts: 5, errorCode: "hook_timeout" } });
-      const retried = await browser.post(`/v1/admin/content/deploys/${deployId}/retry`).expect(200);
-      expect(retried.body.data).toMatchObject({ id: deployId, status: "queued", attempts: 0, errorCode: null });
-      expect((await queue.getJobs(["waiting"])).filter((job) => job.data.deployId === deployId)).toHaveLength(2);
+      await t.prisma.landingRefresh.update({ where: { id: refreshId }, data: { status: "failed", attempts: 5, errorCode: "hook_timeout" } });
+      const retried = await browser.post(`/v1/admin/content/refreshes/${refreshId}/retry`).expect(200);
+      expect(retried.body.data).toMatchObject({ id: refreshId, status: "queued", attempts: 0, errorCode: null });
+      expect((await queue.getJobs(["waiting"])).filter((job) => job.data.refreshId === refreshId)).toHaveLength(2);
 
-      const list = await browser.get("/v1/admin/content/deploys").expect(200);
+      const list = await browser.get("/v1/admin/content/refreshes").expect(200);
       expect(list.body.data).toHaveLength(1);
-      await browser.post("/v1/admin/content/deploys/00000000-0000-4000-8000-000000000000/retry").expect(404);
+      await browser.post("/v1/admin/content/refreshes/00000000-0000-4000-8000-000000000000/retry").expect(404);
     });
   });
 
@@ -204,7 +204,7 @@ describe("Landing CMS (integration)", () => {
       await http.get("/v1/admin/content/entries").expect(401);
       await t.http().get(ENTRY).expect(401);
       await t.http().get(`${ENTRY}/versions`).expect(401);
-      await t.http().get("/v1/admin/content/deploys").expect(401);
+      await t.http().get("/v1/admin/content/refreshes").expect(401);
 
       const { browser } = await signedInEditor();
       // Signed in, but no CSRF cookie and header.
@@ -222,7 +222,7 @@ describe("Landing CMS (integration)", () => {
   });
 });
 
-describe("Landing deploy job (integration)", () => {
+describe("Landing refresh job (integration)", () => {
   let t: TestApp;
   const HOOK_URL = "http://landing.test/api/revalidate?token=secret-token-1";
   const logs: unknown[] = [];
@@ -239,46 +239,46 @@ describe("Landing deploy job (integration)", () => {
   });
   afterAll(() => t.app.close());
 
-  function processorWith(hook: Partial<LandingDeployHook>) {
-    return new DeployLandingProcessor(t.prisma, { configured: true, trigger: async () => {}, ...hook } as LandingDeployHook, t.clock, logger);
+  function processorWith(hook: Partial<LandingRefreshHook>) {
+    return new RefreshLandingProcessor(t.prisma, { configured: true, trigger: async () => {}, ...hook } as LandingRefreshHook, t.clock, logger);
   }
-  const job = (deployId: string, attemptsMade = 0) => ({ id: "job-1", data: { deployId, requestId: "test-request-1" }, attemptsMade, opts: { attempts: 3 } }) as unknown as Job<DeployLandingJob>;
-  const newDeploy = () => t.prisma.landingDeploy.create({ data: { requestedAt: t.clock.now() } });
+  const job = (refreshId: string, attemptsMade = 0) => ({ id: "job-1", data: { refreshId, requestId: "test-request-1" }, attemptsMade, opts: { attempts: 3 } }) as unknown as Job<RefreshLandingJob>;
+  const newRefresh = () => t.prisma.landingRefresh.create({ data: { requestedAt: t.clock.now() } });
 
-  it("calls the hook once and marks the deploy succeeded; running it again does nothing", async () => {
-    const deploy = await newDeploy();
+  it("calls the hook once and marks the refresh succeeded; running it again does nothing", async () => {
+    const refresh = await newRefresh();
     let calls = 0;
     const processor = processorWith({ trigger: async () => void (calls += 1) });
-    await processor.process(job(deploy.id));
-    await processor.process(job(deploy.id));
+    await processor.process(job(refresh.id));
+    await processor.process(job(refresh.id));
     expect(calls).toBe(1);
-    expect(await t.prisma.landingDeploy.findUniqueOrThrow({ where: { id: deploy.id } })).toMatchObject({ status: "succeeded", attempts: 1, errorCode: null });
+    expect(await t.prisma.landingRefresh.findUniqueOrThrow({ where: { id: refresh.id } })).toMatchObject({ status: "succeeded", attempts: 1, errorCode: null });
   });
 
-  it("marks the deploy skipped when no hook is configured", async () => {
-    const deploy = await newDeploy();
-    await processorWith({ configured: false }).process(job(deploy.id));
-    expect((await t.prisma.landingDeploy.findUniqueOrThrow({ where: { id: deploy.id } })).status).toBe("skipped");
+  it("marks the refresh skipped when no hook is configured", async () => {
+    const refresh = await newRefresh();
+    await processorWith({ configured: false }).process(job(refresh.id));
+    expect((await t.prisma.landingRefresh.findUniqueOrThrow({ where: { id: refresh.id } })).status).toBe("skipped");
   });
 
   it("keeps it queued while retries remain, then marks it failed with the reason", async () => {
-    const deploy = await newDeploy();
+    const refresh = await newRefresh();
     const processor = processorWith({
       trigger: async () => {
-        throw new DeployHookError("hook_status_500");
+        throw new RefreshHookError("hook_status_500");
       },
     });
 
-    await expect(processor.process(job(deploy.id, 0))).rejects.toThrow(DeployHookError);
-    expect(await t.prisma.landingDeploy.findUniqueOrThrow({ where: { id: deploy.id } })).toMatchObject({ status: "queued", errorCode: "hook_status_500", attempts: 1 });
+    await expect(processor.process(job(refresh.id, 0))).rejects.toThrow(RefreshHookError);
+    expect(await t.prisma.landingRefresh.findUniqueOrThrow({ where: { id: refresh.id } })).toMatchObject({ status: "queued", errorCode: "hook_status_500", attempts: 1 });
 
-    await expect(processor.process(job(deploy.id, 2))).rejects.toThrow(DeployHookError);
-    expect(await t.prisma.landingDeploy.findUniqueOrThrow({ where: { id: deploy.id } })).toMatchObject({ status: "failed", errorCode: "hook_status_500", attempts: 2 });
+    await expect(processor.process(job(refresh.id, 2))).rejects.toThrow(RefreshHookError);
+    expect(await t.prisma.landingRefresh.findUniqueOrThrow({ where: { id: refresh.id } })).toMatchObject({ status: "failed", errorCode: "hook_status_500", attempts: 2 });
   });
 
   it("never logs the hook URL, which is a secret", async () => {
-    const deploy = await newDeploy();
-    await processorWith({}).process(job(deploy.id));
+    const refresh = await newRefresh();
+    await processorWith({}).process(job(refresh.id));
     expect(logs.length).toBeGreaterThan(0);
     expect(JSON.stringify(logs)).not.toContain(HOOK_URL);
     expect(JSON.stringify(logs)).not.toContain("secret-token");

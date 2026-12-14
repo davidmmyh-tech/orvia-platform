@@ -1,7 +1,7 @@
 import type { ContentKey } from "@orvia/content/schemas";
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { getEntry, type LandingDeploy, listDeploys, listEntries, listVersions, type PublishResult } from "./cms.service";
+import { getEntry, type LandingRefresh, listRefreshes, listEntries, listVersions, type PublishResult } from "./cms.service";
 
 export const entriesQuery = queryOptions({
   queryKey: ["cms", "entries"],
@@ -22,11 +22,11 @@ export const versionsQuery = (key: ContentKey) =>
     queryFn: ({ signal }) => listVersions(key, signal),
   });
 
-const isActive = (deploy: LandingDeploy) => deploy.status === "queued" || deploy.status === "running";
+const isActive = (refresh: LandingRefresh) => refresh.status === "queued" || refresh.status === "running";
 
-export const deploysQuery = queryOptions({
-  queryKey: ["cms", "deploys"],
-  queryFn: ({ signal }) => listDeploys(signal),
+export const refreshesQuery = queryOptions({
+  queryKey: ["cms", "refreshes"],
+  queryFn: ({ signal }) => listRefreshes(signal),
   // Follows a refresh while it is queued or running.
   refetchInterval: (query) => (query.state.data?.some(isActive) ? 5_000 : false),
 });
@@ -37,6 +37,6 @@ export async function afterPublish(key: ContentKey, result: PublishResult): Prom
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: entriesQuery.queryKey }),
     queryClient.invalidateQueries({ queryKey: versionsQuery(key).queryKey }),
-    queryClient.invalidateQueries({ queryKey: deploysQuery.queryKey }),
+    queryClient.invalidateQueries({ queryKey: refreshesQuery.queryKey }),
   ]);
 }

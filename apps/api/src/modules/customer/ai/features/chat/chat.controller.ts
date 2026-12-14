@@ -49,10 +49,10 @@ export class ChatController {
 
   @Get(":conversationId")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "chat_get", summary: "A conversation with its messages", description: "Messages oldest first; replies with the credits each used." })
+  @ApiOperation({ operationId: "chat_get", summary: "A conversation with its messages", description: "Messages oldest first; replies with the credits each used and the caller's own rating." })
   @ApiDataResponse(ChatConversationDetailDto)
-  get(@CurrentMember() caller: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string): Promise<ChatConversationDetailDto> {
-    return this.chats.get(caller.workspaceId!, conversationId);
+  get(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string): Promise<ChatConversationDetailDto> {
+    return this.chats.get(caller.workspaceId!, conversationId, user.id);
   }
 
   @Post(":conversationId/messages")

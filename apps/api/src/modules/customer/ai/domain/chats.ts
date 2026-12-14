@@ -13,6 +13,7 @@ import { Entitlements } from "../../entitlements/entitlements.module";
 import { fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
+import { OutputFeedbacks } from "./output-feedback";
 import type { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto } from "./chat.dto";
 
 /** A reply writes at most this many tokens. */
@@ -41,6 +42,7 @@ const toMessage = (row: MessageRow): ChatMessageDto => ({
   status: row.status,
   authorName: row.author?.name ?? null,
   credits: row.credits,
+  feedback: null,
   createdAt: row.createdAt,
 });
 
@@ -61,6 +63,7 @@ export class Chats {
   constructor(
     private readonly prisma: PrismaService,
     private readonly runner: AiRunner,
+    private readonly feedback: OutputFeedbacks,
     private readonly flags: FeatureFlags,
     private readonly entitlements: Entitlements,
     private readonly clock: Clock,
@@ -79,11 +82,13 @@ export class Chats {
     return { replies: !open ? "closed" : available ? "open" : "unavailable", conversations };
   }
 
-  async get(workspaceId: string, conversationId: string): Promise<ChatConversationDetailDto> {
+  /** With the reader's own rating on each reply. */
+  async get(workspaceId: string, conversationId: string, userId: string): Promise<ChatConversationDetailDto> {
     const conversation = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { ...conversationSelect, messages: { orderBy: { createdAt: "asc" }, select: messageSelect } } });
     if (!conversation) throw notFound();
     const { messages, ...rest } = conversation;
-    return { conversation: rest, messages: messages.map(toMessage) };
+    const mine = await this.feedback.mineOnChatReplies(userId, messages.filter((message) => message.role === "assistant").map((message) => message.id));
+    return { conversation: rest, messages: messages.map((row) => ({ ...toMessage(row), feedback: mine.get(row.id) ?? null })) };
   }
 
   /** A new conversation with its first message; the reply is asked for next. */

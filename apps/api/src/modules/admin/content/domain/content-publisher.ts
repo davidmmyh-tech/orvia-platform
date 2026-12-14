@@ -8,8 +8,8 @@ import { Prisma } from "../../../../generated/prisma/client";
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infra/audit/audit.module";
-import type { LandingDeployDto } from "./landing-deploy.dto";
-import { LandingDeploys } from "./landing-deploys";
+import type { LandingRefreshDto } from "./landing-refresh.dto";
+import { LandingRefreshes } from "./landing-refreshes";
 
 /** Cache of GET /content/published. Cleared on every publish and rollback. */
 export const PUBLISHED_CACHE_KEY = "content:published";
@@ -37,12 +37,12 @@ export class ContentPublisher {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
-    private readonly deploys: LandingDeploys,
+    private readonly refreshes: LandingRefreshes,
     private readonly audit: AuditLog,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
-  /** Stores the new version and returns its number. Does not deploy (see afterPublish). */
+  /** Stores the new version and returns its number. Does not refresh (see afterPublish). */
   async addVersion({ key, content, actorId, draftVersion, rolledBackFrom }: PublishInput): Promise<number> {
     const now = this.clock.now();
     try {
@@ -87,8 +87,8 @@ export class ContentPublisher {
   }
 
   /** After a publish or rollback: the public read shows it at once, and the landing refreshs. */
-  async afterPublish(actorId: string | null, requestId?: string): Promise<LandingDeployDto> {
+  async afterPublish(actorId: string | null, requestId?: string): Promise<LandingRefreshDto> {
     await this.cache.del(PUBLISHED_CACHE_KEY);
-    return this.deploys.request(actorId, requestId);
+    return this.refreshes.request(actorId, requestId);
   }
 }

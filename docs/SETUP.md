@@ -95,16 +95,16 @@ Covers the API in production. The logger is set up in step 8.
 3. **Errors.** The global exception filter logs every 5xx with its `requestId`. The error tracker is not decided (see section 9).
 4. **Metrics.** Request count, latency and error rate per route, plus process memory and event-loop lag. Start with the admin `monitoring` module reading from the database and logs. A metrics store is only added if that becomes too slow (see section 9).
 5. **Admin view.** The admin `monitoring` module shows API health, recent errors, deploy status of the landing (last publish and hook result) and usage per workspace.
-6. **Alerts.** Start with alerts on: `/health/ready` failing, 5xx rate above a threshold, and a failed landing deploy hook. The thresholds and the alert channel are not decided (see section 9).
+6. **Alerts.** Start with alerts on: `/health/ready` failing, 5xx rate above a threshold, and a failed landing refresh hook. The thresholds and the alert channel are not decided (see section 9).
 
 ### 0.7 Queue and cache
 
 One Redis serves both. Locally it runs in Docker (step 0.9).
 
-1. **Queue.** BullMQ through `@nestjs/bullmq`. Anything slow or retryable runs as a job, not in the request: the team's work, emails, the landing deploy hook, payment webhooks.
+1. **Queue.** BullMQ through `@nestjs/bullmq`. Anything slow or retryable runs as a job, not in the request: the team's work, emails, the landing refresh hook, payment webhooks.
 2. **Worker process.** Same codebase as the API, separate entry point (`apps/api/src/worker.ts`) and separate process, so jobs never slow down requests and each scales on its own. The API only adds jobs; the worker only runs them.
 3. **Job rules.** Every job has a retry limit with backoff, is safe to run twice (idempotent), and carries the `requestId` that created it, for logs. Jobs that fail after the last retry are kept, not dropped.
-4. **Where queues live.** Each module declares its own queues and processors in its folder (`modules/<module>/jobs/`). Queue names are `<module>.<job>`, for example `content.deploy-landing`.
+4. **Where queues live.** Each module declares its own queues and processors in its folder (`modules/<module>/jobs/`). Queue names are `<module>.<job>`, for example `content.refresh-landing`.
 5. **Cache.** `@nestjs/cache-manager` on the same Redis. Cache reads only, always with a TTL, and keys prefixed by module (`<module>:<key>`). The database stays the source of truth: losing the cache must never lose data.
 6. **Monitoring.** Queue depth, failed jobs and worker liveness go into `/health/ready` and the admin `monitoring` module (step 0.6). The admin can re-run a failed job.
 

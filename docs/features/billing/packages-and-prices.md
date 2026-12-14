@@ -29,7 +29,7 @@ sequenceDiagram
 
 - **Pricing is not CMS content.** The CMS has no pricing entry; the migration that moved it gave each package the card copy its CMS card had, and the section's words their own row (`pricing_texts`).
 - **Every price or package change on an active package makes a new version**, live at once for the landing and new subscribers. Subscribers already paying keep their period's price until renewal (part C).
-- **A change refreshes the landing** the same way a CMS publish does (the landing refresh queue, `landing_deploys`), so the landing reads the new prices without a deploy.
+- **A change refreshes the landing** the same way a CMS publish does (the landing refresh queue, `landing_refreshes`), so the landing reads the new prices without a deploy.
 
 ## Packages
 

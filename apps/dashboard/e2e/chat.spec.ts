@@ -32,6 +32,49 @@ test.describe("chat (docs/features/ai-and-chat.md)", () => {
     await expect(page.getByText("No conversations yet.")).toBeVisible();
   });
 
+  test("an owner rates a reply, then reports it with a note; the rating stays after a reload (docs/features/output-feedback.md)", async ({
+    page,
+  }, testInfo) => {
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 42");
+    await page.getByRole("link", { name: "Chat" }).click();
+    const box = page.getByRole("textbox", { name: "Message" });
+    await box.fill("A caption for spring");
+    await box.press("Enter");
+    await expect(page.getByText("Test reply: A caption for spring")).toBeVisible();
+
+    const good = page.getByRole("button", { name: "Good reply", exact: true });
+    await good.click();
+    await expect(good).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("button", { name: "Report", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Send report" }).click();
+    await expect(dialog.getByRole("combobox", { name: "What is wrong" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await dialog.getByRole("combobox", { name: "What is wrong" }).click();
+    await page.getByRole("option", { name: "Off brand or off voice" }).click();
+    await dialog.getByLabel("Notes (optional)").fill("Too formal for us.");
+    await dialog.getByRole("button", { name: "Send report" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Reported" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Not a good reply" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Not a good reply" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Reported" }).click();
+    await expect(page.getByRole("dialog").getByLabel("Notes (optional)")).toHaveValue(
+      "Too formal for us.",
+    );
+  });
+
   test("works in Arabic", async ({ page }, testInfo) => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 41", "ar");
@@ -40,5 +83,10 @@ test.describe("chat (docs/features/ai-and-chat.md)", () => {
     await box.fill("أفكار للربيع");
     await box.press("Enter");
     await expect(page.getByText("Test reply: أفكار للربيع")).toBeVisible();
+    const good = page.getByRole("button", { name: "رد جيد" });
+    await good.click();
+    await expect(good).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "إبلاغ" }).click();
+    await expect(page.getByRole("dialog").getByRole("combobox", { name: "ما الخطأ" })).toBeVisible();
   });
 });

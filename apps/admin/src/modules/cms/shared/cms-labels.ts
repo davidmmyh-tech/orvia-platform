@@ -1,5 +1,5 @@
 import type { ContentKey } from "@orvia/content/schemas";
-import type { LandingDeploy } from "./cms.service";
+import type { LandingRefresh } from "./cms.service";
 
 export const ENTRY_LABELS: Record<ContentKey, string> = {
   landing: "Landing page",
@@ -8,7 +8,7 @@ export const ENTRY_LABELS: Record<ContentKey, string> = {
   "legal.terms": "Terms of service",
 };
 
-export const DEPLOY_STATUS_LABELS: Record<LandingDeploy["status"], string> = {
+export const REFRESH_STATUS_LABELS: Record<LandingRefresh["status"], string> = {
   queued: "Queued",
   running: "Running",
   succeeded: "Done",
@@ -16,8 +16,8 @@ export const DEPLOY_STATUS_LABELS: Record<LandingDeploy["status"], string> = {
   skipped: "Skipped",
 };
 
-/** Text for a deploy's errorCode: `hook_timeout`, `hook_unreachable` or `hook_status_<status>`. */
-export function deployReason(errorCode: string): string {
+/** Text for a refresh's errorCode: `hook_timeout`, `hook_unreachable` or `hook_status_<status>`. */
+export function refreshReason(errorCode: string): string {
   if (errorCode === "hook_timeout") return "The landing didn't answer in time.";
   if (errorCode === "hook_unreachable") return "The landing couldn't be reached.";
   const status = /^hook_status_(\d{3})$/.exec(errorCode)?.[1];

@@ -1,4 +1,4 @@
-import { age, keep, moduleRules } from "../../../infra/retention/retention-rule";
+import { age, anonymise, keep, moduleRules, withParent } from "../../../infra/retention/retention-rule";
 
 /** The gate's own numbers (docs/features/ai-and-chat.md, The gate). Chat's rules come with plan 08's chat part. */
 export const aiRules = moduleRules("ai", [
@@ -33,5 +33,20 @@ export const aiRules = moduleRules("ai", [
     field: "createdAt",
     days: 730,
     description: "The record of an AI call (its cost, tokens, model and account; never what was asked or written) is deleted 2 years after it. The account is cleared from it when the account is deleted.",
+  }),
+  anonymise({
+    id: "ai.feedback_notes",
+    model: "OutputFeedback",
+    personalData: true,
+    fields: ["notes"],
+    trigger: { type: "age", field: "createdAt", days: 365 },
+    description: "The notes a person wrote on a report are removed 12 months after the feedback was given. The rating, the reason and the model stay, as counts.",
+  }),
+  withParent({
+    id: "ai.feedback",
+    model: "OutputFeedback",
+    parent: "Workspace",
+    personalData: true,
+    description: "Feedback on a workspace's outputs is deleted with the workspace. When the person who gave it is deleted, the item stays without them.",
   }),
 ]);

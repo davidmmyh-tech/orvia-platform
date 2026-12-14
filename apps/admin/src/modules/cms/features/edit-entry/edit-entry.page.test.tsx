@@ -112,10 +112,10 @@ describe("EditEntryPage", () => {
     const requests = mockApi({
       [`GET ${ENTRY}`]: () => ok(entry({ hasUnpublishedChanges: true })),
       [`POST ${ENTRY}/publish`]: () =>
-        ok({ entry: published, deploy: { id: "d-1", status: "queued", attempts: 0, errorCode: null, requestedAt: "2026-01-05T09:00:00.000Z", requestedByName: "Test Editor", finishedAt: null } }, 201),
+        ok({ entry: published, refresh: { id: "d-1", status: "queued", attempts: 0, errorCode: null, requestedAt: "2026-01-05T09:00:00.000Z", requestedByName: "Test Editor", finishedAt: null } }, 201),
       "GET /v1/admin/content/entries": () => ok([]),
       [`GET ${ENTRY}/versions`]: () => ok([]),
-      "GET /v1/admin/content/deploys": () => ok([]),
+      "GET /v1/admin/content/refreshes": () => ok([]),
     });
     render();
 

@@ -74,8 +74,8 @@ export class RollbackEntryController {
     const newVersion = await this.publisher.addVersion({ key, content, actorId: actor.id, draftVersion: entry.draftVersion, rolledBackFrom: version });
     this.logger.info({ event: ContentEvent.rolledBack, actorId: actor.id, entryKey: key, version: newVersion, rolledBackFrom: version }, "Content rolled back");
 
-    const deploy = await this.publisher.afterPublish(actor.id, requestId);
+    const refresh = await this.publisher.afterPublish(actor.id, requestId);
     const updated = await this.prisma.contentEntry.findUniqueOrThrow({ where: { key }, include: entryInclude });
-    return { entry: toEntry(updated), deploy };
+    return { entry: toEntry(updated), refresh };
   }
 }

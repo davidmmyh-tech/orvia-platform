@@ -1,19 +1,19 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { LandingDeployStatus } from "../../../../generated/prisma/enums";
+import { LandingRefreshStatus } from "../../../../generated/prisma/enums";
 import type { Prisma } from "../../../../generated/prisma/client";
 
-/** One landing refresh, as the deploy status list shows it. */
-export class LandingDeployDto {
+/** One landing refresh, as the refresh status list shows it. */
+export class LandingRefreshDto {
   @ApiProperty({ example: "3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f", format: "uuid" })
   id: string;
 
   @ApiProperty({
-    enum: LandingDeployStatus,
-    enumName: "LandingDeployStatus",
+    enum: LandingRefreshStatus,
+    enumName: "LandingRefreshStatus",
     example: "succeeded",
     description: "`skipped`: no landing revalidate URL is configured on this server.",
   })
-  status: LandingDeployStatus;
+  status: LandingRefreshStatus;
 
   @ApiProperty({ description: "Calls to the landing revalidate endpoint so far.", example: 1, minimum: 0 })
   attempts: number;
@@ -36,18 +36,18 @@ export class LandingDeployDto {
   finishedAt: string | null;
 }
 
-export const deployInclude = { requestedBy: { select: { displayName: true } } } as const satisfies Prisma.LandingDeployInclude;
+export const refreshInclude = { requestedBy: { select: { displayName: true } } } as const satisfies Prisma.LandingRefreshInclude;
 
-type DeployRow = Prisma.LandingDeployGetPayload<{ include: typeof deployInclude }>;
+type RefreshRow = Prisma.LandingRefreshGetPayload<{ include: typeof refreshInclude }>;
 
-export function toLandingDeploy(deploy: DeployRow): LandingDeployDto {
+export function toLandingRefresh(refresh: RefreshRow): LandingRefreshDto {
   return {
-    id: deploy.id,
-    status: deploy.status,
-    attempts: deploy.attempts,
-    errorCode: deploy.errorCode,
-    requestedAt: deploy.requestedAt.toISOString(),
-    requestedByName: deploy.requestedBy?.displayName ?? null,
-    finishedAt: deploy.finishedAt?.toISOString() ?? null,
+    id: refresh.id,
+    status: refresh.status,
+    attempts: refresh.attempts,
+    errorCode: refresh.errorCode,
+    requestedAt: refresh.requestedAt.toISOString(),
+    requestedByName: refresh.requestedBy?.displayName ?? null,
+    finishedAt: refresh.finishedAt?.toISOString() ?? null,
   };
 }

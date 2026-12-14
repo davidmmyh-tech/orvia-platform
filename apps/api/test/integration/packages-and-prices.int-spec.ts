@@ -81,7 +81,7 @@ describe("Packages and prices (integration)", () => {
     return (await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(200)).body.data;
   }
 
-  const deploys = () => t.prisma.landingDeploy.count();
+  const refreshes = () => t.prisma.landingRefresh.count();
   const auditOf = (action: string) => t.prisma.auditEvent.findMany({ where: { action }, orderBy: { occurredAt: "asc" } });
 
   describe("drafts", () => {
@@ -109,7 +109,7 @@ describe("Packages and prices (integration)", () => {
       expect(stale.body.errorCode).toBe("package_version_conflict");
       expect(await t.prisma.packageVersion.count()).toBe(1);
       // A draft is not public: no landing refresh.
-      expect(await deploys()).toBe(0);
+      expect(await refreshes()).toBe(0);
     });
 
     it("refuses rollover with unlimited credits, and a cell priced twice", async () => {
@@ -133,7 +133,7 @@ describe("Packages and prices (integration)", () => {
       pkg = await setPrices(pkg, bothRegions);
       const active = (await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(200)).body.data;
       expect(active).toMatchObject({ status: "active", missing: [] });
-      expect(await deploys()).toBe(1);
+      expect(await refreshes()).toBe(1);
       expect((await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(409)).body.errorCode).toBe("conflict");
     });
 
@@ -166,11 +166,11 @@ describe("Packages and prices (integration)", () => {
 
       pkg = await setCard(pkg, card);
       const active: Pkg = (await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(200)).body.data;
-      await t.prisma.landingDeploy.deleteMany();
+      await t.prisma.landingRefresh.deleteMany();
       const saved = await setCard(active, { ...card, highlighted: false });
       expect(saved).toMatchObject({ card: { highlighted: false }, currentVersion: active.currentVersion, revision: active.revision + 1 });
       expect(await t.prisma.packageVersion.count()).toBe(1);
-      expect(await deploys()).toBe(1);
+      expect(await refreshes()).toBe(1);
       const event = (await auditOf("package.card_updated")).at(-1);
       expect(event).toMatchObject({ before: { "card.highlighted": true }, after: { "card.highlighted": false } });
       expect(Object.keys(event!.after as object)).toEqual(["card.highlighted"]);
@@ -190,13 +190,13 @@ describe("Packages and prices (integration)", () => {
 
     it("gives an active package a new version on each save, keeping the old one", async () => {
       const pkg = await published();
-      const before = await deploys();
+      const before = await refreshes();
       const saved = await setPrices(pkg, [...bothRegions, { region: "global", period: "month_12", amount: 49_000 }]);
       expect(saved).toMatchObject({ currentVersion: 2, revision: pkg.revision + 1 });
       expect((saved as Pkg & { versions: { version: number }[] }).versions.map((v) => v.version)).toEqual([2, 1]);
       const old = await t.prisma.packageVersion.findFirstOrThrow({ where: { packageId: pkg.id, version: 1 }, include: { prices: true } });
       expect(old.prices).toHaveLength(3);
-      expect(await deploys()).toBeGreaterThanOrEqual(before);
+      expect(await refreshes()).toBeGreaterThanOrEqual(before);
     });
 
     it("keeps the database's own checks", async () => {
@@ -246,12 +246,12 @@ describe("Packages and prices (integration)", () => {
       const blank = await admin.put("/v1/admin/pricing-text", { text: { ...localPackages.text, badge: { en: "Popular", ar: " " } } }).expect(400);
       expect(blank.body.details).toEqual([{ field: "text.badge.ar", rule: "required" }]);
 
-      const before = await deploys();
+      const before = await refreshes();
       await admin.put("/v1/admin/pricing-text", { text: localPackages.text }).expect(200);
       const saved = await admin.put("/v1/admin/pricing-text", { text: { ...localPackages.text, badge: { en: "Popular", ar: "شائع" } } }).expect(200);
       expect(saved.body.data).toMatchObject({ text: { badge: { en: "Popular", ar: "شائع" } }, updatedBy: expect.any(String) });
       expect((await t.http().get("/v1/packages").expect(200)).body.data.text.badge).toEqual({ en: "Popular", ar: "شائع" });
-      expect(await deploys()).toBeGreaterThan(before);
+      expect(await refreshes()).toBeGreaterThan(before);
 
       const events = await auditOf("pricing_text.updated");
       expect(events).toHaveLength(2);

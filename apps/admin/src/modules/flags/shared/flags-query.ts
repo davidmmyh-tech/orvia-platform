@@ -16,6 +16,7 @@ export const FLAG_LABELS: Record<FlagKey, { name: string; description: string }>
   account_recovery: { name: "Owner recovery", description: "Owners who lost their email can ask to recover their account. Off: new requests are refused; requests already sent can still be linked, approved or rejected." },
   add_ons: { name: "Add-ons", description: "Account owners can buy extra people, workspaces and AI credit packs. Off: nothing new can be bought; add-ons already bought keep counting." },
   ai_chat: { name: "Chat", description: "The workspace chat writes replies. Off: no new messages or replies (the AI kill switch); conversations stay readable." },
+  ai_feedback: { name: "Output feedback", description: "People can rate and report what their team writes. Off: the rating buttons are hidden and new feedback is refused; what was given stays on the AI feedback page." },
   retention_paused: { name: "Pause data retention", description: "On: the daily retention run deletes and clears nothing, and each rule's run is recorded as paused. Dry runs still work. Turn off to resume; what waited is handled on the next daily run." },
   customer_subscriptions: { name: "New subscriptions", description: "Account owners can subscribe to a package and pay. Off: new subscriptions are refused; existing ones keep renewing, and owners can still cancel, resume and ask for refunds." },
 };

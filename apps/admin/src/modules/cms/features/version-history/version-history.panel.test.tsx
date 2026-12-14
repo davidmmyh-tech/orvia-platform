@@ -15,9 +15,9 @@ describe("VersionHistoryPanel", () => {
   it("marks the live version and publishes an older one again after confirming", async () => {
     const requests = mockApi({
       "GET /v1/admin/content/entries/contact/versions": () => ok(versions),
-      "POST /v1/admin/content/entries/contact/versions/2/rollback": () => ok({ entry: {}, deploy: {} }, 201),
+      "POST /v1/admin/content/entries/contact/versions/2/rollback": () => ok({ entry: {}, refresh: {} }, 201),
       "GET /v1/admin/content/entries": () => ok([]),
-      "GET /v1/admin/content/deploys": () => ok([]),
+      "GET /v1/admin/content/refreshes": () => ok([]),
     });
     renderWithApp(<VersionHistoryPanel entryKey="contact" />);
 

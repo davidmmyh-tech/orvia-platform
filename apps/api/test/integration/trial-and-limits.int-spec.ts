@@ -365,7 +365,7 @@ describe("Trial and limits (integration)", () => {
 
     it("a change to what the landing shows clears the cached list and asks for a landing refresh", async () => {
       await saveTrial();
-      expect(await t.prisma.landingDeploy.count()).toBe(1);
+      expect(await t.prisma.landingRefresh.count()).toBe(1);
       await saveTrial({ limits: { ...TRIAL_LIMITS, users: limit(5) } });
       expect((await t.http().get("/v1/packages").expect(200)).body.data.trial.limits.users).toEqual({ unlimited: false, max: 5 });
     });

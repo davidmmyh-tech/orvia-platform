@@ -9,7 +9,7 @@ import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infr
 import { Clock } from "../../../../infra/clock/clock";
 import { PrismaService } from "../../../../infra/database/prisma.service";
 import { TRIAL_SETTING_ID } from "../../../customer/entitlements/entitlements.module";
-import { LandingDeploys } from "../../content/content.module";
+import { LandingRefreshes } from "../../content/content.module";
 import { invalidFields, keyTaken, notPublishable, orderChanged, packageNotFound, versionConflict, wrongStatus } from "./errors";
 import type { ArchivePackageDto, CreatePackageDto, LimitsDto, PackageDto, PricingTextDto, PublicLimitDto, PublicPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNotesDto } from "./package.dto";
 import {
@@ -83,7 +83,7 @@ export class Packages {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly audit: AuditLog,
-    private readonly deploys: LandingDeploys,
+    private readonly refreshes: LandingRefreshes,
     private readonly logger: PinoLogger,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {
@@ -473,8 +473,8 @@ export class Packages {
 
   private async afterPublicChange(actorId: string, packageId: string | null): Promise<void> {
     await this.cache.del(PUBLIC_PACKAGES_CACHE_KEY);
-    const deploy = await this.deploys.request(actorId);
-    this.logger.info({ event: PackagesEvent.landingRefreshQueued, actorId, packageId, deployId: deploy.id }, "Landing refresh queued for packages");
+    const refresh = await this.refreshes.request(actorId);
+    this.logger.info({ event: PackagesEvent.landingRefreshQueued, actorId, packageId, refreshId: refresh.id }, "Landing refresh queued for packages");
   }
 
   private currentOf(row: PackageRow): VersionRow {

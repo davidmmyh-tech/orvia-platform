@@ -7,6 +7,9 @@ export type ChatList = components["schemas"]["ChatListDto"];
 export type ChatConversation = components["schemas"]["ChatConversationDto"];
 export type ChatDetail = components["schemas"]["ChatConversationDetailDto"];
 export type ChatMessage = components["schemas"]["ChatMessageDto"];
+export type ReplyFeedback = components["schemas"]["OutputFeedbackDto"];
+export type ReplyFeedbackBody = components["schemas"]["GiveOutputFeedbackDto"];
+export type FeedbackReason = components["schemas"]["FeedbackReason"];
 
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 const inConversation = (workspaceId: string, conversationId: string) => ({
@@ -71,6 +74,20 @@ export async function deleteConversation(
   unwrap(
     await api.DELETE("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}", {
       ...inConversation(workspaceId, conversationId),
+    }),
+  );
+}
+
+/** The caller's one rating of a reply; sending again replaces it. */
+export async function rateReply(
+  workspaceId: string,
+  messageId: string,
+  body: ReplyFeedbackBody,
+): Promise<ReplyFeedback> {
+  return unwrap(
+    await api.PUT("/v1/workspaces/{workspaceId}/chat/replies/{messageId}/feedback", {
+      params: { path: { workspaceId, messageId } },
+      body,
     }),
   );
 }

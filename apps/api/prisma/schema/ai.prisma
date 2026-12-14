@@ -1,19 +1,19 @@
 /// AI settings for the product (docs/features/ai-and-chat.md): one row, id "product". Amounts in
 /// millionths of a US dollar. Until all three are set, AI actions are refused (ai_unavailable).
 model AiSetting {
-  id                    String   @id
+  id                   String   @id
   /// The text model that answers, in the provider's naming. Null: the provider's default.
-  textModel             String?  @map("text_model")
+  textModel            String?  @map("text_model")
   /// The cost one credit covers.
-  creditMicroUsd        Int?     @map("credit_micro_usd")
+  creditMicroUsd       Int?     @map("credit_micro_usd")
   /// The most AI may cost Orvia in one UTC day, all accounts together. Null: AI actions are refused.
-  dailyCapMicroUsd      BigInt?  @map("daily_cap_micro_usd")
+  dailyCapMicroUsd     BigInt?  @map("daily_cap_micro_usd")
   /// Staff are alerted when the provider's balance is below this. Null: only an empty balance alerts.
-  balanceAlertMicroUsd  BigInt?  @map("balance_alert_micro_usd")
+  balanceAlertMicroUsd BigInt?  @map("balance_alert_micro_usd")
   /// Goes up by one on every save; a save must name the one it read.
-  revision              Int      @default(1)
-  updatedAt             DateTime @map("updated_at")
-  updatedById           String?  @map("updated_by_id") @db.Uuid
+  revision             Int      @default(1)
+  updatedAt            DateTime @map("updated_at")
+  updatedById          String?  @map("updated_by_id") @db.Uuid
 
   @@map("ai_settings")
 }
@@ -163,4 +163,79 @@ model AiAccountBalance {
   checkedAt       DateTime @map("checked_at")
 
   @@map("ai_account_balances")
+}
+
+/// What a person rates: one kind today. Drafts and media files are added with their features.
+enum OutputKind {
+  chat_reply
+
+  @@map("output_kind")
+}
+
+enum FeedbackRating {
+  good
+  not_good
+
+  @@map("feedback_rating")
+}
+
+/// Why an output is reported (plan 08, section 19).
+enum FeedbackReason {
+  wrong_language
+  wrong_facts
+  off_brand
+  broken_text
+  wrong_product
+  unsafe
+  other
+
+  @@map("feedback_reason")
+}
+
+enum FeedbackStatus {
+  new
+  reviewed
+
+  @@map("feedback_status")
+}
+
+/// A person's rating of one output, with an optional report (docs/features/output-feedback.md).
+/// One per person per output. The model, provider, action and credits are copied when it is given.
+/// The output is not a foreign key: it can be deleted and the feedback stays.
+model OutputFeedback {
+  id           String          @id @default(uuid()) @db.Uuid
+  workspaceId  String          @map("workspace_id") @db.Uuid
+  outputKind   OutputKind      @map("output_kind")
+  outputId     String          @map("output_id") @db.Uuid
+  /// The AI action behind the output, for example `chat`.
+  action       String
+  model        String?
+  provider     String?
+  /// The agent role that wrote it, when there is one.
+  role         String?
+  /// The credits the output used, for the cost of a good rating.
+  credits      Int?
+  rating       FeedbackRating
+  reportReason FeedbackReason? @map("report_reason")
+  /// Free text from the person, up to 1,000 characters. Removed 12 months after it was given. Never logged.
+  notes        String?
+  /// Null once the person is deleted.
+  createdById  String?         @map("created_by_id") @db.Uuid
+  createdAt    DateTime        @map("created_at")
+  updatedAt    DateTime        @map("updated_at")
+  status       FeedbackStatus  @default(new)
+  reviewedById String?         @map("reviewed_by_id") @db.Uuid
+  reviewedAt   DateTime?       @map("reviewed_at")
+  /// For staff only; never shown to the customer.
+  staffNote    String?         @map("staff_note")
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy  User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy StaffUser? @relation("OutputFeedbackReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([outputKind, outputId, createdById])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([workspaceId])
+  @@index([model, createdAt])
+  @@map("output_feedback")
 }

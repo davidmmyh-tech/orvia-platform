@@ -25,7 +25,7 @@ export const ErrorCode = {
   // Landing CMS (docs/features/landing-cms.md)
   content_draft_conflict: "content_draft_conflict",
   content_no_changes: "content_no_changes",
-  content_deploy_not_failed: "content_deploy_not_failed",
+  content_refresh_not_failed: "content_refresh_not_failed",
   // Customer sign-up and sign-in (docs/features/customer-accounts/sign-up-and-sign-in.md)
   email_not_verified: "email_not_verified",
   token_invalid: "token_invalid",
@@ -74,6 +74,8 @@ export const ErrorCode = {
   ai_chat_closed: "ai_chat_closed",
   chat_reply_running: "chat_reply_running",
   chat_nothing_to_answer: "chat_nothing_to_answer",
+  // Feedback on outputs (docs/features/output-feedback.md)
+  ai_feedback_closed: "ai_feedback_closed",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

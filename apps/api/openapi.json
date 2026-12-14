@@ -605,10 +605,10 @@
         ]
       }
     },
-    "/v1/admin/content/deploys": {
+    "/v1/admin/content/refreshes": {
       "get": {
         "description": "Any signed-in staff member. Newest first, the latest 20.",
-        "operationId": "content_listDeploys",
+        "operationId": "content_listRefreshes",
         "parameters": [],
         "responses": {
           "200": {
@@ -624,7 +624,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/LandingDeployDto"
+                        "$ref": "#/components/schemas/LandingRefreshDto"
                       }
                     }
                   }
@@ -655,13 +655,13 @@
         ]
       }
     },
-    "/v1/admin/content/deploys/{deployId}/retry": {
+    "/v1/admin/content/refreshes/{refreshId}/retry": {
       "post": {
-        "description": "Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.",
-        "operationId": "content_retryDeploy",
+        "description": "Any signed-in staff member. Only a failed refresh; it is queued again with a fresh set of attempts.",
+        "operationId": "content_retryRefresh",
         "parameters": [
           {
-            "name": "deployId",
+            "name": "refreshId",
             "required": true,
             "in": "path",
             "schema": {
@@ -681,7 +681,7 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/LandingDeployDto"
+                      "$ref": "#/components/schemas/LandingRefreshDto"
                     }
                   }
                 }
@@ -719,7 +719,7 @@
             }
           },
           "409": {
-            "description": "`content_deploy_not_failed`: it is queued, running or done.",
+            "description": "`content_refresh_not_failed`: it is queued, running or done.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9688,6 +9688,532 @@
         ]
       }
     },
+    "/v1/admin/ai-feedback": {
+      "get": {
+        "description": "Any staff member. Newest first, 50 a page, filtered by rating, report reason, model, action, status, workspace and the day it was given. Each item has only the first line of its notes.",
+        "operationId": "aiFeedback_list",
+        "parameters": [
+          {
+            "name": "rating",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FeedbackRating"
+            }
+          },
+          {
+            "name": "reportReason",
+            "required": false,
+            "in": "query",
+            "description": "Only reports with this reason.",
+            "schema": {
+              "$ref": "#/components/schemas/FeedbackReason"
+            }
+          },
+          {
+            "name": "model",
+            "required": false,
+            "in": "query",
+            "description": "Only this model, in the provider's naming.",
+            "schema": {
+              "example": "anthropic:claude@haiku-4.5",
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Only this AI action.",
+            "schema": {
+              "example": "chat",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FeedbackStatus"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": false,
+            "in": "query",
+            "description": "Only this workspace.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Given on or after this UTC day.",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Given on or before this UTC day.",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiFeedbackPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Feedback on outputs",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/ai-feedback/numbers": {
+      "get": {
+        "description": "Any staff member. Over a range of UTC days (default: the last 30): good and not-good ratings, reports by reason, how many have notes, and the credits spent per good rating, which compares models for cost.",
+        "operationId": "aiFeedback_numbers",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "From this UTC day. Default: 30 days ago.",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "To this UTC day, included. Default: today.",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-31",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiFeedbackNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Feedback numbers per model and action",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/ai-feedback/{feedbackId}": {
+      "get": {
+        "description": "Any staff member. The rating, the report and its notes, the output that was rated (null once deleted), and staff's review.",
+        "operationId": "aiFeedback_get",
+        "parameters": [
+          {
+            "name": "feedbackId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiFeedbackDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "One feedback item",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      },
+      "delete": {
+        "description": "Staff admins, on a person's request: the notes can hold personal data. Recorded as `feedback.deleted`, without the notes.",
+        "operationId": "aiFeedback_delete",
+        "parameters": [
+          {
+            "name": "feedbackId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Delete a feedback item",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/ai-feedback/{feedbackId}/request-view": {
+      "post": {
+        "description": "Any staff member. For a chat reply: the message it answered. It is a business's own data, so every call is recorded as `feedback.request_viewed`.",
+        "operationId": "aiFeedback_viewRequest",
+        "parameters": [
+          {
+            "name": "feedbackId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiFeedbackRequestDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Show what was asked",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/ai-feedback/{feedbackId}/review": {
+      "post": {
+        "description": "Any staff member. Sets the status to `reviewed` and the internal note (empty clears it). Neither is shown to the customer. Recorded as `feedback.reviewed`, without the note's text. Sending the same again records nothing.",
+        "operationId": "aiFeedback_review",
+        "parameters": [
+          {
+            "name": "feedbackId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAiFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiFeedbackDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Mark reviewed, with an internal note",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/chat/conversations": {
       "get": {
         "description": "Newest first, with whether replies can be asked for now.",
@@ -9850,7 +10376,7 @@
     },
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}": {
       "get": {
-        "description": "Messages oldest first; replies with the credits each used.",
+        "description": "Messages oldest first; replies with the credits each used and the caller's own rating.",
         "operationId": "chat_get",
         "parameters": [
           {
@@ -10193,6 +10719,110 @@
         "summary": "Stream the reply to the last message",
         "tags": [
           "chat"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/chat/replies/{messageId}/feedback": {
+      "put": {
+        "description": "The caller's one feedback item on the reply: sending again replaces it. `rating` alone rates it; a `reportReason` (only with `not_good`) makes it a report, with optional `notes`. It changes neither the reply nor any later reply. A failed reply cannot be rated (`not_found`).",
+        "operationId": "feedback_rateChatReply",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveOutputFeedbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OutputFeedbackDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `reportReason` (`only_with_not_good`) or `notes` (`needs_reason`, `too_long`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals: `forbidden`, `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such reply in this workspace.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Rate or report a chat reply",
+        "tags": [
+          "feedback"
         ]
       }
     },
@@ -11125,7 +11755,7 @@
           }
         }
       },
-      "LandingDeployStatus": {
+      "LandingRefreshStatus": {
         "type": "string",
         "enum": [
           "queued",
@@ -11136,7 +11766,7 @@
         ],
         "description": "`skipped`: no landing revalidate URL is configured on this server."
       },
-      "LandingDeployDto": {
+      "LandingRefreshDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -11149,7 +11779,7 @@
             "description": "`skipped`: no landing revalidate URL is configured on this server.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/LandingDeployStatus"
+                "$ref": "#/components/schemas/LandingRefreshStatus"
               }
             ]
           },
@@ -11346,18 +11976,18 @@
           "entry": {
             "$ref": "#/components/schemas/ContentEntryDto"
           },
-          "deploy": {
+          "refresh": {
             "description": "The landing refresh that will show it (joined if one was already queued).",
             "allOf": [
               {
-                "$ref": "#/components/schemas/LandingDeployDto"
+                "$ref": "#/components/schemas/LandingRefreshDto"
               }
             ]
           }
         },
         "required": [
           "entry",
-          "deploy"
+          "refresh"
         ]
       },
       "PublishEntryDto": {
@@ -12057,6 +12687,7 @@
           "customer_subscriptions",
           "add_ons",
           "ai_chat",
+          "ai_feedback",
           "retention_paused"
         ],
         "description": "The admin translates it to a name and description."
@@ -17985,6 +18616,449 @@
           "state"
         ]
       },
+      "OutputKind": {
+        "type": "string",
+        "enum": [
+          "chat_reply"
+        ]
+      },
+      "FeedbackRating": {
+        "type": "string",
+        "enum": [
+          "good",
+          "not_good"
+        ]
+      },
+      "FeedbackReason": {
+        "type": "string",
+        "enum": [
+          "wrong_language",
+          "wrong_facts",
+          "off_brand",
+          "broken_text",
+          "wrong_product",
+          "unsafe",
+          "other"
+        ]
+      },
+      "FeedbackStatus": {
+        "type": "string",
+        "enum": [
+          "new",
+          "reviewed"
+        ]
+      },
+      "AiFeedbackItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceName": {
+            "type": "string",
+            "example": "Spring campaign"
+          },
+          "outputKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputKind"
+              }
+            ]
+          },
+          "action": {
+            "type": "string",
+            "description": "The AI action behind the output.",
+            "example": "chat"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model that wrote the output, copied when the feedback was given.",
+            "example": "anthropic:claude@haiku-4.5"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "example": "simulated"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true,
+            "description": "The agent role that wrote it, when there is one."
+          },
+          "rating": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackRating"
+              }
+            ]
+          },
+          "reportReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackReason"
+              }
+            ]
+          },
+          "notesStart": {
+            "type": "string",
+            "nullable": true,
+            "description": "The first line of the person's notes, cut at 120 characters. Null without notes (or once they are removed, 12 months on)."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "workspaceId",
+          "workspaceName",
+          "outputKind",
+          "action",
+          "model",
+          "provider",
+          "role",
+          "rating",
+          "reportReason",
+          "notesStart",
+          "status"
+        ]
+      },
+      "AiFeedbackPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeedbackItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 50
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "AiFeedbackReasonCountDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackReason"
+              }
+            ]
+          },
+          "count": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "reason",
+          "count"
+        ]
+      },
+      "AiFeedbackNumbersRowDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "example": "anthropic:claude@haiku-4.5"
+          },
+          "action": {
+            "type": "string",
+            "example": "chat"
+          },
+          "good": {
+            "type": "number",
+            "example": 31
+          },
+          "notGood": {
+            "type": "number",
+            "example": 6
+          },
+          "reports": {
+            "type": "number",
+            "description": "Not-good ratings with a reason.",
+            "example": 4
+          },
+          "notes": {
+            "type": "number",
+            "description": "Reports that still have notes.",
+            "example": 2
+          },
+          "reasons": {
+            "description": "Reports by reason, most first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeedbackReasonCountDto"
+            }
+          },
+          "creditsPerGood": {
+            "type": "number",
+            "nullable": true,
+            "description": "Credits the rated outputs used, divided by the good ratings: what a good output costs with this model. Null without a good rating.",
+            "example": 3.4
+          }
+        },
+        "required": [
+          "model",
+          "action",
+          "good",
+          "notGood",
+          "reports",
+          "notes",
+          "reasons",
+          "creditsPerGood"
+        ]
+      },
+      "AiFeedbackNumbersDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "description": "One row per model and action, most feedback first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiFeedbackNumbersRowDto"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "rows"
+        ]
+      },
+      "AiFeedbackOutputDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "What the person rated: the reply's text.",
+            "example": "Three ideas for your spring campaign: …"
+          },
+          "status": {
+            "type": "string",
+            "description": "How the reply ended.",
+            "example": "complete"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "content",
+          "status",
+          "createdAt"
+        ]
+      },
+      "AiFeedbackDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceName": {
+            "type": "string",
+            "example": "Spring campaign"
+          },
+          "outputKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputKind"
+              }
+            ]
+          },
+          "action": {
+            "type": "string",
+            "description": "The AI action behind the output.",
+            "example": "chat"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model that wrote the output, copied when the feedback was given.",
+            "example": "anthropic:claude@haiku-4.5"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "example": "simulated"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true,
+            "description": "The agent role that wrote it, when there is one."
+          },
+          "rating": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackRating"
+              }
+            ]
+          },
+          "reportReason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackReason"
+              }
+            ]
+          },
+          "notesStart": {
+            "type": "string",
+            "nullable": true,
+            "description": "The first line of the person's notes, cut at 120 characters. Null without notes (or once they are removed, 12 months on)."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackStatus"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "The person's notes, whole. Personal data: never logged."
+          },
+          "givenBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who gave it; null once the person is deleted.",
+            "example": "Test Owner"
+          },
+          "credits": {
+            "type": "number",
+            "nullable": true,
+            "description": "The credits the output used.",
+            "example": 3
+          },
+          "output": {
+            "nullable": true,
+            "description": "The output. Null once it is deleted (the feedback stays).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiFeedbackOutputDto"
+              }
+            ]
+          },
+          "staffNote": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff's internal note. Never shown to the customer."
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "The staff member who marked it reviewed.",
+            "example": "Test Admin"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "workspaceId",
+          "workspaceName",
+          "outputKind",
+          "action",
+          "model",
+          "provider",
+          "role",
+          "rating",
+          "reportReason",
+          "notesStart",
+          "status",
+          "notes",
+          "givenBy",
+          "credits",
+          "output",
+          "staffNote",
+          "reviewedAt",
+          "reviewedBy"
+        ]
+      },
+      "AiFeedbackRequestDto": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the person asked, for a chat reply: the message it answered. Null once it is deleted."
+          }
+        },
+        "required": [
+          "request"
+        ]
+      },
+      "ReviewAiFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "staffNote": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "An internal note. Empty or null clears it.",
+            "example": "Known issue with prices; raised with the team."
+          }
+        }
+      },
       "ChatTextEventDto": {
         "type": "object",
         "properties": {
@@ -18012,6 +19086,37 @@
           "failed"
         ],
         "description": "`stopped`: stopped while it was written; `failed`: the provider failed (nothing charged)."
+      },
+      "OutputFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackRating"
+              }
+            ]
+          },
+          "reportReason": {
+            "nullable": true,
+            "description": "Set when the output was reported.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackReason"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "The caller's own notes on their report."
+          }
+        },
+        "required": [
+          "rating",
+          "reportReason",
+          "notes"
+        ]
       },
       "ChatMessageDto": {
         "type": "object",
@@ -18052,6 +19157,16 @@
             "description": "Replies: the AI credits it used (its real cost, ai-and-chat.md).",
             "example": 3
           },
+          "feedback": {
+            "nullable": true,
+            "description": "Replies: the caller's own rating of it, if they gave one (`feedback_rateChatReply`). Null on the reply stream's `done` event.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputFeedbackDto"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -18064,6 +19179,7 @@
           "status",
           "authorName",
           "credits",
+          "feedback",
           "createdAt"
         ]
       },
@@ -18160,6 +19276,37 @@
         "required": [
           "conversation",
           "messages"
+        ]
+      },
+      "GiveOutputFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackRating"
+              }
+            ]
+          },
+          "reportReason": {
+            "nullable": true,
+            "description": "Makes it a report. Only with `not_good`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackReason"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "Free text, any language. Only with a report reason.",
+            "example": "The price in the second line is not ours."
+          }
+        },
+        "required": [
+          "rating"
         ]
       },
       "RetentionRuleKind": {
@@ -18589,6 +19736,11 @@
             "type": "boolean",
             "description": "Chat replies. Off: conversations stay readable; writing is disabled.",
             "example": true
+          },
+          "ai_feedback": {
+            "type": "boolean",
+            "description": "Outputs can be rated and reported. Off: the rating buttons are hidden.",
+            "example": true
           }
         },
         "required": [
@@ -18597,7 +19749,8 @@
           "account_recovery",
           "customer_subscriptions",
           "add_ons",
-          "ai_chat"
+          "ai_chat",
+          "ai_feedback"
         ]
       },
       "LivenessDto": {

@@ -166,7 +166,7 @@ export interface paths {
         patch: operations["staff_update"];
         trace?: never;
     };
-    "/v1/admin/content/deploys": {
+    "/v1/admin/content/refreshes": {
         parameters: {
             query?: never;
             header?: never;
@@ -177,7 +177,7 @@ export interface paths {
          * Recent landing refreshs
          * @description Any signed-in staff member. Newest first, the latest 20.
          */
-        get: operations["content_listDeploys"];
+        get: operations["content_listRefreshes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -186,7 +186,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/content/deploys/{deployId}/retry": {
+    "/v1/admin/content/refreshes/{refreshId}/retry": {
         parameters: {
             query?: never;
             header?: never;
@@ -197,9 +197,9 @@ export interface paths {
         put?: never;
         /**
          * Retry a failed landing refresh
-         * @description Any signed-in staff member. Only a failed deploy; it is queued again with a fresh set of attempts.
+         * @description Any signed-in staff member. Only a failed refresh; it is queued again with a fresh set of attempts.
          */
-        post: operations["content_retryDeploy"];
+        post: operations["content_retryRefresh"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2180,6 +2180,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/ai-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feedback on outputs
+         * @description Any staff member. Newest first, 50 a page, filtered by rating, report reason, model, action, status, workspace and the day it was given. Each item has only the first line of its notes.
+         */
+        get: operations["aiFeedback_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-feedback/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feedback numbers per model and action
+         * @description Any staff member. Over a range of UTC days (default: the last 30): good and not-good ratings, reports by reason, how many have notes, and the credits spent per good rating, which compares models for cost.
+         */
+        get: operations["aiFeedback_numbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-feedback/{feedbackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One feedback item
+         * @description Any staff member. The rating, the report and its notes, the output that was rated (null once deleted), and staff's review.
+         */
+        get: operations["aiFeedback_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a feedback item
+         * @description Staff admins, on a person's request: the notes can hold personal data. Recorded as `feedback.deleted`, without the notes.
+         */
+        delete: operations["aiFeedback_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-feedback/{feedbackId}/request-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show what was asked
+         * @description Any staff member. For a chat reply: the message it answered. It is a business's own data, so every call is recorded as `feedback.request_viewed`.
+         */
+        post: operations["aiFeedback_viewRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-feedback/{feedbackId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark reviewed, with an internal note
+         * @description Any staff member. Sets the status to `reviewed` and the internal note (empty clears it). Neither is shown to the customer. Recorded as `feedback.reviewed`, without the note's text. Sending the same again records nothing.
+         */
+        post: operations["aiFeedback_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/chat/conversations": {
         parameters: {
             query?: never;
@@ -2213,7 +2317,7 @@ export interface paths {
         };
         /**
          * A conversation with its messages
-         * @description Messages oldest first; replies with the credits each used.
+         * @description Messages oldest first; replies with the credits each used and the caller's own rating.
          */
         get: operations["chat_get"];
         put?: never;
@@ -2262,6 +2366,26 @@ export interface paths {
          * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/chat/replies/{messageId}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate or report a chat reply
+         * @description The caller's one feedback item on the reply: sending again replaces it. `rating` alone rates it; a `reportReason` (only with `not_good`) makes it a report, with optional `notes`. It changes neither the reply nor any later reply. A failed reply cannot be rated (`not_found`).
+         */
+        put: operations["feedback_rateChatReply"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2669,8 +2793,8 @@ export interface components {
          * @description `skipped`: no landing revalidate URL is configured on this server.
          * @enum {string}
          */
-        LandingDeployStatus: "queued" | "running" | "succeeded" | "failed" | "skipped";
-        LandingDeployDto: {
+        LandingRefreshStatus: "queued" | "running" | "succeeded" | "failed" | "skipped";
+        LandingRefreshDto: {
             /**
              * Format: uuid
              * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
@@ -2680,7 +2804,7 @@ export interface components {
              * @description `skipped`: no landing revalidate URL is configured on this server.
              * @example succeeded
              */
-            status: components["schemas"]["LandingDeployStatus"];
+            status: components["schemas"]["LandingRefreshStatus"];
             /**
              * @description Calls to the landing revalidate endpoint so far.
              * @example 1
@@ -2795,7 +2919,7 @@ export interface components {
         PublishResultDto: {
             entry: components["schemas"]["ContentEntryDto"];
             /** @description The landing refresh that will show it (joined if one was already queued). */
-            deploy: components["schemas"]["LandingDeployDto"];
+            refresh: components["schemas"]["LandingRefreshDto"];
         };
         PublishEntryDto: {
             /**
@@ -3102,7 +3226,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -5469,6 +5593,172 @@ export interface components {
             errorCode: string | null;
             state: components["schemas"]["AiSettingsStateDto"];
         };
+        /** @enum {string} */
+        OutputKind: "chat_reply";
+        /** @enum {string} */
+        FeedbackRating: "good" | "not_good";
+        /** @enum {string} */
+        FeedbackReason: "wrong_language" | "wrong_facts" | "off_brand" | "broken_text" | "wrong_product" | "unsafe" | "other";
+        /** @enum {string} */
+        FeedbackStatus: "new" | "reviewed";
+        AiFeedbackItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            workspaceId: string;
+            /** @example Spring campaign */
+            workspaceName: string;
+            outputKind: components["schemas"]["OutputKind"];
+            /**
+             * @description The AI action behind the output.
+             * @example chat
+             */
+            action: string;
+            /**
+             * @description The model that wrote the output, copied when the feedback was given.
+             * @example anthropic:claude@haiku-4.5
+             */
+            model: string | null;
+            /** @example simulated */
+            provider: string | null;
+            /** @description The agent role that wrote it, when there is one. */
+            role: string | null;
+            rating: components["schemas"]["FeedbackRating"];
+            reportReason: components["schemas"]["FeedbackReason"] | null;
+            /** @description The first line of the person's notes, cut at 120 characters. Null without notes (or once they are removed, 12 months on). */
+            notesStart: string | null;
+            status: components["schemas"]["FeedbackStatus"];
+        };
+        AiFeedbackPageDto: {
+            /** @description Newest first. */
+            items: components["schemas"]["AiFeedbackItemDto"][];
+            /** @example 42 */
+            total: number;
+            /** @example 1 */
+            page: number;
+            /** @example 50 */
+            pageSize: number;
+        };
+        AiFeedbackReasonCountDto: {
+            reason: components["schemas"]["FeedbackReason"];
+            /** @example 4 */
+            count: number;
+        };
+        AiFeedbackNumbersRowDto: {
+            /** @example anthropic:claude@haiku-4.5 */
+            model: string | null;
+            /** @example chat */
+            action: string;
+            /** @example 31 */
+            good: number;
+            /** @example 6 */
+            notGood: number;
+            /**
+             * @description Not-good ratings with a reason.
+             * @example 4
+             */
+            reports: number;
+            /**
+             * @description Reports that still have notes.
+             * @example 2
+             */
+            notes: number;
+            /** @description Reports by reason, most first. */
+            reasons: components["schemas"]["AiFeedbackReasonCountDto"][];
+            /**
+             * @description Credits the rated outputs used, divided by the good ratings: what a good output costs with this model. Null without a good rating.
+             * @example 3.4
+             */
+            creditsPerGood: number | null;
+        };
+        AiFeedbackNumbersDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description One row per model and action, most feedback first. */
+            rows: components["schemas"]["AiFeedbackNumbersRowDto"][];
+        };
+        AiFeedbackOutputDto: {
+            /**
+             * @description What the person rated: the reply's text.
+             * @example Three ideas for your spring campaign: …
+             */
+            content: string;
+            /**
+             * @description How the reply ended.
+             * @example complete
+             */
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiFeedbackDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            workspaceId: string;
+            /** @example Spring campaign */
+            workspaceName: string;
+            outputKind: components["schemas"]["OutputKind"];
+            /**
+             * @description The AI action behind the output.
+             * @example chat
+             */
+            action: string;
+            /**
+             * @description The model that wrote the output, copied when the feedback was given.
+             * @example anthropic:claude@haiku-4.5
+             */
+            model: string | null;
+            /** @example simulated */
+            provider: string | null;
+            /** @description The agent role that wrote it, when there is one. */
+            role: string | null;
+            rating: components["schemas"]["FeedbackRating"];
+            reportReason: components["schemas"]["FeedbackReason"] | null;
+            /** @description The first line of the person's notes, cut at 120 characters. Null without notes (or once they are removed, 12 months on). */
+            notesStart: string | null;
+            status: components["schemas"]["FeedbackStatus"];
+            /** @description The person's notes, whole. Personal data: never logged. */
+            notes: string | null;
+            /**
+             * @description Who gave it; null once the person is deleted.
+             * @example Test Owner
+             */
+            givenBy: string | null;
+            /**
+             * @description The credits the output used.
+             * @example 3
+             */
+            credits: number | null;
+            /** @description The output. Null once it is deleted (the feedback stays). */
+            output: components["schemas"]["AiFeedbackOutputDto"] | null;
+            /** @description Staff's internal note. Never shown to the customer. */
+            staffNote: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /**
+             * @description The staff member who marked it reviewed.
+             * @example Test Admin
+             */
+            reviewedBy: string | null;
+        };
+        AiFeedbackRequestDto: {
+            /** @description What the person asked, for a chat reply: the message it answered. Null once it is deleted. */
+            request: string | null;
+        };
+        ReviewAiFeedbackDto: {
+            /**
+             * @description An internal note. Empty or null clears it.
+             * @example Known issue with prices; raised with the team.
+             */
+            staffNote?: string | null;
+        };
         ChatTextEventDto: {
             /** @example Three ideas */
             text: string;
@@ -5480,6 +5770,13 @@ export interface components {
          * @enum {string}
          */
         ChatMessageStatus: "complete" | "stopped" | "failed";
+        OutputFeedbackDto: {
+            rating: components["schemas"]["FeedbackRating"];
+            /** @description Set when the output was reported. */
+            reportReason: components["schemas"]["FeedbackReason"] | null;
+            /** @description The caller's own notes on their report. */
+            notes: string | null;
+        };
         ChatMessageDto: {
             /** Format: uuid */
             id: string;
@@ -5501,6 +5798,8 @@ export interface components {
              * @example 3
              */
             credits: number | null;
+            /** @description Replies: the caller's own rating of it, if they gave one (`feedback_rateChatReply`). Null on the reply stream's `done` event. */
+            feedback: components["schemas"]["OutputFeedbackDto"] | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -5539,6 +5838,16 @@ export interface components {
             conversation: components["schemas"]["ChatConversationDto"];
             /** @description Oldest first. */
             messages: components["schemas"]["ChatMessageDto"][];
+        };
+        GiveOutputFeedbackDto: {
+            rating: components["schemas"]["FeedbackRating"];
+            /** @description Makes it a report. Only with `not_good`. */
+            reportReason?: components["schemas"]["FeedbackReason"] | null;
+            /**
+             * @description Free text, any language. Only with a report reason.
+             * @example The price in the second line is not ours.
+             */
+            notes?: string | null;
         };
         /** @enum {string} */
         RetentionRuleKind: "expire" | "age" | "withParent" | "anonymise" | "keep" | "custom" | "external";
@@ -5784,6 +6093,11 @@ export interface components {
              * @example true
              */
             ai_chat: boolean;
+            /**
+             * @description Outputs can be rated and reported. Off: the rating buttons are hidden.
+             * @example true
+             */
+            ai_feedback: boolean;
         };
         LivenessDto: {
             /**
@@ -6329,7 +6643,7 @@ export interface operations {
             };
         };
     };
-    content_listDeploys: {
+    content_listRefreshes: {
         parameters: {
             query?: never;
             header?: never;
@@ -6344,7 +6658,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LandingDeployDto"][];
+                        data: components["schemas"]["LandingRefreshDto"][];
                     };
                 };
             };
@@ -6359,12 +6673,12 @@ export interface operations {
             };
         };
     };
-    content_retryDeploy: {
+    content_retryRefresh: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                deployId: string;
+                refreshId: string;
             };
             cookie?: never;
         };
@@ -6376,7 +6690,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LandingDeployDto"];
+                        data: components["schemas"]["LandingRefreshDto"];
                     };
                 };
             };
@@ -6407,7 +6721,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `content_deploy_not_failed`: it is queued, running or done. */
+            /** @description `content_refresh_not_failed`: it is queued, running or done. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12671,6 +12985,306 @@ export interface operations {
             };
         };
     };
+    aiFeedback_list: {
+        parameters: {
+            query?: {
+                rating?: components["schemas"]["FeedbackRating"];
+                /** @description Only reports with this reason. */
+                reportReason?: components["schemas"]["FeedbackReason"];
+                /** @description Only this model, in the provider's naming. */
+                model?: string;
+                /** @description Only this AI action. */
+                action?: string;
+                status?: components["schemas"]["FeedbackStatus"];
+                /** @description Only this workspace. */
+                workspaceId?: string;
+                /** @description Given on or after this UTC day. */
+                from?: string;
+                /** @description Given on or before this UTC day. */
+                to?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiFeedback_numbers: {
+        parameters: {
+            query?: {
+                /** @description From this UTC day. Default: 30 days ago. */
+                from?: string;
+                /** @description To this UTC day, included. Default: today. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackNumbersDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiFeedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackDetailDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiFeedback_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiFeedback_viewRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackRequestDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiFeedback_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAiFeedbackDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackDetailDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     chat_list: {
         parameters: {
             query?: never;
@@ -12994,6 +13608,79 @@ export interface operations {
             };
             /** @description `ai_unavailable`: no AI provider is configured, or staff have not set the AI prices. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feedback_rateChatReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveOutputFeedbackDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OutputFeedbackDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `reportReason` (`only_with_not_good`) or `notes` (`needs_reason`, `too_long`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals: `forbidden`, `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such reply in this workspace.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

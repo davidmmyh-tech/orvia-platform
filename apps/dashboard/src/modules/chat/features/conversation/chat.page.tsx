@@ -15,7 +15,7 @@ import { Textarea } from "@orvia/ui/ui/textarea";
 import { cn } from "@orvia/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, MessageSquarePlus, Square, Trash2 } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { useT } from "@/lib/i18n";
 import { creditsLeft } from "@/lib/limits";
@@ -33,10 +33,13 @@ export function ChatPage({
   workspaceId,
   conversationId,
   account,
+  replyActions,
 }: {
   workspaceId: string;
   conversationId: string | null;
   account: Account;
+  /** What a person can do with a saved reply, shown under it (rating it: reply-feedback). */
+  replyActions?: (message: ChatMessage, conversationId: string) => ReactNode;
 }) {
   const { t } = useT();
   const chat = useChat(workspaceId, conversationId);
@@ -117,7 +120,11 @@ export function ChatPage({
               </div>
             )}
             {messages.map((m) => (
-              <Message key={m.id} message={m} />
+              <Message
+                key={m.id}
+                message={m}
+                actions={conversationId ? replyActions?.(m, conversationId) : undefined}
+              />
             ))}
             {chat.draft && !draftSaved && <Bubble mine>{chat.draft.content}</Bubble>}
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
@@ -189,7 +196,7 @@ export function ChatPage({
   );
 }
 
-function Message({ message }: { message: ChatMessage }) {
+function Message({ message, actions }: { message: ChatMessage; actions?: ReactNode }) {
   const { t, locale } = useT();
   if (message.role === "user") return <Bubble mine>{message.content}</Bubble>;
   return (
@@ -202,6 +209,7 @@ function Message({ message }: { message: ChatMessage }) {
           {t("chat.credits", { count: formatNumber(message.credits, locale) })}
         </p>
       )}
+      {message.status !== "failed" && actions}
     </Reply>
   );
 }

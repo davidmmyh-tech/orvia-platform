@@ -13,6 +13,14 @@ export const AiEvent = {
   spendCheckFailed: "ai.spend_check_failed",
 } as const;
 
+/** Feedback on outputs. Ids and the rating only: never the notes. */
+export const FeedbackEvent = {
+  given: "feedback.given",
+  reviewed: "feedback.reviewed",
+  requestViewed: "feedback.request_viewed",
+  deleted: "feedback.deleted",
+} as const;
+
 export const ChatEvent = {
   conversationStarted: "chat.conversation_started",
   conversationDeleted: "chat.conversation_deleted",

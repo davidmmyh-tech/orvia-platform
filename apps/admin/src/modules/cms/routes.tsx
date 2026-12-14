@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { signedInRoute } from "@/root-route";
 import { EditEntryPage } from "./features/edit-entry/edit-entry.page";
 import { EntryListPage } from "./features/entry-list/entry-list.page";
-import { LandingDeploysPanel } from "./features/landing-deploys/landing-deploys.panel";
+import { LandingRefreshesPanel } from "./features/landing-refreshes/landing-refreshes.panel";
 import { VersionHistoryPanel } from "./features/version-history/version-history.panel";
 
 function EntryListRoute() {
@@ -18,7 +18,7 @@ function EntryListRoute() {
           </Link>
         </Button>
       )}
-      footer={<LandingDeploysPanel />}
+      footer={<LandingRefreshesPanel />}
     />
   );
 }
