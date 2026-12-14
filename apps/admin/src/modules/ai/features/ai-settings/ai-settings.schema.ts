@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { AiSetting, SetAiSettingsBody } from "../../shared/ai.service";
+import type { AiModelOption, AiModelRates, AiSetting, SetAiSettingsBody } from "../../shared/ai.service";
 
 /**
  * The AI settings (ai-and-chat.md, Cost), typed in US dollars and sent in millionths of a dollar.
- * Empty leaves an amount unset: AI actions stay refused until the three prices and the daily cap
- * are set. Pure.
+ * Empty leaves an amount unset: AI actions stay refused until what a credit covers and the daily
+ * cap are set. Token prices are not typed here: they are read from the provider. Pure.
  */
 
 const MICRO = 1_000_000;
@@ -17,6 +17,9 @@ export const toMicro = (text: string): number | null => {
   const [whole, fraction = ""] = clean.split(".");
   return Number(whole) * MICRO + Number(fraction.padEnd(6, "0"));
 };
+
+/** The share of input tokens the provider read from its cache, as a whole percentage; null with no input. */
+export const cacheShare = (cachedTokens: number, inputTokens: number): number | null => (inputTokens > 0 ? Math.round((cachedTokens / inputTokens) * 100) : null);
 
 export const usdText = (micro: number): string => {
   const whole = Math.floor(micro / MICRO);
@@ -39,9 +42,28 @@ const dollars = (min: number) =>
       `Enter an amount in US dollars${min ? " above 0" : ""}, like 0.50 or 0.000001.`,
     );
 
+/** The provider's name for a model (for example an AIR id such as anthropic:claude@haiku-4.5). Empty: the default. */
+const modelId = z
+  .string()
+  .trim()
+  .max(120, "A model id is at most 120 characters.")
+  .regex(/^([A-Za-z0-9][A-Za-z0-9:@._-]*)?$/, "Enter the model's id, like anthropic:claude@haiku-4.5, or leave it empty for the default.");
+
+/**
+ * The models the select offers: the provider's list, and the model saved now when the provider no
+ * longer lists it (so opening the form never changes it by itself).
+ */
+export function textModelOptions(offered: AiModelOption[], saved: string | null): Array<AiModelOption & { offered: boolean }> {
+  const options = offered.map((option) => ({ ...option, offered: true }));
+  if (saved && !offered.some((option) => option.model === saved)) options.push({ model: saved, name: saved, creator: null, offered: false });
+  return options;
+}
+
+/** What the select shows for a model: its name, and who makes it. */
+export const modelLabel = (option: AiModelOption): string => (option.creator ? `${option.name} (${option.creator})` : option.name);
+
 export const aiSettingsSchema = z.object({
-  input: dollars(0),
-  output: dollars(0),
+  textModel: modelId,
   credit: dollars(1),
   cap: dollars(1),
   balanceAlert: dollars(1),
@@ -51,11 +73,10 @@ export type AiSettingsValues = z.infer<typeof aiSettingsSchema>;
 const text = (micro: number | null) => (micro === null ? "" : usdText(micro));
 const micro = (value: string) => (value === "" ? null : toMicro(value));
 
-export const EMPTY_VALUES: AiSettingsValues = { input: "", output: "", credit: "", cap: "", balanceAlert: "" };
+export const EMPTY_VALUES: AiSettingsValues = { textModel: "", credit: "", cap: "", balanceAlert: "" };
 
 export const toValues = (s: AiSetting): AiSettingsValues => ({
-  input: text(s.inputMicroUsdPerMTok),
-  output: text(s.outputMicroUsdPerMTok),
+  textModel: s.textModel ?? "",
   credit: text(s.creditMicroUsd),
   cap: text(s.dailyCapMicroUsd),
   balanceAlert: text(s.balanceAlertMicroUsd),
@@ -63,20 +84,19 @@ export const toValues = (s: AiSetting): AiSettingsValues => ({
 
 export const toRequest = (revision: number, v: AiSettingsValues): SetAiSettingsBody => ({
   revision,
-  inputMicroUsdPerMTok: micro(v.input),
-  outputMicroUsdPerMTok: micro(v.output),
+  textModel: v.textModel.trim() === "" ? null : v.textModel.trim(),
   creditMicroUsd: micro(v.credit),
   dailyCapMicroUsd: micro(v.cap),
   balanceAlertMicroUsd: micro(v.balanceAlert),
 });
 
 /**
- * What an example reply costs and the credits it uses, at these values: so staff see what a
- * change means. Null until all three are valid.
+ * What an example reply costs at the model's prices and the credits it uses at the value typed: so
+ * staff see what a change means. Null until the prices are read and the credit's value is valid.
  */
-export function example(v: Pick<AiSettingsValues, "input" | "output" | "credit">, inputTokens = 2_000, outputTokens = 500) {
-  const [input, output, credit] = [micro(v.input), micro(v.output), micro(v.credit)];
-  if (input === null || output === null || !credit) return null;
-  const cost = Math.ceil((inputTokens * input + outputTokens * output) / 1_000_000);
+export function example(rates: Pick<AiModelRates, "inputMicroUsdPerMTok" | "outputMicroUsdPerMTok"> | null, creditText: string, inputTokens = 2_000, outputTokens = 500) {
+  const credit = micro(creditText);
+  if (!rates || !credit) return null;
+  const cost = Math.ceil((inputTokens * rates.inputMicroUsdPerMTok + outputTokens * rates.outputMicroUsdPerMTok) / 1_000_000);
   return { inputTokens, outputTokens, cost, credits: Math.max(1, Math.ceil(cost / credit)) };
 }

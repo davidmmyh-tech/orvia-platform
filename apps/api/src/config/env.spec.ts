@@ -6,13 +6,16 @@ const base = {
   DATABASE_URL: "postgresql://orvia:orvia@localhost:5432/orvia",
   REDIS_URL: "redis://localhost:6379",
   SIMULATIONS_ENABLED: "true",
+  EMAIL_PROVIDER_SIMULATION_ENABLED: "true",
+  PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",
+  AI_PROVIDER_SIMULATION_ENABLED: "true",
 };
 /** Production: simulations off (their default), so payment slots default to disabled. */
 const noSimulations = { SIMULATIONS_ENABLED: undefined };
 const resend = {
   EMAIL_PROVIDER: "resend",
   EMAIL_FROM: "Test <test@example.test>",
-  RESEND_API_KEY: "re_test_key",
+  EMAIL_PROVIDER_API_KEY: "re_test_key",
   EMAIL_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==",
 };
 /** Outside local the dashboard address must be https. */
@@ -86,14 +89,14 @@ describe("validateEnv", () => {
   });
 
   it("uses the simulators by default while simulations are on, empty values meaning unset", () => {
-    const env = validateEnv({ ...base, EMAIL_FROM: "", RESEND_API_KEY: "" });
+    const env = validateEnv({ ...base, EMAIL_FROM: "", EMAIL_PROVIDER_API_KEY: "" });
     expect(env).toMatchObject({
       SIMULATIONS_ENABLED: true,
       EMAIL_PROVIDER: "simulated",
       PAYMENTS_EGYPT_PROVIDER: "simulated",
       PAYMENTS_GLOBAL_PROVIDER: "simulated",
     });
-    expect(env.RESEND_API_KEY).toBeUndefined();
+    expect(env.EMAIL_PROVIDER_API_KEY).toBeUndefined();
   });
 
   it("runs no simulator while simulations are off: payments disabled, email required, simulated refused", () => {
@@ -117,23 +120,23 @@ describe("validateEnv", () => {
     ).toThrow(/PAYMENTS_GLOBAL_PROVIDER: simulated needs/);
   });
 
+  it("runs a simulator only with both switches: the one for all, and the capability's own", () => {
+    const only = { ...base, EMAIL_PROVIDER_SIMULATION_ENABLED: "true", PAYMENTS_PROVIDER_SIMULATION_ENABLED: "false", AI_PROVIDER_SIMULATION_ENABLED: "false" };
+    expect(validateEnv(only)).toMatchObject({ EMAIL_PROVIDER: "simulated", PAYMENTS_EGYPT_PROVIDER: "disabled", PAYMENTS_GLOBAL_PROVIDER: "disabled", AI_TEXT_PROVIDER: "disabled", AI_ACCOUNT_PROVIDER: "disabled" });
+    expect(() => validateEnv({ ...only, AI_TEXT_PROVIDER: "simulated" })).toThrow(/AI_TEXT_PROVIDER: simulated needs AI_PROVIDER_SIMULATION_ENABLED=true/);
+    expect(() => validateEnv({ ...only, PAYMENTS_GLOBAL_PROVIDER: "simulated" })).toThrow(/PAYMENTS_GLOBAL_PROVIDER: simulated needs PAYMENTS_PROVIDER_SIMULATION_ENABLED=true/);
+    expect(() => validateEnv({ ...base, EMAIL_PROVIDER_SIMULATION_ENABLED: "false" })).toThrow(/EMAIL_PROVIDER: required unless/);
+  });
+
   it("requires the sender and API key with resend", () => {
     expect(() => validateEnv({ ...base, EMAIL_PROVIDER: "resend" })).toThrow(
-      /EMAIL_FROM: required[\s\S]*RESEND_API_KEY: required/,
+      /EMAIL_FROM: required[\s\S]*EMAIL_PROVIDER_API_KEY: required/,
     );
-    expect(() =>
-      validateEnv({
-        ...base,
-        EMAIL_PROVIDER: "resend",
-        EMAIL_FROM: "Test <a@example.test>",
-        RESEND_API_KEY: "not-a-key",
-      }),
-    ).toThrow(/RESEND_API_KEY/);
     const env = validateEnv({
       ...base,
       EMAIL_PROVIDER: "resend",
       EMAIL_FROM: "Test <a@example.test>",
-      RESEND_API_KEY: "re_test_key",
+      EMAIL_PROVIDER_API_KEY: "re_test_key",
     });
     expect(env.EMAIL_PROVIDER).toBe("resend");
   });

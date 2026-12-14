@@ -16,6 +16,10 @@ function fakeRunware(scenario: AiAccountScenario | { body: unknown; status?: num
     if (scenario === "badKey") return json({ errors: [{ code: "invalidApiKey", message: "Invalid API key." }] }, 401);
     if (scenario === "down") return json({ errors: [{ code: "serviceOverloaded", message: "Try again." }] }, 503);
     if ("body" in scenario) return json(scenario.body, scenario.status);
+    if ("day" in scenario) {
+      const data = Object.entries(scenario.spendUsd).map(([model, spend]) => ({ date: scenario.day, model, modelName: "Test model", count: 3, spend }));
+      return json({ data: [{ taskType: "accountManagement", taskUUID: tasks[0]?.taskUUID, operation: "getUsageActivity", startDate: scenario.day, endDate: scenario.day, usage: { model: { data, meta: { totalRequests: 9 } } } }] });
+    }
     return json({
       data: [
         {
@@ -44,6 +48,16 @@ describe("RunwareAccount", () => {
     expect(fake.calls).toHaveLength(1);
     expect(fake.calls[0]).toMatchObject({ url: RUNWARE_API_URL, headers: { authorization: `Bearer ${KEY}` } });
     expect(fake.calls[0]?.tasks).toEqual([{ taskType: "accountManagement", taskUUID: expect.stringMatching(/^[0-9a-f-]{36}$/), operation: "getDetails" }]);
+  });
+
+  it("asks for one UTC day's usage by model", async () => {
+    const fake = fakeRunware({ day: "2026-01-05", spendUsd: { "test:model@1": 1 } });
+    await account(fake).spend("2026-01-05");
+    expect(fake.calls[0]?.tasks).toEqual([{ taskType: "accountManagement", taskUUID: expect.stringMatching(/^[0-9a-f-]{36}$/), operation: "getUsageActivity", startDate: "2026-01-05", endDate: "2026-01-05", groupBy: ["model"], timezone: "UTC" }]);
+  });
+
+  it("a usage answer with no rows by model is a bad response", async () => {
+    await expect(account(fakeRunware({ body: { data: [{ usage: {} }] } })).spend("2026-01-05")).rejects.toMatchObject({ errorCode: ProviderErrorCode.badResponse });
   });
 
   it("never logs the key, the team or the API keys of the answer", async () => {

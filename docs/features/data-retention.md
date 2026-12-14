@@ -25,7 +25,7 @@ flowchart TD
 
 - **A rule is a declaration, not code.** Its kind says what happens: `expire`, `age`, `withParent`, `anonymise`, `keep`, `custom`, `external`. Only `custom` carries a function, and it reports the same counts as the others. A `custom` rule may name other models its logic removes (`alsoCovers`) and may call a service of its module: the account purge is one, so its rules stay in `AccountDeletions`.
 - **The daily run applies four kinds:** `expire`, `age`, `anonymise` by age, and `custom`. The others are stated in the registry and done elsewhere: `withParent` by the database (`onDelete: Cascade`, which the test checks against the schema), `anonymise` on `account-deleted` inside the account purge, `keep` and `external` by nobody.
-- **A new table cannot ship without a decision.** The enforcement test reads `schema.prisma` and fails while a model has neither a rule nor a line in `RETENTION_EXEMPT` with its reason. A model with a rule must leave the exempt list, so the list only shrinks.
+- **A new table cannot ship without a decision.** The enforcement test reads the Prisma schema (`apps/api/prisma/schema/`) and fails while a model has neither a rule nor a line in `RETENTION_EXEMPT` with its reason. A model with a rule must leave the exempt list, so the list only shrinks.
 - **A dry run is the live run's own query, as a count.** It is the way to see what a rule would do before it does it, and it works while retention is paused.
 
 ## Routes

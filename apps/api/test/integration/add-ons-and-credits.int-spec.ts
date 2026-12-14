@@ -196,14 +196,14 @@ describe("Add-ons and AI credits (integration)", () => {
       expect((await t.prisma.creditEntry.findFirstOrThrow({ where: { kind: "settled" } })).detail).toEqual({ action: "test", holdId: hold.entryId, held: 3, credits: 2, costMicroUsd: 1500, inputTokens: 10 });
     });
 
-    it("settling never keeps more than the hold, and a failed action gives everything back", async () => {
+    it("a real cost above the hold is charged, and a failed action gives everything back", async () => {
       const a = await subscribed();
       const hold = await credits().hold(a.accountId, 10, "test");
       await credits().settle(hold, { credits: 50, detail: {} });
-      expect(await balance(a.accountId)).toMatchObject({ monthly: 490 });
+      expect(await balance(a.accountId)).toMatchObject({ monthly: 450 });
       const failed = await credits().hold(a.accountId, 10, "test");
       await credits().settle(failed, { credits: 0, detail: { failed: true } });
-      expect(await balance(a.accountId)).toMatchObject({ monthly: 490 });
+      expect(await balance(a.accountId)).toMatchObject({ monthly: 450 });
     });
 
     it("unlimited records the use and takes nothing", async () => {

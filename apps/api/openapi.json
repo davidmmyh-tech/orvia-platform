@@ -9357,7 +9357,7 @@
     },
     "/v1/admin/ai-settings": {
       "get": {
-        "description": "Staff admins. Token prices and the credit's value (null until first saved: AI actions are refused), the provider and model in use, and chat replies in the last 30 days by provider.",
+        "description": "Staff admins. The model and the credit's value (null until first saved: AI actions are refused), the provider and model in use with its published prices, today's cost and the provider balance, and the last 30 days by provider and by model.",
         "operationId": "aiSettings_get",
         "parameters": [],
         "responses": {
@@ -9412,7 +9412,7 @@
         ]
       },
       "put": {
-        "description": "Staff admins. Applies to actions from now. Recorded as `ai_settings.updated` with the fields changed.",
+        "description": "Staff admins. Applies to actions from now. A model newly chosen has its prices read from the provider first. Recorded as `ai_settings.updated` with the fields changed.",
         "operationId": "aiSettings_update",
         "parameters": [],
         "requestBody": {
@@ -9445,7 +9445,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`",
+            "description": "`validation_failed`; on `textModel`, rule `unknown_model`: not a live text model priced by the token.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9483,6 +9483,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "`ai_unavailable`: the provider's prices for the new model could not be read; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9491,6 +9501,130 @@
           }
         ],
         "summary": "Change the AI settings",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/ai-settings/models": {
+      "get": {
+        "description": "Staff admins. The models the provider offers now for each use case, read from the provider at each call: today, the live text models. Whether one can be used (priced by the token) is checked when it is saved.",
+        "operationId": "aiSettings_models",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiModelOptionsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ai_unavailable`: the provider's models could not be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "The models to choose from",
+        "tags": [
+          "ai",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/ai-settings/rates-refresh": {
+      "post": {
+        "description": "Staff admins. The worker reads the published prices of the model in use once a day; this reads them at once. Answers 200 also when the provider could not be read: `status` says so, and the prices last read stay. A changed price raises a staff alert.",
+        "operationId": "aiSettings_refreshRates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AiRatesRefreshDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Read the model's prices now",
         "tags": [
           "ai",
           "admin"
@@ -17327,17 +17461,11 @@
       "AiSettingDto": {
         "type": "object",
         "properties": {
-          "inputMicroUsdPerMTok": {
-            "type": "number",
+          "textModel": {
+            "type": "string",
             "nullable": true,
-            "description": "Cost of a million tokens sent to the model, in millionths of a US dollar.",
-            "example": 500000
-          },
-          "outputMicroUsdPerMTok": {
-            "type": "number",
-            "nullable": true,
-            "description": "Cost of a million tokens the model writes, in millionths of a US dollar.",
-            "example": 1500000
+            "description": "The text model that answers, in the provider's naming. Null: the provider's default.",
+            "example": "anthropic:claude@haiku-4.5"
           },
           "creditMicroUsd": {
             "type": "number",
@@ -17372,8 +17500,7 @@
           }
         },
         "required": [
-          "inputMicroUsdPerMTok",
-          "outputMicroUsdPerMTok",
+          "textModel",
           "creditMicroUsd",
           "dailyCapMicroUsd",
           "balanceAlertMicroUsd",
@@ -17389,17 +17516,25 @@
             "type": "string",
             "nullable": true,
             "description": "The text model provider in use (`AI_TEXT_PROVIDER`); null when disabled.",
-            "example": "ollama"
+            "example": "simulated"
           },
           "model": {
             "type": "string",
             "nullable": true,
-            "example": "qwen3:4b"
+            "description": "The model that answers now: the one staff chose, else the default.",
+            "example": "anthropic:claude@haiku-4.5"
+          },
+          "defaultModel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The provider's default model, used while none is chosen.",
+            "example": "anthropic:claude@haiku-4.5"
           }
         },
         "required": [
           "name",
-          "model"
+          "model",
+          "defaultModel"
         ]
       },
       "AiProviderUsageDto": {
@@ -17407,7 +17542,7 @@
         "properties": {
           "provider": {
             "type": "string",
-            "example": "ollama"
+            "example": "simulated"
           },
           "complete": {
             "type": "number",
@@ -17442,6 +17577,109 @@
           "failed",
           "credits",
           "costMicroUsd"
+        ]
+      },
+      "AiModelRatesDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "example": "anthropic:claude@haiku-4.5"
+          },
+          "inputMicroUsdPerMTok": {
+            "type": "number",
+            "description": "A million tokens sent to the model, in millionths of a US dollar.",
+            "example": 1000000
+          },
+          "outputMicroUsdPerMTok": {
+            "type": "number",
+            "description": "A million tokens the model writes.",
+            "example": 5000000
+          },
+          "cachedInputMicroUsdPerMTok": {
+            "type": "number",
+            "nullable": true,
+            "description": "A million input tokens read from the provider's cache. Null: the model lists no such price.",
+            "example": 100000
+          },
+          "cacheWriteMicroUsdPerMTok": {
+            "type": "number",
+            "nullable": true,
+            "description": "A million input tokens written into the provider's cache. Null: the model lists no such price.",
+            "example": 1250000
+          },
+          "cache": {
+            "type": "boolean",
+            "description": "The model can keep the system turn in the provider's cache."
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the prices were last read from the provider."
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a price last differed from the reading before."
+          }
+        },
+        "required": [
+          "model",
+          "inputMicroUsdPerMTok",
+          "outputMicroUsdPerMTok",
+          "cachedInputMicroUsdPerMTok",
+          "cacheWriteMicroUsdPerMTok",
+          "cache",
+          "fetchedAt",
+          "changedAt"
+        ]
+      },
+      "AiModelUsageDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "example": "anthropic:claude@haiku-4.5"
+          },
+          "calls": {
+            "type": "number",
+            "description": "Calls that were charged.",
+            "example": 120
+          },
+          "inputTokens": {
+            "type": "number",
+            "description": "Input tokens, cached ones included.",
+            "example": 96000
+          },
+          "cachedTokens": {
+            "type": "number",
+            "description": "Input tokens the provider read from its cache.",
+            "example": 60000
+          },
+          "outputTokens": {
+            "type": "number",
+            "description": "Output tokens.",
+            "example": 30000
+          },
+          "costMicroUsd": {
+            "type": "number",
+            "description": "Cost, in millionths of a US dollar.",
+            "example": 380000
+          },
+          "estimated": {
+            "type": "number",
+            "description": "Calls whose cost is an estimate: replies stopped before the provider counted them.",
+            "example": 4
+          }
+        },
+        "required": [
+          "model",
+          "calls",
+          "inputTokens",
+          "cachedTokens",
+          "outputTokens",
+          "costMicroUsd",
+          "estimated"
         ]
       },
       "AiGateClosed": {
@@ -17496,7 +17734,7 @@
           "provider": {
             "type": "string",
             "description": "Whose balance is watched (`AI_ACCOUNT_PROVIDER`).",
-            "example": "runware"
+            "example": "simulated"
           },
           "balanceMicroUsd": {
             "type": "number",
@@ -17522,7 +17760,7 @@
         "properties": {
           "setting": {
             "nullable": true,
-            "description": "Null until first saved. Until every price is set, AI actions are refused (`ai_unavailable`).",
+            "description": "Null until first saved. Until what a credit covers and the daily cap are set, AI actions are refused (`ai_unavailable`).",
             "type": "object",
             "allOf": [
               {
@@ -17538,6 +17776,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AiProviderUsageDto"
+            }
+          },
+          "rates": {
+            "nullable": true,
+            "description": "The published prices of the model in use, as last read. Null until read: AI actions are refused.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiModelRatesDto"
+              }
+            ]
+          },
+          "models": {
+            "description": "Charged calls in the last 30 days, by model: tokens, how much input came from the cache, and cost.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelUsageDto"
             }
           },
           "today": {
@@ -17563,6 +17818,8 @@
           "setting",
           "provider",
           "usage",
+          "rates",
+          "models",
           "today",
           "balance"
         ]
@@ -17576,21 +17833,12 @@
             "example": 1,
             "minimum": 0
           },
-          "inputMicroUsdPerMTok": {
-            "type": "number",
+          "textModel": {
+            "type": "string",
             "nullable": true,
-            "minimum": 0,
-            "maximum": 1000000000000,
-            "description": "Cost of a million tokens sent to the model. In millionths of a US dollar; null leaves it unset.",
-            "example": 500000
-          },
-          "outputMicroUsdPerMTok": {
-            "type": "number",
-            "nullable": true,
-            "minimum": 0,
-            "maximum": 1000000000000,
-            "description": "Cost of a million tokens the model writes. In millionths of a US dollar; null leaves it unset.",
-            "example": 1500000
+            "maxLength": 120,
+            "description": "The text model that answers, in the provider's naming (for example an AIR id). Null: the provider's default. It must be a live text model priced by the token, else `validation_failed` on `textModel` (rule `unknown_model`).",
+            "example": "anthropic:claude@sonnet-4.6"
           },
           "creditMicroUsd": {
             "type": "number",
@@ -17619,11 +17867,86 @@
         },
         "required": [
           "revision",
-          "inputMicroUsdPerMTok",
-          "outputMicroUsdPerMTok",
+          "textModel",
           "creditMicroUsd",
           "dailyCapMicroUsd",
           "balanceAlertMicroUsd"
+        ]
+      },
+      "AiModelOptionDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The id to save as `textModel`.",
+            "example": "anthropic:claude@haiku-4.5"
+          },
+          "name": {
+            "type": "string",
+            "example": "Claude Haiku 4.5"
+          },
+          "creator": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who makes it, when the provider says.",
+            "example": "Anthropic"
+          }
+        },
+        "required": [
+          "model",
+          "name",
+          "creator"
+        ]
+      },
+      "AiModelOptionsDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "description": "The text models the provider offers now (live ones only), by name. Empty when no provider is configured.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelOptionDto"
+            }
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "AiRatesRefreshStatus": {
+        "type": "string",
+        "enum": [
+          "read",
+          "failed",
+          "skipped"
+        ],
+        "description": "`skipped`: no AI provider is configured."
+      },
+      "AiRatesRefreshDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`skipped`: no AI provider is configured.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiRatesRefreshStatus"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "`failed`: a stable code, never the provider's message.",
+            "example": null
+          },
+          "state": {
+            "$ref": "#/components/schemas/AiSettingsStateDto"
+          }
+        },
+        "required": [
+          "status",
+          "errorCode",
+          "state"
         ]
       },
       "AiBalanceCheckStatus": {
@@ -18166,7 +18489,12 @@
           "ai_daily_cap_reached",
           "ai_balance_low",
           "ai_balance_empty",
-          "ai_balance_check_failed"
+          "ai_balance_check_failed",
+          "ai_rate_changed",
+          "ai_rates_unreadable",
+          "ai_cost_above_hold",
+          "ai_call_refused",
+          "ai_spend_mismatch"
         ],
         "description": "What happened. The admin has the text for each kind."
       },

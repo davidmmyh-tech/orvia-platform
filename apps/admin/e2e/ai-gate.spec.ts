@@ -12,7 +12,7 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/monitoring$/);
 }
 
-/** Opens the prices form, whether the settings were saved before (a second run) or not. */
+/** Opens the settings form, whether the settings were saved before (a second run) or not. */
 async function openForm(page: Page) {
   const change = page.getByRole("button", { name: "Change" });
   const cap = page.getByLabel("Daily cap (USD)");
@@ -21,20 +21,26 @@ async function openForm(page: Page) {
   await expect(cap).toBeVisible();
 }
 
-test("an admin sets the daily AI cap and a balance alert level; a low balance shows as an alert on every page until dismissed", async ({ page }) => {
+test("an admin chooses the model, sets the daily AI cap and a balance alert level; a low balance shows as an alert on every page until dismissed", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "AI", exact: true }).click();
 
   // The simulated provider holds $100: an alert level above it makes the next reading a low balance.
   await openForm(page);
-  await page.getByLabel("A million tokens in (USD)").fill("1");
-  await page.getByLabel("A million tokens out (USD)").fill("1");
+  // The model is chosen from the provider's models; its prices are read on save.
+  await page.getByRole("combobox", { name: "Text model" }).click();
+  await expect(page.getByRole("option")).toHaveText(["Default (Simulated chat)", "Simulated chat (Orvia tests)", "Simulated pro"]);
+  await page.getByRole("option", { name: "Simulated pro" }).click();
   await page.getByLabel("One credit covers (USD)").fill("0.0001");
   await page.getByLabel("Daily cap (USD)").fill("20");
   await page.getByLabel("Balance alert below (USD)").fill("200");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("group", { name: "Daily cap" })).toContainText("$20");
   await expect(page.getByText(/cap is not set/)).toBeHidden();
+  await expect(page.getByText(/simulated, simulated-pro\./)).toBeVisible();
+  await expect(page.getByText("Input", { exact: true }).locator("..")).toContainText("$1");
+  await page.getByRole("button", { name: "Read prices now" }).click();
+  await expect(page.getByText(/could not be read/)).toBeHidden();
 
   await page.getByRole("button", { name: "Read balance now" }).click();
   await expect(page.getByRole("group", { name: "Provider balance" })).toContainText("$100");

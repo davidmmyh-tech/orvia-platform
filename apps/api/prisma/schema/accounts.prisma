@@ -1,0 +1,348 @@
+// Customer accounts (docs/features/customer-accounts/). Staff tables never mix with these.
+
+enum Locale {
+  en
+  ar
+
+  @@map("locale")
+}
+
+enum Currency {
+  EGP
+  USD
+
+  @@map("currency")
+}
+
+enum AccountRole {
+  /// Exactly one per account, and a user owns at most one account (partial unique indexes in the
+  /// migration). Never moves to someone else.
+  owner
+  /// Any number. Everything but deleting the account, export and changing roles.
+  admin
+  member
+
+  @@map("account_role")
+}
+
+/// A verified person. Sign-ups wait in pending_signups until their link is opened.
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// Lowercase and trimmed.
+  email        String    @unique
+  name         String
+  /// argon2id.
+  passwordHash String    @map("password_hash")
+  locale       Locale
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  memberships    AccountMember[]
+  tokens         UserToken[]
+  refundRequests RefundRequest[]
+  chatMessages   ChatMessage[]      @relation("ChatAuthor")
+  chatsStarted   ChatConversation[] @relation("ChatStartedBy")
+
+  @@map("users")
+}
+
+/// The customer who pays. Its workspaces are the businesses inside it.
+model Account {
+  id             String    @id @default(uuid()) @db.Uuid
+  /// ISO 3166-1 alpha-2, set at sign-up; only staff change it (plan 05).
+  billingCountry String    @map("billing_country") @db.Char(2)
+  /// EGP for Egypt, USD elsewhere.
+  currency       Currency
+  /// The owner's first sign-in (or staff verifying the sign-up): starts the trial (plan 05).
+  activatedAt    DateTime? @map("activated_at")
+  /// When the account's trial was given or refused (trial-and-limits.md). Null on accounts
+  /// activated before part B, until the trial setting is next on.
+  trialDecidedAt DateTime? @map("trial_decided_at")
+  createdAt      DateTime  @map("created_at")
+
+  members        AccountMember[]
+  workspaces     Workspace[]
+  invites        Invite[]
+  suspensions    AccountSuspension[]
+  subscriptions  Subscription[]
+  trial          AccountTrial?
+  limitOverrides AccountLimitOverride[]
+  payments       Payment[]
+  addOns         AccountAddOn[]
+  credits        CreditBalance?
+  creditEntries  CreditEntry[]
+  aiCalls        AiCall[]
+  savedCards     SavedCard[]
+
+  @@map("accounts")
+}
+
+model AccountMember {
+  id        String      @id @default(uuid()) @db.Uuid
+  accountId String      @map("account_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  role      AccountRole
+  createdAt DateTime    @map("created_at")
+
+  account     Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaces  WorkspaceAccess[]
+  invitesSent Invite[]
+
+  @@unique([accountId, userId])
+  @@index([userId])
+  @@map("account_members")
+}
+
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  name      String
+  createdAt DateTime @map("created_at")
+
+  account Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  access  WorkspaceAccess[]
+  invites InviteWorkspace[]
+  chats   ChatConversation[]
+  aiCalls AiCall[]
+
+  @@index([accountId])
+  @@map("workspaces")
+}
+
+/// Which workspaces a member (not the admin, who opens all) may open.
+model WorkspaceAccess {
+  memberId    String @map("member_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+
+  member    AccountMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, workspaceId])
+  @@index([workspaceId])
+  @@map("workspace_access")
+}
+
+/// A sign-up waiting for its email link. Each attempt keeps its own password; only the one whose
+/// link is opened becomes the user (sign-up-and-sign-in.md, "Why pending_signups").
+model PendingSignup {
+  id             String   @id @default(uuid()) @db.Uuid
+  email          String
+  name           String
+  passwordHash   String   @map("password_hash")
+  locale         Locale
+  businessName   String   @map("business_name")
+  billingCountry String   @map("billing_country") @db.Char(2)
+  /// SHA-256 of the link's token; a new link replaces it.
+  tokenHash      String   @unique @map("token_hash")
+  expiresAt      DateTime @map("expires_at")
+  createdAt      DateTime @map("created_at")
+
+  @@index([email])
+  @@index([expiresAt])
+  @@map("pending_signups")
+}
+
+enum UserTokenKind {
+  password_reset
+  email_change
+
+  @@map("user_token_kind")
+}
+
+/// One live token per user and kind: a new one replaces the previous.
+model UserToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  kind      UserTokenKind
+  /// SHA-256 of the token.
+  tokenHash String        @unique @map("token_hash")
+  /// email_change only: the address to switch to.
+  newEmail  String?       @map("new_email")
+  expiresAt DateTime      @map("expires_at")
+  createdAt DateTime      @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+  @@index([expiresAt])
+  @@map("user_tokens")
+}
+
+/// An invite to join an account (members-and-workspaces.md). One open invite per email per
+/// account; accepted and revoked invites are deleted, expired ones by the daily job.
+model Invite {
+  id          String   @id @default(uuid()) @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  /// Lowercase and trimmed.
+  email       String
+  /// sha256 of the link token, base64url.
+  tokenHash   String   @unique @map("token_hash")
+  /// The member who sent it, null once they leave the account.
+  invitedById String?  @map("invited_by_id") @db.Uuid
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @map("created_at")
+
+  account    Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  invitedBy  AccountMember?    @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  workspaces InviteWorkspace[]
+
+  @@unique([accountId, email])
+  @@index([expiresAt])
+  @@map("invites")
+}
+
+/// The workspaces an invite gives. At least one.
+model InviteWorkspace {
+  inviteId    String @map("invite_id") @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+
+  invite    Invite    @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([inviteId, workspaceId])
+  @@index([workspaceId])
+  @@map("invite_workspaces")
+}
+
+enum AccountDeletionStatus {
+  scheduled
+  canceled
+  completed
+
+  @@map("account_deletion_status")
+}
+
+/// A request to delete an account (deleting-accounts-and-users.md). Ids and dates only, and no
+/// foreign keys, so the row stays after the account and user are gone: the record that the
+/// deletion happened. At most one `scheduled` row per account (partial unique index in SQL).
+model AccountDeletion {
+  id            String                @id @default(uuid()) @db.Uuid
+  accountId     String                @map("account_id") @db.Uuid
+  requestedById String                @map("requested_by_id") @db.Uuid
+  requestedAt   DateTime              @map("requested_at")
+  dueAt         DateTime              @map("due_at")
+  status        AccountDeletionStatus
+  /// Asked through "Delete my user": the owner's user goes with the account even if they are in
+  /// other accounts. Otherwise it goes only if they are in no other account.
+  withUser      Boolean               @default(false) @map("with_user")
+  /// Set by the purge: whether the requester's user went with the account.
+  userDeleted   Boolean?              @map("user_deleted")
+  finishedAt    DateTime?             @map("finished_at")
+
+  @@index([accountId])
+  @@index([status, dueAt])
+  @@map("account_deletions")
+}
+
+enum AccountRecoveryStatus {
+  /// Sent; waiting for the person to open the link in their new address.
+  unconfirmed
+  /// New address confirmed; waiting for staff to link it to an account.
+  waiting
+  /// Linked to an account (its owner warned); an admin approves 24 hours later at the earliest.
+  linked
+  approved
+  rejected
+  /// The owner said "This wasn't me".
+  canceled
+  /// The confirm link was not opened in time.
+  expired
+
+  @@map("account_recovery_status")
+}
+
+enum AccountRecoveryRejection {
+  no_account
+  not_convinced
+  other
+
+  @@map("account_recovery_rejection")
+}
+
+/// Lost owner recovery (admin-views-bounces-and-recovery.md). Kept, answers included, as the
+/// record of why an owner's address changed; the purge deletes an account's requests with it.
+/// No foreign keys, like account_deletions.
+model AccountRecoveryRequest {
+  id               String                    @id @default(uuid()) @db.Uuid
+  status           AccountRecoveryStatus
+  /// The page's language when sent; the emails to the new address use it.
+  locale           Locale
+  name             String
+  /// Lowercase and trimmed.
+  newEmail         String                    @map("new_email")
+  /// Null when the person does not remember it.
+  oldEmail         String?                   @map("old_email")
+  /// The questionnaire, as written. The system never judges it.
+  answers          Json
+  /// SHA-256 of the confirm link's token; cleared once confirmed.
+  confirmTokenHash String?                   @unique @map("confirm_token_hash")
+  confirmExpiresAt DateTime                  @map("confirm_expires_at")
+  accountId        String?                   @map("account_id") @db.Uuid
+  /// The account's owner when linked.
+  userId           String?                   @map("user_id") @db.Uuid
+  requestedAt      DateTime                  @map("requested_at")
+  confirmedAt      DateTime?                 @map("confirmed_at")
+  linkedAt         DateTime?                 @map("linked_at")
+  /// Staff id; null when linked automatically by the old email.
+  linkedById       String?                   @map("linked_by_id") @db.Uuid
+  decidedAt        DateTime?                 @map("decided_at")
+  decidedById      String?                   @map("decided_by_id") @db.Uuid
+  rejection        AccountRecoveryRejection?
+  /// Why the admin approved or rejected.
+  staffNote        String?                   @map("staff_note")
+
+  @@index([status, requestedAt])
+  @@index([accountId, linkedAt])
+  @@index([userId, status])
+  @@map("account_recovery_requests")
+}
+
+enum EmailSuppressionReason {
+  bounced
+  complained
+
+  @@map("email_suppression_reason")
+}
+
+/// Addresses Orvia no longer emails: a permanent bounce or a spam complaint (Resend webhooks).
+/// Holds the SHA-256 of the lower-cased address, never the address.
+model EmailSuppression {
+  emailHash       String                 @id @map("email_hash")
+  reason          EmailSuppressionReason
+  providerEventId String                 @map("provider_event_id")
+  createdAt       DateTime               @map("created_at")
+
+  @@map("email_suppressions")
+}
+
+enum AccountSuspensionReason {
+  payment_issue
+  terms_violation
+  security_review
+  other
+
+  @@map("account_suspension_reason")
+}
+
+/// Staff stopped an account by hand (admin-views-bounces-and-recovery.md, Suspending an account).
+/// Nobody works in it while one row is active (lifted_at null; at most one, partial unique index).
+/// Kept after lifting as the record. Deleted with the account.
+model AccountSuspension {
+  id            String                  @id @default(uuid()) @db.Uuid
+  accountId     String                  @map("account_id") @db.Uuid
+  /// Shown to the account's people, translated by the dashboard.
+  reason        AccountSuspensionReason
+  /// Optional words from staff to the customer, shown as written.
+  message       String?
+  suspendedAt   DateTime                @map("suspended_at")
+  suspendedById String                  @map("suspended_by_id") @db.Uuid
+  liftedAt      DateTime?               @map("lifted_at")
+  liftedById    String?                 @map("lifted_by_id") @db.Uuid
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("account_suspensions")
+}

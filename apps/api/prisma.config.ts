@@ -2,7 +2,8 @@ import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  // A folder: one file per area (accounts, billing, ai, ...). Every model sees the others.
+  schema: "prisma/schema",
   migrations: { path: "prisma/migrations" },
   datasource: {
     // A placeholder lets `prisma generate` run without a database (CI, Docker build).

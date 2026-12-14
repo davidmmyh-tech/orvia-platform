@@ -1,7 +1,7 @@
 # Staff alerts
 
 **Apps:** api, admin
-**Status:** built 2026-12-13 (plan 08, step 0). Raised today by the AI gate only.
+**Status:** built 2026-12-13 (plan 08, step 0). Raised today by AI only: the gate, and the cost accounting (a model's price changed or could not be read, a call above its hold, a call the provider refused, a gap with the provider's bill).
 
 ## Purpose
 

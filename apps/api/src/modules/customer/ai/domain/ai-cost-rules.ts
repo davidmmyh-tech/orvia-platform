@@ -1,31 +1,52 @@
 /**
  * What an AI action costs (docs/features/ai-and-chat.md, Cost): pure, so each rule is tested alone.
- * Money is in millionths of a US dollar (micro-USD), always whole numbers.
+ * Money is in millionths of a US dollar (micro-USD), always whole numbers. Rates are micro-USD per
+ * million tokens.
  */
 import type { TextTurn, TextUsage } from "../../../../infra/providers/ai/text-model.port";
 
-/** The AI settings, once staff have set all three. */
+/** A model's published prices, as the hold and the estimates use them. */
+export interface AiRateSet {
+  input: number;
+  output: number;
+  /** Input read from the provider's cache. Null: charged as plain input. */
+  cachedInput: number | null;
+  /** Input written into the provider's cache. Null: charged as plain input. */
+  cacheWrite: number | null;
+}
+
+/** What pricing an action needs: the model's rates, and the cost one credit covers. */
 export interface AiPrices {
-  inputMicroUsdPerMTok: number;
-  outputMicroUsdPerMTok: number;
-  /** The cost one credit covers. */
+  rates: AiRateSet;
   creditMicroUsd: number;
 }
 
-/** Null until every price is set: AI actions are refused until then (`ai_unavailable`). */
-export function pricesFrom(row: { inputMicroUsdPerMTok: number | null; outputMicroUsdPerMTok: number | null; creditMicroUsd: number | null } | null): AiPrices | null {
-  if (!row || row.inputMicroUsdPerMTok === null || row.outputMicroUsdPerMTok === null || !row.creditMicroUsd) return null;
-  return { inputMicroUsdPerMTok: row.inputMicroUsdPerMTok, outputMicroUsdPerMTok: row.outputMicroUsdPerMTok, creditMicroUsd: row.creditMicroUsd };
+export function ratesFrom(row: { inputMicroUsdPerMTok: number; outputMicroUsdPerMTok: number; cachedInputMicroUsdPerMTok: number | null; cacheWriteMicroUsdPerMTok: number | null }): AiRateSet {
+  return { input: row.inputMicroUsdPerMTok, output: row.outputMicroUsdPerMTok, cachedInput: row.cachedInputMicroUsdPerMTok, cacheWrite: row.cacheWriteMicroUsdPerMTok };
 }
 
-/** The provider's own cost when it reports one; else the tokens at the settings' prices, rounded up. */
-export function costOf(usage: TextUsage, prices: AiPrices): number {
+const PER = 1_000_000;
+
+/**
+ * What the input may cost a token, at most: a first call writes the system turn into the cache,
+ * and a cache write costs more than plain input.
+ */
+export const holdInputRate = (rates: AiRateSet): number => Math.max(rates.input, rates.cacheWrite ?? 0);
+
+/**
+ * The provider's own cost when it reports one. Otherwise its token counts at the rates, rounded up:
+ * cached and cache-written input at their own rates, the rest of the input at the input rate.
+ */
+export function costOf(usage: TextUsage, rates: AiRateSet): number {
   if (usage.costMicroUsd !== null) return usage.costMicroUsd;
-  return Math.ceil((usage.inputTokens * prices.inputMicroUsdPerMTok + usage.outputTokens * prices.outputMicroUsdPerMTok) / 1_000_000);
+  const cached = Math.min(usage.cachedTokens, usage.inputTokens);
+  const written = Math.min(usage.cacheWriteTokens, usage.inputTokens - cached);
+  const plain = usage.inputTokens - cached - written;
+  return Math.ceil((plain * rates.input + cached * (rates.cachedInput ?? rates.input) + written * (rates.cacheWrite ?? rates.input) + usage.outputTokens * rates.output) / PER);
 }
 
 /** Credits for a cost: rounded up, and never less than 1 for an action that ran. */
-export const creditsFor = (costMicroUsd: number, prices: AiPrices): number => Math.max(1, Math.ceil(costMicroUsd / prices.creditMicroUsd));
+export const creditsFor = (costMicroUsd: number, creditMicroUsd: number): number => Math.max(1, Math.ceil(costMicroUsd / creditMicroUsd));
 
 /**
  * Tokens in a text, estimated on the high side (two characters a token; Arabic takes more tokens
@@ -33,10 +54,21 @@ export const creditsFor = (costMicroUsd: number, prices: AiPrices): number => Ma
  */
 export const estimateTokens = (text: string): number => Math.ceil(text.length / 2);
 
-/** The most an action may cost: its input as estimated, and every token it may write. */
-export function maxCostOf(turns: TextTurn[], maxOutputTokens: number, prices: AiPrices): number {
-  const inputTokens = turns.reduce((sum, turn) => sum + estimateTokens(turn.content), 0);
-  return costOf({ inputTokens, outputTokens: maxOutputTokens, costMicroUsd: null }, prices);
+export const estimateInput = (turns: TextTurn[]): number => turns.reduce((sum, turn) => sum + estimateTokens(turn.content), 0);
+
+/** The most an action may cost: its input as estimated, at the highest input rate, and every token it may write. */
+export function holdCostOf(turns: TextTurn[], maxOutputTokens: number, rates: AiRateSet): number {
+  return Math.ceil((estimateInput(turns) * holdInputRate(rates) + maxOutputTokens * rates.output) / PER);
+}
+
+/**
+ * A reply stopped before the provider said what it cost: the input as the hold estimated it, and
+ * the text written, its tokens estimated, all on the high side.
+ */
+export function stoppedCostOf(turns: TextTurn[], written: string, rates: AiRateSet): { costMicroUsd: number; inputTokens: number; outputTokens: number } {
+  const inputTokens = estimateInput(turns);
+  const outputTokens = estimateTokens(written);
+  return { costMicroUsd: Math.ceil((inputTokens * holdInputRate(rates) + outputTokens * rates.output) / PER), inputTokens, outputTokens };
 }
 
 /**
@@ -54,4 +86,10 @@ export function fitContext(system: TextTurn, history: TextTurn[], maxInputTokens
     budget -= cost;
   }
   return [system, ...kept];
+}
+
+/** The provider's bill and ours differ by more than this: 2% of the larger, and never less than a cent. */
+export function spendGap(oursMicroUsd: number, theirsMicroUsd: number): { gapMicroUsd: number; over: boolean } {
+  const gapMicroUsd = Math.abs(oursMicroUsd - theirsMicroUsd);
+  return { gapMicroUsd, over: gapMicroUsd > Math.max(10_000, Math.ceil(Math.max(oursMicroUsd, theirsMicroUsd) * 0.02)) };
 }

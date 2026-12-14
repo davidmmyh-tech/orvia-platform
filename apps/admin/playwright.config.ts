@@ -48,6 +48,15 @@ export default defineConfig({
         LOG_LEVEL: "warn",
         // The simulators (email, payments) need this switch; without it the API needs real providers.
         SIMULATIONS_ENABLED: "true",
+        EMAIL_PROVIDER_SIMULATION_ENABLED: "true",
+        PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",
+        AI_PROVIDER_SIMULATION_ENABLED: "true",
+        // Pinned, and the keys emptied, so a real key in a local .env is never used here.
+        EMAIL_PROVIDER: "simulated",
+        AI_TEXT_PROVIDER: "simulated",
+        AI_ACCOUNT_PROVIDER: "simulated",
+        AI_PROVIDER_API_KEY: "",
+        EMAIL_PROVIDER_API_KEY: "",
       },
     },
     {

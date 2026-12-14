@@ -11,7 +11,7 @@ Orvia: hire your marketing team in minutes.
 - Tailwind + shadcn/ui in every UI; shadcn components live in `packages/ui`. When shadcn has a component for what is needed, install it (with the library it brings) rather than hand-building one; no need to ask (decided 2026-12-13). A component two or more apps use lives there too (`@orvia/ui/app`). No browser-native date, time or file inputs (lint-enforced); files take drag and drop. Details: `frontend` skill.
 - Dashboard and super admin: React.js. Backend: NestJS. The CMS lives in the super admin and feeds `@orvia/content`.
 - Lists of items in a form are summary rows, edited one item at a time; long forms open one section at a time from a locked summary. Never all inputs spread at once. Details: `frontend` skill.
-- Outside services (email, payments, AI models) go through a port in `apps/api/src/infra/providers/<capability>/`; modules inject the port, only adapters touch the vendor (lint-enforced), and every adapter, the simulator included, passes the capability's contract tests. Email is Resend; local and tests use the simulator. Every simulator needs `SIMULATIONS_ENABLED=true` (off by default, refused in production), checked by the env schema and again when it is built.
+- Outside services (email, payments, AI models) go through a port in `apps/api/src/infra/providers/<capability>/`; modules inject the port, only adapters touch the vendor (lint-enforced), and every adapter, the simulator included, passes the capability's contract tests. Email is Resend, AI text is Runware (decided 2026-12-14; Ollama removed); local and tests use the simulators. Every simulator is behind two switches, both on: `SIMULATIONS_ENABLED=true` for all of them (off by default, refused in production) and its capability's own `<CAPABILITY>_PROVIDER_SIMULATION_ENABLED=true` (decided 2026-12-14), checked by the env schema and again when it is built.
 - Frontend data and forms: TanStack Query for server state; Zustand if client state ever needs a store (decided 2026-12-12, not added yet); React Hook Form + Zod for forms, through `useAppForm` (API errors under their fields; drafts are opt-in with `draftKey`, never on forms with passwords or tokens). Each feature splits rules (`*.schema.ts`, pure), logic (`use-*.ts` hook: form, query, mutation) and UI (`*.page.tsx` / `*.dialog.tsx`, rendering only).
 
 ## Rules
@@ -20,6 +20,9 @@ Orvia: hire your marketing team in minutes.
 - Never invent brand values; the sources are `design/Identity.dc.html` and the component states in `design/Components.dc.html` and the table variants in `design/Tables.dc.html`, through `packages/brand/src/tokens.css` (`design` skill). Ask if one is missing.
 - Every public page exists in English and Arabic. Use logical classes (`ms-`, `pe-`, `text-start`).
 - No real customer names, prices or claims without a source.
+- Never name a vendor outside `apps/api/src/infra/providers/` (lint-enforced). Config keys are named by capability with a `_PROVIDER` prefix (`AI_PROVIDER_API_KEY`, `EMAIL_PROVIDER_API_KEY`, never `RUNWARE_…` or `RESEND_…`); the vendor is only the value of a `*_PROVIDER` setting. A new vendor goes in `VENDOR_NAMES` in `packages/config/eslint/nest.js`.
+- `apps/api/.env.example` and `deploy/env/api.env.example` list every setting the API reads, none commented out; an empty value means unset.
+- Tests never reach a real provider: `apps/api/test/setup-env.ts` forces every provider to its simulator, empties the keys and blocks `fetch` to any host but this machine; the e2e configs pin the same. A new provider or key is added there too.
 - Commit only when asked.
 
 ## Status

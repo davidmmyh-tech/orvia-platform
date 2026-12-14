@@ -16,6 +16,18 @@ const vendorImports = {
   patterns: [{ group: VENDOR_PACKAGES.map((name) => `${name}/*`), message: `Only an adapter in ${ADAPTER_FILES} may import a vendor SDK.` }],
 };
 
+/**
+ * Vendor names of outside services. Code outside `src/infra/providers` never names one: config keys
+ * are named by capability (`AI_PROVIDER_API_KEY`, `EMAIL_PROVIDER_API_KEY`), and the vendor is only
+ * the value of a `*_PROVIDER` setting. Add a vendor here when its adapter is written.
+ * "resend" is also a verb in our own names (resendVerification), so only its config-key form is matched.
+ */
+const VENDOR_NAMES = ["runware", "resend"];
+const vendorNames = [
+  { selector: `Literal[value=/^(${VENDOR_NAMES.join("|")})$/i]`, message: "Do not name a vendor outside src/infra/providers: use the capability's port and its *_PROVIDER setting." },
+  { selector: `Identifier[name=/(runware|^RESEND_)/i]`, message: "Do not name a vendor outside src/infra/providers: name config and code by capability." },
+];
+
 /** ESLint config for the NestJS API. */
 export default defineConfig([
   globalIgnores(["dist/**", "dist-worker/**", "dist-e2e-*/**", "coverage/**", "src/generated/**"]),
@@ -38,6 +50,11 @@ export default defineConfig([
     files: ["src/**/*.ts"],
     ignores: [ADAPTER_FILES],
     rules: { "no-restricted-imports": ["error", vendorImports] },
+  },
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/infra/providers/**", "src/**/*.spec.ts"],
+    rules: { "no-restricted-syntax": ["error", ...vendorNames] },
   },
   {
     // Modules depend on a capability's port, never on its adapters, registry or wiring.

@@ -1,3 +1,4 @@
+import { simulatedWait } from "../../simulations";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
@@ -28,6 +29,8 @@ export interface SimulatedPaymentsOptions {
   /** Signs and checks simulated events. Unset: every event is refused. */
   eventSecret?: string;
   now?: () => number;
+  /** Wait before each call answers (SIMULATIONS_DELAY_MS). */
+  callDelayMs?: number;
 }
 
 const TOLERANCE_MS = 5 * 60 * 1000;
@@ -164,7 +167,10 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
   }
 
   private call<T>(operation: string, attempt: () => Promise<T>): Promise<T> {
-    return callProvider({ provider: this.name, operation, log: this.options.log, policy: { attempts: 1 } }, attempt);
+    return callProvider({ provider: this.name, operation, log: this.options.log, policy: { attempts: 1 } }, async () => {
+      await simulatedWait(this.options.callDelayMs);
+      return attempt();
+    });
   }
 
   private verify(request: IncomingPaymentEvent): string {

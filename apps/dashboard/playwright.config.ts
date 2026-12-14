@@ -21,9 +21,16 @@ const apiEnv = {
   CORS_ORIGINS: DASHBOARD_URL,
   // E2E runs on the simulators (email, payments), which need this switch.
   SIMULATIONS_ENABLED: "true",
+  EMAIL_PROVIDER_SIMULATION_ENABLED: "true",
+  PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",
+  AI_PROVIDER_SIMULATION_ENABLED: "true",
   EMAIL_PROVIDER: "simulated",
   // Chat replies come from the simulator, a word at a time (ai-and-chat.md).
   AI_TEXT_PROVIDER: "simulated",
+  AI_ACCOUNT_PROVIDER: "simulated",
+  // Emptied, so a real key in a local .env is never used here.
+  AI_PROVIDER_API_KEY: "",
+  EMAIL_PROVIDER_API_KEY: "",
   AI_SIMULATOR_DELAY_MS: "20",
   EMAIL_OUTBOX_DIR: OUTBOX_DIR,
   SWAGGER_ENABLED: "false",

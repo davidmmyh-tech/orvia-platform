@@ -1,15 +1,12 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsInt, Max, Min, ValidateIf } from "class-validator";
+import { IsInt, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
 
 /** A million US dollars, in micro-USD: the most any price may be. */
 const MAX_MICRO_USD = 1_000_000_000_000;
 
 export class AiSettingDto {
-  @ApiProperty({ type: Number, nullable: true, description: "Cost of a million tokens sent to the model, in millionths of a US dollar.", example: 500_000 })
-  inputMicroUsdPerMTok: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, description: "Cost of a million tokens the model writes, in millionths of a US dollar.", example: 1_500_000 })
-  outputMicroUsdPerMTok: number | null;
+  @ApiProperty({ type: String, nullable: true, description: "The text model that answers, in the provider's naming. Null: the provider's default.", example: "anthropic:claude@haiku-4.5" })
+  textModel: string | null;
 
   @ApiProperty({ type: Number, nullable: true, description: "The cost one credit covers, in millionths of a US dollar.", example: 1_000 })
   creditMicroUsd: number | null;
@@ -31,15 +28,67 @@ export class AiSettingDto {
 }
 
 export class AiProviderDto {
-  @ApiProperty({ type: String, nullable: true, description: "The text model provider in use (`AI_TEXT_PROVIDER`); null when disabled.", example: "ollama" })
+  @ApiProperty({ type: String, nullable: true, description: "The text model provider in use (`AI_TEXT_PROVIDER`); null when disabled.", example: "simulated" })
   name: string | null;
 
-  @ApiProperty({ type: String, nullable: true, example: "qwen3:4b" })
+  @ApiProperty({ type: String, nullable: true, description: "The model that answers now: the one staff chose, else the default.", example: "anthropic:claude@haiku-4.5" })
   model: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The provider's default model, used while none is chosen.", example: "anthropic:claude@haiku-4.5" })
+  defaultModel: string | null;
+}
+
+export class AiModelRatesDto {
+  @ApiProperty({ example: "anthropic:claude@haiku-4.5" })
+  model: string;
+
+  @ApiProperty({ description: "A million tokens sent to the model, in millionths of a US dollar.", example: 1_000_000 })
+  inputMicroUsdPerMTok: number;
+
+  @ApiProperty({ description: "A million tokens the model writes.", example: 5_000_000 })
+  outputMicroUsdPerMTok: number;
+
+  @ApiProperty({ type: Number, nullable: true, description: "A million input tokens read from the provider's cache. Null: the model lists no such price.", example: 100_000 })
+  cachedInputMicroUsdPerMTok: number | null;
+
+  @ApiProperty({ type: Number, nullable: true, description: "A million input tokens written into the provider's cache. Null: the model lists no such price.", example: 1_250_000 })
+  cacheWriteMicroUsdPerMTok: number | null;
+
+  @ApiProperty({ description: "The model can keep the system turn in the provider's cache." })
+  cache: boolean;
+
+  @ApiProperty({ type: String, format: "date-time", description: "When the prices were last read from the provider." })
+  fetchedAt: string;
+
+  @ApiProperty({ type: String, format: "date-time", description: "When a price last differed from the reading before." })
+  changedAt: string;
+}
+
+export class AiModelUsageDto {
+  @ApiProperty({ example: "anthropic:claude@haiku-4.5" })
+  model: string;
+
+  @ApiProperty({ description: "Calls that were charged.", example: 120 })
+  calls: number;
+
+  @ApiProperty({ description: "Input tokens, cached ones included.", example: 96_000 })
+  inputTokens: number;
+
+  @ApiProperty({ description: "Input tokens the provider read from its cache.", example: 60_000 })
+  cachedTokens: number;
+
+  @ApiProperty({ description: "Output tokens.", example: 30_000 })
+  outputTokens: number;
+
+  @ApiProperty({ description: "Cost, in millionths of a US dollar.", example: 380_000 })
+  costMicroUsd: number;
+
+  @ApiProperty({ description: "Calls whose cost is an estimate: replies stopped before the provider counted them.", example: 4 })
+  estimated: number;
 }
 
 export class AiProviderUsageDto {
-  @ApiProperty({ example: "ollama" })
+  @ApiProperty({ example: "simulated" })
   provider: string;
 
   @ApiProperty({ description: "Replies written in full.", example: 120 })
@@ -75,7 +124,7 @@ export class AiTodayDto {
 }
 
 export class AiAccountBalanceDto {
-  @ApiProperty({ description: "Whose balance is watched (`AI_ACCOUNT_PROVIDER`).", example: "runware" })
+  @ApiProperty({ description: "Whose balance is watched (`AI_ACCOUNT_PROVIDER`).", example: "simulated" })
   provider: string;
 
   @ApiProperty({ type: Number, nullable: true, description: "The balance last read, in millionths of a US dollar. Null until the first reading.", example: 48_500_000 })
@@ -86,7 +135,7 @@ export class AiAccountBalanceDto {
 }
 
 export class AiSettingsStateDto {
-  @ApiProperty({ type: AiSettingDto, nullable: true, description: "Null until first saved. Until every price is set, AI actions are refused (`ai_unavailable`)." })
+  @ApiProperty({ type: AiSettingDto, nullable: true, description: "Null until first saved. Until what a credit covers and the daily cap are set, AI actions are refused (`ai_unavailable`)." })
   setting: AiSettingDto | null;
 
   @ApiProperty({ type: AiProviderDto })
@@ -94,6 +143,12 @@ export class AiSettingsStateDto {
 
   @ApiProperty({ type: [AiProviderUsageDto], description: "Chat replies in the last 30 days, by provider." })
   usage: AiProviderUsageDto[];
+
+  @ApiProperty({ type: AiModelRatesDto, nullable: true, description: "The published prices of the model in use, as last read. Null until read: AI actions are refused." })
+  rates: AiModelRatesDto | null;
+
+  @ApiProperty({ type: [AiModelUsageDto], description: "Charged calls in the last 30 days, by model: tokens, how much input came from the cache, and cost." })
+  models: AiModelUsageDto[];
 
   @ApiProperty({ type: AiTodayDto, description: "Today's cost against the daily cap." })
   today: AiTodayDto;
@@ -111,19 +166,12 @@ export class SetAiSettingsDto {
   @Min(0)
   revision: number;
 
-  @price("Cost of a million tokens sent to the model.", 500_000)
-  @ValidateIf((dto: SetAiSettingsDto) => dto.inputMicroUsdPerMTok !== null)
-  @IsInt()
-  @Min(0)
-  @Max(MAX_MICRO_USD)
-  inputMicroUsdPerMTok: number | null;
-
-  @price("Cost of a million tokens the model writes.", 1_500_000)
-  @ValidateIf((dto: SetAiSettingsDto) => dto.outputMicroUsdPerMTok !== null)
-  @IsInt()
-  @Min(0)
-  @Max(MAX_MICRO_USD)
-  outputMicroUsdPerMTok: number | null;
+  @ApiProperty({ type: String, nullable: true, maxLength: 120, description: "The text model that answers, in the provider's naming (for example an AIR id). Null: the provider's default. It must be a live text model priced by the token, else `validation_failed` on `textModel` (rule `unknown_model`).", example: "anthropic:claude@sonnet-4.6" })
+  @ValidateIf((dto: SetAiSettingsDto) => dto.textModel !== null)
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
+  textModel: string | null;
 
   @price("The cost one credit covers; at least 1.", 1_000)
   @ValidateIf((dto: SetAiSettingsDto) => dto.creditMicroUsd !== null)
@@ -145,6 +193,33 @@ export class SetAiSettingsDto {
   @Min(1)
   @Max(MAX_MICRO_USD)
   balanceAlertMicroUsd: number | null;
+}
+
+export class AiModelOptionDto {
+  @ApiProperty({ description: "The id to save as `textModel`.", example: "anthropic:claude@haiku-4.5" })
+  model: string;
+
+  @ApiProperty({ example: "Claude Haiku 4.5" })
+  name: string;
+
+  @ApiProperty({ type: String, nullable: true, description: "Who makes it, when the provider says.", example: "Anthropic" })
+  creator: string | null;
+}
+
+export class AiModelOptionsDto {
+  @ApiProperty({ type: [AiModelOptionDto], description: "The text models the provider offers now (live ones only), by name. Empty when no provider is configured." })
+  text: AiModelOptionDto[];
+}
+
+export class AiRatesRefreshDto {
+  @ApiProperty({ enum: ["read", "failed", "skipped"], enumName: "AiRatesRefreshStatus", description: "`skipped`: no AI provider is configured." })
+  status: "read" | "failed" | "skipped";
+
+  @ApiProperty({ type: String, nullable: true, description: "`failed`: a stable code, never the provider's message.", example: null })
+  errorCode: string | null;
+
+  @ApiProperty({ type: AiSettingsStateDto })
+  state: AiSettingsStateDto;
 }
 
 export class AiBalanceCheckDto {

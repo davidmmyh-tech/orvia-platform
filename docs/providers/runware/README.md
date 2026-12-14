@@ -1,7 +1,7 @@
 # Runware: how we use it
 
 **Capability:** text, and media (images for social designs and 3D models for products).
-**Status:** decided 2026-12-13, not built. Text moves here and Ollama is removed (plan 08, section 4).
+**Status:** text built 2026-12-14 (plan 08, step 2), with the balance and the daily bill check; Ollama is removed. Media decided 2026-12-13, not built. Nothing has run against the live service yet: there was no key. The adapters are tested against the shapes in the reference.
 
 The generic API documentation is in this folder:
 
@@ -24,10 +24,15 @@ Not used, for now: video, audio.
 
 ## Where it sits
 
+- Text: `apps/api/src/infra/providers/ai/adapters/runware-text.adapter.ts` (`textInference`, streamed; prices from the public catalog and each model's `x-pricing`).
+- Account: `apps/api/src/infra/providers/ai-account/adapters/runware-account.adapter.ts` (`getDetails` for the balance, `getUsageActivity` for a day's bill by model).
+
+Media, planned:
+
 - `apps/api/src/infra/providers/media/media.port.ts`: `generateImage(request)` and `generate3d(request)`.
   Each returns the files and the real cost in micro-dollars.
 - Adapters: `runware`, and `simulated` (tests; needs `SIMULATIONS_ENABLED`).
-- Config: `MEDIA_PROVIDER` (`runware`, `simulated`, `disabled`) and `RUNWARE_API_KEY` (a secret; never logged or sent to the dashboard).
+- Config: `MEDIA_PROVIDER` (`runware`, `simulated`, `disabled`) and `AI_PROVIDER_API_KEY` (a secret; never logged or sent to the dashboard).
 
 ## How a call works
 
@@ -38,6 +43,16 @@ Not used, for now: video, audio.
 5. `AiRunner` charges the returned `cost` and gives back the rest of the hold.
 
 A task's `taskUUID` is created by us, once per attempt. Runware bills a task even if the connection drops, and resending a sync task with the same UUID bills it again. So we poll the UUID and never resend it.
+
+## Live checks owed (by hand, with a key)
+
+Write each result here.
+
+- A chat reply end to end: the cost charged equals Runware's `cost`, and is within the hold.
+- The cache: the second call within the hour reports `cachedTokens` for the system turn.
+- A stopped stream: what Runware bills for it (`getTaskDetails`), against our estimate.
+- The daily bill: `getUsageActivity` for a day against the admin's numbers, and how late Runware's numbers settle.
+- `Retry-After`: the adapter waits fixed delays (1 and 4 seconds), not the header's value.
 
 ## Models
 
@@ -67,7 +82,7 @@ Codes are from `reference/models-api.md`.
 - Flag `ai_media`, off by default. Off: no new designs or 3D models; running ones finish.
 - The gate, built 2026-12-13 (`docs/features/ai-and-chat.md`, The gate): the global daily AI cap with an alert
   to staff, and the Runware balance read every hour (`accountManagement`, `getDetails`) with an alert when it is
-  low, empty or unreadable. It needs `RUNWARE_API_KEY` on the server and the cap set in the admin before any
+  low, empty or unreadable. It needs `AI_PROVIDER_API_KEY` on the server and the cap set in the admin before any
   paid model is switched on.
 - Admin: media actions per day, cost by model, failed and refused generations, the price table.
 - Logs: `media.generated` and `media.failed` with account, action, model, cost and credits. Prompts are never logged.

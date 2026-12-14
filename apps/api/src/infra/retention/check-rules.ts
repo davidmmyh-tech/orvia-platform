@@ -22,7 +22,7 @@ export interface SchemaModel {
   fields: SchemaField[];
 }
 
-/** Reads the models of a `schema.prisma` text. Enough for the checks; not a full parser. */
+/** Reads the models of a Prisma schema's text (the files of `prisma/schema`, joined). Enough for the checks; not a full parser. */
 export function parseSchema(text: string): SchemaModel[] {
   const models: SchemaModel[] = [];
   for (const block of text.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {

@@ -6,6 +6,11 @@ export const AiEvent = {
   spendNotRecorded: "ai.spend_not_recorded",
   balanceChecked: "ai.balance_checked",
   balanceCheckFailed: "ai.balance_check_failed",
+  callNotRecorded: "ai.call_not_recorded",
+  ratesRead: "ai.rates_read",
+  ratesReadFailed: "ai.rates_read_failed",
+  spendChecked: "ai.spend_checked",
+  spendCheckFailed: "ai.spend_check_failed",
 } as const;
 
 export const ChatEvent = {

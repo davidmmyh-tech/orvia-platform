@@ -1,7 +1,7 @@
 # AI and chat
 
 **Apps:** api, dashboard, admin
-**Status:** built (plan 06), behind `ai_chat`. The gate (plan 08, step 0) built 2026-12-13.
+**Status:** built (plan 06), behind `ai_chat`. The gate (plan 08, step 0) built 2026-12-13. Text runs on Runware, with its cost accounting, since 2026-12-14 (plan 08, step 2); Ollama is removed.
 
 ## Purpose
 
@@ -14,15 +14,16 @@ sequenceDiagram
     participant D as dashboard
     participant A as API (Chats, AiRunner)
     participant C as Credits
-    participant M as TEXT_MODEL port (ollama / simulated)
+    participant M as TEXT_MODEL port (runware / simulated)
     D->>A: chat_send (message saved)
     D->>A: chat_reply
     A->>A: refusals: ai_chat_closed, plan_required, ai_unavailable, chat_reply_running, chat_nothing_to_answer
-    A->>C: hold the most it may cost (credits_exhausted if short)
-    A->>M: stream(turns, maxOutputTokens)
+    A->>C: hold the most it may cost, at the model's published prices (credits_exhausted if short)
+    A->>M: stream(model, turns, maxOutputTokens)
     M-->>D: text events, as written
-    M-->>A: usage (tokens, or the provider's own cost)
+    M-->>A: last event: the provider's own cost and token counts
     A->>C: settle the real cost, give the rest back
+    A->>A: record the call (AiCall), add its cost to today's total
     A-->>D: done event: the saved reply and its credits
 ```
 
@@ -32,13 +33,20 @@ sequenceDiagram
 
 ## Cost
 
-Credits follow the real cost of each action, never a flat price per request.
+Credits follow the real cost of each call, never a flat price per request.
 
-- **Cost** is the provider's own cost when it reports one (as Runware will). Otherwise it is the tokens at the prices staff set: US dollars per million tokens read and per million written.
-- **Credits** are the cost divided by what one credit covers (also set by staff), rounded up, at least 1. Money is kept in millionths of a US dollar.
-- **Hold, then settle.** Before calling the model, the runner holds the most the action may cost: its input, estimated high, plus every token it may write. Short of that, the action is refused before anything runs. After the call it settles the real cost (never more than the hold) and gives the rest back, packs first. A failed action is charged nothing. A stopped one is charged what it wrote.
-- Each reply shows the credits it used, and the ledger records the hold and the settlement with the tokens, cost, provider and model.
-- Until a provider is set, all three prices are saved and the gate is open (below), AI actions are refused (`ai_unavailable`), and the chat says replies are not available.
+- **The charge is the provider's own cost.** Runware reports what each call cost in its last event, and that is charged, rounded up to a millionth of a US dollar. A provider that reports no cost (the simulator) is charged its token counts at the model's prices.
+- **Credits** are the cost divided by what one credit covers (set by staff), rounded up, at least 1.
+- **Token prices are read, not typed.** The model's published prices are read from the provider (Runware's public catalog) the first time a model is used, then once a day, and on request from the admin. A changed price alerts staff, and holds use it from then on. Until a model's prices have been read, AI actions are refused.
+- **The hold.** Before the call the runner holds the most it may cost: the input, estimated high (two characters a token), at the higher of the input and cache-write prices, plus every token the action may write (`maxOutputTokens` is always set). Short of that, the action is refused before anything runs.
+- **Above the hold.** The hold is sized so this should not happen. If a call still costs more, the real cost is charged, down to a balance of zero at most, and staff are alerted.
+- **Stopped replies** have no last event, so no cost from the provider. They are charged an estimate on the high side: the input as held, and the text written. The call is recorded as an estimate. Open: whether Runware bills a stopped stream in full (`docs/later-decisions.md`).
+- **Failed replies** are charged nothing. A reply cut at the cap (`length`) is kept and charged its real cost.
+- **The cache.** A chat sends its system turn first and unchanged, and asks the provider to keep it for an hour, when the model can. Cached input costs less. The system turn must stay identical from call to call: no dates, no ids. The history is never cached.
+- **Reasoning is off** for chat, when the model has the setting: reasoning tokens are billed as output, and the cost has to stay predictable.
+- **Every call is recorded** (`AiCall`): the provider's task id, the action, account and workspace, the model, the prices the hold used, the hold, the cost and where it came from (`provider`, `rates`, `estimate`, `none`), the token counts (input, output, cached, cache-written, reasoning), the input estimate, and how it ended. Never a prompt or a reply.
+- **The provider's bill is checked daily.** For the UTC day before, what was recorded is compared with what Runware billed, by model. A gap above 2% (and above one cent) alerts staff.
+- Each reply shows the credits it used, and the credit ledger records the hold and the settlement.
 
 ## The gate
 
@@ -64,25 +72,31 @@ flowchart TD
 - **The daily cap** is the most AI may cost in one UTC day, all accounts together. Staff set it in US dollars. Unset, every AI action is refused: there is no default.
 - **The cap is checked before an action, and the cost is added after it.** So the day can end above the cap by what the actions already running cost. An action is never stopped half way for the cap.
 - **Raising the cap opens AI again at once.** Otherwise it opens at the next UTC day.
-- **The provider balance** is read every hour through the `AI_ACCOUNT` port (`apps/api/src/infra/providers/ai-account/`): `runware`, `simulated` or `disabled`. `AI_ACCOUNT_PROVIDER` chooses; unset, it is `runware` when `RUNWARE_API_KEY` is set. Only the last reading is kept.
+- **The provider balance** is read every hour through the `AI_ACCOUNT` port (`apps/api/src/infra/providers/ai-account/`): `runware`, `simulated` or `disabled`. `AI_ACCOUNT_PROVIDER` chooses; unset, it is `runware` when `AI_PROVIDER_API_KEY` is set. Only the last reading is kept.
 - **An empty balance refuses AI actions**, until a later reading shows funds (the next hourly read, or **Read balance now**). A balance below the alert level only alerts. A balance that cannot be read alerts and changes nothing: the last reading stands.
 - **Alerts** are staff alerts ([staff-alerts.md](staff-alerts.md)): at most one of each kind a day.
 - **No flag of its own.** The gate is not a feature to turn off; `ai_chat` stays the kill switch.
 
-## Switching the provider
+## The provider and the model
 
 The model is the `TEXT_MODEL` port (`apps/api/src/infra/providers/ai/`), and `AI_TEXT_PROVIDER` chooses the adapter:
-- `ollama` (with `OLLAMA_URL` and `OLLAMA_MODEL`);
+- `runware` (needs `AI_PROVIDER_API_KEY`);
 - `simulated`, which needs `SIMULATIONS_ENABLED`;
 - `disabled`.
 
-When it is unset, it follows `SIMULATIONS_ENABLED`, like the other simulators. Switching provider is a config change and a restart, nothing else.
+Unset, it is `runware` when `AI_PROVIDER_API_KEY` is set, else it follows `SIMULATIONS_ENABLED`. Switching provider is a config change and a restart.
+
+**The model is an admin setting, not config.** Staff pick it from the provider's live text models. Empty means the provider's default (`anthropic:claude@haiku-4.5`, plan 08, section 17). A model newly chosen has its prices read before the setting is saved; one that is not live, not a text model, or not priced by the token is refused. The change is audited. One setting today, for chat; each later use case gets its own, listed by what that use case needs.
 
 To add a provider:
 1. Write an adapter that passes the text-model contract tests.
 2. Add its name to `TEXT_MODEL_ADAPTER_NAMES` and a case to the registry.
 
-A provider that reports its own cost returns it in `costMicroUsd`, and the runner charges that.
+**What the provider refuses** (Runware README, Errors):
+- Down, overloaded or rate limited before it took the call: tried again, up to three times, with a new task id each time.
+- A call that timed out, or failed after it was taken: never sent again, since it may be billed.
+- The key, or an empty balance: the balance is read at once, which closes the gate or alerts staff.
+- A bad request: the action fails, is not charged, and staff are alerted. It is a fault in our request or setup.
 
 ## Routes
 
@@ -104,6 +118,8 @@ A provider that reports its own cost returns it in `costMicroUsd`, and the runne
 | `POST /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply` | `chat_reply` (server-sent events) | same |
 | `DELETE /v1/workspaces/{workspaceId}/chat/conversations/{conversationId}` | `chat_delete` | who started it, or the owner and admins |
 | `GET`, `PUT /v1/admin/ai-settings` | `aiSettings_get`, `aiSettings_update` | staff, `admin` |
+| `GET /v1/admin/ai-settings/models` | `aiSettings_models` | staff, `admin` |
+| `POST /v1/admin/ai-settings/rates-refresh` | `aiSettings_refreshRates` | staff, `admin` |
 | `POST /v1/admin/ai-settings/balance-check` | `aiSettings_checkBalance` | staff, `admin` |
 
 ## Actions
@@ -125,7 +141,8 @@ flowchart LR
 | Delete a conversation | header, dialog; who started it, owner, admins | `chat_delete` | waits | back to a new chat; `forbidden` |
 | Buy more | notice when credits are used up; owner | — | — | billing with the credit pack dialog open |
 | Read the provider balance | admin `/ai`, **Read balance now**; `admin` | `aiSettings_checkBalance` | waits | the new reading; when the provider cannot be read, its error code, and the last reading stays |
-| Set AI prices and limits | admin `/ai`, **Change**; `admin` | `aiSettings_update` | waits | saved, audited; `conflict`, `validation_failed`. The form shows what an example reply costs at the values typed |
+| Read the model's prices | admin `/ai`, **Read prices now**; `admin` | `aiSettings_refreshRates` | waits | the new prices; when the provider cannot be read, its error code, and the prices last read stay |
+| Set the model and the limits | admin `/ai`, **Change**; `admin` | `aiSettings_models` (the list), `aiSettings_update` | waits | saved, audited; `conflict`, `validation_failed` (a model the provider does not offer shows under its field), `ai_unavailable` (its prices could not be read; nothing saved). The form shows what an example reply costs at the model's prices and the credit value typed |
 
 ## Data
 
@@ -137,27 +154,33 @@ erDiagram
     AiSetting ||--|| AiSetting : "one row: product"
     AiDailySpend ||--|| AiDailySpend : "one row a UTC day"
     AiAccountBalance ||--|| AiAccountBalance : "one row a provider"
+    AiModelRate ||--|| AiModelRate : "one row a model"
+    Account ||--o{ AiCall : "cleared when the account is deleted"
+    Workspace ||--o{ AiCall : made
 ```
 
-A reply's row keeps its status, credits, cost, tokens, provider and model, which feed the admin numbers. Deleting an account removes its conversations with its workspaces.
+A reply's row keeps its status, credits, cost, tokens, provider and model. Each call's full record is its `AiCall` row, kept 2 years. Both feed the admin numbers. Deleting an account removes its conversations with its workspaces.
 
 ## Admin monitoring and controls
 
 - **Kill switch:** the flag `ai_chat`. Off: no new messages or replies; conversations stay readable; a reply running finishes.
 - **Settings and numbers** on `/ai`:
-  - the three prices, the daily cap and the balance alert level;
+  - the model, what one credit covers, the daily cap and the balance alert level;
+  - the model in use with its published prices, when they were read and last changed;
   - today's cost against the cap, the provider balance and when it was read, and why AI is refused when it is;
   - the provider and model in use;
-  - chat replies in the last 30 days by provider: complete, stopped, failed, credits and cost.
+  - chat replies in the last 30 days by provider: complete, stopped, failed, credits and cost;
+  - charged calls in the last 30 days by model: tokens, the share of input read from the cache, cost, and how many were estimates.
 - Credits spent and refused per day stay on the add-ons page. Each account's holds and settlements are in its credit ledger.
 - **Audit:** `ai_settings.updated` with the fields changed.
 - **Log:**
   - `ai.ran` and `ai.failed`, with the account, action, provider, model, tokens, cost and credits;
   - `chat.conversation_started`, `chat.replied` and `chat.conversation_deleted`;
   - `ai_settings.saved`;
-  - `ai.cap_reached`, `ai.balance_checked` and `ai.balance_check_failed`, with amounts and codes only.
+  - `ai.cap_reached`, `ai.balance_checked` and `ai.balance_check_failed`, with amounts and codes only;
+  - `ai.rates_read`, `ai.rates_read_failed`, `ai.spend_checked` and `ai.spend_check_failed`.
   - Message text is never logged.
 
 ## Release
 
-Ship with `ai_chat` off. Set the prices and the daily cap, then turn it on for testing. To stop it, turn the flag off; conversations need no clean-up.
+Ship with `ai_chat` off. Set `AI_PROVIDER_API_KEY` on the server, then what one credit covers and the daily cap in the admin, then turn it on for testing. To stop it, turn the flag off; conversations need no clean-up.

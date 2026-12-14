@@ -1,0 +1,166 @@
+/// AI settings for the product (docs/features/ai-and-chat.md): one row, id "product". Amounts in
+/// millionths of a US dollar. Until all three are set, AI actions are refused (ai_unavailable).
+model AiSetting {
+  id                    String   @id
+  /// The text model that answers, in the provider's naming. Null: the provider's default.
+  textModel             String?  @map("text_model")
+  /// The cost one credit covers.
+  creditMicroUsd        Int?     @map("credit_micro_usd")
+  /// The most AI may cost Orvia in one UTC day, all accounts together. Null: AI actions are refused.
+  dailyCapMicroUsd      BigInt?  @map("daily_cap_micro_usd")
+  /// Staff are alerted when the provider's balance is below this. Null: only an empty balance alerts.
+  balanceAlertMicroUsd  BigInt?  @map("balance_alert_micro_usd")
+  /// Goes up by one on every save; a save must name the one it read.
+  revision              Int      @default(1)
+  updatedAt             DateTime @map("updated_at")
+  updatedById           String?  @map("updated_by_id") @db.Uuid
+
+  @@map("ai_settings")
+}
+
+/// A model's published prices, read from the provider (docs/features/ai-and-chat.md, Cost).
+/// In millionths of a US dollar per million tokens. One row per model, replaced at every reading.
+model AiModelRate {
+  model                      String   @id
+  provider                   String
+  inputMicroUsdPerMTok       Int      @map("input_micro_usd_per_mtok")
+  outputMicroUsdPerMTok      Int      @map("output_micro_usd_per_mtok")
+  /// Input read from the provider's cache. Null: the model lists no such price.
+  cachedInputMicroUsdPerMTok Int?     @map("cached_input_micro_usd_per_mtok")
+  /// Input written into the provider's cache. Null: the model lists no such price.
+  cacheWriteMicroUsdPerMTok  Int?     @map("cache_write_micro_usd_per_mtok")
+  /// The model takes a cache setting, and a thinking setting.
+  cache                      Boolean
+  thinking                   Boolean
+  fetchedAt                  DateTime @map("fetched_at")
+  /// When a price last differed from the reading before.
+  changedAt                  DateTime @map("changed_at")
+
+  @@map("ai_model_rates")
+}
+
+/// One call to an AI model: what was held, what it cost and where the cost came from
+/// (docs/features/ai-and-chat.md, Cost). Numbers and codes only: never a prompt or a reply.
+model AiCall {
+  id               String   @id @default(uuid()) @db.Uuid
+  /// The call's id at the provider. Null when it failed before the provider took it.
+  taskId           String?  @map("task_id")
+  action           String
+  /// Null once the account is purged: the numbers stay.
+  accountId        String?  @map("account_id") @db.Uuid
+  workspaceId      String?  @map("workspace_id") @db.Uuid
+  provider         String
+  model            String
+  /// complete, stopped or failed.
+  status           String
+  /// Why the model stopped: stop, length, content_filter, unknown. Null when it did not finish.
+  finish           String?
+  errorCode        String?  @map("error_code")
+  holdMicroUsd     Int      @map("hold_micro_usd")
+  holdCredits      Int      @map("hold_credits")
+  costMicroUsd     Int      @map("cost_micro_usd")
+  /// provider (its own number), rates (its token counts at the rates), estimate (a stopped reply), none (failed).
+  costSource       String   @map("cost_source")
+  credits          Int
+  /// The input tokens the hold assumed, next to the real count: shows how good the estimate is.
+  inputEstimate    Int      @map("input_estimate")
+  inputTokens      Int      @map("input_tokens")
+  outputTokens     Int      @map("output_tokens")
+  cachedTokens     Int      @map("cached_tokens")
+  cacheWriteTokens Int      @map("cache_write_tokens")
+  reasoningTokens  Int      @map("reasoning_tokens")
+  /// The rates the hold used, as they were then.
+  rateInput        Int      @map("rate_input")
+  rateOutput       Int      @map("rate_output")
+  rateCachedInput  Int?     @map("rate_cached_input")
+  rateCacheWrite   Int?     @map("rate_cache_write")
+  createdAt        DateTime @map("created_at")
+
+  account   Account?   @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([provider, createdAt])
+  @@index([accountId])
+  @@map("ai_calls")
+}
+
+enum ChatRole {
+  user
+  assistant
+
+  @@map("chat_role")
+}
+
+enum ChatMessageStatus {
+  /// Written in full.
+  complete
+  /// The person stopped it, or the connection closed: what was written so far.
+  stopped
+  /// The provider failed before or while writing.
+  failed
+
+  @@map("chat_message_status")
+}
+
+/// A conversation in a workspace chat (ai-and-chat.md). Everyone who can open the workspace sees it.
+model ChatConversation {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  /// From the first message, cut short.
+  title       String
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @map("created_at")
+  /// The last message time: the list order.
+  updatedAt   DateTime @map("updated_at")
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User?         @relation("ChatStartedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  messages  ChatMessage[]
+
+  @@index([workspaceId, updatedAt])
+  @@map("chat_conversations")
+}
+
+/// One message. A reply keeps what it cost: credits, the cost, tokens, the provider and model.
+model ChatMessage {
+  id             String            @id @default(uuid()) @db.Uuid
+  conversationId String            @map("conversation_id") @db.Uuid
+  role           ChatRole
+  content        String
+  status         ChatMessageStatus @default(complete)
+  /// Who wrote it (user messages). Null for replies, and once the person is deleted.
+  authorId       String?           @map("author_id") @db.Uuid
+  credits        Int?
+  /// In millionths of a US dollar.
+  costMicroUsd   Int?              @map("cost_micro_usd")
+  inputTokens    Int?              @map("input_tokens")
+  outputTokens   Int?              @map("output_tokens")
+  provider       String?
+  model          String?
+  createdAt      DateTime          @map("created_at")
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User?            @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
+}
+
+/// What AI cost Orvia on one UTC day, all accounts together (ai-and-chat.md, The gate). No text, no account.
+model AiDailySpend {
+  day          DateTime @id @db.Date
+  costMicroUsd BigInt   @default(0) @map("cost_micro_usd")
+  updatedAt    DateTime @map("updated_at")
+
+  @@map("ai_daily_spend")
+}
+
+/// The last balance read from the AI provider's account, one row per provider.
+model AiAccountBalance {
+  provider        String   @id
+  balanceMicroUsd BigInt   @map("balance_micro_usd")
+  checkedAt       DateTime @map("checked_at")
+
+  @@map("ai_account_balances")
+}

@@ -5,7 +5,8 @@ import { createTestApp, newBrowser, type TestApp } from "./helpers";
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 /** $1 per million tokens both ways; one credit covers $0.0001. A reply holds at most ~11 credits (1,024 tokens it may write, and its input). */
-const SETTINGS = { inputMicroUsdPerMTok: 1_000_000, outputMicroUsdPerMTok: 1_000_000, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
+/** The simulated model costs a micro-dollar a token both ways; one credit covers $0.0001. */
+const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
 
 interface StreamEvent {
   event: string;
@@ -187,7 +188,7 @@ describe("AI and chat (integration)", () => {
 
   describe("staff", () => {
     it("set the AI settings, audited, see the provider in use and the numbers; a stale revision conflicts", async () => {
-      expect((await admin.get("/v1/admin/ai-settings").expect(200)).body.data).toMatchObject({ setting: null, provider: { name: "simulated", model: "simulated-chat" }, usage: [] });
+      expect((await admin.get("/v1/admin/ai-settings").expect(200)).body.data).toMatchObject({ setting: null, provider: { name: "simulated", model: "simulated-chat", defaultModel: "simulated-chat" }, usage: [], models: [] });
       await saveSettings();
       const audit = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "ai_settings.updated" } });
       expect(audit).toMatchObject({ before: { creditMicroUsd: null }, after: { creditMicroUsd: 100 } });

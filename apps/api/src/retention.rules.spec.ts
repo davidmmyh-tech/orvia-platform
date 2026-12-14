@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkRules, parseSchema } from "./infra/retention/check-rules";
 import { REQUIRED_EXTERNAL_SYSTEMS, RETENTION_EXEMPT, RETENTION_RULE_LIST } from "./retention.rules";
@@ -9,7 +9,8 @@ import { REQUIRED_EXTERNAL_SYSTEMS, RETENTION_EXEMPT, RETENTION_RULE_LIST } from
  * `keep` rule's review date has passed. That last check reads today's date on purpose.
  */
 describe("the retention registry", () => {
-  const schema = parseSchema(readFileSync(resolve(__dirname, "../prisma/schema.prisma"), "utf8"));
+  const folder = resolve(__dirname, "../prisma/schema");
+  const schema = parseSchema(readdirSync(folder).filter((file) => file.endsWith(".prisma")).map((file) => readFileSync(resolve(folder, file), "utf8")).join("\n"));
 
   it("reads the schema", () => {
     expect(schema.length).toBeGreaterThan(40);

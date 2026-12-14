@@ -2105,15 +2105,55 @@ export interface paths {
         };
         /**
          * AI settings
-         * @description Staff admins. Token prices and the credit's value (null until first saved: AI actions are refused), the provider and model in use, and chat replies in the last 30 days by provider.
+         * @description Staff admins. The model and the credit's value (null until first saved: AI actions are refused), the provider and model in use with its published prices, today's cost and the provider balance, and the last 30 days by provider and by model.
          */
         get: operations["aiSettings_get"];
         /**
          * Change the AI settings
-         * @description Staff admins. Applies to actions from now. Recorded as `ai_settings.updated` with the fields changed.
+         * @description Staff admins. Applies to actions from now. A model newly chosen has its prices read from the provider first. Recorded as `ai_settings.updated` with the fields changed.
          */
         put: operations["aiSettings_update"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-settings/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The models to choose from
+         * @description Staff admins. The models the provider offers now for each use case, read from the provider at each call: today, the live text models. Whether one can be used (priced by the token) is checked when it is saved.
+         */
+        get: operations["aiSettings_models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-settings/rates-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the model's prices now
+         * @description Staff admins. The worker reads the published prices of the model in use once a day; this reads them at once. Answers 200 also when the provider could not be read: `status` says so, and the prices last read stay. A changed price raises a staff alert.
+         */
+        post: operations["aiSettings_refreshRates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5155,15 +5195,10 @@ export interface components {
         };
         AiSettingDto: {
             /**
-             * @description Cost of a million tokens sent to the model, in millionths of a US dollar.
-             * @example 500000
+             * @description The text model that answers, in the provider's naming. Null: the provider's default.
+             * @example anthropic:claude@haiku-4.5
              */
-            inputMicroUsdPerMTok: number | null;
-            /**
-             * @description Cost of a million tokens the model writes, in millionths of a US dollar.
-             * @example 1500000
-             */
-            outputMicroUsdPerMTok: number | null;
+            textModel: string | null;
             /**
              * @description The cost one credit covers, in millionths of a US dollar.
              * @example 1000
@@ -5189,14 +5224,22 @@ export interface components {
         AiProviderDto: {
             /**
              * @description The text model provider in use (`AI_TEXT_PROVIDER`); null when disabled.
-             * @example ollama
+             * @example simulated
              */
             name: string | null;
-            /** @example qwen3:4b */
+            /**
+             * @description The model that answers now: the one staff chose, else the default.
+             * @example anthropic:claude@haiku-4.5
+             */
             model: string | null;
+            /**
+             * @description The provider's default model, used while none is chosen.
+             * @example anthropic:claude@haiku-4.5
+             */
+            defaultModel: string | null;
         };
         AiProviderUsageDto: {
-            /** @example ollama */
+            /** @example simulated */
             provider: string;
             /**
              * @description Replies written in full.
@@ -5223,6 +5266,76 @@ export interface components {
              * @example 380000
              */
             costMicroUsd: number;
+        };
+        AiModelRatesDto: {
+            /** @example anthropic:claude@haiku-4.5 */
+            model: string;
+            /**
+             * @description A million tokens sent to the model, in millionths of a US dollar.
+             * @example 1000000
+             */
+            inputMicroUsdPerMTok: number;
+            /**
+             * @description A million tokens the model writes.
+             * @example 5000000
+             */
+            outputMicroUsdPerMTok: number;
+            /**
+             * @description A million input tokens read from the provider's cache. Null: the model lists no such price.
+             * @example 100000
+             */
+            cachedInputMicroUsdPerMTok: number | null;
+            /**
+             * @description A million input tokens written into the provider's cache. Null: the model lists no such price.
+             * @example 1250000
+             */
+            cacheWriteMicroUsdPerMTok: number | null;
+            /** @description The model can keep the system turn in the provider's cache. */
+            cache: boolean;
+            /**
+             * Format: date-time
+             * @description When the prices were last read from the provider.
+             */
+            fetchedAt: string;
+            /**
+             * Format: date-time
+             * @description When a price last differed from the reading before.
+             */
+            changedAt: string;
+        };
+        AiModelUsageDto: {
+            /** @example anthropic:claude@haiku-4.5 */
+            model: string;
+            /**
+             * @description Calls that were charged.
+             * @example 120
+             */
+            calls: number;
+            /**
+             * @description Input tokens, cached ones included.
+             * @example 96000
+             */
+            inputTokens: number;
+            /**
+             * @description Input tokens the provider read from its cache.
+             * @example 60000
+             */
+            cachedTokens: number;
+            /**
+             * @description Output tokens.
+             * @example 30000
+             */
+            outputTokens: number;
+            /**
+             * @description Cost, in millionths of a US dollar.
+             * @example 380000
+             */
+            costMicroUsd: number;
+            /**
+             * @description Calls whose cost is an estimate: replies stopped before the provider counted them.
+             * @example 4
+             */
+            estimated: number;
         };
         /**
          * @description Why new AI actions are refused now (`ai_unavailable`); null when they are not, as far as the cap and the balance go.
@@ -5252,7 +5365,7 @@ export interface components {
         AiAccountBalanceDto: {
             /**
              * @description Whose balance is watched (`AI_ACCOUNT_PROVIDER`).
-             * @example runware
+             * @example simulated
              */
             provider: string;
             /**
@@ -5267,11 +5380,15 @@ export interface components {
             checkedAt: string | null;
         };
         AiSettingsStateDto: {
-            /** @description Null until first saved. Until every price is set, AI actions are refused (`ai_unavailable`). */
+            /** @description Null until first saved. Until what a credit covers and the daily cap are set, AI actions are refused (`ai_unavailable`). */
             setting: components["schemas"]["AiSettingDto"] | null;
             provider: components["schemas"]["AiProviderDto"];
             /** @description Chat replies in the last 30 days, by provider. */
             usage: components["schemas"]["AiProviderUsageDto"][];
+            /** @description The published prices of the model in use, as last read. Null until read: AI actions are refused. */
+            rates: components["schemas"]["AiModelRatesDto"] | null;
+            /** @description Charged calls in the last 30 days, by model: tokens, how much input came from the cache, and cost. */
+            models: components["schemas"]["AiModelUsageDto"][];
             /** @description Today's cost against the daily cap. */
             today: components["schemas"]["AiTodayDto"];
             /** @description The AI provider's prepaid balance. Null when none is watched (`AI_ACCOUNT_PROVIDER=disabled`). */
@@ -5284,15 +5401,10 @@ export interface components {
              */
             revision: number;
             /**
-             * @description Cost of a million tokens sent to the model. In millionths of a US dollar; null leaves it unset.
-             * @example 500000
+             * @description The text model that answers, in the provider's naming (for example an AIR id). Null: the provider's default. It must be a live text model priced by the token, else `validation_failed` on `textModel` (rule `unknown_model`).
+             * @example anthropic:claude@sonnet-4.6
              */
-            inputMicroUsdPerMTok: number | null;
-            /**
-             * @description Cost of a million tokens the model writes. In millionths of a US dollar; null leaves it unset.
-             * @example 1500000
-             */
-            outputMicroUsdPerMTok: number | null;
+            textModel: string | null;
             /**
              * @description The cost one credit covers; at least 1. In millionths of a US dollar; null leaves it unset.
              * @example 1000
@@ -5308,6 +5420,39 @@ export interface components {
              * @example 10000000
              */
             balanceAlertMicroUsd: number | null;
+        };
+        AiModelOptionDto: {
+            /**
+             * @description The id to save as `textModel`.
+             * @example anthropic:claude@haiku-4.5
+             */
+            model: string;
+            /** @example Claude Haiku 4.5 */
+            name: string;
+            /**
+             * @description Who makes it, when the provider says.
+             * @example Anthropic
+             */
+            creator: string | null;
+        };
+        AiModelOptionsDto: {
+            /** @description The text models the provider offers now (live ones only), by name. Empty when no provider is configured. */
+            text: components["schemas"]["AiModelOptionDto"][];
+        };
+        /**
+         * @description `skipped`: no AI provider is configured.
+         * @enum {string}
+         */
+        AiRatesRefreshStatus: "read" | "failed" | "skipped";
+        AiRatesRefreshDto: {
+            /** @description `skipped`: no AI provider is configured. */
+            status: components["schemas"]["AiRatesRefreshStatus"];
+            /**
+             * @description `failed`: a stable code, never the provider's message.
+             * @example null
+             */
+            errorCode: string | null;
+            state: components["schemas"]["AiSettingsStateDto"];
         };
         /**
          * @description `skipped`: no provider balance is watched.
@@ -5576,7 +5721,7 @@ export interface components {
          * @description What happened. The admin has the text for each kind.
          * @enum {string}
          */
-        StaffAlertKind: "ai_daily_cap_reached" | "ai_balance_low" | "ai_balance_empty" | "ai_balance_check_failed";
+        StaffAlertKind: "ai_daily_cap_reached" | "ai_balance_low" | "ai_balance_empty" | "ai_balance_check_failed" | "ai_rate_changed" | "ai_rates_unreadable" | "ai_cost_above_hold" | "ai_call_refused" | "ai_spend_mismatch";
         StaffAlertDto: {
             /** Format: uuid */
             id: string;
@@ -12353,7 +12498,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed` */
+            /** @description `validation_failed`; on `textModel`, rule `unknown_model`: not a live text model priced by the token. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12382,6 +12527,102 @@ export interface operations {
             };
             /** @description `conflict`: saved by someone else since it was read. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: the provider's prices for the new model could not be read; nothing was saved. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiSettings_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiModelOptionsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: the provider's models could not be read. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiSettings_refreshRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiRatesRefreshDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

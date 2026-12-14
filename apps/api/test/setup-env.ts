@@ -3,9 +3,21 @@ process.env.LOG_LEVEL ??= "silent";
 process.env.NODE_ENV ??= "test";
 process.env.APP_ENV ??= "local";
 // Tests run on the simulators (email, payments); nothing else switches them on.
-process.env.SIMULATIONS_ENABLED ??= "true";
+process.env.SIMULATIONS_ENABLED = "true";
+// No wait in tests, whatever a local .env says.
+process.env.SIMULATIONS_DELAY_MS = "0";
+process.env.EMAIL_PROVIDER_SIMULATION_ENABLED = "true";
+process.env.PAYMENTS_PROVIDER_SIMULATION_ENABLED = "true";
+process.env.AI_PROVIDER_SIMULATION_ENABLED = "true";
 // AI replies come from the simulator, never a real model (ai-and-chat.md).
-process.env.AI_TEXT_PROVIDER ??= "simulated";
+process.env.AI_TEXT_PROVIDER = "simulated";
+process.env.AI_ACCOUNT_PROVIDER = "simulated";
+// Forced (not ??=): a real provider or key in the shell or a local .env never reaches the tests.
+process.env.AI_PROVIDER_API_KEY = "";
+process.env.EMAIL_PROVIDER_API_KEY = "";
+process.env.EMAIL_PROVIDER = "simulated";
+process.env.PAYMENTS_EGYPT_PROVIDER = "simulated";
+process.env.PAYMENTS_GLOBAL_PROVIDER = "simulated";
 process.env.DATABASE_URL ??= "postgresql://orvia:orvia@localhost:5432/orvia_test";
 process.env.REDIS_URL ??= "redis://localhost:6379/1";
 // The admin app's origin; /v1/admin/* refuses others (test/integration/isolation.int-spec.ts).
@@ -16,3 +28,14 @@ process.env.DASHBOARD_URL ??= "http://dashboard.test";
 // Signs simulated payment events (subscriptions-and-payments.int-spec.ts). Fake.
 process.env.PAYMENTS_SIMULATOR_SECRET ??= "test-payments-simulator-secret-not-real";
 process.env.EMAIL_WEBHOOK_SECRET ??= "whsec_dGVzdC13ZWJob29rLXNlY3JldC1ub3QtcmVhbA==";
+
+/**
+ * Tests never reach an outside service. Adapters take a fake `fetch` in their specs; anything that
+ * falls through to the real one may only call this machine.
+ */
+const realFetch = globalThis.fetch;
+globalThis.fetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+  const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) throw new Error(`Tests must not call an outside service (${url.host}). Use the simulator or pass a fake fetch.`);
+  return realFetch(input, init);
+}) as typeof fetch;

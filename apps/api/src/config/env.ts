@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { EMAIL_PROVIDER_NAMES } from "../infra/providers/email/email-provider.port";
-import { TEXT_MODEL_ADAPTER_NAMES } from "../infra/providers/ai/text-model.port";
-import { AI_ACCOUNT_ADAPTER_NAMES } from "../infra/providers/ai-account/ai-account.port";
+import { TEXT_MODEL_ADAPTER_NAMES, TEXT_MODEL_DEFAULT_PROVIDER } from "../infra/providers/ai/text-model.port";
+import { AI_ACCOUNT_ADAPTER_NAMES, AI_ACCOUNT_DEFAULT_PROVIDER } from "../infra/providers/ai-account/ai-account.port";
 import { PAYMENT_ADAPTER_NAMES } from "../infra/providers/payments/payment-provider.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
@@ -21,6 +21,18 @@ const csv = z
  * Every env var the API and worker read. The process refuses to start when one
  * is missing or invalid. Code reads config through AppConfig, never process.env.
  */
+/** A provider that is neither the simulator nor switched off. Vendor names stay in `infra/providers`. */
+const real = (name: string | undefined): boolean => name !== undefined && name !== "simulated" && name !== "disabled";
+
+/** Each provider setting with its capability's simulator switch. */
+const SIMULATION_SWITCHES = [
+  ["EMAIL_PROVIDER", "EMAIL_PROVIDER_SIMULATION_ENABLED"],
+  ["PAYMENTS_EGYPT_PROVIDER", "PAYMENTS_PROVIDER_SIMULATION_ENABLED"],
+  ["PAYMENTS_GLOBAL_PROVIDER", "PAYMENTS_PROVIDER_SIMULATION_ENABLED"],
+  ["AI_TEXT_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
+  ["AI_ACCOUNT_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
+] as const;
+
 export const envSchema = z
   .object({
     /** Behaviour depends on APP_ENV or explicit flags, never on NODE_ENV. */
@@ -62,20 +74,29 @@ export const envSchema = z
      */
     SIMULATIONS_ENABLED: z.stringbool().default(false),
     /**
-     * Who sends email: `simulated` (sends nothing; needs SIMULATIONS_ENABLED) or `resend`.
-     * Unset: `simulated` with simulations on, else required. Production requires resend.
+     * Each capability's own simulator switch. A simulator runs only with its switch and
+     * SIMULATIONS_ENABLED both on: two keys, so turning one on by mistake simulates nothing.
+     */
+    /** Every simulator: milliseconds it waits before each call answers, so loading states can be seen. */
+    SIMULATIONS_DELAY_MS: z.coerce.number().int().min(0).max(5000).default(0),
+    EMAIL_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
+    PAYMENTS_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
+    AI_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
+    /**
+     * Who sends email: `simulated` (sends nothing; needs SIMULATIONS_ENABLED) or a real provider
+     * (EMAIL_PROVIDER_NAMES). Unset: `simulated` with simulations on, else required. Production requires a real one.
      */
     EMAIL_PROVIDER: optional(z.enum(EMAIL_PROVIDER_NAMES)),
-    /** Sender, for example `Orvia <hello@mail.example.com>`, on a domain verified in Resend. Required with resend. */
+    /** Sender, for example `Orvia <hello@mail.example.com>`, on a domain verified at the provider. Required with a real provider. */
     EMAIL_FROM: optional(z.string().min(3)),
     EMAIL_REPLY_TO: optional(z.email()),
-    /** Required with resend. Never logged. */
-    RESEND_API_KEY: optional(z.string().startsWith("re_")),
+    /** The email provider's API key. Required with a real provider; the registry checks its shape. Never logged. */
+    EMAIL_PROVIDER_API_KEY: optional(z.string().min(8)),
     /** Simulated email only: folder where each email is written as JSON, to open its links. */
     EMAIL_OUTBOX_DIR: optional(z.string()),
     /**
-     * Signs the email provider's webhooks (bounces, complaints): Resend's webhook signing secret,
-     * `whsec_…`. Required with resend outside local. Unset: POST /v1/webhooks/email refuses everything.
+     * Signs the email provider's webhooks (bounces, complaints): its webhook signing secret,
+     * `whsec_…`. Required with a real provider outside local. Unset: POST /v1/webhooks/email refuses everything.
      * Never logged.
      */
     EMAIL_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_[A-Za-z0-9+/=]{16,}$/, "must be whsec_ followed by base64")),
@@ -89,25 +110,21 @@ export const envSchema = z
     /** Signs simulated payment events. Unset: POST /v1/payments/events/simulated refuses everything. Never logged. */
     PAYMENTS_SIMULATOR_SECRET: optional(z.string().min(32)),
     /**
-     * The text model (docs/features/ai-and-chat.md): `ollama`, `simulated` (tests; needs
-     * SIMULATIONS_ENABLED) or `disabled` (AI actions refused). Switching provider is this setting.
-     * Unset: `simulated` with simulations on, else `disabled`.
+     * The text model (docs/features/ai-and-chat.md): a real provider (TEXT_MODEL_ADAPTER_NAMES; needs AI_PROVIDER_API_KEY), `simulated`
+     * (tests; needs SIMULATIONS_ENABLED) or `disabled` (AI actions refused). Switching provider is this setting.
+     * Unset: the default real provider when AI_PROVIDER_API_KEY is set, else `simulated` with simulations on, else `disabled`.
      */
     AI_TEXT_PROVIDER: optional(z.enum(TEXT_MODEL_ADAPTER_NAMES)),
-    /** Ollama's address; on the server, the internal network. */
-    OLLAMA_URL: z.url().default("http://localhost:11434"),
-    /** The installed model that answers (`ollama list`). */
-    OLLAMA_MODEL: z.string().min(1).default("qwen3:4b"),
     /** The simulated model only: wait between pieces, so a stream can be watched and stopped. */
     AI_SIMULATOR_DELAY_MS: z.coerce.number().int().min(0).max(1000).default(0),
     /**
-     * Whose prepaid balance is watched (docs/features/ai-and-chat.md, The gate): `runware`,
+     * Whose prepaid balance is watched (docs/features/ai-and-chat.md, The gate): a real provider,
      * `simulated` (needs SIMULATIONS_ENABLED) or `disabled` (no paid provider in use).
-     * Unset: `runware` when RUNWARE_API_KEY is set, else `simulated` with simulations on, else `disabled`.
+     * Unset: the default real provider when AI_PROVIDER_API_KEY is set, else `simulated` with simulations on, else `disabled`.
      */
     AI_ACCOUNT_PROVIDER: optional(z.enum(AI_ACCOUNT_ADAPTER_NAMES)),
-    /** Runware's API key. Required with AI_ACCOUNT_PROVIDER=runware. Never logged, never sent to a browser. */
-    RUNWARE_API_KEY: optional(z.string().min(20)),
+    /** The AI provider's API key, for text and for the account. Required with a real AI provider. Never logged, never sent to a browser. */
+    AI_PROVIDER_API_KEY: optional(z.string().min(20)),
     /** Where staff alerts are emailed (the daily AI cap, the provider balance). Unset: the admin banner only. */
     ALERT_EMAIL: optional(z.email()),
   })
@@ -115,30 +132,32 @@ export const envSchema = z
     if (env.LANDING_REVALIDATE_URL && !env.LANDING_REVALIDATE_SECRET) {
       ctx.addIssue({ code: "custom", path: ["LANDING_REVALIDATE_SECRET"], message: "required with LANDING_REVALIDATE_URL" });
     }
-    if (env.EMAIL_PROVIDER === "resend") {
-      for (const key of ["EMAIL_FROM", "RESEND_API_KEY"] as const) {
-        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "required with EMAIL_PROVIDER=resend" });
+    if (real(env.EMAIL_PROVIDER)) {
+      for (const key of ["EMAIL_FROM", "EMAIL_PROVIDER_API_KEY"] as const) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `required with EMAIL_PROVIDER=${env.EMAIL_PROVIDER}` });
       }
     }
     // Nothing simulated runs unless simulations are switched on, and they never are in production.
     if (env.APP_ENV === "production" && env.SIMULATIONS_ENABLED) {
       ctx.addIssue({ code: "custom", path: ["SIMULATIONS_ENABLED"], message: "must be off in production" });
     }
-    if (env.AI_ACCOUNT_PROVIDER === "runware" && !env.RUNWARE_API_KEY) {
-      ctx.addIssue({ code: "custom", path: ["RUNWARE_API_KEY"], message: "required with AI_ACCOUNT_PROVIDER=runware" });
+    for (const key of ["AI_TEXT_PROVIDER", "AI_ACCOUNT_PROVIDER"] as const) {
+      if (real(env[key]) && !env.AI_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["AI_PROVIDER_API_KEY"], message: `required with ${key}=${env[key]}` });
     }
-    for (const key of ["EMAIL_PROVIDER", "PAYMENTS_EGYPT_PROVIDER", "PAYMENTS_GLOBAL_PROVIDER", "AI_TEXT_PROVIDER", "AI_ACCOUNT_PROVIDER"] as const) {
-      if (env[key] === "simulated" && !env.SIMULATIONS_ENABLED) ctx.addIssue({ code: "custom", path: [key], message: "simulated needs SIMULATIONS_ENABLED=true" });
+    for (const [key, own] of SIMULATION_SWITCHES) {
+      if (env[key] !== "simulated") continue;
+      if (!env.SIMULATIONS_ENABLED) ctx.addIssue({ code: "custom", path: [key], message: "simulated needs SIMULATIONS_ENABLED=true" });
+      else if (!env[own]) ctx.addIssue({ code: "custom", path: [key], message: `simulated needs ${own}=true` });
     }
-    if (!env.EMAIL_PROVIDER && !env.SIMULATIONS_ENABLED) {
-      ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "required unless SIMULATIONS_ENABLED=true" });
+    if (!env.EMAIL_PROVIDER && !(env.SIMULATIONS_ENABLED && env.EMAIL_PROVIDER_SIMULATION_ENABLED)) {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "required unless SIMULATIONS_ENABLED=true and EMAIL_PROVIDER_SIMULATION_ENABLED=true" });
     }
-    if (env.APP_ENV === "production" && env.EMAIL_PROVIDER && env.EMAIL_PROVIDER !== "resend") {
-      ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "must be resend in production" });
+    if (env.APP_ENV === "production" && env.EMAIL_PROVIDER && !real(env.EMAIL_PROVIDER)) {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "must be a real provider in production" });
     }
     if (env.APP_ENV === "local") return;
-    if (env.EMAIL_PROVIDER === "resend" && !env.EMAIL_WEBHOOK_SECRET) {
-      ctx.addIssue({ code: "custom", path: ["EMAIL_WEBHOOK_SECRET"], message: "required with EMAIL_PROVIDER=resend outside local" });
+    if (real(env.EMAIL_PROVIDER) && !env.EMAIL_WEBHOOK_SECRET) {
+      ctx.addIssue({ code: "custom", path: ["EMAIL_WEBHOOK_SECRET"], message: `required with EMAIL_PROVIDER=${env.EMAIL_PROVIDER} outside local` });
     }
     if (env.CORS_ORIGINS.length === 0) {
       ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "required outside local" });
@@ -162,14 +181,15 @@ export const envSchema = z
   })
   // Unset providers: the simulator when simulations are on; otherwise payments are disabled (email was required above).
   .transform((env) => {
-    const fallback = env.SIMULATIONS_ENABLED ? "simulated" : "disabled";
+    const payments = env.SIMULATIONS_ENABLED && env.PAYMENTS_PROVIDER_SIMULATION_ENABLED ? "simulated" : "disabled";
+    const fallback = env.SIMULATIONS_ENABLED && env.AI_PROVIDER_SIMULATION_ENABLED ? "simulated" : "disabled";
     return {
       ...env,
       EMAIL_PROVIDER: env.EMAIL_PROVIDER ?? "simulated",
-      PAYMENTS_EGYPT_PROVIDER: env.PAYMENTS_EGYPT_PROVIDER ?? fallback,
-      PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? fallback,
-      AI_TEXT_PROVIDER: env.AI_TEXT_PROVIDER ?? fallback,
-      AI_ACCOUNT_PROVIDER: env.AI_ACCOUNT_PROVIDER ?? (env.RUNWARE_API_KEY ? "runware" : fallback),
+      PAYMENTS_EGYPT_PROVIDER: env.PAYMENTS_EGYPT_PROVIDER ?? payments,
+      PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? payments,
+      AI_TEXT_PROVIDER: env.AI_TEXT_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? TEXT_MODEL_DEFAULT_PROVIDER : fallback),
+      AI_ACCOUNT_PROVIDER: env.AI_ACCOUNT_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? AI_ACCOUNT_DEFAULT_PROVIDER : fallback),
     };
   });
 

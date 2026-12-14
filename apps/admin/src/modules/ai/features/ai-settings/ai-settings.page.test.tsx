@@ -1,25 +1,42 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockApi, ok, renderWithApp } from "@/test/render";
+import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { AiSettingsPage } from "./ai-settings.page";
-import { example, toMicro, usdText } from "./ai-settings.schema";
+import { aiSettingsSchema, cacheShare, example, modelLabel, textModelOptions, toMicro, toRequest, usdText } from "./ai-settings.schema";
 
-const usage = [
-  { provider: "ollama", complete: 12, stopped: 2, failed: 1, credits: 40, costMicroUsd: 38_500 },
+const MODEL = "anthropic:claude@haiku-4.5";
+const usage = [{ provider: "runware", complete: 12, stopped: 2, failed: 1, credits: 40, costMicroUsd: 38_500 }];
+const models = [{ model: MODEL, calls: 14, inputTokens: 96_000, cachedTokens: 60_000, outputTokens: 30_000, costMicroUsd: 38_500, estimated: 2 }];
+const rates = {
+  model: MODEL,
+  inputMicroUsdPerMTok: 1_000_000,
+  outputMicroUsdPerMTok: 5_000_000,
+  cachedInputMicroUsdPerMTok: 100_000,
+  cacheWriteMicroUsdPerMTok: 1_250_000,
+  cache: true,
+  fetchedAt: "2026-01-05T03:30:00.000Z",
+  changedAt: "2026-01-02T03:30:00.000Z",
+};
+const offered = [
+  { model: MODEL, name: "Claude Haiku 4.5", creator: "Anthropic" },
+  { model: "anthropic:claude@sonnet-4.6", name: "Claude Sonnet 4.6", creator: "Anthropic" },
+  { model: "test:model@1", name: "Test Model", creator: null },
 ];
+const modelsReply = () => ok({ text: offered });
 const today = { day: "2026-01-05", spentMicroUsd: 1_250_000, capMicroUsd: 20_000_000, closed: null };
 const balance = { provider: "runware", balanceMicroUsd: 48_500_000, checkedAt: "2026-01-05T08:00:00.000Z" };
 const state = (setting: object | null, more: object = {}) => ({
   setting,
-  provider: { name: "ollama", model: "qwen3:4b" },
+  provider: { name: "runware", model: MODEL, defaultModel: MODEL },
+  rates,
+  models,
   usage,
   today,
   balance,
   ...more,
 });
 const setting = {
-  inputMicroUsdPerMTok: 500_000,
-  outputMicroUsdPerMTok: 1_500_000,
+  textModel: null,
   creditMicroUsd: 1_000,
   dailyCapMicroUsd: 20_000_000,
   balanceAlertMicroUsd: null,
@@ -38,59 +55,131 @@ describe("AI settings rules", () => {
     expect(usdText(1)).toBe("0.000001");
   });
 
-  it("works out what an example reply costs and the credits it uses", () => {
-    // 2,000 tokens in at $0.50/M ($0.001) and 500 out at $1.50/M ($0.00075), at $0.001 a credit.
-    expect(example({ input: "0.5", output: "1.5", credit: "0.001" })).toEqual({
-      inputTokens: 2_000,
-      outputTokens: 500,
-      cost: 1_750,
-      credits: 2,
-    });
-    expect(example({ input: "", output: "1.5", credit: "0.001" })).toBeNull();
+  it("works out what an example reply costs at the model's prices, and the credits it uses", () => {
+    // 2,000 tokens in at $1/M ($0.002) and 500 out at $5/M ($0.0025), at $0.001 a credit.
+    expect(example(rates, "0.001")).toEqual({ inputTokens: 2_000, outputTokens: 500, cost: 4_500, credits: 5 });
+    expect(example(null, "0.001")).toBeNull();
+    expect(example(rates, "")).toBeNull();
+  });
+
+  it("takes a model id or nothing, and sends nothing as the default", () => {
+    const values = { textModel: "", credit: "0.001", cap: "20", balanceAlert: "" };
+    expect(aiSettingsSchema.safeParse(values).success).toBe(true);
+    expect(aiSettingsSchema.safeParse({ ...values, textModel: "anthropic:claude@sonnet-4.6" }).success).toBe(true);
+    expect(aiSettingsSchema.safeParse({ ...values, textModel: "not a model" }).success).toBe(false);
+    expect(toRequest(3, values)).toEqual({ revision: 3, textModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+    expect(toRequest(3, { ...values, textModel: " anthropic:claude@sonnet-4.6 " }).textModel).toBe("anthropic:claude@sonnet-4.6");
+  });
+
+  it("offers the provider's models, and keeps a saved model the provider no longer lists", () => {
+    expect(textModelOptions(offered, null)).toHaveLength(3);
+    expect(textModelOptions(offered, MODEL)).toHaveLength(3);
+    expect(textModelOptions(offered, "old:model@1").at(-1)).toEqual({ model: "old:model@1", name: "old:model@1", creator: null, offered: false });
+    expect(modelLabel(offered[0]!)).toBe("Claude Haiku 4.5 (Anthropic)");
+    expect(modelLabel(offered[2]!)).toBe("Test Model");
+  });
+
+  it("works out the share of input read from the cache", () => {
+    expect(cacheShare(60_000, 96_000)).toBe(63);
+    expect(cacheShare(0, 0)).toBeNull();
   });
 });
 
 describe("AiSettingsPage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("shows the prices, the provider in use and the numbers to watch", async () => {
+  it("shows the model in use with its published prices, and the numbers to watch by provider and by model", async () => {
     mockApi({ "GET /v1/admin/ai-settings": () => ok(state(setting)) });
     renderWithApp(<AiSettingsPage />);
-    expect(await screen.findByText("$0.5")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Provider in use" })).toHaveTextContent("ollama");
+    expect(await screen.findByText(new RegExp(`runware, ${MODEL.replace(/[.]/g, "\\.")}\\.`))).toBeInTheDocument();
+    for (const [label, value] of [["Input", "$1"], ["Output", "$5"], ["Input read from cache", "$0.1"], ["Input written to cache", "$1.25"]] as const) {
+      expect(screen.getByText(label).parentElement).toHaveTextContent(value);
+    }
+    expect(screen.getByText(`Default (${MODEL})`)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Replies, 30 days" })).toHaveTextContent("14");
     expect(screen.getByRole("group", { name: "Failed replies, 30 days" })).toHaveTextContent("1");
-    expect(screen.getByRole("rowheader", { name: "ollama" })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "runware" })).toBeInTheDocument();
+    const row = screen.getByRole("rowheader", { name: MODEL }).closest("tr")!;
+    expect(within(row).getByText("63%")).toBeInTheDocument();
+    expect(within(row).getByText("96,000")).toBeInTheDocument();
   });
 
-  it("first setup: saves dollars as millionths with revision 0", async () => {
+  it("says so when the model's prices were never read, or no provider is set", async () => {
+    mockApi({ "GET /v1/admin/ai-settings": () => ok(state(setting, { rates: null })) });
+    const { unmount } = renderWithApp(<AiSettingsPage />);
+    expect(await screen.findByText(/prices of this model have not been read yet/)).toBeInTheDocument();
+    unmount();
+    mockApi({ "GET /v1/admin/ai-settings": () => ok(state(setting, { rates: null, provider: { name: null, model: null, defaultModel: null } })) });
+    renderWithApp(<AiSettingsPage />);
+    expect(await screen.findByText(/No AI provider is set on the server/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Read prices now" })).not.toBeInTheDocument();
+  });
+
+  it("reads the prices now, and says when the provider could not be read", async () => {
+    let reply: object = { status: "read", errorCode: null, state: state(setting, { rates: { ...rates, outputMicroUsdPerMTok: 6_000_000 } }) };
+    const requests = mockApi({
+      "GET /v1/admin/ai-settings": () => ok(state(setting)),
+      "GET /v1/admin/alerts": () => ok({ alerts: [] }),
+      "POST /v1/admin/ai-settings/rates-refresh": () => ok(reply),
+    });
+    renderWithApp(<AiSettingsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read prices now" }));
+    await waitFor(() => expect(screen.getByText("Output").parentElement).toHaveTextContent("$6"));
+
+    reply = { status: "failed", errorCode: "provider_unreachable", state: state(setting) };
+    fireEvent.click(screen.getByRole("button", { name: "Read prices now" }));
+    expect(await screen.findByText("The provider could not be read (provider_unreachable).")).toBeInTheDocument();
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(2);
+  });
+
+  it("first setup: saves dollars as millionths with revision 0, and the default model as null", async () => {
     const requests = mockApi({
       "GET /v1/admin/ai-settings": () => ok(state(null)),
+      "GET /v1/admin/ai-settings/models": modelsReply,
       "PUT /v1/admin/ai-settings": () => ok(state(setting)),
     });
     renderWithApp(<AiSettingsPage />);
-    fireEvent.change(await screen.findByLabelText("A million tokens in (USD)"), {
-      target: { value: "0.5" },
-    });
-    fireEvent.change(screen.getByLabelText("A million tokens out (USD)"), {
-      target: { value: "1.5" },
-    });
-    fireEvent.change(screen.getByLabelText("One credit covers (USD)"), {
-      target: { value: "0.001" },
-    });
+    fireEvent.change(await screen.findByLabelText("One credit covers (USD)"), { target: { value: "0.001" } });
     fireEvent.change(screen.getByLabelText("Daily cap (USD)"), { target: { value: "20" } });
-    expect(await screen.findByText(/costs \$0\.00175, and uses 2 credits/)).toBeInTheDocument();
+    expect(await screen.findByText(/costs \$0\.0045, and uses 5 credits/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
     const put = requests.find((r) => r.method === "PUT")!;
-    expect(await put.json()).toEqual({
-      revision: 0,
-      inputMicroUsdPerMTok: 500_000,
-      outputMicroUsdPerMTok: 1_500_000,
-      creditMicroUsd: 1_000,
-      dailyCapMicroUsd: 20_000_000,
-      balanceAlertMicroUsd: null,
+    expect(await put.json()).toEqual({ revision: 0, textModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+  });
+
+  it("chooses the model from the provider's live text models; a refusal shows under the field and the form stays open", async () => {
+    const requests = mockApi({
+      "GET /v1/admin/ai-settings": () => ok(state(setting)),
+      "GET /v1/admin/ai-settings/models": modelsReply,
+      "PUT /v1/admin/ai-settings": () => ({ ...apiError(400, "validation_failed"), body: { errorCode: "validation_failed", message: "Validation failed", requestId: "test-request-1", details: [{ field: "textModel", rule: "unknown_model" }] } }),
     });
+    renderWithApp(<AiSettingsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    const select = screen.getByRole("combobox", { name: "Text model" });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(select).toHaveTextContent("Default (Claude Haiku 4.5)");
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Default (Claude Haiku 4.5)", "Claude Haiku 4.5 (Anthropic)", "Claude Sonnet 4.6 (Anthropic)", "Test Model"]);
+    fireEvent.keyDown(screen.getByRole("option", { name: "Claude Sonnet 4.6 (Anthropic)" }), { key: "Enter" });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Text model" })).toHaveTextContent("Claude Sonnet 4.6 (Anthropic)"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
+    expect(await requests.find((r) => r.method === "PUT")!.json()).toMatchObject({ revision: 2, textModel: "anthropic:claude@sonnet-4.6" });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Text model" })).toHaveAttribute("aria-invalid", "true"));
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+
+  it("keeps the model as it is and says so when the provider's models cannot be read", async () => {
+    mockApi({
+      "GET /v1/admin/ai-settings": () => ok(state({ ...setting, textModel: "anthropic:claude@sonnet-4.6" })),
+      "GET /v1/admin/ai-settings/models": () => apiError(503, "ai_unavailable"),
+    });
+    renderWithApp(<AiSettingsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    // The list is asked for twice (one retry of a server error) before the page says so.
+    expect(await screen.findByText(/provider's models could not be read/, {}, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Text model" })).toHaveTextContent("anthropic:claude@sonnet-4.6 (no longer offered)");
   });
 
   it("shows today's cost against the cap and the provider balance", async () => {
@@ -133,11 +222,9 @@ describe("AiSettingsPage", () => {
   });
 
   it("refuses a credit worth nothing before calling the API", async () => {
-    const requests = mockApi({ "GET /v1/admin/ai-settings": () => ok(state(null)) });
+    const requests = mockApi({ "GET /v1/admin/ai-settings": () => ok(state(null)), "GET /v1/admin/ai-settings/models": modelsReply });
     renderWithApp(<AiSettingsPage />);
-    fireEvent.change(await screen.findByLabelText("One credit covers (USD)"), {
-      target: { value: "0" },
-    });
+    fireEvent.change(await screen.findByLabelText("One credit covers (USD)"), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/above 0/)).toBeInTheDocument();
     expect(requests.some((r) => r.method === "PUT")).toBe(false);

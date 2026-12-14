@@ -24,11 +24,11 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
         logger.setContext("EmailProvider");
         return createEmailProvider(
           {
-            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"),
+            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), EMAIL_PROVIDER_SIMULATION_ENABLED: config.get("EMAIL_PROVIDER_SIMULATION_ENABLED"),
             EMAIL_PROVIDER: config.get("EMAIL_PROVIDER"),
             EMAIL_FROM: config.get("EMAIL_FROM"),
             EMAIL_REPLY_TO: config.get("EMAIL_REPLY_TO"),
-            RESEND_API_KEY: config.get("RESEND_API_KEY"),
+            EMAIL_PROVIDER_API_KEY: config.get("EMAIL_PROVIDER_API_KEY"),
             EMAIL_OUTBOX_DIR: config.get("EMAIL_OUTBOX_DIR"),
             EMAIL_WEBHOOK_SECRET: config.get("EMAIL_WEBHOOK_SECRET"),
           },
@@ -43,7 +43,7 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
         logger.setContext("PaymentProvider");
         return createPaymentSlots(
           {
-            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"),
+            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), PAYMENTS_PROVIDER_SIMULATION_ENABLED: config.get("PAYMENTS_PROVIDER_SIMULATION_ENABLED"),
             PAYMENTS_EGYPT_PROVIDER: config.get("PAYMENTS_EGYPT_PROVIDER"),
             PAYMENTS_GLOBAL_PROVIDER: config.get("PAYMENTS_GLOBAL_PROVIDER"),
             PAYMENTS_SIMULATOR_SECRET: config.get("PAYMENTS_SIMULATOR_SECRET"),
@@ -59,10 +59,9 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
         logger.setContext("TextModel");
         return createTextModel(
           {
-            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"),
+            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), AI_PROVIDER_SIMULATION_ENABLED: config.get("AI_PROVIDER_SIMULATION_ENABLED"),
             AI_TEXT_PROVIDER: config.get("AI_TEXT_PROVIDER"),
-            OLLAMA_URL: config.get("OLLAMA_URL"),
-            OLLAMA_MODEL: config.get("OLLAMA_MODEL"),
+            AI_PROVIDER_API_KEY: config.get("AI_PROVIDER_API_KEY"),
             AI_SIMULATOR_DELAY_MS: config.get("AI_SIMULATOR_DELAY_MS"),
           },
           logger,
@@ -74,7 +73,7 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
       inject: [AppConfig, PinoLogger],
       useFactory: (config: AppConfig, logger: PinoLogger) => {
         logger.setContext("AiAccount");
-        return createAiAccount({ SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), AI_ACCOUNT_PROVIDER: config.get("AI_ACCOUNT_PROVIDER"), RUNWARE_API_KEY: config.get("RUNWARE_API_KEY") }, logger);
+        return createAiAccount({ SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), AI_PROVIDER_SIMULATION_ENABLED: config.get("AI_PROVIDER_SIMULATION_ENABLED"), AI_ACCOUNT_PROVIDER: config.get("AI_ACCOUNT_PROVIDER"), AI_PROVIDER_API_KEY: config.get("AI_PROVIDER_API_KEY") }, logger);
       },
     },
   ],

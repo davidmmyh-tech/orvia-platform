@@ -1,11 +1,11 @@
 import type { Env } from "../../../config/env";
 import type { ProviderLog } from "../call-provider";
 import { assertSimulationsEnabled } from "../simulations";
-import { OllamaTextModel } from "./adapters/ollama.adapter";
+import { RunwareTextModel } from "./adapters/runware-text.adapter";
 import { SimulatedTextModel } from "./adapters/simulated-text-model.adapter";
 import type { TextModelSlot } from "./text-model.port";
 
-export type TextModelConfig = Pick<Env, "SIMULATIONS_ENABLED" | "AI_TEXT_PROVIDER" | "OLLAMA_URL" | "OLLAMA_MODEL" | "AI_SIMULATOR_DELAY_MS">;
+export type TextModelConfig = Pick<Env, "SIMULATIONS_ENABLED" | "AI_PROVIDER_SIMULATION_ENABLED" | "AI_TEXT_PROVIDER" | "AI_PROVIDER_API_KEY" | "AI_SIMULATOR_DELAY_MS"> & { SIMULATIONS_DELAY_MS?: number };
 
 /**
  * Builds the text model `AI_TEXT_PROVIDER` names. To add a provider: an adapter that passes the
@@ -16,10 +16,11 @@ export function createTextModel(config: TextModelConfig, log: ProviderLog): Text
   switch (config.AI_TEXT_PROVIDER) {
     case "disabled":
       return null;
-    case "ollama":
-      return new OllamaTextModel({ log, url: config.OLLAMA_URL, model: config.OLLAMA_MODEL });
+    case "runware":
+      if (!config.AI_PROVIDER_API_KEY) throw new Error("AI_TEXT_PROVIDER=runware needs AI_PROVIDER_API_KEY");
+      return new RunwareTextModel({ log, apiKey: config.AI_PROVIDER_API_KEY });
     case "simulated":
-      assertSimulationsEnabled(config.SIMULATIONS_ENABLED, "AI text");
-      return new SimulatedTextModel({ log, delayMs: config.AI_SIMULATOR_DELAY_MS });
+      assertSimulationsEnabled(config, "AI_PROVIDER_SIMULATION_ENABLED", "AI text");
+      return new SimulatedTextModel({ log, callDelayMs: config.SIMULATIONS_DELAY_MS, delayMs: config.AI_SIMULATOR_DELAY_MS });
   }
 }

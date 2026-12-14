@@ -5,16 +5,19 @@ import { CustomerAuthModule } from "../auth/auth.module";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { AiBalance } from "./domain/ai-balance";
 import { AiGate } from "./domain/ai-gate";
+import { AiRates } from "./domain/ai-rates";
 import { AiRunner } from "./domain/ai-runner";
+import { AiSpendCheck } from "./domain/ai-spend-check";
 import { Chats } from "./domain/chats";
 import { ChatController } from "./features/chat/chat.controller";
 
 /** Public surface for other modules (they import only this file). */
 export { AI_SETTING_ID, AiGate, type AiGateState, utcDay } from "./domain/ai-gate";
 export { AiBalance } from "./domain/ai-balance";
+export { AiRates, type RatesRead } from "./domain/ai-rates";
 export { AiRunner } from "./domain/ai-runner";
+export { AiSpendCheck } from "./domain/ai-spend-check";
 export { aiRules } from "./retention";
-export { type AiPrices, pricesFrom } from "./domain/ai-cost-rules";
 export { Chats } from "./domain/chats";
 
 /**
@@ -25,7 +28,7 @@ export { Chats } from "./domain/chats";
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule],
   controllers: [ChatController],
-  providers: [AiGate, AiBalance, AiRunner, Chats],
-  exports: [AiRunner, AiGate, AiBalance],
+  providers: [AiGate, AiBalance, AiRates, AiSpendCheck, AiRunner, Chats],
+  exports: [AiRunner, AiGate, AiBalance, AiRates],
 })
 export class AiModule {}

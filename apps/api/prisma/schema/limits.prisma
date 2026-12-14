@@ -1,0 +1,163 @@
+// ---- Trial and limits (docs/features/billing/trial-and-limits.md) ----
+
+/// What a limit is about. The same names as a package's limits.
+enum LimitFeature {
+  users
+  workspaces
+  aiCredits
+
+  @@map("limit_feature")
+}
+
+/// The product's one trial setting. One row (id `product`); none until staff first save it: no trial.
+model TrialSetting {
+  id            String   @id
+  enabled       Boolean
+  days          Int
+  /// { users, workspaces, aiCredits }, each { unlimited: true } or { unlimited: false, max }.
+  limits        Json
+  /// The landing card (@orvia/content trialCardSchema).
+  card          Json
+  showOnLanding Boolean  @map("show_on_landing")
+  /// Goes up by one on every save; a save must name the one it read.
+  revision      Int      @default(1)
+  updatedAt     DateTime @map("updated_at")
+  updatedById   String?  @map("updated_by_id") @db.Uuid
+
+  @@map("trial_settings")
+}
+
+/// An account's trial: the setting in force at activation, copied. Later setting edits never change it.
+model AccountTrial {
+  accountId     String    @id @map("account_id") @db.Uuid
+  startsAt      DateTime  @map("starts_at")
+  endsAt        DateTime  @map("ends_at")
+  days          Int
+  limits        Json
+  /// The first confirmed subscription payment: the trial stops counting, and never comes back.
+  replacedAt    DateTime? @map("replaced_at")
+  /// The end date whose 3-day notice was sent (moving the end sends a new one).
+  noticeSentFor DateTime? @map("notice_sent_for")
+  endedEmailAt  DateTime? @map("ended_email_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([endsAt])
+  @@map("account_trials")
+}
+
+/// Owners' emails (hashed) that had a trial: one trial per email, kept after deletion and nothing else.
+model TrialClaim {
+  emailHash String   @id @map("email_hash")
+  claimedAt DateTime @map("claimed_at")
+
+  @@map("trial_claims")
+}
+
+/// Staff replaced one feature's limit for one account, until cleared.
+/// Add-on prices for the product (add-ons-and-credits.md): one row, id "product".
+model AddOnSetting {
+  id             String   @id
+  /// { users, workspaces, aiCredits }, each { egypt: amount | null, global: amount | null },
+  /// in the region's smallest unit. Null: not sold in that region.
+  prices         Json
+  /// Credits in one pack, the same in both regions. Null: packs are not sold.
+  creditPackSize Int?     @map("credit_pack_size")
+  /// Goes up by one on every save; a save must name the one it read.
+  revision       Int      @default(1)
+  updatedAt      DateTime @map("updated_at")
+  updatedById    String?  @map("updated_by_id") @db.Uuid
+
+  @@map("add_on_settings")
+}
+
+/// What an account bought on top of its plan, for good, once its payment is confirmed.
+model AccountAddOn {
+  id        String       @id @default(uuid()) @db.Uuid
+  accountId String       @map("account_id") @db.Uuid
+  feature   LimitFeature
+  quantity  Int
+  /// Credit packs: the credits bought.
+  credits   Int?
+  paymentId String       @unique @map("payment_id") @db.Uuid
+  boughtAt  DateTime     @map("bought_at")
+  /// A refund of its payment removes it.
+  removedAt DateTime?    @map("removed_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([accountId])
+  @@map("account_add_ons")
+}
+
+enum CreditEntryKind {
+  monthly_reset
+  pack_bought
+  pack_removed
+  spent
+  /// An AI action holds the most it can cost before it runs (ai-and-chat.md).
+  held
+  /// After it runs: what it used is kept, the rest of the hold given back (delta >= 0).
+  settled
+  /// The plan's monthly allowance changed mid-month (a trial setting change): this month's balance moves by the difference.
+  allowance_changed
+
+  @@map("credit_entry_kind")
+}
+
+/// An account's two credit balances. Always what its ledger (credit_entries) adds up to.
+model CreditBalance {
+  accountId   String    @id @map("account_id") @db.Uuid
+  /// This month's allowance; null: unlimited.
+  allowance   Int?
+  monthly     Int       @default(0)
+  packs       Int       @default(0)
+  /// Resets fall on this date's day of the month: when the trial or subscription started.
+  anchorAt    DateTime? @map("anchor_at")
+  /// Null while the account has no plan: nothing to reset.
+  nextResetAt DateTime? @map("next_reset_at")
+  updatedAt   DateTime  @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([nextResetAt])
+  @@map("credit_balances")
+}
+
+/// Append-only: every change to an account's credits, with the balances after it.
+model CreditEntry {
+  id           String          @id @default(uuid()) @db.Uuid
+  /// Null once the account is purged: the ledger stays.
+  accountId    String?         @map("account_id") @db.Uuid
+  at           DateTime
+  kind         CreditEntryKind
+  monthlyDelta Int             @map("monthly_delta")
+  packsDelta   Int             @map("packs_delta")
+  monthlyAfter Int             @map("monthly_after")
+  packsAfter   Int             @map("packs_after")
+  /// Packs bought or removed: the payment.
+  paymentId    String?         @map("payment_id") @db.Uuid
+  /// Resets: { allowance, carried }; spending: what used it, with the provider's token counts.
+  detail       Json?
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([accountId, at])
+  @@map("credit_entries")
+}
+
+model AccountLimitOverride {
+  accountId String       @map("account_id") @db.Uuid
+  feature   LimitFeature
+  /// { unlimited: true } or { unlimited: false, max }.
+  limit     Json
+  reason    String
+  setById   String       @map("set_by_id") @db.Uuid
+  setAt     DateTime     @map("set_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, feature])
+  @@map("account_limit_overrides")
+}

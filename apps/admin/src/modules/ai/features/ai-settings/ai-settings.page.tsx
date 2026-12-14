@@ -1,8 +1,9 @@
 import { StatCard } from "@orvia/ui/app/stat-card";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
+import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
 import {
   Table,
   TableBody,
@@ -13,24 +14,28 @@ import {
   TableRow,
   TableRowHeader,
 } from "@orvia/ui/ui/table";
-import { useWatch } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 import { errorText } from "@/lib/error-text";
 import type { AiSettingsState } from "../../shared/ai.service";
-import { example, usdText } from "./ai-settings.schema";
+import { cacheShare, example, modelLabel, usdText } from "./ai-settings.schema";
 import { useAiSettings } from "./use-ai-settings";
 
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 const n = (value: number) => value.toLocaleString("en");
 const usd = (micro: number | null) => (micro === null ? "Not set" : `$${usdText(micro)}`);
+const rate = (micro: number | null) => (micro === null ? "None" : `$${usdText(micro)}`);
+/** The select's value for "no model chosen": a select item cannot have an empty value. */
+const DEFAULT_MODEL = "default";
 
 /**
- * The AI settings (ai-and-chat.md, Cost and The gate): what tokens cost, the cost one credit covers,
- * the daily cap and the provider balance, the provider in use, and the numbers to watch. The kill switch is the flag ai_chat. Staff admins only.
+ * The AI settings (ai-and-chat.md, Cost and The gate): the model that answers and its published
+ * prices, the cost one credit covers, the daily cap and the provider balance, and the numbers to
+ * watch. The kill switch is the flag ai_chat. Staff admins only.
  */
 export function AiSettingsPage() {
   const page = useAiSettings();
   const { state, saved } = page;
-  const values = useWatch({ control: page.form.control });
+  const credit = useWatch({ control: page.form.control, name: "credit" });
 
   if (state.isError) {
     return (
@@ -48,12 +53,10 @@ export function AiSettingsPage() {
       </Table>
     );
   }
+  const data = state.data;
   const errors = page.form.formState.errors;
-  const preview = example({
-    input: values.input ?? "",
-    output: values.output ?? "",
-    credit: values.credit ?? "",
-  });
+  const preview = example(data.rates, credit ?? "");
+  const defaultModel = data.provider.defaultModel;
 
   return (
     <section className="space-y-6">
@@ -65,18 +68,18 @@ export function AiSettingsPage() {
       </div>
       <Alert>
         <AlertDescription>
-          Every AI action uses credits for what it really cost: the provider&apos;s own cost when it
-          gives one, otherwise its tokens at these prices. Until the three prices and the daily cap
-          are set, AI actions are refused. Changes apply to actions from now. Chat is open while the
-          flag ai_chat is on.
+          Every AI action uses credits for what it really cost: the provider&apos;s own cost for the
+          call. Before a call, the most it may cost is held at the model&apos;s published prices.
+          Until what one credit covers and the daily cap are set, AI actions are refused. Changes
+          apply to actions from now. Chat is open while the flag ai_chat is on.
         </AlertDescription>
       </Alert>
-      <Today data={state.data} check={page.balanceCheck} />
-      <Numbers data={state.data} />
+      <Today data={data} check={page.balanceCheck} />
+      <ModelPrices data={data} refresh={page.ratesRefresh} />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>Prices and limits</CardTitle>
+          <CardTitle>Model and limits</CardTitle>
           {!page.editing && (
             <Button variant="outline" size="sm" onClick={page.edit}>
               Change
@@ -92,25 +95,37 @@ export function AiSettingsPage() {
                   Not set up yet, so AI actions are refused.
                 </p>
               )}
-              <div className="grid gap-3 sm:grid-cols-3">
-                <TextField
-                  id="ai-input"
-                  label="A million tokens in (USD)"
-                  hint="What the model charges for what it reads."
-                  inputMode="decimal"
-                  dir="ltr"
-                  error={errors.input}
-                  {...page.form.register("input")}
-                />
-                <TextField
-                  id="ai-output"
-                  label="A million tokens out (USD)"
-                  hint="What the model charges for what it writes."
-                  inputMode="decimal"
-                  dir="ltr"
-                  error={errors.output}
-                  {...page.form.register("output")}
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field
+                  id="ai-text-model"
+                  label="Text model"
+                  hint={
+                    page.models.error != null
+                      ? `The provider's models could not be read (${errorText(page.models.error)}). The model stays as it is.`
+                      : "The model that answers in chat, from the provider's live text models. Its prices are read when you save."
+                  }
+                  error={errors.textModel}
+                >
+                  <Controller
+                    control={page.form.control}
+                    name="textModel"
+                    render={({ field }) => (
+                      <Select value={field.value === "" ? DEFAULT_MODEL : field.value} onValueChange={(value) => field.onChange(value === DEFAULT_MODEL ? "" : value)} disabled={page.models.loading}>
+                        <SelectTrigger className="w-full" onBlur={field.onBlur} {...fieldAria("ai-text-model", { hint: "set", error: errors.textModel })}>
+                          <SelectValue placeholder={page.models.loading ? "Reading the provider's models" : undefined} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={DEFAULT_MODEL}>{`Default${defaultModel ? ` (${page.models.options.find((option) => option.model === defaultModel)?.name ?? defaultModel})` : ""}`}</SelectItem>
+                          {page.models.options.map((option) => (
+                            <SelectItem key={option.model} value={option.model}>
+                              {option.offered ? modelLabel(option) : `${option.model} (no longer offered)`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </Field>
                 <TextField
                   id="ai-credit"
                   label="One credit covers (USD)"
@@ -120,8 +135,6 @@ export function AiSettingsPage() {
                   error={errors.credit}
                   {...page.form.register("credit")}
                 />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-3">
                 <TextField
                   id="ai-cap"
                   label="Daily cap (USD)"
@@ -143,7 +156,7 @@ export function AiSettingsPage() {
               </div>
               {preview && (
                 <p className="text-sm text-muted-foreground">
-                  {`A reply reading ${n(preview.inputTokens)} tokens and writing ${n(preview.outputTokens)} costs $${usdText(preview.cost)}, and uses ${n(preview.credits)} credit${preview.credits === 1 ? "" : "s"}.`}
+                  {`At the prices of the model in use, a reply reading ${n(preview.inputTokens)} tokens and writing ${n(preview.outputTokens)} costs $${usdText(preview.cost)}, and uses ${n(preview.credits)} credit${preview.credits === 1 ? "" : "s"}.`}
                 </p>
               )}
               <div className="flex gap-2">
@@ -159,11 +172,10 @@ export function AiSettingsPage() {
             </form>
           ) : (
             saved && (
-              <dl className="grid gap-3 text-sm sm:grid-cols-3">
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 {(
                   [
-                    ["A million tokens in", usd(saved.inputMicroUsdPerMTok)],
-                    ["A million tokens out", usd(saved.outputMicroUsdPerMTok)],
+                    ["Text model", saved.textModel ?? `Default${defaultModel ? ` (${defaultModel})` : ""}`],
                     ["One credit covers", usd(saved.creditMicroUsd)],
                     ["Daily cap", usd(saved.dailyCapMicroUsd)],
                     ["Balance alert below", usd(saved.balanceAlertMicroUsd)],
@@ -171,7 +183,7 @@ export function AiSettingsPage() {
                 ).map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="font-medium">{value}</dd>
+                    <dd className="font-medium break-all">{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -179,6 +191,7 @@ export function AiSettingsPage() {
           )}
         </CardContent>
       </Card>
+      <Numbers data={data} />
     </section>
   );
 }
@@ -189,8 +202,21 @@ const CLOSED: Record<NonNullable<AiSettingsState["today"]["closed"]>, string> = 
   balance_empty: "AI actions are refused: the provider balance is empty. Add funds at the provider, then read the balance again.",
 };
 
+type Reader = ReturnType<typeof useAiSettings>["balanceCheck"];
+
+/** What a reading from the provider said when it did not work. */
+function ReaderProblem({ reader }: { reader: Reader }) {
+  if (reader.running) return null;
+  const text = reader.failedWith ? `The provider could not be read (${reader.failedWith}).` : reader.error != null ? errorText(reader.error) : null;
+  return text ? (
+    <span role="alert" className="text-sm font-semibold text-error">
+      {text}
+    </span>
+  ) : null;
+}
+
 /** Today's cost against the cap, and the provider's balance with a way to read it now. */
-function Today({ data, check }: { data: AiSettingsState; check: ReturnType<typeof useAiSettings>["balanceCheck"] }) {
+function Today({ data, check }: { data: AiSettingsState; check: Reader }) {
   const { today, balance } = data;
   return (
     <div className="space-y-3">
@@ -212,19 +238,64 @@ function Today({ data, check }: { data: AiSettingsState; check: ReturnType<typeo
           <p className="text-sm text-muted-foreground">
             {`${balance.provider}. ${balance.checkedAt ? `Last read ${dateTime.format(new Date(balance.checkedAt))}` : "Never read"}; read every hour.`}
           </p>
-          {check.failedWith && !check.running && (
-            <span role="alert" className="text-sm font-semibold text-error">
-              {`The provider could not be read (${check.failedWith}).`}
-            </span>
-          )}
-          {check.error != null && !check.running && (
-            <span role="alert" className="text-sm font-semibold text-error">
-              {errorText(check.error)}
-            </span>
-          )}
+          <ReaderProblem reader={check} />
         </div>
       )}
     </div>
+  );
+}
+
+/** The model that answers and its published prices, read from the provider. */
+function ModelPrices({ data, refresh }: { data: AiSettingsState; refresh: Reader }) {
+  const { provider, rates } = data;
+  if (!provider.name) {
+    return (
+      <Alert variant="warning">
+        <AlertDescription>No AI provider is set on the server (AI_TEXT_PROVIDER), so AI actions are refused.</AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Model prices</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          {`${provider.name}, ${provider.model}. Prices per million tokens, as the provider publishes them. They size the hold before a call; the charge is the provider's own cost.`}
+        </p>
+        {rates ? (
+          <dl className="grid gap-3 text-sm sm:grid-cols-4">
+            {(
+              [
+                ["Input", rate(rates.inputMicroUsdPerMTok)],
+                ["Output", rate(rates.outputMicroUsdPerMTok)],
+                ["Input read from cache", rate(rates.cachedInputMicroUsdPerMTok)],
+                ["Input written to cache", rate(rates.cacheWriteMicroUsdPerMTok)],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <Alert variant="warning">
+            <AlertDescription>The prices of this model have not been read yet. AI actions are refused until they are.</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="sm" loading={refresh.running} onClick={refresh.run}>
+            Read prices now
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            {rates ? `Last read ${dateTime.format(new Date(rates.fetchedAt))}; last changed ${dateTime.format(new Date(rates.changedAt))}. Read every day.` : "Read every day."}
+          </p>
+          <ReaderProblem reader={refresh} />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -233,15 +304,11 @@ function Numbers({ data }: { data: AiSettingsState }) {
     data.usage.reduce((total, row) => total + row[key], 0);
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <StatCard label="Provider in use" value={data.provider.name ?? "None"} />
+      <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Replies, 30 days" value={n(sum("complete") + sum("stopped"))} />
         <StatCard label="Failed replies, 30 days" value={n(sum("failed"))} />
         <StatCard label="Cost, 30 days" value={`$${usdText(sum("costMicroUsd"))}`} />
       </div>
-      {data.provider.model && (
-        <p className="text-sm text-muted-foreground">{`Model: ${data.provider.model}. The provider is set on the server (AI_TEXT_PROVIDER).`}</p>
-      )}
       <Table>
         <TableHeader>
           <TableRow>
@@ -273,6 +340,46 @@ function Numbers({ data }: { data: AiSettingsState }) {
           ))}
         </TableBody>
       </Table>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Model, 30 days</TableHead>
+            <TableHead>Charged calls</TableHead>
+            <TableHead>Input tokens</TableHead>
+            <TableHead>From cache</TableHead>
+            <TableHead>Output tokens</TableHead>
+            <TableHead>Cost</TableHead>
+            <TableHead>Estimated</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.models.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={7} className="text-muted-foreground">
+                No charged calls in the last 30 days.
+              </TableCell>
+            </TableRow>
+          )}
+          {data.models.map((row) => {
+            const share = cacheShare(row.cachedTokens, row.inputTokens);
+            return (
+              <TableRow key={row.model}>
+                <TableRowHeader>{row.model}</TableRowHeader>
+                <TableCell>{n(row.calls)}</TableCell>
+                <TableCell>{n(row.inputTokens)}</TableCell>
+                <TableCell>{share === null ? "None" : `${share}%`}</TableCell>
+                <TableCell>{n(row.outputTokens)}</TableCell>
+                <TableCell>{`$${usdText(row.costMicroUsd)}`}</TableCell>
+                <TableCell>{n(row.estimated)}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <p className="text-sm text-muted-foreground">
+        From cache: the share of input tokens the provider read from its cache, which costs less.
+        Estimated: replies stopped before the provider counted them, charged an estimate.
+      </p>
     </div>
   );
 }

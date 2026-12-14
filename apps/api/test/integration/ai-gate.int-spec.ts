@@ -12,8 +12,8 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ALERT_EMAIL = "alerts@example.test";
-/** $1 per million tokens both ways (a micro-dollar a token); one credit covers $0.0001. */
-const PRICES = { inputMicroUsdPerMTok: 1_000_000, outputMicroUsdPerMTok: 1_000_000, creditMicroUsd: 100 };
+/** The simulated model costs a micro-dollar a token both ways; one credit covers $0.0001. */
+const PRICES = { textModel: null, creditMicroUsd: 100 };
 /** A cap one short reply goes past: the first reply runs, the next is refused. */
 const TINY_CAP = 10;
 

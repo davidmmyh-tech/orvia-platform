@@ -1,3 +1,4 @@
+import { simulatedWait } from "../../simulations";
 import { randomUUID } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -27,6 +28,8 @@ export interface SimulatedEmailOptions {
   /** Signs and checks simulated webhooks, Resend's way. Unset: every webhook is refused. */
   webhookSecret?: string;
   now?: () => number;
+  /** Wait before each call answers (SIMULATIONS_DELAY_MS). */
+  callDelayMs?: number;
 }
 
 /**
@@ -46,6 +49,7 @@ export class SimulatedEmailProvider implements EmailProvider {
 
   send(email: OutgoingEmail): Promise<SentEmail> {
     return callProvider({ provider: this.name, operation: EmailOperation.send, log: this.options.log, policy: { attempts: 1 } }, async () => {
+      await simulatedWait(this.options.callDelayMs);
       const localPart = email.to.split("@")[0] ?? "";
       if (localPart.includes("+reject")) throw new ProviderRejected(EmailErrorCode.invalidRecipient);
       if (localPart.includes("+unavailable")) throw new ProviderUnavailable(ProviderErrorCode.unreachable);

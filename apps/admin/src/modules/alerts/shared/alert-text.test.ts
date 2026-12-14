@@ -12,6 +12,14 @@ describe("alert text", () => {
     expect(alertText(alert("ai_balance_check_failed", { errorCode: "provider_auth_failed" }))).toContain("(provider_auth_failed)");
   });
 
+  it("says what the cost alerts are about, with the model and the amounts", () => {
+    expect(alertText(alert("ai_rate_changed", { model: "test:model@1", inputBefore: 1_000_000, inputAfter: 1_000_000, outputBefore: 5_000_000, outputAfter: 6_000_000 }))).toContain("test:model@1 changed. Per million tokens, input: $1.00 to $1.00; output: $5.00 to $6.00.");
+    expect(alertText(alert("ai_rates_unreadable", { model: "test:model@1", errorCode: "provider_unreachable" }))).toContain("test:model@1 could not be read (provider_unreachable)");
+    expect(alertText(alert("ai_cost_above_hold", { model: "test:model@1", holdMicroUsd: 1_100, costMicroUsd: 5_000_000 }))).toContain("cost $5.000000, more than the $0.001100 held");
+    expect(alertText(alert("ai_call_refused", { model: "test:model@1", errorCode: "provider_invalid_request", vendorCode: "invalidModel" }))).toContain("(provider_invalid_request, invalidModel)");
+    expect(alertText(alert("ai_spend_mismatch", { day: "2026-01-05", model: "test:model@1", oursMicroUsd: 2_000_000, theirsMicroUsd: 2_500_000 }))).toContain("2026-01-05, test:model@1: Orvia counted $2.00, the provider billed $2.50.");
+  });
+
   it("does not break on a detail it does not know", () => {
     expect(alertText(alert("ai_balance_low", {}))).toContain("an unknown amount");
     expect(alertText(alert("ai_balance_check_failed", {}))).toContain("(unknown error)");

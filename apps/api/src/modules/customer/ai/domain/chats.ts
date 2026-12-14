@@ -138,7 +138,8 @@ export class Chats {
         content: `You are part of the marketing team of the business "${workspaceName}". Be clear, practical and brief. Reply in the language of the last message.`,
       };
       const turns = fitContext(system, history.map((m) => ({ role: m.role, content: m.content })), MAX_CONTEXT_TOKENS);
-      const started = await this.runner.start({ accountId: caller.accountId, action: "chat.reply", turns, maxOutputTokens: MAX_REPLY_TOKENS });
+      // People come back to a chat within the hour, so its system turn is worth keeping in the provider's cache.
+      const started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: "chat.reply", turns, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h" });
       return {
         run: async (signal, onText) => {
           try {

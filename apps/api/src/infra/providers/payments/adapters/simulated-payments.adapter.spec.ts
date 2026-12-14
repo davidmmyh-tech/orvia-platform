@@ -52,7 +52,7 @@ describe("SimulatedPaymentsProvider", () => {
 
 describe("createPaymentSlots", () => {
   it("fills each slot from config, with that region's card country, and leaves a disabled slot empty", async () => {
-    const slots = createPaymentSlots({ SIMULATIONS_ENABLED: true, PAYMENTS_EGYPT_PROVIDER: "simulated", PAYMENTS_GLOBAL_PROVIDER: "disabled", PAYMENTS_SIMULATOR_SECRET: SECRET }, recordingLog());
+    const slots = createPaymentSlots({ SIMULATIONS_ENABLED: true, PAYMENTS_PROVIDER_SIMULATION_ENABLED: true, PAYMENTS_EGYPT_PROVIDER: "simulated", PAYMENTS_GLOBAL_PROVIDER: "disabled", PAYMENTS_SIMULATOR_SECRET: SECRET }, recordingLog());
     expect(slots.forSlot("global")).toBeNull();
     const paid = await slots.forSlot("egypt")!.createCheckout({ paymentId: "x", amount: 1, currency: "EGP", description: "t", saveCard: false });
     expect(paid.status === "succeeded" && paid.card.country).toBe("EG");

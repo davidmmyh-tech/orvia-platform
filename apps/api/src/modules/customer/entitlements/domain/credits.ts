@@ -24,6 +24,8 @@ export interface CreditHold {
   amount: number;
   /** What the hold took from packs: given back first. */
   fromPacks: number;
+  /** The plan's credits are unlimited: nothing is held or taken. */
+  unlimited: boolean;
 }
 
 /** What an action used, for the ledger: credits, and its cost, tokens, provider and model. */
@@ -139,7 +141,7 @@ export class Credits {
       const taken = spend(balance, amount, plan.limits.aiCredits.unlimited);
       if (!taken) return "credits_exhausted" as const;
       const entryId = await this.write(tx, accountId, "held", balance, taken, { detail: { action, amount } });
-      return { entryId, accountId, action, amount: taken.fromMonthly + taken.fromPacks, fromPacks: taken.fromPacks };
+      return { entryId, accountId, action, amount: taken.fromMonthly + taken.fromPacks, fromPacks: taken.fromPacks, unlimited: plan.limits.aiCredits.unlimited };
     });
     if (typeof result === "string") {
       this.logger.info({ event: CreditsEvent.refused, accountId, amount, reason: result }, "AI work refused");
@@ -150,18 +152,25 @@ export class Credits {
   }
 
   /**
-   * After the action: keeps what it used (never more than the hold) and gives the rest back. A
-   * failed action settles 0, giving everything back. The entry carries what it cost.
+   * After the action: keeps what it used and gives the rest of the hold back. A failed action
+   * settles 0, giving everything back. An action that cost more than its hold (the hold is sized
+   * so this should not happen) also takes the difference, down to a balance of zero at most.
+   * The entry carries what it cost. Returns the credits really taken.
    */
-  async settle(hold: CreditHold, used: CreditSettlement): Promise<void> {
-    const credits = Math.min(Math.max(used.credits, 0), hold.amount);
-    await this.prisma.$transaction(async (tx) => {
+  async settle(hold: CreditHold, used: CreditSettlement): Promise<number> {
+    const asked = Math.max(used.credits, 0);
+    const credits = await this.prisma.$transaction(async (tx) => {
       const balance = await this.locked(tx, hold.accountId);
-      const back = giveBack(balance, hold.amount - credits, hold.fromPacks);
-      await this.write(tx, hold.accountId, "settled", balance, back, { detail: { action: hold.action, holdId: hold.entryId, held: hold.amount, credits, ...used.detail } });
+      const within = Math.min(asked, hold.amount);
+      const back = giveBack(balance, hold.amount - within, hold.fromPacks);
+      const over = hold.unlimited ? 0 : Math.min(asked - within, back.monthly + back.packs);
+      const after = over > 0 ? spend(back, over, false)! : back;
+      await this.write(tx, hold.accountId, "settled", balance, after, { detail: { action: hold.action, holdId: hold.entryId, held: hold.amount, credits: within + over, ...(over > 0 ? { overHold: over } : {}), ...used.detail } });
+      return within + over;
     });
     if (credits > 0) await this.counters.add("credits_spent", credits);
     this.logger.info({ event: CreditsEvent.spent, accountId: hold.accountId, action: hold.action, held: hold.amount, credits }, "Credits settled");
+    return credits;
   }
 
   // ---- The job ----

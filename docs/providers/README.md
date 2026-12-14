@@ -5,7 +5,7 @@ provider, with:
 
 - `README.md`: how we use it. Only what we use and how.
 - The provider's full API, so we know what is available: `openapi.yaml` where the vendor publishes
-  one (Ollama), or the vendor's generic reference (Runware, in `docs/`). Large, changing copies such
+  one, or the vendor's generic reference (Runware, in `docs/`). Large, changing copies such
   as Runware's per-model OpenAPI documents live in `plans/providers/` instead, which git ignores.
   Each copy says where it came from and when.
 
@@ -37,8 +37,12 @@ A config change and a restart. Adding one:
 
 ## Simulators
 
-Every capability has a simulator. It needs `SIMULATIONS_ENABLED=true`, which is off by default and
+Every capability has a simulator. It needs two switches, both on: its own
+`<CAPABILITY>_PROVIDER_SIMULATION_ENABLED=true` (email, payments, AI) and `SIMULATIONS_ENABLED=true`, which is off by default and
 refused in production. Local development and the tests use it.
+
+`SIMULATIONS_DELAY_MS` makes every simulator wait before each call answers, to see loading states.
+The AI text simulator also has `AI_SIMULATOR_DELAY_MS`, the wait between the pieces of one reply.
 
 ## Cost
 
@@ -47,17 +51,17 @@ Two kinds of provider:
 
 - Reports its own cost per call (Runware, with `includeCost`): the adapter returns it as
   `costMicroUsd` and the runner charges that.
-- Reports tokens only (Ollama): staff set the token prices and the runner prices the tokens.
+- Reports tokens only (the simulator): the runner prices the tokens at the model's prices.
 
-Media (images, 3D) is priced per output, so it needs a price per model that staff set, used to hold
-the most an action may cost before the call.
+A model's prices are read from the provider, never typed by staff. They size the hold before a call.
+Media (images, 3D) is priced per output, from the same published prices.
 
 ## Current providers
 
 | Capability | Provider | Status | Folder |
 | --- | --- | --- | --- |
-| Text model | Ollama (local, `qwen3:4b`) | built (plan 06); to be removed when text moves to Runware (plan 06, part C) | [ollama](ollama/README.md) |
-| Text model | Runware text models | decided 2026-12-13, not built | [runware](runware/README.md) |
+| Text model | Runware text models | built 2026-12-14 (plan 08, step 2); not yet run against the live service | [runware](runware/README.md) |
+| AI account (balance, daily bill) | Runware | built 2026-12-13 and 2026-12-14 | [runware](runware/README.md) |
 | Media: images and 3D | Runware | decided 2026-12-13, not built | [runware](runware/README.md) |
 | Email | Resend | built (plan 04) | `apps/api/src/infra/providers/email/` |
 | Payments | Simulator; real gateways open | simulated (plan 05) | `apps/api/src/infra/providers/payments/` |

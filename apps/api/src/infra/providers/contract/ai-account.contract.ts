@@ -5,7 +5,7 @@ import { ProviderEvent } from "../providers.events";
 import { recordingLog } from "./recording-log";
 
 /** What the adapter's backend should do on the next reads. */
-export type AiAccountScenario = { balanceUsd: number } | "badKey" | "down";
+export type AiAccountScenario = { balanceUsd: number } | { day: string; spendUsd: Record<string, number> } | "badKey" | "down";
 
 /** Builds the adapter under test, over a backend (the simulator, or a fake vendor API) set to the scenario. */
 export type AiAccountContractSetup = (log: ProviderLog, scenario: AiAccountScenario) => AiAccountProvider;
@@ -32,6 +32,20 @@ export function describeAiAccountContract(name: string, setup: AiAccountContract
       const log = recordingLog();
       await expect(setup(log, "down").balance()).rejects.toBeInstanceOf(ProviderUnavailable);
       expect(log.lines.filter((line) => line.fields.event === ProviderEvent.callRetrying).length).toBeGreaterThan(0);
+    });
+
+    it("reads what was billed on a day by model, in whole micro-dollars, leaving out models with nothing billed", async () => {
+      const provider = setup(recordingLog(), { day: "2026-01-05", spendUsd: { "test:model@1": 1.234567, "test:model@2": 0.5, "test:model@3": 0 } });
+      const spend = await provider.spend("2026-01-05");
+      expect([...spend].sort((a, b) => a.model.localeCompare(b.model))).toEqual([
+        { model: "test:model@1", costMicroUsd: 1_234_567 },
+        { model: "test:model@2", costMicroUsd: 500_000 },
+      ]);
+    });
+
+    it("reading what was billed fails as the balance does", async () => {
+      await expect(setup(recordingLog(), "badKey").spend("2026-01-05")).rejects.toBeInstanceOf(ProviderRejected);
+      await expect(setup(recordingLog(), "down").spend("2026-01-05")).rejects.toBeInstanceOf(ProviderUnavailable);
     });
 
     it("logs the call with its provider and operation, and nothing else of the answer", async () => {

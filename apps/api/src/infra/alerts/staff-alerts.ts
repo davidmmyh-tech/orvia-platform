@@ -10,7 +10,17 @@ import { alertEmail } from "./alert-email";
 import { AlertEvent } from "./alerts.events";
 
 /** Every kind of alert. Adding one needs its email text (alert-email.ts) and its admin text. */
-export const STAFF_ALERT_KINDS = ["ai_daily_cap_reached", "ai_balance_low", "ai_balance_empty", "ai_balance_check_failed"] as const;
+export const STAFF_ALERT_KINDS = [
+  "ai_daily_cap_reached",
+  "ai_balance_low",
+  "ai_balance_empty",
+  "ai_balance_check_failed",
+  "ai_rate_changed",
+  "ai_rates_unreadable",
+  "ai_cost_above_hold",
+  "ai_call_refused",
+  "ai_spend_mismatch",
+] as const;
 export type StaffAlertKindName = (typeof STAFF_ALERT_KINDS)[number];
 
 export interface NewStaffAlert {
