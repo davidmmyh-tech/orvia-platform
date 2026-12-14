@@ -58,6 +58,12 @@ describe("limit rules", () => {
     expect(withAddOns(base, { users: 2, workspaces: 4 })).toEqual({ users: { unlimited: false, max: 5 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 0 } });
   });
 
+  it("gifts of storage add to a limited storage, and leave unlimited storage as it is", () => {
+    const base = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } });
+    expect(withAddOns(base, { users: 1, storageMb: 500 })).toMatchObject({ users: { unlimited: false, max: 4 }, workspaces: { unlimited: false, max: 1 }, storageMb: { unlimited: false, max: 1524 }, aiCredits: { unlimited: false, max: 500 } });
+    expect(withAddOns({ ...base, storageMb: { unlimited: true } }, { storageMb: 500 }).storageMb).toEqual({ unlimited: true });
+  });
+
   describe("storage", () => {
     const oneGb = { unlimited: false as const, max: 1024 };
 

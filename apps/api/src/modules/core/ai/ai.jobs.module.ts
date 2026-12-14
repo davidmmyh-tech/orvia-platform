@@ -1,6 +1,7 @@
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { AI_BALANCE_QUEUE, AiBalance } from "./domain/ai-balance";
+import { AiMediaModels } from "./domain/ai-media-models";
 import { AiRates } from "./domain/ai-rates";
 import { AI_DAILY_QUEUE, AiSpendCheck } from "./domain/ai-spend-check";
 import { CheckBalanceProcessor } from "./jobs/check-balance.processor";
@@ -14,6 +15,6 @@ export { AI_DAILY_QUEUE, AiSpendCheck } from "./domain/ai-spend-check";
 /** AI's scheduled jobs: the provider balance every hour; the model's prices and the provider's bill every day. Only the worker imports this. */
 @Module({
   imports: [BullModule.registerQueue({ name: AI_BALANCE_QUEUE }, { name: AI_DAILY_QUEUE })],
-  providers: [AiBalance, AiRates, AiSpendCheck, CheckBalanceProcessor, DailyAiProcessor],
+  providers: [AiBalance, AiRates, AiMediaModels, AiSpendCheck, CheckBalanceProcessor, DailyAiProcessor],
 })
 export class AiJobsModule {}

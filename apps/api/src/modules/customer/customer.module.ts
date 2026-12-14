@@ -6,6 +6,7 @@ import { CustomerAccountsModule } from "./accounts/accounts.module";
 import { CustomerAuthFeaturesModule } from "./auth/auth.module";
 import { CustomerAiModule } from "./ai/ai.module";
 import { CustomerBillingModule } from "./billing/billing.module";
+import { CustomerBrandModule } from "./brand/brand.module";
 import { CustomerBriefModule } from "./brief/brief.module";
 import { CustomerFilesModule } from "./files/files.module";
 import { CustomerFlagsModule } from "./flags/flags.module";
@@ -18,7 +19,7 @@ import { CustomerRecoveryModule } from "./recovery/recovery.module";
  * (customer-accounts/README.md, Staff and customer isolation).
  */
 @Module({
-  imports: [CustomerAuthFeaturesModule, CustomerAccountsModule, CustomerNotificationsModule, CustomerRecoveryModule, CustomerBillingModule, CustomerAiModule, CustomerBriefModule, CustomerFilesModule, CustomerFlagsModule],
+  imports: [CustomerAuthFeaturesModule, CustomerAccountsModule, CustomerNotificationsModule, CustomerRecoveryModule, CustomerBillingModule, CustomerAiModule, CustomerBriefModule, CustomerFilesModule, CustomerBrandModule, CustomerFlagsModule],
 })
 export class CustomerModule implements NestModule {
   constructor(private readonly config: AppConfig) {}

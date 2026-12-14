@@ -15,6 +15,7 @@
     "test": "turbo run test",
     "test:int": "turbo run test:int",
     "test:e2e": "turbo run test:e2e",
+    "prisma": "pnpm --filter @orvia/api prisma",
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",
     "api:generate": "pnpm --filter @orvia/api openapi:generate && pnpm --filter @orvia/api-client generate",

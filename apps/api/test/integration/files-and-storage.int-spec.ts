@@ -140,7 +140,7 @@ describe("Files and storage (integration)", () => {
       const a = await setUp();
       const first = (await a.browser.upload(a.files, { kind: "photo" }, photo("one.jpg")).expect(201)).body.data;
       t.clock.advance(1000);
-      const logo = (await a.browser.upload(a.files, { kind: "logo" }, { bytes: png, name: "logo.png" }).expect(201)).body.data;
+      const logo = (await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: png, name: "logo.png" }).expect(201)).body.data;
       expect(logo).toMatchObject({ kind: "logo", mimeType: "image/png", width: 64, height: 64 });
 
       const all = (await a.browser.get(a.files).expect(200)).body.data;
@@ -167,7 +167,7 @@ describe("Files and storage (integration)", () => {
         ["video", photo(), 400, "validation_failed"],
       ];
       for (const [kind, file, status, errorCode] of cases) {
-        expect((await a.browser.upload(a.files, { kind }, file).expect(status)).body.errorCode).toBe(errorCode);
+        expect((await a.browser.upload(a.files, kind === "logo" ? { kind, slot: "main" } : { kind }, file).expect(status)).body.errorCode).toBe(errorCode);
       }
       expect((await a.browser.upload(a.files, { kind: "photo" }).expect(400)).body.errorCode).toBe("validation_failed");
 
@@ -177,7 +177,7 @@ describe("Files and storage (integration)", () => {
 
       // A PNG named .jpg is stored as what it is; a WebP logo is taken.
       expect((await a.browser.upload(a.files, { kind: "photo" }, { bytes: png, name: "really-a-png.jpg", type: "image/jpeg" }).expect(201)).body.data.mimeType).toBe("image/png");
-      expect((await a.browser.upload(a.files, { kind: "logo" }, { bytes: webp, name: "logo.webp" }).expect(201)).body.data.mimeType).toBe("image/webp");
+      expect((await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: webp, name: "logo.webp" }).expect(201)).body.data.mimeType).toBe("image/webp");
     });
 
     it("a member sees and reads files and cannot add or delete; an admin can; an outsider sees nothing", async () => {
@@ -194,7 +194,7 @@ describe("Files and storage (integration)", () => {
       // A member opens only the workspaces they were given.
       await member.browser.get(`/v1/workspaces/${a.workspaces[1]!.id}/files`).expect(404);
 
-      await accountAdmin.browser.upload(a.files, { kind: "logo" }, { bytes: png, name: "logo.png" }).expect(201);
+      await accountAdmin.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: png, name: "logo.png" }).expect(201);
 
       // Another account: not its workspace, and not its file through a workspace of their own.
       await other.browser.get(a.files).expect(404);
@@ -261,7 +261,7 @@ describe("Files and storage (integration)", () => {
     it("a plan with no storage takes no file", async () => {
       const a = await setUp();
       await setStorageLimit(a.accountId, { unlimited: false, max: 0 });
-      expect((await a.browser.upload(a.files, { kind: "logo" }, { bytes: png, name: "logo.png" }).expect(403)).body.errorCode).toBe("storage_full");
+      expect((await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: png, name: "logo.png" }).expect(403)).body.errorCode).toBe("storage_full");
     });
 
     it("two uploads at once cannot pass the limit together", async () => {
@@ -281,7 +281,7 @@ describe("Files and storage (integration)", () => {
   describe("deleting", () => {
     it("removes the rows and gives the space back at once; the blobs are queued and a job removes them", async () => {
       const a = await setUp();
-      const kept = (await a.browser.upload(a.files, { kind: "logo" }, { bytes: png, name: "logo.png" }).expect(201)).body.data;
+      const kept = (await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: png, name: "logo.png" }).expect(201)).body.data;
       const file = (await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(201)).body.data;
       const keys = (await t.prisma.workspaceFile.findMany({ where: { OR: [{ id: file.id }, { parentId: file.id }] } })).map((row) => row.storageKey).sort();
 
@@ -325,9 +325,9 @@ describe("Files and storage (integration)", () => {
     it("deleting a workspace queues every blob it had", async () => {
       const a = await setUp();
       await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(201);
-      await a.browser.upload(a.files, { kind: "logo" }, { bytes: png, name: "logo.png" }).expect(201);
+      await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: png, name: "logo.png" }).expect(201);
       const elsewhere = `/v1/workspaces/${a.workspaces[1]!.id}/files`;
-      await a.browser.upload(elsewhere, { kind: "logo" }, { bytes: png, name: "logo.png" }).expect(201);
+      await a.browser.upload(elsewhere, { kind: "logo", slot: "main" }, { bytes: png, name: "logo.png" }).expect(201);
 
       await t.prisma.workspace.delete({ where: { id: a.workspaceId } });
       expect(await t.prisma.storageDeletion.count()).toBe(4);

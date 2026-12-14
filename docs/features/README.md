@@ -16,5 +16,7 @@ How each Orvia feature works: its purpose, flow and rules. One file per feature,
 | Staff alerts | api, admin | [staff-alerts.md](staff-alerts.md) |
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |
 | Workspace brief | api, dashboard, admin | [workspace-brief.md](workspace-brief.md) |
-| Files and storage | api | [files-and-storage.md](files-and-storage.md) |
+| Files and storage | api, dashboard, admin | [files-and-storage.md](files-and-storage.md) |
+| Brand assets | api, dashboard | [brand-assets.md](brand-assets.md) |
+| AI media: images and 3D models (parts 1 and 2 of 3 built; no customer screen yet) | api, admin | [ai-media.md](ai-media.md) |
 | Data retention (chat's rules still owed, with plan 08) | api, admin | [data-retention.md](data-retention.md) |

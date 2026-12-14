@@ -4,7 +4,7 @@ import { validateEnv } from "./env";
 describe("tests never reach a real provider", () => {
   it("runs every provider on its simulator, with no real key", () => {
     const env = validateEnv(process.env);
-    expect(env).toMatchObject({ EMAIL_PROVIDER: "simulated", PAYMENTS_EGYPT_PROVIDER: "simulated", PAYMENTS_GLOBAL_PROVIDER: "simulated", AI_TEXT_PROVIDER: "simulated", AI_ACCOUNT_PROVIDER: "simulated" });
+    expect(env).toMatchObject({ EMAIL_PROVIDER: "simulated", PAYMENTS_EGYPT_PROVIDER: "simulated", PAYMENTS_GLOBAL_PROVIDER: "simulated", AI_TEXT_PROVIDER: "simulated", AI_ACCOUNT_PROVIDER: "simulated", AI_MEDIA_PROVIDER: "simulated" });
     expect(env.AI_PROVIDER_API_KEY).toBeUndefined();
     expect(env.EMAIL_PROVIDER_API_KEY).toBeUndefined();
   });

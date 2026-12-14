@@ -1106,6 +1106,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/customer-accounts/{accountId}/gifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the account a gift
+         * @description On top of its plan, for good: AI credits (into the balance that never expires), or storage in MB, people or workspaces (added to the plan's limit, whatever the plan). An account with no plan keeps the gift and uses it once it has one. The owner is told by email, with `message` if given. Recorded as `account.gift_given` with the reason.
+         */
+        post: operations["customerAccounts_giveGift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/gifts/{giftId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a gift back
+         * @description It no longer counts. Credits: what is left of it leaves the balance, never more than the balance holds. Storage, people and workspaces: the limit drops; nothing is deleted, and nothing more can be added until the account is back under its limit. The customer is not emailed. Recorded as `account.gift_revoked` with the reason; taking back one already taken back changes nothing.
+         */
+        post: operations["customerAccounts_revokeGift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/customer-accounts/{accountId}/credit-ledger": {
         parameters: {
             query?: never;
@@ -1392,6 +1432,86 @@ export interface paths {
         get: operations["briefNumbers_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * File storage numbers
+         * @description Staff admins. What is stored, what is waiting or stuck, 30 days of upload counts, and the last check of storage against the database.
+         */
+        get: operations["storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storage/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage by workspace
+         * @description Staff admins. The workspaces that keep files, the ones that take the most first, 25 a page.
+         */
+        get: operations["storage_workspaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storage/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check storage against the database now
+         * @description Staff admins. Queues the nightly check to run now: it removes blobs with no row and reports files with no blob. When more than 20 blobs and more than half of all have no row, it removes none (`held`) unless `force` is true. Writes the audit event `storage.check_requested`.
+         */
+        post: operations["storage_runCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/storage/deletions/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try stuck blob removals again
+         * @description Staff admins. Deleted files' blobs that could not be removed after 20 tries go back in line. Writes the audit event `storage.deletions_retried` with the count.
+         */
+        post: operations["storage_retryDeletions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2075,7 +2195,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts/{accountId}/export": {
+    "/v1/accounts/{accountId}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for the account's data
+         * @description Starts building a ZIP: `data.json` and a `files/` folder by workspace. The owner is emailed when it is ready; it can be downloaded for 7 days. While one is being prepared, asking again answers that one. A new export replaces the last.
+         */
+        post: operations["accounts_requestExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/exports/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -2083,10 +2223,30 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Download the account's data
-         * @description A ZIP: `data.json` and a `files/` folder by workspace. The owner only, also while a deletion is scheduled.
+         * The account's newest export
+         * @description Its status, to show progress and the download. `export` is null when there is none, or the last one has expired.
          */
-        get: operations["accounts_export"];
+        get: operations["accounts_latestExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/exports/{exportId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an export
+         * @description The ZIP of a ready export, sent through the API after the access check; there is no public link.
+         */
+        get: operations["accounts_downloadExport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2374,6 +2534,46 @@ export interface paths {
         get: operations["usage_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/gift-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gifts this person has not been shown yet
+         * @description The account's owner and admins. Gifts given since they joined the account, not taken back, that they have not marked as seen; oldest first, at most 20.
+         */
+        get: operations["giftNotices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/gift-notices/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark every gift notice as seen
+         * @description For this person only: the notice is not shown to them again. Others still see theirs. Doing it twice changes nothing.
+         */
+        post: operations["giftNotices_markSeen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2795,6 +2995,91 @@ export interface paths {
          * @description The file and its thumbnail go, and their space is given back at once. It cannot be undone.
          */
         delete: operations["files_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a photo's label or product
+         * @description What a photo shows, and the product of the brief it is linked to. A field left out stays; null clears it. Photos only.
+         */
+        patch: operations["files_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's brand
+         * @description Its two logos, its colours (oldest first), its fonts and the fonts offered by name. Works with `brand_assets` off.
+         */
+        get: operations["brand_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brand/fonts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the fonts
+         * @description The heading and body fonts, by name: from `fontChoices` or any other name. Null clears one. No font file is ever uploaded.
+         */
+        put: operations["brand_saveFonts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brand/colors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a colour
+         * @description A hex value, with an optional name and role. Only colours with a role reach the team's brief.
+         */
+        post: operations["brand_addColor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brand/colors/{colorId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a colour
+         * @description Replaces its hex, name and role.
+         */
+        put: operations["brand_updateColor"];
+        post?: never;
+        /** Remove a colour */
+        delete: operations["brand_removeColor"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3534,7 +3819,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -4643,36 +4928,6 @@ export interface components {
              */
             reason: string;
         };
-        /** @enum {string} */
-        CreditEntryKind: "monthly_reset" | "pack_bought" | "pack_removed" | "spent" | "held" | "settled" | "allowance_changed";
-        CreditEntryDto: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            at: string;
-            kind: components["schemas"]["CreditEntryKind"];
-            /** @example -1 */
-            monthlyDelta: number;
-            /** @example 0 */
-            packsDelta: number;
-            /** @example 319 */
-            monthlyAfter: number;
-            /** @example 1000 */
-            packsAfter: number;
-            /**
-             * Format: uuid
-             * @description Packs bought or removed: their payment.
-             */
-            paymentId: string | null;
-            /** @description Resets: { allowance, carried }; spending: what used it. */
-            detail: Record<string, never> | null;
-        };
-        CreditLedgerDto: {
-            /** @description Newest first. */
-            items: components["schemas"]["CreditEntryDto"][];
-            /** @description Pass as `before` for older entries; null at the start. */
-            nextCursor: string | null;
-        };
         AccountTrialDto: {
             /** Format: date-time */
             startsAt: string;
@@ -4713,6 +4968,11 @@ export interface components {
              * @example 0
              */
             addOns: number;
+            /**
+             * @description People, workspaces or MB of storage given by Orvia, included in `limit`. Given credits are in `credits.packs`.
+             * @example 0
+             */
+            gifts: number;
         };
         CreditsDto: {
             /** @description Monthly credits are unlimited: nothing is counted against them. */
@@ -4728,7 +4988,7 @@ export interface components {
              */
             monthly: number;
             /**
-             * @description Left in packs bought, which never expire. Spent after the monthly balance.
+             * @description Left of the credits that never expire: packs bought, and credits given by Orvia. Spent after the monthly balance.
              * @example 1000
              */
             packs: number;
@@ -4752,6 +5012,20 @@ export interface components {
             /** @description Storage is unlimited: nothing is refused for space. */
             unlimited: boolean;
         };
+        GiftDto: {
+            /** Format: uuid */
+            id: string;
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description Credits, MB of storage, people or workspaces.
+             * @example 500
+             */
+            quantity: number;
+            /** @description Staff's words to the customer, as written. */
+            message: string | null;
+            /** Format: date-time */
+            givenAt: string;
+        };
         UsageDto: {
             /**
              * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
@@ -4766,6 +5040,8 @@ export interface components {
             features: components["schemas"]["UsageRowDto"][];
             credits: components["schemas"]["CreditsDto"];
             storage: components["schemas"]["StorageUsageDto"];
+            /** @description What Orvia gave this account on top of its plan (gifts.md), newest first, the 50 newest. Ones taken back are left out. */
+            gifts: components["schemas"]["GiftDto"][];
         };
         LimitOverrideDto: {
             feature: components["schemas"]["LimitFeature"];
@@ -4798,6 +5074,33 @@ export interface components {
              */
             removedAt: string | null;
         };
+        AccountGiftDto: {
+            /** Format: uuid */
+            id: string;
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description Credits, MB of storage, people or workspaces.
+             * @example 500
+             */
+            quantity: number;
+            /** @description Staff's words to the customer, as written. */
+            message: string | null;
+            /** Format: date-time */
+            givenAt: string;
+            /** @description Staff's reason. Never shown to the customer. */
+            reason: string;
+            /** @description Who gave it; null if their staff account is gone. */
+            givenByName: string | null;
+            /**
+             * Format: date-time
+             * @description Taken back: it no longer counts.
+             */
+            revokedAt: string | null;
+            revokedByName: string | null;
+            revokeReason: string | null;
+            /** @description Credits taken back: how many really left the balance; the rest were already used. */
+            takenBack: number | null;
+        };
         AccountLimitsDto: {
             /** @description Null: the account never had a trial. */
             trial: components["schemas"]["AccountTrialDto"] | null;
@@ -4805,6 +5108,55 @@ export interface components {
             overrides: components["schemas"]["LimitOverrideDto"][];
             /** @description Newest first, removed ones included. */
             addOns: components["schemas"]["AccountAddOnDto"][];
+            /** @description Newest first, ones taken back included. */
+            gifts: components["schemas"]["AccountGiftDto"][];
+        };
+        GiveGiftDto: {
+            /** @description What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit). */
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description How much: credits, MB, people or workspaces.
+             * @example 500
+             */
+            quantity: number;
+            /** @description Why, for the audit record. Never shown to the customer. */
+            reason: string;
+            /** @description Words to the customer, shown and emailed as written. Left out or empty: none. */
+            message?: string | null;
+        };
+        RevokeGiftDto: {
+            /** @description Why, for the audit record. */
+            reason: string;
+        };
+        /** @enum {string} */
+        CreditEntryKind: "monthly_reset" | "pack_bought" | "pack_removed" | "spent" | "held" | "settled" | "allowance_changed" | "gifted" | "gift_removed";
+        CreditEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            kind: components["schemas"]["CreditEntryKind"];
+            /** @example -1 */
+            monthlyDelta: number;
+            /** @example 0 */
+            packsDelta: number;
+            /** @example 319 */
+            monthlyAfter: number;
+            /** @example 1000 */
+            packsAfter: number;
+            /**
+             * Format: uuid
+             * @description Packs bought or removed: their payment.
+             */
+            paymentId: string | null;
+            /** @description Resets: { allowance, carried }; spending: what used it. */
+            detail: Record<string, never> | null;
+        };
+        CreditLedgerDto: {
+            /** @description Newest first. */
+            items: components["schemas"]["CreditEntryDto"][];
+            /** @description Pass as `before` for older entries; null at the start. */
+            nextCursor: string | null;
         };
         SetTrialEndDto: {
             /**
@@ -4830,6 +5182,16 @@ export interface components {
              * @example anthropic:claude@haiku-4.5
              */
             textModel: string | null;
+            /**
+             * @description The model that makes pictures. Null: the provider's default.
+             * @example ideogram:4.6@0
+             */
+            imageModel: string | null;
+            /**
+             * @description The model that makes 3D models. Null: the provider's default.
+             * @example microsoft:trellis-2@4b
+             */
+            model3dModel: string | null;
             /**
              * @description The cost one credit covers, in millionths of a US dollar.
              * @example 1000
@@ -4968,6 +5330,101 @@ export interface components {
              */
             estimated: number;
         };
+        /** @enum {string} */
+        AiMediaKind: "image" | "model3d";
+        /**
+         * @description `output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file.
+         * @enum {string}
+         */
+        AiMediaPriceUnit: "output" | "input" | "megapixel";
+        AiMediaPriceDto: {
+            /**
+             * @description In millionths of a US dollar.
+             * @example 30000
+             */
+            microUsd: number;
+            /** @description `output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file. */
+            unit: components["schemas"]["AiMediaPriceUnit"];
+            /** @description Added on top of the price of the file. */
+            extra: boolean;
+            /** @description Not a listed price: what one real run cost, for a model billed by the time it takes. */
+            measured: boolean;
+            /**
+             * @description The provider's own words for it.
+             * @example Text to image · Low · Up to 2K (4.19 MP)
+             */
+            label: string | null;
+        };
+        AiMediaFactsDto: {
+            /** @description The model's published prices. The hold is the dearest one a request can reach, plus every extra. */
+            prices: components["schemas"]["AiMediaPriceDto"][];
+            /**
+             * @description The qualities it can be asked for. Empty: it has none.
+             * @example [
+             *       "low",
+             *       "medium",
+             *       "high"
+             *     ]
+             */
+            qualities: string[];
+            /**
+             * @description How many pictures a request may send.
+             * @example 5
+             */
+            maxInputs: number;
+            /**
+             * Format: date-time
+             * @description When they were last read from the provider.
+             */
+            fetchedAt: string;
+            /**
+             * Format: date-time
+             * @description When a price last differed from the reading before.
+             */
+            changedAt: string;
+        };
+        AiMediaStateDto: {
+            kind: components["schemas"]["AiMediaKind"];
+            /**
+             * @description The media provider in use (`AI_MEDIA_PROVIDER`); null when disabled.
+             * @example simulated
+             */
+            provider: string | null;
+            /**
+             * @description The model that makes this kind now: the one staff chose, else the default.
+             * @example ideogram:4.6@0
+             */
+            model: string | null;
+            /** @description The provider's default model, used while none is chosen. */
+            defaultModel: string | null;
+            /** @description The model's prices and what it accepts, as last read. Null until read: it is read at the first use, on a refresh, and every day. */
+            facts: components["schemas"]["AiMediaFactsDto"] | null;
+            /**
+             * @description Files made and kept in the last 30 days.
+             * @example 42
+             */
+            made: number;
+            /**
+             * @description Calls that made nothing in the last 30 days: refused, failed or timed out. Charged nothing.
+             * @example 3
+             */
+            failed: number;
+            /**
+             * @description Files the provider made and charged for that were then not kept, in the last 30 days. Orvia's cost; the customer is charged nothing.
+             * @example 0
+             */
+            notKept: number;
+            /**
+             * @description Cost in the last 30 days, in millionths of a US dollar.
+             * @example 1260000
+             */
+            costMicroUsd: number;
+            /**
+             * @description Credits used in the last 30 days.
+             * @example 1260
+             */
+            credits: number;
+        };
         /**
          * @description Why new AI actions are refused now (`ai_unavailable`); null when they are not, as far as the cap and the balance go.
          * @enum {string}
@@ -5020,6 +5477,8 @@ export interface components {
             rates: components["schemas"]["AiModelRatesDto"] | null;
             /** @description Charged calls in the last 30 days, by model: tokens, how much input came from the cache, and cost. */
             models: components["schemas"]["AiModelUsageDto"][];
+            /** @description Pictures and 3D models (ai-media.md): the model of each kind, its prices and the last 30 days. */
+            media: components["schemas"]["AiMediaStateDto"][];
             /** @description Today's cost against the daily cap. */
             today: components["schemas"]["AiTodayDto"];
             /** @description The AI provider's prepaid balance. Null when none is watched (`AI_ACCOUNT_PROVIDER=disabled`). */
@@ -5036,6 +5495,16 @@ export interface components {
              * @example anthropic:claude@sonnet-4.6
              */
             textModel: string | null;
+            /**
+             * @description The model that makes pictures. Null: the provider's default. Left out: unchanged. It must be a live image model with prices a hold can cover, else `validation_failed` on `imageModel` (rule `unknown_model`).
+             * @example ideogram:4.6@0
+             */
+            imageModel?: string | null;
+            /**
+             * @description The model that makes 3D models. As `imageModel`.
+             * @example microsoft:trellis-2@4b
+             */
+            model3dModel?: string | null;
             /**
              * @description The cost one credit covers; at least 1. In millionths of a US dollar; null leaves it unset.
              * @example 1000
@@ -5069,6 +5538,10 @@ export interface components {
         AiModelOptionsDto: {
             /** @description The text models the provider offers now (live ones only), by name. Empty when no provider is configured. */
             text: components["schemas"]["AiModelOptionDto"][];
+            /** @description The live image models, by name. Empty when no media provider is configured. */
+            image: components["schemas"]["AiModelOptionDto"][];
+            /** @description The live 3D models, by name. */
+            model3d: components["schemas"]["AiModelOptionDto"][];
         };
         /**
          * @description `skipped`: no AI provider is configured.
@@ -5298,6 +5771,168 @@ export interface components {
              */
             days: number;
         };
+        StorageCheckDto: {
+            /** Format: date-time */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Null while it runs.
+             */
+            finishedAt: string | null;
+            /**
+             * @description Blobs seen in storage.
+             * @example 1204
+             */
+            blobs: number;
+            /**
+             * @description Blobs with no row.
+             * @example 2
+             */
+            orphans: number;
+            /** @example 2 */
+            orphansRemoved: number;
+            /** @description Too many blobs had no row (more than 20 and more than half), so none were removed: a person decides. */
+            held: boolean;
+            /**
+             * @description Ready files with no blob.
+             * @example 0
+             */
+            missing: number;
+            /** @description The ids of the first 100 of them. */
+            missingFileIds: string[];
+            /**
+             * @description Writes that never finished, cleared.
+             * @example 0
+             */
+            tmpCleared: number;
+            /**
+             * @description Set when the check itself failed.
+             * @example null
+             */
+            errorCode: string | null;
+            /** @description Started by staff, not by the nightly run. */
+            byStaff: boolean;
+        };
+        StorageNumbersDto: {
+            /**
+             * @description Bytes every workspace's files take, thumbnails included.
+             * @example 5368709120
+             */
+            totalBytes: number;
+            /**
+             * @description Stored files, not counting thumbnails.
+             * @example 812
+             */
+            files: number;
+            /**
+             * @description Workspaces that keep at least one file.
+             * @example 31
+             */
+            workspaces: number;
+            /**
+             * @description Uploads being written now.
+             * @example 0
+             */
+            uploading: number;
+            /**
+             * @description Uploads that failed, kept 7 days.
+             * @example 1
+             */
+            failedUploads: number;
+            /**
+             * @description Deleted files' blobs waiting to be removed.
+             * @example 0
+             */
+            deletionsQueued: number;
+            /**
+             * @description Of those, the ones that could not be removed after every try.
+             * @example 0
+             */
+            deletionsStuck: number;
+            /**
+             * @description Account exports being prepared now.
+             * @example 0
+             */
+            exportsInProgress: number;
+            /**
+             * @description Account exports that failed and were not asked for again.
+             * @example 0
+             */
+            exportsFailed: number;
+            /**
+             * @description Uploads stored in the last 30 days.
+             * @example 240
+             */
+            uploadsDone: number;
+            /**
+             * @description Uploads that failed or never finished in the last 30 days.
+             * @example 3
+             */
+            uploadsFailed: number;
+            /**
+             * @description Tries to remove a blob that failed in the last 30 days.
+             * @example 0
+             */
+            blobDeletesFailed: number;
+            /**
+             * @description Uploads refused because the account's storage was full, in the last 30 days.
+             * @example 5
+             */
+            refusedFull: number;
+            /**
+             * @description The days the counts cover.
+             * @example 30
+             */
+            days: number;
+            /** @description The last check of storage against the database. */
+            lastCheck: components["schemas"]["StorageCheckDto"] | null;
+        };
+        WorkspaceStorageDto: {
+            /** Format: uuid */
+            workspaceId: string;
+            /** @example Test Business 1 */
+            workspaceName: string;
+            /** Format: uuid */
+            accountId: string;
+            /**
+             * @description Bytes its files take, thumbnails included.
+             * @example 104857600
+             */
+            bytes: number;
+            /**
+             * @description Its stored files, not counting thumbnails.
+             * @example 42
+             */
+            files: number;
+        };
+        WorkspaceStoragePageDto: {
+            /** @description The workspaces that take the most, first. */
+            items: components["schemas"]["WorkspaceStorageDto"][];
+            /** @example 31 */
+            total: number;
+            /** @example 1 */
+            page: number;
+            /** @example 25 */
+            pageSize: number;
+        };
+        StorageCheckRequestedDto: {
+            /** @description The worker runs it; read `storage_get` again for its result. */
+            queued: boolean;
+        };
+        RunStorageCheckDto: {
+            /**
+             * @description Remove blobs with no row even when there are too many for the check to remove on its own. Only after looking at why.
+             * @default false
+             */
+            force: boolean;
+        };
+        DeletionsRetriedDto: {
+            /**
+             * @description Blob removals put back in line.
+             * @example 3
+             */
+            count: number;
+        };
         /** @enum {string} */
         RetentionRuleKind: "expire" | "age" | "withParent" | "anonymise" | "keep" | "custom" | "external";
         /**
@@ -5479,7 +6114,7 @@ export interface components {
          * @description What happened. The admin has the text for each kind.
          * @enum {string}
          */
-        StaffAlertKind: "ai_daily_cap_reached" | "ai_balance_low" | "ai_balance_empty" | "ai_balance_check_failed" | "ai_rate_changed" | "ai_rates_unreadable" | "ai_cost_above_hold" | "ai_call_refused" | "ai_spend_mismatch";
+        StaffAlertKind: "ai_daily_cap_reached" | "ai_balance_low" | "ai_balance_empty" | "ai_balance_check_failed" | "ai_rate_changed" | "ai_media_price_changed" | "ai_rates_unreadable" | "ai_cost_above_hold" | "ai_call_refused" | "ai_spend_mismatch";
         StaffAlertDto: {
             /** Format: uuid */
             id: string;
@@ -5988,6 +6623,33 @@ export interface components {
             /** Format: date-time */
             dueAt: string;
         };
+        /**
+         * @description `queued` and `building`: being prepared. `ready`: it can be downloaded until `expiresAt`. `failed`: ask again.
+         * @enum {string}
+         */
+        AccountExportStatus: "queued" | "building" | "ready" | "failed";
+        AccountExportDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description `queued` and `building`: being prepared. `ready`: it can be downloaded until `expiresAt`. `failed`: ask again. */
+            status: components["schemas"]["AccountExportStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the ZIP is deleted. Set once ready.
+             */
+            expiresAt: string | null;
+            /**
+             * @description The ZIP's size in bytes. Set once ready.
+             * @example 48211045
+             */
+            sizeBytes: number | null;
+        };
+        LatestExportDto: {
+            /** @description The account's newest export; null when it has none, or its last one has expired. */
+            export: components["schemas"]["AccountExportDto"] | null;
+        };
         ManagedAccountDeletionDto: {
             /** Format: uuid */
             id: string;
@@ -6296,6 +6958,10 @@ export interface components {
              * @example We stopped using it this month.
              */
             reason: string;
+        };
+        GiftNoticesDto: {
+            /** @description Oldest first. */
+            gifts: components["schemas"]["GiftDto"][];
         };
         /**
          * @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.
@@ -6766,6 +7432,16 @@ export interface components {
         };
         /** @enum {string} */
         WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model";
+        /**
+         * @description A logo: which one.
+         * @enum {string}
+         */
+        LogoSlot: "main" | "dark";
+        /**
+         * @description A photo: what it shows, when said.
+         * @enum {string}
+         */
+        PhotoLabel: "product" | "lifestyle" | "team";
         WorkspaceFileDto: {
             /** Format: uuid */
             id: string;
@@ -6795,6 +7471,15 @@ export interface components {
             uploadedByName: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** @description A logo: which one. */
+            logoSlot: components["schemas"]["LogoSlot"] | null;
+            /** @description A photo: what it shows, when said. */
+            photoLabel: components["schemas"]["PhotoLabel"] | null;
+            /**
+             * Format: uuid
+             * @description A photo: the product it shows.
+             */
+            productId: string | null;
         };
         WorkspaceFilesPageDto: {
             /** @description Newest first. */
@@ -6821,6 +7506,15 @@ export interface components {
         UploadFileBodyDto: {
             /** @description `logo`: PNG or WebP. `photo`: JPEG, PNG or WebP. */
             kind: components["schemas"]["UploadKind"];
+            /** @description A logo: which one. Needed with `logo`; the logo already there is replaced. Not for photos. */
+            slot?: components["schemas"]["LogoSlot"];
+            /** @description A photo: what it shows. */
+            label?: components["schemas"]["PhotoLabel"];
+            /**
+             * Format: uuid
+             * @description A photo: the product of this workspace's brief it shows.
+             */
+            productId?: string;
             /**
              * Format: binary
              * @description One image, at most 10 MB. Its type is read from its content, not its name.
@@ -6829,6 +7523,62 @@ export interface components {
         };
         /** @enum {string} */
         FileVariant: "thumbnail";
+        UpdateFileDto: {
+            label?: components["schemas"]["PhotoLabel"] | null;
+            /** Format: uuid */
+            productId?: string | null;
+        };
+        /** @enum {string} */
+        BrandColorRole: "main" | "accent" | "background" | "text" | "other";
+        BrandColorDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example #1A2B3C */
+            hex: string;
+            /** @example Deep navy */
+            name: string | null;
+            role: components["schemas"]["BrandColorRole"] | null;
+        };
+        BrandFontsDto: {
+            /**
+             * @description The heading font's name: one of `fontChoices`, or another font's name. Null: not chosen.
+             * @example Cairo
+             */
+            heading: string | null;
+            /**
+             * @description The body font's name, as `heading`.
+             * @example Tajawal
+             */
+            body: string | null;
+        };
+        BrandLogosDto: {
+            /** @description The main logo. */
+            main: components["schemas"]["WorkspaceFileDto"] | null;
+            /** @description The logo for dark backgrounds. */
+            dark: components["schemas"]["WorkspaceFileDto"] | null;
+        };
+        BrandDto: {
+            /** @description Oldest first. */
+            colors: components["schemas"]["BrandColorDto"][];
+            fonts: components["schemas"]["BrandFontsDto"];
+            /** @description Fonts offered by name: each covers Arabic and English. */
+            fontChoices: string[];
+            /** @description Uploaded and replaced with `files_upload` (`kind=logo`, `slot`), removed with `files_delete`. */
+            logos: components["schemas"]["BrandLogosDto"];
+            /** @description The caller may change the brand (the account's owner and admins). */
+            canEdit: boolean;
+        };
+        BrandColorInputDto: {
+            /**
+             * @description A hex colour: `#RRGGBB` or `#RGB`, with or without the `#`. Stored as `#RRGGBB`.
+             * @example #1A2B3C
+             */
+            hex: string;
+            /** @example Deep navy */
+            name?: string | null;
+            /** @description What it is for. Only colours with a role reach the team's brief. */
+            role?: components["schemas"]["BrandColorRole"] | null;
+        };
         FlagStatesDto: {
             /**
              * @description Sign-up is open. Off: the sign-up page says it is closed.
@@ -6875,6 +7625,11 @@ export interface components {
              * @example true
              */
             brand_assets: boolean;
+            /**
+             * @description The team can make designs and 3D models. Off: nothing new is made; files already made stay.
+             * @example true
+             */
+            ai_media: boolean;
         };
         LivenessDto: {
             /**
@@ -10382,6 +11137,133 @@ export interface operations {
             };
         };
     };
+    customerAccounts_giveGift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveGiftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountLimitsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`feature`, `quantity`, `reason`, `message`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_revokeGift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                giftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeGiftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountLimitsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     customerAccounts_listCreditLedger: {
         parameters: {
             query?: {
@@ -11249,6 +12131,168 @@ export interface operations {
                 };
             };
             /** @description `forbidden` (editors) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorageNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storage_workspaces: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceStoragePageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storage_runCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunStorageCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorageCheckRequestedDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storage_retryDeletions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeletionsRetriedDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13263,11 +14307,114 @@ export interface operations {
             };
         };
     };
-    accounts_export: {
+    accounts_requestExport: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountExportDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accounts_latestExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LatestExportDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accounts_downloadExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: string;
                 /** @description An account the caller belongs to. */
                 accountId: unknown;
             };
@@ -13302,8 +14449,21 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found`: no such account, or the caller is not in it. */
+            /**
+             * @description `not_found`: no such export of this account, or it is not ready, or it has expired.
+             *
+             *     `not_found`: no such account, or the caller is not in it.
+             */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14169,6 +15329,105 @@ export interface operations {
                 };
             };
             /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    giftNotices_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GiftNoticesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    giftNotices_markSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15570,6 +16829,10 @@ export interface operations {
             query?: {
                 /** @description Only this kind. */
                 kind?: "logo" | "photo" | "generated_design" | "generated_model";
+                /** @description Only photos with this label. */
+                label?: components["schemas"]["PhotoLabel"];
+                /** @description Only photos of this product. */
+                productId?: string;
                 page?: number;
             };
             header?: never;
@@ -15659,7 +16922,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: no file, or an unknown `kind`. */
+            /** @description `validation_failed`: no file, an unknown `kind`, a logo without its `slot`, or a `productId` that is not a product of this workspace (`not_found`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15850,6 +17113,409 @@ export interface operations {
             };
             /**
              * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    files_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceFileDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: not a photo (`only_for_photos`), or a `productId` that is not a product of this workspace (`not_found`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrandDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description One of the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_saveFonts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandFontsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrandDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_addColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandColorInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrandColorDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: `hex` is not a hex colour (`isHexColor`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brand_colors_full` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_updateColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colorId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandColorInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrandColorDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_removeColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colorId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */

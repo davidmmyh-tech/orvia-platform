@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { AiSettingsPage } from "./ai-settings.page";
-import { aiSettingsSchema, cacheShare, example, modelLabel, textModelOptions, toMicro, toRequest, usdText } from "./ai-settings.schema";
+import { aiSettingsSchema, cacheShare, example, modelLabel, priceText, textModelOptions, toMicro, toRequest, usdText } from "./ai-settings.schema";
 
 const MODEL = "anthropic:claude@haiku-4.5";
 const usage = [{ provider: "runware", complete: 12, stopped: 2, failed: 1, credits: 40, costMicroUsd: 38_500 }];
@@ -22,7 +22,37 @@ const offered = [
   { model: "anthropic:claude@sonnet-4.6", name: "Claude Sonnet 4.6", creator: "Anthropic" },
   { model: "test:model@1", name: "Test Model", creator: null },
 ];
-const modelsReply = () => ok({ text: offered });
+const IMAGE_MODEL = "test:image@1";
+const imagesOffered = [
+  { model: IMAGE_MODEL, name: "Test Image", creator: "Test Maker" },
+  { model: "test:image@2", name: "Test Image Two", creator: null },
+];
+const modelsReply = () => ok({ text: offered, image: imagesOffered, model3d: [{ model: "test:3d@1", name: "Test 3D", creator: null }] });
+const mediaNumbers = { made: 0, failed: 0, notKept: 0, costMicroUsd: 0, credits: 0 };
+const media = [
+  {
+    kind: "image",
+    provider: "runware",
+    model: IMAGE_MODEL,
+    defaultModel: IMAGE_MODEL,
+    facts: {
+      prices: [
+        { microUsd: 30_000, unit: "output", extra: false, measured: false, label: "Text to image · Low" },
+        { microUsd: 5_000, unit: "input", extra: true, measured: false, label: null },
+      ],
+      qualities: ["low", "high"],
+      maxInputs: 4,
+      fetchedAt: "2026-01-05T03:30:00.000Z",
+      changedAt: "2026-01-02T03:30:00.000Z",
+    },
+    made: 42,
+    failed: 3,
+    notKept: 1,
+    costMicroUsd: 1_260_000,
+    credits: 1_260,
+  },
+  { kind: "model3d", provider: "runware", model: "test:3d@1", defaultModel: "test:3d@1", facts: null, ...mediaNumbers },
+];
 const today = { day: "2026-01-05", spentMicroUsd: 1_250_000, capMicroUsd: 20_000_000, closed: null };
 const balance = { provider: "runware", balanceMicroUsd: 48_500_000, checkedAt: "2026-01-05T08:00:00.000Z" };
 const state = (setting: object | null, more: object = {}) => ({
@@ -30,6 +60,7 @@ const state = (setting: object | null, more: object = {}) => ({
   provider: { name: "runware", model: MODEL, defaultModel: MODEL },
   rates,
   models,
+  media,
   usage,
   today,
   balance,
@@ -37,6 +68,8 @@ const state = (setting: object | null, more: object = {}) => ({
 });
 const setting = {
   textModel: null,
+  imageModel: null,
+  model3dModel: null,
   creditMicroUsd: 1_000,
   dailyCapMicroUsd: 20_000_000,
   balanceAlertMicroUsd: null,
@@ -63,11 +96,11 @@ describe("AI settings rules", () => {
   });
 
   it("takes a model id or nothing, and sends nothing as the default", () => {
-    const values = { textModel: "", credit: "0.001", cap: "20", balanceAlert: "" };
+    const values = { textModel: "", imageModel: "", model3dModel: "", credit: "0.001", cap: "20", balanceAlert: "" };
     expect(aiSettingsSchema.safeParse(values).success).toBe(true);
     expect(aiSettingsSchema.safeParse({ ...values, textModel: "anthropic:claude@sonnet-4.6" }).success).toBe(true);
     expect(aiSettingsSchema.safeParse({ ...values, textModel: "not a model" }).success).toBe(false);
-    expect(toRequest(3, values)).toEqual({ revision: 3, textModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+    expect(toRequest(3, values)).toEqual({ revision: 3, textModel: null, imageModel: null, model3dModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
     expect(toRequest(3, { ...values, textModel: " anthropic:claude@sonnet-4.6 " }).textModel).toBe("anthropic:claude@sonnet-4.6");
   });
 
@@ -77,6 +110,12 @@ describe("AI settings rules", () => {
     expect(textModelOptions(offered, "old:model@1").at(-1)).toEqual({ model: "old:model@1", name: "old:model@1", creator: null, offered: false });
     expect(modelLabel(offered[0]!)).toBe("Claude Haiku 4.5 (Anthropic)");
     expect(modelLabel(offered[2]!)).toBe("Test Model");
+  });
+
+  it("says what a media price is charged for", () => {
+    expect(priceText({ microUsd: 30_000, unit: "output", extra: false, measured: false })).toEqual({ charged: "For the file", amount: "$0.03" });
+    expect(priceText({ microUsd: 5_000, unit: "input", extra: true, measured: false })).toEqual({ charged: "For each picture sent, added on top", amount: "$0.005" });
+    expect(priceText({ microUsd: 2_400, unit: "megapixel", extra: false, measured: true }).charged).toBe("For each megapixel, measured on one run");
   });
 
   it("works out the share of input read from the cache", () => {
@@ -145,7 +184,7 @@ describe("AiSettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
     const put = requests.find((r) => r.method === "PUT")!;
-    expect(await put.json()).toEqual({ revision: 0, textModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
+    expect(await put.json()).toEqual({ revision: 0, textModel: null, imageModel: null, model3dModel: null, creditMicroUsd: 1_000, dailyCapMicroUsd: 20_000_000, balanceAlertMicroUsd: null });
   });
 
   it("chooses the model from the provider's live text models; a refusal shows under the field and the form stays open", async () => {
@@ -178,8 +217,53 @@ describe("AiSettingsPage", () => {
     renderWithApp(<AiSettingsPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Change" }));
     // The list is asked for twice (one retry of a server error) before the page says so.
-    expect(await screen.findByText(/provider's models could not be read/, {}, { timeout: 5_000 })).toBeInTheDocument();
+    expect(await screen.findAllByText(/provider's models could not be read/, {}, { timeout: 5_000 })).toHaveLength(3);
     expect(screen.getByRole("combobox", { name: "Text model" })).toHaveTextContent("anthropic:claude@sonnet-4.6 (no longer offered)");
+  });
+
+  it("shows each kind of media: its model, its published prices and the last 30 days", async () => {
+    mockApi({ "GET /v1/admin/ai-settings": () => ok(state(setting)) });
+    renderWithApp(<AiSettingsPage />);
+    const designs = (await screen.findByRole("rowheader", { name: "Designs" })).closest("tr")!;
+    expect([...designs.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual([IMAGE_MODEL, "42", "3", "1", "1,260", "$1.26"]);
+    const low = screen.getByRole("rowheader", { name: "Text to image · Low" }).closest("tr")!;
+    expect(low).toHaveTextContent("For the file");
+    expect(low).toHaveTextContent("$0.03");
+    expect(screen.getByRole("rowheader", { name: "Standard" }).closest("tr")).toHaveTextContent("For each picture sent, added on top");
+    // The 3D model was never used, so its prices are not read yet.
+    expect(screen.getByText(/Not read yet\./)).toBeInTheDocument();
+    expect(screen.getByText("Design model").parentElement).toHaveTextContent(`Default (${IMAGE_MODEL})`);
+  });
+
+  it("hides the media models when no media provider is set, and says so", async () => {
+    const off = media.map((kind) => ({ ...kind, provider: null, model: null, defaultModel: null, facts: null }));
+    mockApi({ "GET /v1/admin/ai-settings": () => ok(state(setting, { media: off })), "GET /v1/admin/ai-settings/models": modelsReply });
+    renderWithApp(<AiSettingsPage />);
+    expect(await screen.findByText(/No media provider is set on the server/)).toBeInTheDocument();
+    expect(screen.queryByText("Design model")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(await screen.findByRole("combobox", { name: "Text model" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Design model" })).not.toBeInTheDocument();
+  });
+
+  it("chooses the design model from the provider's live image models", async () => {
+    const requests = mockApi({
+      "GET /v1/admin/ai-settings": () => ok(state(setting)),
+      "GET /v1/admin/ai-settings/models": modelsReply,
+      "PUT /v1/admin/ai-settings": () => ok(state({ ...setting, imageModel: "test:image@2", revision: 3 })),
+    });
+    renderWithApp(<AiSettingsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    const select = screen.getByRole("combobox", { name: "Design model" });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(select).toHaveTextContent("Default (Test Image)");
+    expect(screen.getByRole("combobox", { name: "3D model" })).toHaveTextContent("Default (Test 3D)");
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    fireEvent.keyDown(await screen.findByRole("option", { name: "Test Image Two" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
+    expect(await requests.find((r) => r.method === "PUT")!.json()).toMatchObject({ revision: 2, textModel: null, imageModel: "test:image@2", model3dModel: null });
+    expect((await screen.findByText("Design model")).parentElement).toHaveTextContent("test:image@2");
   });
 
   it("shows today's cost against the cap and the provider balance", async () => {

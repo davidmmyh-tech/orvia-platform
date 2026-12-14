@@ -11,6 +11,11 @@ export const AiEvent = {
   ratesReadFailed: "ai.rates_read_failed",
   spendChecked: "ai.spend_checked",
   spendCheckFailed: "ai.spend_check_failed",
+  /** A picture or a 3D model was made, or was not. Ids, the model, the cost and the size: never the prompt. */
+  mediaMade: "ai.media_made",
+  mediaFailed: "ai.media_failed",
+  /** Made and paid for at the provider, and then not kept. */
+  mediaNotStored: "ai.media_not_stored",
 } as const;
 
 /** Feedback on outputs. Ids and the rating only: never the notes. */

@@ -8,6 +8,7 @@ import {
   Activity,
   Building2,
   CalendarClock,
+  HardDrive,
   CreditCard,
   FileText,
   KeyRound,
@@ -126,6 +127,12 @@ function AppShell() {
             <Link to="/flags" className={sideNavLinkClassName}>
               <ToggleRight aria-hidden />
               Feature flags
+            </Link>
+          )}
+          {staff.role === "admin" && (
+            <Link to="/storage" className={sideNavLinkClassName}>
+              <HardDrive aria-hidden />
+              File storage
             </Link>
           )}
           {staff.role === "admin" && (

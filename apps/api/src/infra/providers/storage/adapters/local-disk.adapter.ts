@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
+import type { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { assertStorageKey, assertStoragePrefix, type FileStorage, StorageErrorCode, StorageOperation, type StoredBlob } from "../file-storage.port";
@@ -10,6 +12,8 @@ import { assertStorageKey, assertStoragePrefix, type FileStorage, StorageErrorCo
 export const TMP_FOLDER = "tmp";
 
 const isMissing = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
+/** A large blob may take minutes to write; still one try. */
+const ONCE_SLOW = { attempts: 1, timeoutMs: 30 * 60_000 };
 /** One try: a disk that fails now fails again at once, and a rename is not worth repeating blindly. */
 const ONCE = { attempts: 1, timeoutMs: 30_000 };
 
@@ -42,6 +46,28 @@ export class LocalDiskStorage implements FileStorage {
     });
   }
 
+  putStream(key: string, body: Readable): Promise<number> {
+    return this.call(
+      StorageOperation.put,
+      async () => {
+        const target = this.pathOf(key);
+        const tmp = join(this.root, TMP_FOLDER, randomUUID());
+        await mkdir(dirname(tmp), { recursive: true });
+        await mkdir(dirname(target), { recursive: true });
+        try {
+          await pipeline(body, createWriteStream(tmp));
+          const { size } = await stat(tmp);
+          await rename(tmp, target);
+          return size;
+        } catch (error) {
+          body.destroy();
+          await rm(tmp, { force: true }).catch(() => undefined);
+          throw error;
+        }
+      },
+      ONCE_SLOW,
+    );
+  }
   get(key: string): Promise<StoredBlob> {
     return this.call(StorageOperation.get, async () => {
       const path = this.pathOf(key);
@@ -79,7 +105,7 @@ export class LocalDiskStorage implements FileStorage {
   }
 
   /** Removes uploads in progress older than `olderThanMs` (a write that never finished). Returns how many. */
-  async clearTmp(olderThanMs: number, now: number): Promise<number> {
+  async clearUnfinished(olderThanMs: number, now: number): Promise<number> {
     const folder = join(this.root, TMP_FOLDER);
     const names = await readdir(folder).catch(() => [] as string[]);
     let removed = 0;
@@ -102,8 +128,8 @@ export class LocalDiskStorage implements FileStorage {
     return path;
   }
 
-  private call<T>(operation: string, run: () => Promise<T>): Promise<T> {
-    return callProvider({ provider: this.name, operation, log: this.options.log, policy: ONCE }, async () => {
+  private call<T>(operation: string, run: () => Promise<T>, policy = ONCE): Promise<T> {
+    return callProvider({ provider: this.name, operation, log: this.options.log, policy }, async () => {
       try {
         return await run();
       } catch (error) {

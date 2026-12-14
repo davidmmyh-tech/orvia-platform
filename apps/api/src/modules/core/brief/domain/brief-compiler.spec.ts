@@ -103,4 +103,35 @@ describe("compileBrief", () => {
     );
     expect(estimateBriefTokens(compileBrief(max, products))).toBeLessThan(2_500);
   });
+
+  describe("the brand", () => {
+    const color = (hex: string, role: "main" | "accent" | "background" | "text" | "other" | null, name: string | null = null) => ({ hex, name, role });
+
+    it("carries the colours that have a role, in role order, and the fonts by name", () => {
+      const brand = { colors: [color("#C9A227", "accent", "Gold"), color("#EEEEEE", null, "Spare"), color("#1A2B3C", "main", "Deep navy"), color("#FFFFFF", "background")], headingFont: "Cairo", bodyFont: "Tajawal" };
+      const lines = compileBrief(full, [product()], brand).split("\n");
+      expect(lines.slice(-2)).toEqual(["Brand colours: main #1A2B3C (Deep navy), accent #C9A227 (Gold), background #FFFFFF", "Fonts: headings Cairo, body Tajawal"]);
+      expect(lines.join("\n")).not.toContain("#EEEEEE");
+    });
+
+    it("adds nothing for a brand with no roles and no fonts, so the block is as it was", () => {
+      const none = { colors: [color("#EEEEEE", null)], headingFont: null, bodyFont: null };
+      expect(compileBrief(full, [product()], none)).toBe(compileBrief(full, [product()]));
+      expect(compileBrief(empty, [], { ...none, bodyFont: "Rubik" })).toBe("BRAND BRIEF\nFonts: body Rubik");
+    });
+
+    it("lists at most 12 colours and counts the rest, so a long palette stays short", () => {
+      const colors = Array.from({ length: 40 }, (_, i) => color(`#0000${String(i).padStart(2, "0")}`, "other"));
+      const line = compileBrief(empty, [], { colors, headingFont: null, bodyFont: null }).split("\n")[1]!;
+      expect(line.match(/#/g)).toHaveLength(12);
+      expect(line.endsWith("and 28 more, not listed")).toBe(true);
+    });
+
+    it("is labelled in Arabic when the content is Arabic only", () => {
+      const arabic = { ...empty, audience: { who: "مشترو الهدايا", why: "هدية تدوم", language: "ar" as const, dialect: "egyptian" as const } };
+      const text = compileBrief(arabic, [], { colors: [color("#1A2B3C", "main")], headingFont: "Cairo", bodyFont: null });
+      expect(text).toContain("ألوان العلامة: أساسي #1A2B3C");
+      expect(text).toContain("الخطوط: العناوين Cairo");
+    });
+  });
 });

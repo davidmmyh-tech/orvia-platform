@@ -37,17 +37,36 @@ describe("renderEmail", () => {
       workspace: "Test Business 1",
       dueAt: "2026-12-26T00:00:00.000Z",
       userGoes: true,
+      expiresOn: "2026-12-26T00:00:00.000Z",
       link: "http://dashboard.test/l",
       signInLink: "http://dashboard.test/sign-in",
       resetLink: "http://dashboard.test/forgot-password",
     };
-    const templates = ["verify_email", "signup_attempt_existing", "password_reset", "password_changed", "sign_in_blocked", "confirm_email_change", "email_change_existing", "email_changed", "invite", "member_removed", "role_changed", "workspace_deleted", "account_deletion_started", "account_deletion_canceled", "account_deleted", "user_deleted"] as const;
+    const templates = ["verify_email", "signup_attempt_existing", "password_reset", "password_changed", "sign_in_blocked", "confirm_email_change", "email_change_existing", "email_changed", "invite", "member_removed", "role_changed", "workspace_deleted", "account_deletion_started", "account_deletion_canceled", "account_deleted", "user_deleted", "export_ready"] as const;
     for (const template of templates) {
       for (const locale of ["en", "ar"] as const) {
         const { subject, text } = renderEmail({ template, to: "owner@example.test", locale, params } as unknown as EmailMessage);
         expect(subject.length).toBeGreaterThan(0);
         expect(text).toContain("Test Owner");
       }
+    }
+  });
+
+  it("tells the owner of a gift in both languages: what it is, and staff's note when there is one", () => {
+    const gift = (feature: string, quantity: number, locale: "en" | "ar", message: string | null = null) =>
+      renderEmail({ template: "gift_received", to: "owner@example.test", locale, params: { name: "Test Owner", feature, quantity, message, link: "http://dashboard.test/l" } } as unknown as EmailMessage);
+    expect(gift("aiCredits", 1500, "en").subject).toBe("A gift from Orvia for your account");
+    expect(gift("aiCredits", 1500, "en").text).toContain("1,500 AI credits. They never expire");
+    expect(gift("storageMb", 500, "en").text).toContain("500 MB of extra storage");
+    expect(gift("users", 1, "en").text).toContain("room for 1 more person");
+    expect(gift("workspaces", 2, "en").text).toContain("2 more workspaces");
+    expect(gift("users", 2, "en").text).not.toContain("A note from our team");
+    expect(gift("users", 2, "en", "Sorry for Tuesday.").text).toContain("A note from our team: Sorry for Tuesday.");
+    for (const feature of ["aiCredits", "storageMb", "users", "workspaces"]) {
+      const { subject, text } = gift(feature, 3, "ar", "شكرًا لصبركم.");
+      expect(subject).toBe("هدية من أورفيا لحسابك");
+      expect(text).toContain("Test Owner");
+      expect(text).toContain("ملاحظة من فريقنا: شكرًا لصبركم.");
     }
   });
 

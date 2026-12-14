@@ -7,10 +7,10 @@ import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/au
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import type { AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
+import type { AccountGiftDto, AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
 import { EntitlementsEvent } from "./entitlements.events";
 import { accountNotFound, limitReached, planRequired, storageFull } from "./errors";
-import { allows, asBoughtAddOn, type CountedFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides } from "./limit-rules";
+import { allows, asBoughtAddOn, type CountedFeature, type ExtraFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -23,6 +23,8 @@ export interface Plan {
   overridden: Set<LimitFeature>;
   /** People and workspaces bought as add-ons, already in `limits`. */
   addOns: Record<CountedFeature, number>;
+  /** People, workspaces and MB of storage staff gave, already in `limits`. Given credits are in the balance. */
+  gifts: Record<ExtraFeature, number>;
 }
 
 /** The two credit balances as the apps show them. Monthly credits count only while there is a plan. */
@@ -31,9 +33,9 @@ export function toCreditsDto(balance: { monthly: number; packs: number; nextRese
   return {
     unlimited: credits?.unlimited ?? false,
     allowance: credits && !credits.unlimited ? credits.max : null,
-    monthly: plan.limits ? (balance?.monthly ?? 0) : 0,
+    monthly: plan.source !== "none" ? (balance?.monthly ?? 0) : 0,
     packs: balance?.packs ?? 0,
-    nextResetAt: plan.limits ? (balance?.nextResetAt ?? null) : null,
+    nextResetAt: plan.source !== "none" ? (balance?.nextResetAt ?? null) : null,
   };
 }
 
@@ -65,7 +67,7 @@ export class Entitlements {
 
   async plan(accountId: string, db: Db = this.prisma): Promise<Plan> {
     const now = this.clock.now();
-    const [subscription, trial, overrides, bought] = await Promise.all([
+    const [subscription, trial, overrides, bought, given] = await Promise.all([
       db.subscription.findFirst({
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
         select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true } } },
@@ -73,11 +75,17 @@ export class Entitlements {
       db.accountTrial.findUnique({ where: { accountId }, select: { endsAt: true, replacedAt: true, limits: true } }),
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
       db.accountAddOn.groupBy({ by: ["feature"], where: { accountId, removedAt: null, feature: { in: ["users", "workspaces"] } }, _sum: { quantity: true } }),
+      db.accountGift.groupBy({ by: ["feature"], where: { accountId, revokedAt: null }, _sum: { quantity: true } }),
     ]);
+    const gifts: Record<ExtraFeature, number> = { users: 0, workspaces: 0, storageMb: 0 };
+    for (const row of given) if (row.feature !== "aiCredits") gifts[row.feature] = row._sum.quantity ?? 0;
     const addOns: Record<CountedFeature, number> = { users: 0, workspaces: 0 };
     for (const row of bought) if (row.feature === "users" || row.feature === "workspaces") addOns[row.feature] = row._sum.quantity ?? 0;
     const source = planSource(subscription?.status ?? null, trial, now);
-    const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : null;
+    // With no plan, gifts still work (gifts.md, decided 2026-12-14): they are the account's whole
+    // limit, on a base of nothing. Add-ons and overrides wait for a plan.
+    const giftsOnly = source === "none" && given.length > 0;
+    const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : giftsOnly ? parseLimits(null) : null;
     const replaced: Partial<Limits> = {};
     for (const row of overrides) {
       const limit = parseLimit(row.limit);
@@ -86,11 +94,12 @@ export class Entitlements {
     return {
       source,
       // Overrides change a plan's limits; they never make a plan where there is none. Add-ons
-      // (paid, for good) add on top of whatever the limit is, the override included.
-      limits: base ? withAddOns(withOverrides(base, replaced), addOns) : null,
+      // (paid, for good) and gifts add on top of whatever the limit is, the override included.
+      limits: !base ? null : giftsOnly ? withAddOns(base, gifts) : withAddOns(withOverrides(base, replaced), { users: addOns.users + gifts.users, workspaces: addOns.workspaces + gifts.workspaces, storageMb: gifts.storageMb }),
       trialEndsAt: source === "trial" && trial ? trial.endsAt : null,
-      overridden: new Set(Object.keys(replaced) as LimitFeature[]),
+      overridden: new Set(giftsOnly ? [] : (Object.keys(replaced) as LimitFeature[])),
       addOns,
+      gifts,
     };
   }
 
@@ -185,7 +194,9 @@ export class Entitlements {
         used: used[feature],
         overridden: plan.overridden.has(feature),
         addOns: feature === "users" || feature === "workspaces" ? plan.addOns[feature] : 0,
+        gifts: feature === "aiCredits" ? 0 : plan.gifts[feature],
       })),
+      gifts: (await db.accountGift.findMany({ where: { accountId, revokedAt: null }, orderBy: { givenAt: "desc" }, take: 50, select: { id: true, feature: true, quantity: true, message: true, givenAt: true } })) satisfies UsageDto["gifts"],
       credits: toCreditsDto(balance, plan),
       storage: toStorageUsage(plan, storageBytes),
     };
@@ -194,13 +205,14 @@ export class Entitlements {
   /** Staff's view of one account: its trial, usage and overrides. */
   async forStaff(accountId: string): Promise<AccountLimitsDto> {
     await this.assertAccount(accountId);
-    const [trial, usage, overrides, addOns] = await Promise.all([
+    const [trial, usage, overrides, addOns, gifts] = await Promise.all([
       this.prisma.accountTrial.findUnique({ where: { accountId }, select: { startsAt: true, endsAt: true, days: true, replacedAt: true } }),
       this.usage(accountId),
       this.prisma.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true, reason: true, setAt: true, setById: true } }),
       this.prisma.accountAddOn.findMany({ where: { accountId }, orderBy: { boughtAt: "desc" }, select: { id: true, feature: true, quantity: true, credits: true, paymentId: true, boughtAt: true, removedAt: true } }),
+      this.prisma.accountGift.findMany({ where: { accountId }, orderBy: { givenAt: "desc" } }),
     ]);
-    const staffIds = [...new Set(overrides.map((o) => o.setById))];
+    const staffIds = [...new Set([...overrides.map((o) => o.setById), ...gifts.flatMap((g) => (g.revokedById ? [g.givenById, g.revokedById] : [g.givenById]))])];
     const staff = staffIds.length ? await this.prisma.staffUser.findMany({ where: { id: { in: staffIds } }, select: { id: true, displayName: true } }) : [];
     const nameOf = new Map(staff.map((s) => [s.id, s.displayName]));
     const order = (feature: LimitFeature) => LIMIT_FEATURES.indexOf(feature);
@@ -214,6 +226,21 @@ export class Entitlements {
         })
         .sort((a, b) => order(a.feature) - order(b.feature)),
       addOns: addOns.map(asBoughtAddOn),
+      gifts: gifts.map(
+        (g): AccountGiftDto => ({
+          id: g.id,
+          feature: g.feature,
+          quantity: g.quantity,
+          reason: g.reason,
+          message: g.message,
+          givenAt: g.givenAt,
+          givenByName: nameOf.get(g.givenById) ?? null,
+          revokedAt: g.revokedAt,
+          revokedByName: g.revokedById ? (nameOf.get(g.revokedById) ?? null) : null,
+          revokeReason: g.revokeReason,
+          takenBack: g.takenBack,
+        }),
+      ),
     };
   }
 

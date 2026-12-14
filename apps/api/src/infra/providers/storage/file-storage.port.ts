@@ -34,6 +34,11 @@ export interface FileStorage {
    * half a file, and a failed write leaves nothing at the key. Throws ProviderUnavailable.
    */
   put(key: string, body: Buffer): Promise<void>;
+  /**
+   * The same as `put`, from a stream: for a blob too large to hold in memory (an account's export).
+   * All or nothing too: a stream that fails leaves nothing at the key. Returns the bytes written.
+   */
+  putStream(key: string, body: Readable): Promise<number>;
   /** Throws ProviderRejected (`storage_not_found`) when nothing is at the key, ProviderUnavailable otherwise. */
   get(key: string): Promise<StoredBlob>;
   /** Removes the blob. A key with nothing at it is not an error: deleting twice is safe. */
@@ -45,6 +50,11 @@ export interface FileStorage {
    * storage has none: the API then serves the blob itself.
    */
   signedUrl(key: string, expiresInSeconds: number): Promise<string | null>;
+  /**
+   * Removes writes that never finished and are older than `olderThanMs` at `now` (epoch ms).
+   * Returns how many. A storage that keeps no half-written blobs returns 0.
+   */
+  clearUnfinished(olderThanMs: number, now: number): Promise<number>;
 }
 
 const KEY = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;

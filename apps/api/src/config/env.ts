@@ -2,6 +2,7 @@ import { z } from "zod";
 import { EMAIL_PROVIDER_NAMES } from "@/infra/providers/email/email-provider.port";
 import { TEXT_MODEL_ADAPTER_NAMES, TEXT_MODEL_DEFAULT_PROVIDER } from "@/infra/providers/ai/text-model.port";
 import { AI_ACCOUNT_ADAPTER_NAMES, AI_ACCOUNT_DEFAULT_PROVIDER } from "@/infra/providers/ai-account/ai-account.port";
+import { MEDIA_ADAPTER_NAMES, MEDIA_DEFAULT_PROVIDER } from "@/infra/providers/media/media.port";
 import { PAYMENT_ADAPTER_NAMES } from "@/infra/providers/payments/payment-provider.port";
 import { STORAGE_ADAPTER_NAMES } from "@/infra/providers/storage/file-storage.port";
 
@@ -32,6 +33,7 @@ const SIMULATION_SWITCHES = [
   ["PAYMENTS_GLOBAL_PROVIDER", "PAYMENTS_PROVIDER_SIMULATION_ENABLED"],
   ["AI_TEXT_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
   ["AI_ACCOUNT_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
+  ["AI_MEDIA_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
   ["STORAGE_PROVIDER", "STORAGE_PROVIDER_SIMULATION_ENABLED"],
 ] as const;
 
@@ -149,7 +151,13 @@ export const envSchema = z
      * Unset: the default real provider when AI_PROVIDER_API_KEY is set, else `simulated` with simulations on, else `disabled`.
      */
     AI_ACCOUNT_PROVIDER: optional(z.enum(AI_ACCOUNT_ADAPTER_NAMES)),
-    /** The AI provider's API key, for text and for the account. Required with a real AI provider. Never logged, never sent to a browser. */
+    /**
+     * Who makes images and 3D models (docs/features/ai-media.md): a real provider (MEDIA_ADAPTER_NAMES; needs AI_PROVIDER_API_KEY),
+     * `simulated` (tests; needs SIMULATIONS_ENABLED) or `disabled` (designs and 3D models refused).
+     * Unset: the default real provider when AI_PROVIDER_API_KEY is set, else `simulated` with simulations on, else `disabled`.
+     */
+    AI_MEDIA_PROVIDER: optional(z.enum(MEDIA_ADAPTER_NAMES)),
+    /** The AI provider's API key, for text, media and the account. Required with a real AI provider. Never logged, never sent to a browser. */
     AI_PROVIDER_API_KEY: optional(z.string().min(20)),
     /**
      * Where files are kept (docs/features/files-and-storage.md): `local` (a folder, STORAGE_LOCAL_DIR) or
@@ -177,7 +185,7 @@ export const envSchema = z
     if (env.APP_ENV === "production" && env.SIMULATIONS_ENABLED) {
       ctx.addIssue({ code: "custom", path: ["SIMULATIONS_ENABLED"], message: "must be off in production" });
     }
-    for (const key of ["AI_TEXT_PROVIDER", "AI_ACCOUNT_PROVIDER"] as const) {
+    for (const key of ["AI_TEXT_PROVIDER", "AI_ACCOUNT_PROVIDER", "AI_MEDIA_PROVIDER"] as const) {
       if (real(env[key]) && !env.AI_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["AI_PROVIDER_API_KEY"], message: `required with ${key}=${env[key]}` });
     }
     for (const [key, own] of SIMULATION_SWITCHES) {
@@ -235,6 +243,7 @@ export const envSchema = z
       PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? payments,
       AI_TEXT_PROVIDER: env.AI_TEXT_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? TEXT_MODEL_DEFAULT_PROVIDER : fallback),
       AI_ACCOUNT_PROVIDER: env.AI_ACCOUNT_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? AI_ACCOUNT_DEFAULT_PROVIDER : fallback),
+      AI_MEDIA_PROVIDER: env.AI_MEDIA_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? MEDIA_DEFAULT_PROVIDER : fallback),
       STORAGE_PROVIDER: env.STORAGE_PROVIDER ?? ("local" as const),
       STORAGE_LOCAL_DIR: env.STORAGE_LOCAL_DIR ?? ".storage",
     };

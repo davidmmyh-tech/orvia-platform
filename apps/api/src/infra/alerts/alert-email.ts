@@ -33,6 +33,14 @@ const COPY: Record<StaffAlertKindName, (detail: Record<string, unknown>) => Copy
       "Holds use the new prices from now. Check what one credit covers in the admin, under AI.",
     ],
   }),
+  ai_media_price_changed: (d) => ({
+    subject: "Orvia: an AI media model's price changed",
+    lines: [
+      `The provider's published prices for ${word(d.model, "a model")} changed.`,
+      `Its highest listed price went from ${usdExact(d.highestBefore)} to ${usdExact(d.highestAfter)}.`,
+      "Holds use the new prices from now. See the price list in the admin, under AI.",
+    ],
+  }),
   ai_rates_unreadable: (d) => ({
     subject: "Orvia: an AI model's prices could not be read",
     lines: [`Reading the provider's prices for ${word(d.model, "a model")} failed (${word(d.errorCode, "unknown error")}).`, "AI keeps working on the prices last read. If none were ever read for this model, AI actions are refused."],

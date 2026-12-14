@@ -124,8 +124,10 @@ describe("validateEnv", () => {
 
   it("runs a simulator only with both switches: the one for all, and the capability's own", () => {
     const only = { ...base, EMAIL_PROVIDER_SIMULATION_ENABLED: "true", PAYMENTS_PROVIDER_SIMULATION_ENABLED: "false", AI_PROVIDER_SIMULATION_ENABLED: "false" };
-    expect(validateEnv(only)).toMatchObject({ EMAIL_PROVIDER: "simulated", PAYMENTS_EGYPT_PROVIDER: "disabled", PAYMENTS_GLOBAL_PROVIDER: "disabled", AI_TEXT_PROVIDER: "disabled", AI_ACCOUNT_PROVIDER: "disabled" });
+    expect(validateEnv(only)).toMatchObject({ EMAIL_PROVIDER: "simulated", PAYMENTS_EGYPT_PROVIDER: "disabled", PAYMENTS_GLOBAL_PROVIDER: "disabled", AI_TEXT_PROVIDER: "disabled", AI_ACCOUNT_PROVIDER: "disabled", AI_MEDIA_PROVIDER: "disabled" });
     expect(() => validateEnv({ ...only, AI_TEXT_PROVIDER: "simulated" })).toThrow(/AI_TEXT_PROVIDER: simulated needs AI_PROVIDER_SIMULATION_ENABLED=true/);
+    expect(() => validateEnv({ ...only, AI_MEDIA_PROVIDER: "simulated" })).toThrow(/AI_MEDIA_PROVIDER: simulated needs AI_PROVIDER_SIMULATION_ENABLED=true/);
+    expect(() => validateEnv({ ...only, AI_MEDIA_PROVIDER: "runware" })).toThrow(/AI_PROVIDER_API_KEY: required with AI_MEDIA_PROVIDER=runware/);
     expect(() => validateEnv({ ...only, PAYMENTS_GLOBAL_PROVIDER: "simulated" })).toThrow(/PAYMENTS_GLOBAL_PROVIDER: simulated needs PAYMENTS_PROVIDER_SIMULATION_ENABLED=true/);
     expect(() => validateEnv({ ...base, EMAIL_PROVIDER_SIMULATION_ENABLED: "false" })).toThrow(/EMAIL_PROVIDER: required unless/);
   });

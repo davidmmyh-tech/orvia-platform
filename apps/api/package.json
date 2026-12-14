@@ -17,6 +17,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "prisma": "prisma studio",
     "openapi:generate": "pnpm build && node dist/scripts/openapi.js",
     "staff:create": "node dist/scripts/staff-create.js",
     "staff:reset-password": "node dist/scripts/staff-reset-password.js",

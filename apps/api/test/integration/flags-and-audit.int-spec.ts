@@ -32,6 +32,7 @@ describe("Feature flags and audit events (integration)", () => {
         { key: "ai_feedback", enabled: false, updatedAt: null, updatedById: null },
         { key: "workspace_brief", enabled: false, updatedAt: null, updatedById: null },
         { key: "brand_assets", enabled: false, updatedAt: null, updatedById: null },
+        { key: "ai_media", enabled: false, updatedAt: null, updatedById: null },
         { key: "retention_paused", enabled: false, updatedAt: null, updatedById: null },
       ]);
     });
@@ -40,7 +41,7 @@ describe("Feature flags and audit events (integration)", () => {
       await t.setFlag("customer_signup", true);
       await t.setFlag("account_purge_paused", true);
       const res = await t.http().get("/v1/flags").expect(200);
-      expect(res.body.data).toEqual({ customer_signup: true, customer_invites: false, account_recovery: false, customer_subscriptions: false, add_ons: false, ai_chat: false, ai_feedback: false, workspace_brief: false, brand_assets: false });
+      expect(res.body.data).toEqual({ customer_signup: true, customer_invites: false, account_recovery: false, customer_subscriptions: false, add_ons: false, ai_chat: false, ai_feedback: false, workspace_brief: false, brand_assets: false, ai_media: false });
     });
 
     it("an admin turns a flag on and off; each change is one audit event with the request id", async () => {

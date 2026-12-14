@@ -8,8 +8,7 @@ import { AcceptInviteController } from "./features/accept-invite/accept-invite.c
 import { AcceptInviteService } from "./features/accept-invite/accept-invite.service";
 import { AccountDeletionController } from "./features/account-deletion/account-deletion.controller";
 import { DeleteMeController } from "./features/delete-me/delete-me.controller";
-import { BriefModule } from "@/modules/core/brief/brief.module";
-import { AccountExport } from "./features/export/account-export";
+import { ExportsModule } from "@/modules/core/exports/exports.module";
 import { ExportController } from "./features/export/export.controller";
 import { InvitesController } from "./features/invites/invites.controller";
 import { InvitesService } from "./features/invites/invites.service";
@@ -19,8 +18,8 @@ import { WorkspacesController } from "./features/workspaces/workspaces.controlle
 
 /** Dashboard routes for members, invites, workspaces and account deletion. */
 @Module({
-  imports: [AccountsModule, CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule, BriefModule],
+  imports: [AccountsModule, CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule, ExportsModule],
   controllers: [MembersController, InvitesController, AcceptInviteController, WorkspacesController, AccountDeletionController, ExportController, DeleteMeController],
-  providers: [MembersService, InvitesService, AcceptInviteService, AccountExport],
+  providers: [MembersService, InvitesService, AcceptInviteService],
 })
 export class CustomerAccountsModule {}

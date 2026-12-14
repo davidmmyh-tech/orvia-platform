@@ -26,6 +26,14 @@ export const aiRules = moduleRules("ai", [
     reason: "A single current row per model, replaced at every reading. Public prices, nothing of a customer.",
     reviewBy: "2027-12-01",
   }),
+  keep({
+    id: "ai.media_models",
+    model: "AiMediaModel",
+    personalData: false,
+    description: "The published prices of each AI media model used, and what it accepts: one row per model.",
+    reason: "A single current row per model, replaced at every reading. Public prices, nothing of a customer.",
+    reviewBy: "2027-12-01",
+  }),
   age({
     id: "ai.calls",
     model: "AiCall",

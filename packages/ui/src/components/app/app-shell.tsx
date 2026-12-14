@@ -58,6 +58,13 @@ type ShellProps = {
    * folds into a top bar.
    */
   layout?: "header" | "side";
+  /**
+   * Side layout: the page fills the space beside the side bar and under the top bar, edge to
+   * edge, with no padding or width limit of the shell's: for a page that is a workspace of its
+   * own (the chat) and lays out its own columns. The shell is then as tall as the screen and
+   * `main` a column, so the page takes what is left (`flex-1 min-h-0`) and scrolls inside.
+   */
+  flush?: boolean;
 };
 
 /**
@@ -86,7 +93,7 @@ function HeaderShell({ brand, nav, actions, children }: Omit<ShellProps, "layout
   );
 }
 
-function SideShell({ brand, topBar, user, nav, navLabel, actions, children }: Omit<ShellProps, "layout">) {
+function SideShell({ brand, topBar, user, nav, navLabel, actions, children, flush }: Omit<ShellProps, "layout">) {
   const fallback = (
     <>
       {actions}
@@ -94,8 +101,8 @@ function SideShell({ brand, topBar, user, nav, navLabel, actions, children }: Om
     </>
   );
   return (
-    <div className="min-h-dvh lg:flex">
-      <aside className="flex flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
+    <div className={flush ? "flex h-dvh flex-col overflow-hidden lg:flex-row" : "min-h-dvh lg:flex"}>
+      <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-card px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:gap-7 lg:border-e lg:border-b-0 lg:py-6">
         <div className="flex items-center justify-between gap-3 px-2">
           {brand}
           <div className="flex items-center gap-2 lg:hidden">{user ? user("corner") : fallback}</div>
@@ -107,15 +114,19 @@ function SideShell({ brand, topBar, user, nav, navLabel, actions, children }: Om
         )}
         <div className={user ? "mt-auto hidden border-t border-border pt-3 lg:block" : "mt-auto hidden flex-col gap-3 border-t border-border px-2 pt-4 lg:flex"}>{user ? user("foot") : fallback}</div>
       </aside>
-      <div className="min-w-0 flex-1">
+      <div className={flush ? "flex min-h-0 min-w-0 flex-1 flex-col" : "min-w-0 flex-1"}>
         {topBar && (
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4 lg:px-8">
             {topBar}
           </header>
         )}
-        <main className="px-6 pt-7 pb-12 lg:px-8">
-          <div className="mx-auto max-w-6xl">{children}</div>
-        </main>
+        {flush ? (
+          <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+        ) : (
+          <main className="px-6 pt-7 pb-12 lg:px-8">
+            <div className="mx-auto max-w-6xl">{children}</div>
+          </main>
+        )}
       </div>
     </div>
   );

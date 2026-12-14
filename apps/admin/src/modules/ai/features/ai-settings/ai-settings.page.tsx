@@ -15,10 +15,11 @@ import {
   TableRowHeader,
 } from "@orvia/ui/ui/table";
 import type { ReactNode } from "react";
-import { Controller, useWatch } from "react-hook-form";
+import { type Control, Controller, type FieldError, useWatch } from "react-hook-form";
 import { errorText } from "@/lib/error-text";
 import type { AiSettingsState } from "../../shared/ai.service";
-import { cacheShare, example, modelLabel, usdText } from "./ai-settings.schema";
+import { type AiSettingsValues, cacheShare, example, modelLabel, type textModelOptions, usdText } from "./ai-settings.schema";
+import { MediaModels } from "./media-models";
 import { useAiSettings } from "./use-ai-settings";
 
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
@@ -58,6 +59,8 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
   const errors = page.form.formState.errors;
   const preview = example(data.rates, credit ?? "");
   const defaultModel = data.provider.defaultModel;
+  const mediaOf = (kind: "image" | "model3d") => data.media.find((item) => item.kind === kind);
+  const modelsHint = (otherwise: string) => (page.models.error != null ? `The provider's models could not be read (${errorText(page.models.error)}). The model stays as it is.` : otherwise);
 
   return (
     <section className="space-y-6">
@@ -80,6 +83,7 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
       </Alert>
       <Today data={data} check={page.balanceCheck} />
       <ModelPrices data={data} refresh={page.ratesRefresh} />
+      <MediaModels media={data.media} />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -100,36 +104,19 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
                 </p>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  id="ai-text-model"
-                  label="Text model"
-                  hint={
-                    page.models.error != null
-                      ? `The provider's models could not be read (${errorText(page.models.error)}). The model stays as it is.`
-                      : "The model that answers in chat, from the provider's live text models. Its prices are read when you save."
-                  }
-                  error={errors.textModel}
-                >
-                  <Controller
-                    control={page.form.control}
-                    name="textModel"
-                    render={({ field }) => (
-                      <Select value={field.value === "" ? DEFAULT_MODEL : field.value} onValueChange={(value) => field.onChange(value === DEFAULT_MODEL ? "" : value)} disabled={page.models.loading}>
-                        <SelectTrigger className="w-full" onBlur={field.onBlur} {...fieldAria("ai-text-model", { hint: "set", error: errors.textModel })}>
-                          <SelectValue placeholder={page.models.loading ? "Reading the provider's models" : undefined} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={DEFAULT_MODEL}>{`Default${defaultModel ? ` (${page.models.options.find((option) => option.model === defaultModel)?.name ?? defaultModel})` : ""}`}</SelectItem>
-                          {page.models.options.map((option) => (
-                            <SelectItem key={option.model} value={option.model}>
-                              {option.offered ? modelLabel(option) : `${option.model} (no longer offered)`}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
+                <Field id="ai-text-model" label="Text model" hint={modelsHint("The model that answers in chat, from the provider's live text models. Its prices are read when you save.")} error={errors.textModel}>
+                  <ModelSelect id="ai-text-model" name="textModel" control={page.form.control} options={page.models.options} defaultModel={defaultModel} loading={page.models.loading} error={errors.textModel} />
                 </Field>
+                {mediaOf("image")?.provider != null && (
+                  <Field id="ai-image-model" label="Design model" hint={modelsHint("The model that makes pictures, from the provider's live image models. Its prices are read when you save.")} error={errors.imageModel}>
+                    <ModelSelect id="ai-image-model" name="imageModel" control={page.form.control} options={page.models.image} defaultModel={mediaOf("image")?.defaultModel ?? null} loading={page.models.loading} error={errors.imageModel} />
+                  </Field>
+                )}
+                {mediaOf("model3d")?.provider != null && (
+                  <Field id="ai-model3d-model" label="3D model" hint={modelsHint("The model that makes 3D models, from the provider's live 3D models. Its prices are read when you save.")} error={errors.model3dModel}>
+                    <ModelSelect id="ai-model3d-model" name="model3dModel" control={page.form.control} options={page.models.model3d} defaultModel={mediaOf("model3d")?.defaultModel ?? null} loading={page.models.loading} error={errors.model3dModel} />
+                  </Field>
+                )}
                 <TextField
                   id="ai-credit"
                   label="One credit covers (USD)"
@@ -180,6 +167,13 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
                 {(
                   [
                     ["Text model", saved.textModel ?? `Default${defaultModel ? ` (${defaultModel})` : ""}`],
+                    ...(["image", "model3d"] as const)
+                      .filter((kind) => mediaOf(kind)?.provider != null)
+                      .map((kind) => {
+                        const chosen = kind === "image" ? saved.imageModel : saved.model3dModel;
+                        const fallback = mediaOf(kind)?.defaultModel;
+                        return [kind === "image" ? "Design model" : "3D model", chosen ?? `Default${fallback ? ` (${fallback})` : ""}`] as const;
+                      }),
                     ["One credit covers", usd(saved.creditMicroUsd)],
                     ["Daily cap", usd(saved.dailyCapMicroUsd)],
                     ["Balance alert below", usd(saved.balanceAlertMicroUsd)],
@@ -197,6 +191,40 @@ export function AiSettingsPage({ actions }: { actions?: ReactNode }) {
       </Card>
       <Numbers data={data} />
     </section>
+  );
+}
+
+/** One model, chosen from the provider's list; the first item is the provider's default. */
+function ModelSelect(props: {
+  id: string;
+  name: "textModel" | "imageModel" | "model3dModel";
+  control: Control<AiSettingsValues>;
+  options: ReturnType<typeof textModelOptions>;
+  defaultModel: string | null;
+  loading: boolean;
+  error: FieldError | undefined;
+}) {
+  const { options, defaultModel } = props;
+  return (
+    <Controller
+      control={props.control}
+      name={props.name}
+      render={({ field }) => (
+        <Select value={field.value === "" ? DEFAULT_MODEL : field.value} onValueChange={(value) => field.onChange(value === DEFAULT_MODEL ? "" : value)} disabled={props.loading}>
+          <SelectTrigger className="w-full" onBlur={field.onBlur} {...fieldAria(props.id, { hint: "set", error: props.error })}>
+            <SelectValue placeholder={props.loading ? "Reading the provider's models" : undefined} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={DEFAULT_MODEL}>{`Default${defaultModel ? ` (${options.find((option) => option.model === defaultModel)?.name ?? defaultModel})` : ""}`}</SelectItem>
+            {options.map((option) => (
+              <SelectItem key={option.model} value={option.model}>
+                {option.offered ? modelLabel(option) : `${option.model} (no longer offered)`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
   );
 }
 

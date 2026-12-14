@@ -19,5 +19,4 @@ export const AccountsEvent = {
   purgeRan: "accounts.purge_ran",
   purgePaused: "accounts.purge_paused",
   userDeleted: "accounts.user_deleted",
-  exported: "accounts.exported",
 } as const;

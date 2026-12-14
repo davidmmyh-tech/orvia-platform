@@ -16,10 +16,12 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { House, Inbox, MessagesSquare, Store } from "lucide-react";
+import { Files, House, Inbox, MessagesSquare, Palette, Store } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
+import { GiftNotice } from "./lib/gift-notice";
+import { StorageIndicator } from "./lib/storage-indicator";
 import { useFlag } from "./lib/flags";
 import { queryClient } from "./lib/api";
 import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
@@ -54,6 +56,10 @@ function AppShell() {
   const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
   // Preparing the workspace (workspace-brief.md): its link goes with its flag.
   const briefOpen = useFlag("workspace_brief");
+  // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
+  const brandOpen = useFlag("brand_assets");
+  // The chat is a workspace of its own: it fills the space beside the side bar, edge to edge.
+  const flush = /^\/w\/[^/]+\/chat\/?$/.test(pathname) && !suspension;
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -67,6 +73,7 @@ function AppShell() {
   return (
     <Shell
       layout="side"
+      flush={flush}
       navLabel={t("nav.label")}
       brand={
         <Link to="/" className={brandLinkClassName}>
@@ -77,6 +84,9 @@ function AppShell() {
         <>
           <WorkspaceMenu me={me} currentId={workspaceId} />
           <div className="ms-auto flex items-center gap-2">
+            {current && workspaceId && brandOpen && (
+              <StorageIndicator account={current} workspaceId={workspaceId} />
+            )}
             {current && <CreditsIndicator account={current} />}
             <ThemeSwitch />
           </div>
@@ -85,7 +95,13 @@ function AppShell() {
       nav={
         <>
           {workspaceId && (
-            <Link to="/w/$workspaceId" params={{ workspaceId }} className={sideNavLinkClassName}>
+            // Home is the start of every workspace page's path: it is current only on the page itself.
+            <Link
+              to="/w/$workspaceId"
+              params={{ workspaceId }}
+              activeOptions={{ exact: true }}
+              className={sideNavLinkClassName}
+            >
               <House aria-hidden />
               {t("nav.home")}
             </Link>
@@ -102,9 +118,33 @@ function AppShell() {
             </Link>
           )}
           {workspaceId && briefOpen && (
-            <Link to="/w/$workspaceId/brief" params={{ workspaceId }} className={sideNavLinkClassName}>
+            <Link
+              to="/w/$workspaceId/brief"
+              params={{ workspaceId }}
+              className={sideNavLinkClassName}
+            >
               <Store aria-hidden />
               {t("nav.brief")}
+            </Link>
+          )}
+          {workspaceId && brandOpen && (
+            <Link
+              to="/w/$workspaceId/brand"
+              params={{ workspaceId }}
+              className={sideNavLinkClassName}
+            >
+              <Palette aria-hidden />
+              {t("nav.brand")}
+            </Link>
+          )}
+          {workspaceId && brandOpen && (
+            <Link
+              to="/w/$workspaceId/files"
+              params={{ workspaceId }}
+              className={sideNavLinkClassName}
+            >
+              <Files aria-hidden />
+              {t("nav.files")}
             </Link>
           )}
           <Link to="/approvals" className={sideNavLinkClassName}>
@@ -123,13 +163,20 @@ function AppShell() {
         />
       )}
     >
-      <AccountBanners me={me} />
-      {current &&
-        (current.plan === "none" && !current.deletionScheduledFor && isWorkPage(pathname) ? (
-          <PlanEnded account={current} />
-        ) : (
-          <PlanBanner account={current} />
-        ))}
+      {/* On an edge-to-edge page the banners keep the shell's side padding. */}
+      <div className={flush ? "px-6 pt-4 empty:hidden lg:px-8" : "contents"}>
+        <AccountBanners me={me} />
+        {/* A gift is told once, to those who manage the account, and not over a suspension. */}
+        {accountId && !suspension && (role === "owner" || role === "admin") && (
+          <GiftNotice key={accountId} accountId={accountId} />
+        )}
+        {current &&
+          (current.plan === "none" && current.usage.gifts.length === 0 && !current.deletionScheduledFor && isWorkPage(pathname) ? (
+            <PlanEnded account={current} />
+          ) : (
+            <PlanBanner account={current} />
+          ))}
+      </div>
       {suspension && accountId ? (
         <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} />
       ) : (

@@ -10,6 +10,8 @@ export type AiBalanceCheck = Schemas["AiBalanceCheckDto"];
 export type AiModelRates = Schemas["AiModelRatesDto"];
 export type AiRatesRefresh = Schemas["AiRatesRefreshDto"];
 export type AiModelOption = Schemas["AiModelOptionDto"];
+export type AiMediaState = Schemas["AiMediaStateDto"];
+export type AiMediaPrice = Schemas["AiMediaPriceDto"];
 
 /** The AI settings (null until first saved), the provider in use, and the numbers to watch. */
 export async function getAiSettings(signal?: AbortSignal): Promise<AiSettingsState> {

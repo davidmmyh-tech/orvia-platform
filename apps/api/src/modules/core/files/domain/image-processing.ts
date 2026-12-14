@@ -21,6 +21,23 @@ export class UnreadableImage extends Error {
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
 /**
+ * Reads a picture the team made and makes its thumbnail. The picture itself is kept as it came: it
+ * has no camera metadata to drop, and encoding it again would only lose quality.
+ */
+export async function describeImage(input: Buffer): Promise<{ width: number; height: number; sha256: string; thumbnail: ProcessedImage }> {
+  try {
+    const source = sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" });
+    const { width, height } = await source.metadata();
+    if (!width || !height) throw new Error("no size");
+    const size = thumbnailSize(width, height);
+    const small = await source.clone().resize({ width: size.width, height: size.height, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+    return { width, height, sha256: sha256(input), thumbnail: { bytes: small.data, type: "image/webp", width: small.info.width, height: small.info.height, sha256: sha256(small.data) } };
+  } catch (error) {
+    throw new UnreadableImage(error);
+  }
+}
+
+/**
  * Re-encodes an upload and makes its thumbnail. Re-encoding drops everything that is not the
  * picture: the camera's metadata, and the location above all. The picture is turned the way its
  * metadata said first, so it still looks right without it. Only the first frame of an animation is kept.

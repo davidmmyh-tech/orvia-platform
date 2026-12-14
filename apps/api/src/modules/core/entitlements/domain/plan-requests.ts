@@ -36,7 +36,7 @@ export class PlanRequests {
   async ask(accountId: string, role: AccountRole, requester: { id: string; name: string }): Promise<void> {
     if (role === "owner") throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "The owner chooses the plan");
     const plan = await this.entitlements.plan(accountId);
-    if (plan.limits) throw new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The account has a plan");
+    if (plan.source !== "none") throw new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The account has a plan");
     const taken = await this.redis.set(`plan-request:${accountId}:${requester.id}`, "1", "PX", REQUEST_WINDOW_MS, "NX");
     if (taken !== "OK") throw new AppException(ErrorCode.rate_limited, HttpStatus.TOO_MANY_REQUESTS, "Already asked today");
     const owner = await this.prisma.accountMember.findFirst({ where: { accountId, role: "owner" }, select: { user: { select: { name: true, email: true, locale: true } } } });

@@ -6,6 +6,8 @@ import { AI_ACCOUNT } from "./ai-account/ai-account.port";
 import { createAiAccount } from "./ai-account/ai-account.registry";
 import { createTextModel } from "./ai/text-model.registry";
 import { EMAIL_PROVIDER } from "./email/email-provider.port";
+import { MEDIA_MODEL } from "./media/media.port";
+import { createMediaModel } from "./media/media.registry";
 import { createEmailProvider } from "./email/email-provider.registry";
 import { PAYMENT_SLOTS } from "./payments/payment-provider.port";
 import { FILE_STORAGE } from "./storage/file-storage.port";
@@ -79,6 +81,14 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
       },
     },
     {
+      provide: MEDIA_MODEL,
+      inject: [AppConfig, PinoLogger],
+      useFactory: (config: AppConfig, logger: PinoLogger) => {
+        logger.setContext("MediaModel");
+        return createMediaModel({ SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), AI_PROVIDER_SIMULATION_ENABLED: config.get("AI_PROVIDER_SIMULATION_ENABLED"), AI_MEDIA_PROVIDER: config.get("AI_MEDIA_PROVIDER"), AI_PROVIDER_API_KEY: config.get("AI_PROVIDER_API_KEY") }, logger);
+      },
+    },
+    {
       provide: FILE_STORAGE,
       inject: [AppConfig, PinoLogger],
       useFactory: (config: AppConfig, logger: PinoLogger) => {
@@ -96,6 +106,6 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
       },
     },
   ],
-  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, TEXT_MODEL, AI_ACCOUNT, FILE_STORAGE],
+  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, TEXT_MODEL, AI_ACCOUNT, MEDIA_MODEL, FILE_STORAGE],
 })
 export class ProvidersModule {}

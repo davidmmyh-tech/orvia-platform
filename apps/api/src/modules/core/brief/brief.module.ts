@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { BrandModule } from "@/modules/core/brand/brand.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { Briefs } from "./domain/briefs";
 
@@ -28,7 +29,7 @@ export {
  * that drafts a brief with a model lives with the dashboard's routes (modules/customer/brief).
  */
 @Module({
-  imports: [FlagsModule],
+  imports: [FlagsModule, BrandModule],
   providers: [Briefs],
   exports: [Briefs],
 })

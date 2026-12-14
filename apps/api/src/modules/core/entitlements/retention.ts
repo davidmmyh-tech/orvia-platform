@@ -3,6 +3,8 @@ import { keep, moduleRules, withParent } from "@/infra/retention/retention-rule"
 export const entitlementsRules = moduleRules("entitlements", [
   withParent({ id: "entitlements.trials", model: "AccountTrial", parent: "Account", personalData: false, description: "An account's trial goes with the account." }),
   withParent({ id: "entitlements.limit_overrides", model: "AccountLimitOverride", parent: "Account", personalData: false, description: "Limits staff set for one account go with the account." }),
+  withParent({ id: "entitlements.gifts", model: "AccountGift", parent: "Account", personalData: false, description: "What staff gave one account, with their reason and their words to the customer, goes with the account." }),
+  withParent({ id: "entitlements.gift_views", model: "AccountGiftView", parent: "AccountGift", personalData: false, description: "That a person was shown a gift's notice goes with the gift, and with the person." }),
   withParent({ id: "entitlements.credit_balances", model: "CreditBalance", parent: "Account", personalData: false, description: "The current credit balance goes with the account." }),
   keep({
     id: "entitlements.credit_entries",

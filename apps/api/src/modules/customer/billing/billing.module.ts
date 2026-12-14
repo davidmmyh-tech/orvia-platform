@@ -10,11 +10,12 @@ import { PaymentEventsController } from "./features/payment-events/payment-event
 import { PaymentsController } from "./features/payments/payments.controller";
 import { PlanRequestController } from "./features/plan-request/plan-request.controller";
 import { SubscriptionController } from "./features/subscription/subscription.controller";
+import { GiftNoticesController } from "./features/gift-notices/gift-notices.controller";
 import { UsageController } from "./features/usage/usage.controller";
 
 /** Dashboard routes for the plan, payments, usage and add-ons, and the payment provider's events. */
 @Module({
   imports: [BillingModule, AccountsModule, CustomerAuthModule, NotificationsModule, FlagsModule, EntitlementsModule],
-  controllers: [SubscriptionController, PaymentsController, PaymentEventsController, UsageController, AddOnsController, PlanRequestController],
+  controllers: [SubscriptionController, PaymentsController, PaymentEventsController, UsageController, GiftNoticesController, AddOnsController, PlanRequestController],
 })
 export class CustomerBillingModule {}

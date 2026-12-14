@@ -5064,6 +5064,206 @@
         ]
       }
     },
+    "/v1/admin/customer-accounts/{accountId}/gifts": {
+      "post": {
+        "description": "On top of its plan, for good: AI credits (into the balance that never expires), or storage in MB, people or workspaces (added to the plan's limit, whatever the plan). An account with no plan keeps the gift and uses it once it has one. The owner is told by email, with `message` if given. Recorded as `account.gift_given` with the reason.",
+        "operationId": "customerAccounts_giveGift",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveGiftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountLimitsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`feature`, `quantity`, `reason`, `message`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Give the account a gift",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/customer-accounts/{accountId}/gifts/{giftId}/revoke": {
+      "post": {
+        "description": "It no longer counts. Credits: what is left of it leaves the balance, never more than the balance holds. Storage, people and workspaces: the limit drops; nothing is deleted, and nothing more can be added until the account is back under its limit. The customer is not emailed. Recorded as `account.gift_revoked` with the reason; taking back one already taken back changes nothing.",
+        "operationId": "customerAccounts_revokeGift",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "giftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeGiftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountLimitsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`reason`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Take a gift back",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/customer-accounts/{accountId}/credit-ledger": {
       "get": {
         "description": "Read-only: every change to its AI credits (resets, packs bought or removed, spending), with the balances after it, newest first, 100 at a time.",
@@ -6449,6 +6649,255 @@
         "summary": "Workspace brief numbers",
         "tags": [
           "brief",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/storage": {
+      "get": {
+        "description": "Staff admins. What is stored, what is waiting or stuck, 30 days of upload counts, and the last check of storage against the database.",
+        "operationId": "storage_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorageNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "File storage numbers",
+        "tags": [
+          "storage",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/storage/workspaces": {
+      "get": {
+        "description": "Staff admins. The workspaces that keep files, the ones that take the most first, 25 a page.",
+        "operationId": "storage_workspaces",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkspaceStoragePageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Storage by workspace",
+        "tags": [
+          "storage",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/storage/checks": {
+      "post": {
+        "description": "Staff admins. Queues the nightly check to run now: it removes blobs with no row and reports files with no blob. When more than 20 blobs and more than half of all have no row, it removes none (`held`) unless `force` is true. Writes the audit event `storage.check_requested`.",
+        "operationId": "storage_runCheck",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunStorageCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StorageCheckRequestedDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Check storage against the database now",
+        "tags": [
+          "storage",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/storage/deletions/retry": {
+      "post": {
+        "description": "Staff admins. Deleted files' blobs that could not be removed after 20 tries go back in line. Writes the audit event `storage.deletions_retried` with the count.",
+        "operationId": "storage_retryDeletions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DeletionsRetriedDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Try stuck blob removals again",
+        "tags": [
+          "storage",
           "admin"
         ]
       }
@@ -9138,11 +9587,171 @@
         ]
       }
     },
-    "/v1/accounts/{accountId}/export": {
-      "get": {
-        "description": "A ZIP: `data.json` and a `files/` folder by workspace. The owner only, also while a deletion is scheduled.",
-        "operationId": "accounts_export",
+    "/v1/accounts/{accountId}/exports": {
+      "post": {
+        "description": "Starts building a ZIP: `data.json` and a `files/` folder by workspace. The owner is emailed when it is ready; it can be downloaded for 7 days. While one is being prepared, asking again answers that one. A new export replaces the last.",
+        "operationId": "accounts_requestExport",
         "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountExportDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Ask for the account's data",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/exports/latest": {
+      "get": {
+        "description": "Its status, to show progress and the download. `export` is null when there is none, or the last one has expired.",
+        "operationId": "accounts_latestExport",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LatestExportDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The account's newest export",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/exports/{exportId}/file": {
+      "get": {
+        "description": "The ZIP of a ready export, sent through the API after the access check; there is no public link.",
+        "operationId": "accounts_downloadExport",
+        "parameters": [
+          {
+            "name": "exportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "accountId",
             "required": true,
@@ -9186,7 +9795,17 @@
             }
           },
           "404": {
-            "description": "`not_found`: no such account, or the caller is not in it.",
+            "description": "`not_found`: no such export of this account, or it is not ready, or it has expired.\n\n`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9201,7 +9820,7 @@
             "orvia_customer_session": []
           }
         ],
-        "summary": "Download the account's data",
+        "summary": "Download an export",
         "tags": [
           "accounts"
         ]
@@ -10433,6 +11052,143 @@
           }
         ],
         "summary": "Usage against the plan's limits",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/gift-notices": {
+      "get": {
+        "description": "The account's owner and admins. Gifts given since they joined the account, not taken back, that they have not marked as seen; oldest first, at most 20.",
+        "operationId": "giftNotices_list",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GiftNoticesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Gifts this person has not been shown yet",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/gift-notices/seen": {
+      "post": {
+        "description": "For this person only: the notice is not shown to them again. Others still see theirs. Doing it twice changes nothing.",
+        "operationId": "giftNotices_markSeen",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Marked."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Mark every gift notice as seen",
         "tags": [
           "billing"
         ]
@@ -12397,6 +13153,25 @@
             }
           },
           {
+            "name": "label",
+            "required": false,
+            "in": "query",
+            "description": "Only photos with this label.",
+            "schema": {
+              "$ref": "#/components/schemas/PhotoLabel"
+            }
+          },
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "description": "Only photos of this product.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -12530,7 +13305,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: no file, or an unknown `kind`.",
+            "description": "`validation_failed`: no file, an unknown `kind`, a logo without its `slot`, or a `productId` that is not a product of this workspace (`not_found`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -12740,6 +13515,108 @@
       }
     },
     "/v1/workspaces/{workspaceId}/files/{fileId}": {
+      "patch": {
+        "description": "What a photo shows, and the product of the brief it is linked to. A field left out stays; null clears it. Photos only.",
+        "operationId": "files_update",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkspaceFileDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: not a photo (`only_for_photos`), or a `productId` that is not a product of this workspace (`not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Change a photo's label or product",
+        "tags": [
+          "files"
+        ]
+      },
       "delete": {
         "description": "The file and its thumbnail go, and their space is given back at once. It cannot be undone.",
         "operationId": "files_delete",
@@ -12805,6 +13682,454 @@
         "summary": "Delete a file",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand": {
+      "get": {
+        "description": "Its two logos, its colours (oldest first), its fonts and the fonts offered by name. Works with `brand_assets` off.",
+        "operationId": "brand_get",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The workspace's brand",
+        "tags": [
+          "brand"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand/fonts": {
+      "put": {
+        "description": "The heading and body fonts, by name: from `fontChoices` or any other name. Null clears one. No font file is ever uploaded.",
+        "operationId": "brand_saveFonts",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandFontsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Save the fonts",
+        "tags": [
+          "brand"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand/colors": {
+      "post": {
+        "description": "A hex value, with an optional name and role. Only colours with a role reach the team's brief.",
+        "operationId": "brand_addColor",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandColorInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandColorDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `hex` is not a hex colour (`isHexColor`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brand_colors_full`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Add a colour",
+        "tags": [
+          "brand"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand/colors/{colorId}": {
+      "put": {
+        "description": "Replaces its hex, name and role.",
+        "operationId": "brand_updateColor",
+        "parameters": [
+          {
+            "name": "colorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandColorInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BrandColorDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Change a colour",
+        "tags": [
+          "brand"
+        ]
+      },
+      "delete": {
+        "operationId": "brand_removeColor",
+        "parameters": [
+          {
+            "name": "colorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Remove a colour",
+        "tags": [
+          "brand"
         ]
       }
     },
@@ -14310,6 +15635,7 @@
           "ai_feedback",
           "workspace_brief",
           "brand_assets",
+          "ai_media",
           "retention_paused"
         ],
         "description": "The admin translates it to a name and description."
@@ -17452,97 +18778,6 @@
           "reason"
         ]
       },
-      "CreditEntryKind": {
-        "type": "string",
-        "enum": [
-          "monthly_reset",
-          "pack_bought",
-          "pack_removed",
-          "spent",
-          "held",
-          "settled",
-          "allowance_changed"
-        ]
-      },
-      "CreditEntryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CreditEntryKind"
-              }
-            ]
-          },
-          "monthlyDelta": {
-            "type": "number",
-            "example": -1
-          },
-          "packsDelta": {
-            "type": "number",
-            "example": 0
-          },
-          "monthlyAfter": {
-            "type": "number",
-            "example": 319
-          },
-          "packsAfter": {
-            "type": "number",
-            "example": 1000
-          },
-          "paymentId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "Packs bought or removed: their payment."
-          },
-          "detail": {
-            "type": "object",
-            "nullable": true,
-            "description": "Resets: { allowance, carried }; spending: what used it."
-          }
-        },
-        "required": [
-          "id",
-          "at",
-          "kind",
-          "monthlyDelta",
-          "packsDelta",
-          "monthlyAfter",
-          "packsAfter",
-          "paymentId",
-          "detail"
-        ]
-      },
-      "CreditLedgerDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Newest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CreditEntryDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true,
-            "description": "Pass as `before` for older entries; null at the start."
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
-      },
       "AccountTrialDto": {
         "type": "object",
         "properties": {
@@ -17626,6 +18861,11 @@
             "type": "number",
             "description": "People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.",
             "example": 0
+          },
+          "gifts": {
+            "type": "number",
+            "description": "People, workspaces or MB of storage given by Orvia, included in `limit`. Given credits are in `credits.packs`.",
+            "example": 0
           }
         },
         "required": [
@@ -17633,7 +18873,8 @@
           "limit",
           "used",
           "overridden",
-          "addOns"
+          "addOns",
+          "gifts"
         ]
       },
       "CreditsDto": {
@@ -17656,7 +18897,7 @@
           },
           "packs": {
             "type": "number",
-            "description": "Left in packs bought, which never expire. Spent after the monthly balance.",
+            "description": "Left of the credits that never expire: packs bought, and credits given by Orvia. Spent after the monthly balance.",
             "example": 1000
           },
           "nextResetAt": {
@@ -17699,6 +18940,43 @@
           "unlimited"
         ]
       },
+      "GiftDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Credits, MB of storage, people or workspaces.",
+            "example": 500
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff's words to the customer, as written."
+          },
+          "givenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "feature",
+          "quantity",
+          "message",
+          "givenAt"
+        ]
+      },
       "UsageDto": {
         "type": "object",
         "properties": {
@@ -17728,6 +19006,13 @@
           },
           "storage": {
             "$ref": "#/components/schemas/StorageUsageDto"
+          },
+          "gifts": {
+            "description": "What Orvia gave this account on top of its plan (gifts.md), newest first, the 50 newest. Ones taken back are left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GiftDto"
+            }
           }
         },
         "required": [
@@ -17735,7 +19020,8 @@
           "trialEndsAt",
           "features",
           "credits",
-          "storage"
+          "storage",
+          "gifts"
         ]
       },
       "LimitOverrideDto": {
@@ -17822,6 +19108,77 @@
           "removedAt"
         ]
       },
+      "AccountGiftDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Credits, MB of storage, people or workspaces.",
+            "example": 500
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Staff's words to the customer, as written."
+          },
+          "givenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Staff's reason. Never shown to the customer."
+          },
+          "givenByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who gave it; null if their staff account is gone."
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Taken back: it no longer counts."
+          },
+          "revokedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "revokeReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "takenBack": {
+            "type": "number",
+            "nullable": true,
+            "description": "Credits taken back: how many really left the balance; the rest were already used."
+          }
+        },
+        "required": [
+          "id",
+          "feature",
+          "quantity",
+          "message",
+          "givenAt",
+          "reason",
+          "givenByName",
+          "revokedAt",
+          "revokedByName",
+          "revokeReason",
+          "takenBack"
+        ]
+      },
       "AccountLimitsDto": {
         "type": "object",
         "properties": {
@@ -17850,13 +19207,165 @@
             "items": {
               "$ref": "#/components/schemas/AccountAddOnDto"
             }
+          },
+          "gifts": {
+            "description": "Newest first, ones taken back included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountGiftDto"
+            }
           }
         },
         "required": [
           "trial",
           "usage",
           "overrides",
-          "addOns"
+          "addOns",
+          "gifts"
+        ]
+      },
+      "GiveGiftDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "description": "What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitFeature"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "How much: credits, MB, people or workspaces.",
+            "minimum": 1,
+            "maximum": 1000000,
+            "example": 500
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record. Never shown to the customer.",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Words to the customer, shown and emailed as written. Left out or empty: none."
+          }
+        },
+        "required": [
+          "feature",
+          "quantity",
+          "reason"
+        ]
+      },
+      "RevokeGiftDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why, for the audit record.",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CreditEntryKind": {
+        "type": "string",
+        "enum": [
+          "monthly_reset",
+          "pack_bought",
+          "pack_removed",
+          "spent",
+          "held",
+          "settled",
+          "allowance_changed",
+          "gifted",
+          "gift_removed"
+        ]
+      },
+      "CreditEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreditEntryKind"
+              }
+            ]
+          },
+          "monthlyDelta": {
+            "type": "number",
+            "example": -1
+          },
+          "packsDelta": {
+            "type": "number",
+            "example": 0
+          },
+          "monthlyAfter": {
+            "type": "number",
+            "example": 319
+          },
+          "packsAfter": {
+            "type": "number",
+            "example": 1000
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Packs bought or removed: their payment."
+          },
+          "detail": {
+            "type": "object",
+            "nullable": true,
+            "description": "Resets: { allowance, carried }; spending: what used it."
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "monthlyDelta",
+          "packsDelta",
+          "monthlyAfter",
+          "packsAfter",
+          "paymentId",
+          "detail"
+        ]
+      },
+      "CreditLedgerDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `before` for older entries; null at the start."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "SetTrialEndDto": {
@@ -17920,6 +19429,18 @@
             "description": "The text model that answers, in the provider's naming. Null: the provider's default.",
             "example": "anthropic:claude@haiku-4.5"
           },
+          "imageModel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model that makes pictures. Null: the provider's default.",
+            "example": "ideogram:4.6@0"
+          },
+          "model3dModel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model that makes 3D models. Null: the provider's default.",
+            "example": "microsoft:trellis-2@4b"
+          },
           "creditMicroUsd": {
             "type": "number",
             "nullable": true,
@@ -17954,6 +19475,8 @@
         },
         "required": [
           "textModel",
+          "imageModel",
+          "model3dModel",
           "creditMicroUsd",
           "dailyCapMicroUsd",
           "balanceAlertMicroUsd",
@@ -18135,6 +19658,183 @@
           "estimated"
         ]
       },
+      "AiMediaKind": {
+        "type": "string",
+        "enum": [
+          "image",
+          "model3d"
+        ]
+      },
+      "AiMediaPriceUnit": {
+        "type": "string",
+        "enum": [
+          "output",
+          "input",
+          "megapixel"
+        ],
+        "description": "`output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file."
+      },
+      "AiMediaPriceDto": {
+        "type": "object",
+        "properties": {
+          "microUsd": {
+            "type": "number",
+            "description": "In millionths of a US dollar.",
+            "example": 30000
+          },
+          "unit": {
+            "description": "`output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiMediaPriceUnit"
+              }
+            ]
+          },
+          "extra": {
+            "type": "boolean",
+            "description": "Added on top of the price of the file."
+          },
+          "measured": {
+            "type": "boolean",
+            "description": "Not a listed price: what one real run cost, for a model billed by the time it takes."
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "The provider's own words for it.",
+            "example": "Text to image · Low · Up to 2K (4.19 MP)"
+          }
+        },
+        "required": [
+          "microUsd",
+          "unit",
+          "extra",
+          "measured",
+          "label"
+        ]
+      },
+      "AiMediaFactsDto": {
+        "type": "object",
+        "properties": {
+          "prices": {
+            "description": "The model's published prices. The hold is the dearest one a request can reach, plus every extra.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiMediaPriceDto"
+            }
+          },
+          "qualities": {
+            "description": "The qualities it can be asked for. Empty: it has none.",
+            "example": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxInputs": {
+            "type": "number",
+            "description": "How many pictures a request may send.",
+            "example": 5
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they were last read from the provider."
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a price last differed from the reading before."
+          }
+        },
+        "required": [
+          "prices",
+          "qualities",
+          "maxInputs",
+          "fetchedAt",
+          "changedAt"
+        ]
+      },
+      "AiMediaStateDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiMediaKind"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "The media provider in use (`AI_MEDIA_PROVIDER`); null when disabled.",
+            "example": "simulated"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model that makes this kind now: the one staff chose, else the default.",
+            "example": "ideogram:4.6@0"
+          },
+          "defaultModel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The provider's default model, used while none is chosen."
+          },
+          "facts": {
+            "nullable": true,
+            "description": "The model's prices and what it accepts, as last read. Null until read: it is read at the first use, on a refresh, and every day.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiMediaFactsDto"
+              }
+            ]
+          },
+          "made": {
+            "type": "number",
+            "description": "Files made and kept in the last 30 days.",
+            "example": 42
+          },
+          "failed": {
+            "type": "number",
+            "description": "Calls that made nothing in the last 30 days: refused, failed or timed out. Charged nothing.",
+            "example": 3
+          },
+          "notKept": {
+            "type": "number",
+            "description": "Files the provider made and charged for that were then not kept, in the last 30 days. Orvia's cost; the customer is charged nothing.",
+            "example": 0
+          },
+          "costMicroUsd": {
+            "type": "number",
+            "description": "Cost in the last 30 days, in millionths of a US dollar.",
+            "example": 1260000
+          },
+          "credits": {
+            "type": "number",
+            "description": "Credits used in the last 30 days.",
+            "example": 1260
+          }
+        },
+        "required": [
+          "kind",
+          "provider",
+          "model",
+          "defaultModel",
+          "facts",
+          "made",
+          "failed",
+          "notKept",
+          "costMicroUsd",
+          "credits"
+        ]
+      },
       "AiGateClosed": {
         "type": "string",
         "enum": [
@@ -18248,6 +19948,13 @@
               "$ref": "#/components/schemas/AiModelUsageDto"
             }
           },
+          "media": {
+            "description": "Pictures and 3D models (ai-media.md): the model of each kind, its prices and the last 30 days.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiMediaStateDto"
+            }
+          },
           "today": {
             "description": "Today's cost against the daily cap.",
             "allOf": [
@@ -18273,6 +19980,7 @@
           "usage",
           "rates",
           "models",
+          "media",
           "today",
           "balance"
         ]
@@ -18292,6 +20000,20 @@
             "maxLength": 120,
             "description": "The text model that answers, in the provider's naming (for example an AIR id). Null: the provider's default. It must be a live text model priced by the token, else `validation_failed` on `textModel` (rule `unknown_model`).",
             "example": "anthropic:claude@sonnet-4.6"
+          },
+          "imageModel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "The model that makes pictures. Null: the provider's default. Left out: unchanged. It must be a live image model with prices a hold can cover, else `validation_failed` on `imageModel` (rule `unknown_model`).",
+            "example": "ideogram:4.6@0"
+          },
+          "model3dModel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "The model that makes 3D models. As `imageModel`.",
+            "example": "microsoft:trellis-2@4b"
           },
           "creditMicroUsd": {
             "type": "number",
@@ -18360,10 +20082,26 @@
             "items": {
               "$ref": "#/components/schemas/AiModelOptionDto"
             }
+          },
+          "image": {
+            "description": "The live image models, by name. Empty when no media provider is configured.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelOptionDto"
+            }
+          },
+          "model3d": {
+            "description": "The live 3D models, by name.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiModelOptionDto"
+            }
           }
         },
         "required": [
-          "text"
+          "text",
+          "image",
+          "model3d"
         ]
       },
       "AiRatesRefreshStatus": {
@@ -18924,6 +20662,280 @@
           "days"
         ]
       },
+      "StorageCheckDto": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null while it runs."
+          },
+          "blobs": {
+            "type": "number",
+            "description": "Blobs seen in storage.",
+            "example": 1204
+          },
+          "orphans": {
+            "type": "number",
+            "description": "Blobs with no row.",
+            "example": 2
+          },
+          "orphansRemoved": {
+            "type": "number",
+            "example": 2
+          },
+          "held": {
+            "type": "boolean",
+            "description": "Too many blobs had no row (more than 20 and more than half), so none were removed: a person decides."
+          },
+          "missing": {
+            "type": "number",
+            "description": "Ready files with no blob.",
+            "example": 0
+          },
+          "missingFileIds": {
+            "description": "The ids of the first 100 of them.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tmpCleared": {
+            "type": "number",
+            "description": "Writes that never finished, cleared.",
+            "example": 0
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Set when the check itself failed.",
+            "example": null
+          },
+          "byStaff": {
+            "type": "boolean",
+            "description": "Started by staff, not by the nightly run."
+          }
+        },
+        "required": [
+          "startedAt",
+          "finishedAt",
+          "blobs",
+          "orphans",
+          "orphansRemoved",
+          "held",
+          "missing",
+          "missingFileIds",
+          "tmpCleared",
+          "errorCode",
+          "byStaff"
+        ]
+      },
+      "StorageNumbersDto": {
+        "type": "object",
+        "properties": {
+          "totalBytes": {
+            "type": "number",
+            "description": "Bytes every workspace's files take, thumbnails included.",
+            "example": 5368709120
+          },
+          "files": {
+            "type": "number",
+            "description": "Stored files, not counting thumbnails.",
+            "example": 812
+          },
+          "workspaces": {
+            "type": "number",
+            "description": "Workspaces that keep at least one file.",
+            "example": 31
+          },
+          "uploading": {
+            "type": "number",
+            "description": "Uploads being written now.",
+            "example": 0
+          },
+          "failedUploads": {
+            "type": "number",
+            "description": "Uploads that failed, kept 7 days.",
+            "example": 1
+          },
+          "deletionsQueued": {
+            "type": "number",
+            "description": "Deleted files' blobs waiting to be removed.",
+            "example": 0
+          },
+          "deletionsStuck": {
+            "type": "number",
+            "description": "Of those, the ones that could not be removed after every try.",
+            "example": 0
+          },
+          "exportsInProgress": {
+            "type": "number",
+            "description": "Account exports being prepared now.",
+            "example": 0
+          },
+          "exportsFailed": {
+            "type": "number",
+            "description": "Account exports that failed and were not asked for again.",
+            "example": 0
+          },
+          "uploadsDone": {
+            "type": "number",
+            "description": "Uploads stored in the last 30 days.",
+            "example": 240
+          },
+          "uploadsFailed": {
+            "type": "number",
+            "description": "Uploads that failed or never finished in the last 30 days.",
+            "example": 3
+          },
+          "blobDeletesFailed": {
+            "type": "number",
+            "description": "Tries to remove a blob that failed in the last 30 days.",
+            "example": 0
+          },
+          "refusedFull": {
+            "type": "number",
+            "description": "Uploads refused because the account's storage was full, in the last 30 days.",
+            "example": 5
+          },
+          "days": {
+            "type": "number",
+            "description": "The days the counts cover.",
+            "example": 30
+          },
+          "lastCheck": {
+            "nullable": true,
+            "description": "The last check of storage against the database.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageCheckDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "totalBytes",
+          "files",
+          "workspaces",
+          "uploading",
+          "failedUploads",
+          "deletionsQueued",
+          "deletionsStuck",
+          "exportsInProgress",
+          "exportsFailed",
+          "uploadsDone",
+          "uploadsFailed",
+          "blobDeletesFailed",
+          "refusedFull",
+          "days",
+          "lastCheck"
+        ]
+      },
+      "WorkspaceStorageDto": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceName": {
+            "type": "string",
+            "example": "Test Business 1"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bytes": {
+            "type": "number",
+            "description": "Bytes its files take, thumbnails included.",
+            "example": 104857600
+          },
+          "files": {
+            "type": "number",
+            "description": "Its stored files, not counting thumbnails.",
+            "example": 42
+          }
+        },
+        "required": [
+          "workspaceId",
+          "workspaceName",
+          "accountId",
+          "bytes",
+          "files"
+        ]
+      },
+      "WorkspaceStoragePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The workspaces that take the most, first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceStorageDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 31
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 25
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "StorageCheckRequestedDto": {
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "boolean",
+            "description": "The worker runs it; read `storage_get` again for its result."
+          }
+        },
+        "required": [
+          "queued"
+        ]
+      },
+      "RunStorageCheckDto": {
+        "type": "object",
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "description": "Remove blobs with no row even when there are too many for the check to remove on its own. Only after looking at why.",
+            "default": false
+          }
+        }
+      },
+      "DeletionsRetriedDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Blob removals put back in line.",
+            "example": 3
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
       "RetentionRuleKind": {
         "type": "string",
         "enum": [
@@ -19253,6 +21265,7 @@
           "ai_balance_empty",
           "ai_balance_check_failed",
           "ai_rate_changed",
+          "ai_media_price_changed",
           "ai_rates_unreadable",
           "ai_cost_above_hold",
           "ai_call_refused",
@@ -20277,6 +22290,74 @@
           "dueAt"
         ]
       },
+      "AccountExportStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "building",
+          "ready",
+          "failed"
+        ],
+        "description": "`queued` and `building`: being prepared. `ready`: it can be downloaded until `expiresAt`. `failed`: ask again."
+      },
+      "AccountExportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "`queued` and `building`: being prepared. `ready`: it can be downloaded until `expiresAt`. `failed`: ask again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountExportStatus"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the ZIP is deleted. Set once ready."
+          },
+          "sizeBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "The ZIP's size in bytes. Set once ready.",
+            "example": 48211045
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "expiresAt",
+          "sizeBytes"
+        ]
+      },
+      "LatestExportDto": {
+        "type": "object",
+        "properties": {
+          "export": {
+            "nullable": true,
+            "description": "The account's newest export; null when it has none, or its last one has expired.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountExportDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "export"
+        ]
+      },
       "ManagedAccountDeletionDto": {
         "type": "object",
         "properties": {
@@ -21030,6 +23111,21 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "GiftNoticesDto": {
+        "type": "object",
+        "properties": {
+          "gifts": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GiftDto"
+            }
+          }
+        },
+        "required": [
+          "gifts"
         ]
       },
       "AddOnUnavailableReason": {
@@ -22334,6 +24430,23 @@
           "generated_model"
         ]
       },
+      "LogoSlot": {
+        "type": "string",
+        "enum": [
+          "main",
+          "dark"
+        ],
+        "description": "A logo: which one."
+      },
+      "PhotoLabel": {
+        "type": "string",
+        "enum": [
+          "product",
+          "lifestyle",
+          "team"
+        ],
+        "description": "A photo: what it shows, when said."
+      },
       "WorkspaceFileDto": {
         "type": "object",
         "properties": {
@@ -22386,6 +24499,30 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "logoSlot": {
+            "nullable": true,
+            "description": "A logo: which one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogoSlot"
+              }
+            ]
+          },
+          "photoLabel": {
+            "nullable": true,
+            "description": "A photo: what it shows, when said.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoLabel"
+              }
+            ]
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A photo: the product it shows."
           }
         },
         "required": [
@@ -22398,7 +24535,10 @@
           "height",
           "hasThumbnail",
           "uploadedByName",
-          "createdAt"
+          "createdAt",
+          "logoSlot",
+          "photoLabel",
+          "productId"
         ]
       },
       "WorkspaceFilesPageDto": {
@@ -22461,6 +24601,27 @@
               }
             ]
           },
+          "slot": {
+            "description": "A logo: which one. Needed with `logo`; the logo already there is replaced. Not for photos.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LogoSlot"
+              }
+            ]
+          },
+          "label": {
+            "description": "A photo: what it shows.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoLabel"
+              }
+            ]
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A photo: the product of this workspace's brief it shows."
+          },
           "file": {
             "type": "string",
             "format": "binary",
@@ -22476,6 +24637,187 @@
         "type": "string",
         "enum": [
           "thumbnail"
+        ]
+      },
+      "UpdateFileDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoLabel"
+              }
+            ]
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "BrandColorRole": {
+        "type": "string",
+        "enum": [
+          "main",
+          "accent",
+          "background",
+          "text",
+          "other"
+        ]
+      },
+      "BrandColorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hex": {
+            "type": "string",
+            "example": "#1A2B3C"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Deep navy"
+          },
+          "role": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrandColorRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "hex",
+          "name",
+          "role"
+        ]
+      },
+      "BrandFontsDto": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "description": "The heading font's name: one of `fontChoices`, or another font's name. Null: not chosen.",
+            "example": "Cairo"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "description": "The body font's name, as `heading`.",
+            "example": "Tajawal"
+          }
+        },
+        "required": [
+          "heading",
+          "body"
+        ]
+      },
+      "BrandLogosDto": {
+        "type": "object",
+        "properties": {
+          "main": {
+            "nullable": true,
+            "description": "The main logo.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceFileDto"
+              }
+            ]
+          },
+          "dark": {
+            "nullable": true,
+            "description": "The logo for dark backgrounds.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceFileDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "main",
+          "dark"
+        ]
+      },
+      "BrandDto": {
+        "type": "object",
+        "properties": {
+          "colors": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandColorDto"
+            }
+          },
+          "fonts": {
+            "$ref": "#/components/schemas/BrandFontsDto"
+          },
+          "fontChoices": {
+            "description": "Fonts offered by name: each covers Arabic and English.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "logos": {
+            "description": "Uploaded and replaced with `files_upload` (`kind=logo`, `slot`), removed with `files_delete`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrandLogosDto"
+              }
+            ]
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The caller may change the brand (the account's owner and admins)."
+          }
+        },
+        "required": [
+          "colors",
+          "fonts",
+          "fontChoices",
+          "logos",
+          "canEdit"
+        ]
+      },
+      "BrandColorInputDto": {
+        "type": "object",
+        "properties": {
+          "hex": {
+            "type": "string",
+            "description": "A hex colour: `#RRGGBB` or `#RGB`, with or without the `#`. Stored as `#RRGGBB`.",
+            "example": "#1A2B3C"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "Deep navy"
+          },
+          "role": {
+            "nullable": true,
+            "description": "What it is for. Only colours with a role reach the team's brief.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrandColorRole"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hex"
         ]
       },
       "FlagStatesDto": {
@@ -22525,6 +24867,11 @@
             "type": "boolean",
             "description": "A workspace's files can be added and deleted. Off: the upload and delete controls are hidden; files stay visible.",
             "example": true
+          },
+          "ai_media": {
+            "type": "boolean",
+            "description": "The team can make designs and 3D models. Off: nothing new is made; files already made stay.",
+            "example": true
           }
         },
         "required": [
@@ -22536,7 +24883,8 @@
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
-          "brand_assets"
+          "brand_assets",
+          "ai_media"
         ]
       },
       "LivenessDto": {

@@ -164,6 +164,8 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
           { model: "simulated-chat", name: "Simulated chat", creator: "Orvia tests" },
           { model: "simulated-pro", name: "Simulated pro", creator: null },
         ],
+        image: expect.any(Array),
+        model3d: expect.any(Array),
       });
       model().ratesFailWith = new ProviderUnavailable(ProviderErrorCode.unreachable);
       expect((await admin.get("/v1/admin/ai-settings/models").expect(503)).body.errorCode).toBe("ai_unavailable");

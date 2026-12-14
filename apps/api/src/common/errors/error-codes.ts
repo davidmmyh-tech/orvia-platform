@@ -80,6 +80,7 @@ export const ErrorCode = {
   // AI and chat (docs/features/ai-and-chat.md)
   ai_unavailable: "ai_unavailable",
   ai_chat_closed: "ai_chat_closed",
+  ai_media_closed: "ai_media_closed",
   chat_reply_running: "chat_reply_running",
   chat_nothing_to_answer: "chat_nothing_to_answer",
   // Feedback on outputs (docs/features/output-feedback.md)
@@ -88,6 +89,7 @@ export const ErrorCode = {
   brief_closed: "brief_closed",
   brief_incomplete: "brief_incomplete",
   brief_products_full: "brief_products_full",
+  brand_colors_full: "brand_colors_full",
   brief_draft_failed: "brief_draft_failed",
 } as const;
 

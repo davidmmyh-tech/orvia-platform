@@ -17,12 +17,13 @@ const atLimit = meUsage({
       used: 3,
       overridden: false,
       addOns: 0,
+      gifts: 0,
     },
   ],
 });
 const noPlan = meUsage({
   plan: "none",
-  features: [{ feature: "users", limit: null, used: null, overridden: false, addOns: 0 }],
+  features: [{ feature: "users", limit: null, used: null, overridden: false, addOns: 0, gifts: 0 }],
 });
 const gate = (account: ReturnType<typeof meAccount>) => (
   <LimitGate account={account} feature="users">

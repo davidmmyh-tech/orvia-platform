@@ -54,6 +54,8 @@ export const AuditAction = {
   accountTrialEndChanged: "account.trial_end_changed",
   accountLimitOverrideSet: "account.limit_override_set",
   accountLimitOverrideCleared: "account.limit_override_cleared",
+  accountGiftGiven: "account.gift_given",
+  accountGiftRevoked: "account.gift_revoked",
   /** A retention rule ran live: by the daily job (system) or from the admin (staff). Counts only. */
   retentionRan: "retention.ran",
   alertDismissed: "alert.dismissed",
@@ -62,6 +64,9 @@ export const AuditAction = {
   feedbackReviewed: "feedback.reviewed",
   feedbackRequestViewed: "feedback.request_viewed",
   feedbackDeleted: "feedback.deleted",
+  /** Files and storage (docs/features/files-and-storage.md). Counts only. */
+  storageCheckRequested: "storage.check_requested",
+  storageDeletionsRetried: "storage.deletions_retried",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -95,6 +100,8 @@ export const AuditTarget = {
   retentionRule: "retention_rule",
   staffAlert: "staff_alert",
   outputFeedback: "output_feedback",
+  /** File storage as a whole (target id `storage`). */
+  storage: "storage",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

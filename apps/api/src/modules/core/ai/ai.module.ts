@@ -4,7 +4,10 @@ import { AccountsModule } from "@/modules/core/accounts/accounts.module";
 import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { AiBalance } from "./domain/ai-balance";
+import { FilesModule } from "@/modules/core/files/files.module";
 import { AiGate } from "./domain/ai-gate";
+import { AiMediaModels } from "./domain/ai-media-models";
+import { MediaRunner } from "./domain/media-runner";
 import { AiRates } from "./domain/ai-rates";
 import { AiRunner } from "./domain/ai-runner";
 import { AiSpendCheck } from "./domain/ai-spend-check";
@@ -16,6 +19,8 @@ export { AI_SETTING_ID, AiGate, type AiGateState, utcDay } from "./domain/ai-gat
 export { AiBalance } from "./domain/ai-balance";
 export { AiRates, type RatesRead } from "./domain/ai-rates";
 export { AiRunner } from "./domain/ai-runner";
+export { AiMediaModels, MEDIA_KINDS, type MediaFactsRead } from "./domain/ai-media-models";
+export { type ImageAction, type MediaAction, type MediaOutcome, type MediaRun, MediaRunner, type Model3dAction } from "./domain/media-runner";
 export { AiSpendCheck } from "./domain/ai-spend-check";
 export { aiRules } from "./retention";
 export { Chats } from "./domain/chats";
@@ -32,8 +37,8 @@ export { GiveOutputFeedbackDto, OutputFeedbackDto } from "./domain/output-feedba
 export { OutputFeedbacks } from "./domain/output-feedback";
 
 @Module({
-  imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule],
-  providers: [AiGate, AiBalance, AiRates, AiSpendCheck, AiRunner, Chats, OutputFeedbacks],
-  exports: [AiGate, AiBalance, AiRates, AiSpendCheck, AiRunner, Chats, OutputFeedbacks],
+  imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, OutputFeedbacks],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, OutputFeedbacks],
 })
 export class AiModule {}

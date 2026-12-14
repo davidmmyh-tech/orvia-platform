@@ -44,7 +44,8 @@ model BriefProduct {
   createdAt   DateTime @map("created_at")
   updatedAt   DateTime @map("updated_at")
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  photos    WorkspaceFile[]
 
   @@index([workspaceId, createdAt])
   @@map("brief_products")

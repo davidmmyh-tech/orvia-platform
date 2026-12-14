@@ -29,7 +29,7 @@ export const FEATURE_LABELS: Record<LimitFeature, string> = {
 type Form = { pending: boolean; done: boolean; reset: () => void };
 
 /** A dialog that keeps its confirmation until closed, and cannot close mid-save. UI only. */
-function ChangeDialog({
+export function ChangeDialog({
   trigger,
   title,
   description,
@@ -98,7 +98,7 @@ function ChangeDialog({
   );
 }
 
-function ReasonField({
+export function ReasonField({
   id,
   error,
   register,

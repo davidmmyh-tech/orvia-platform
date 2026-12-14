@@ -1,9 +1,10 @@
 import { ApiError, createApiClient } from "@orvia/api-client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
-export const api = createApiClient({
-  baseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:4000",
-});
+/** Where the API is. Also for what the browser loads itself, such as a file in an `<img>`. */
+export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+
+export const api = createApiClient({ baseUrl: API_URL });
 
 export { ApiError, unwrap } from "@orvia/api-client";
 

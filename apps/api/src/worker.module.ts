@@ -8,6 +8,7 @@ import { FilesJobsModule } from "./modules/core/files/files.jobs.module";
 import { AccountsJobsModule } from "./modules/core/accounts/accounts.jobs.module";
 import { BillingJobsModule } from "./modules/core/billing/billing.jobs.module";
 import { EntitlementsJobsModule } from "./modules/core/entitlements/entitlements.jobs.module";
+import { ExportsJobsModule } from "./modules/core/exports/exports.jobs.module";
 import { NotificationsJobsModule } from "./modules/core/notifications/notifications.jobs.module";
 import { REDIS } from "./infra/redis/redis.module";
 import { RetentionRulesModule } from "./bootstrap/retention.rules";
@@ -21,7 +22,7 @@ const HEARTBEAT_EVERY_MS = 15_000;
  * added here through its `<module>.jobs.module.ts` (SETUP.md step 0.7).
  */
 @Module({
-  imports: [InfraModule, RetentionRulesModule, ContentJobsModule, RetentionJobsModule, NotificationsJobsModule, AccountsJobsModule, AiJobsModule, BillingJobsModule, EntitlementsJobsModule, FilesJobsModule],
+  imports: [InfraModule, RetentionRulesModule, ContentJobsModule, RetentionJobsModule, NotificationsJobsModule, AccountsJobsModule, AiJobsModule, BillingJobsModule, EntitlementsJobsModule, FilesJobsModule, ExportsJobsModule],
 })
 export class WorkerModule implements OnApplicationBootstrap, OnApplicationShutdown {
   private timer?: NodeJS.Timeout;

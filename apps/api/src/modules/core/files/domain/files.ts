@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import type { Prisma } from "@/generated/prisma/client";
-import type { WorkspaceFileKind } from "@/generated/prisma/enums";
+import type { LogoSlot, PhotoLabel, WorkspaceFileKind } from "@/generated/prisma/enums";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
@@ -13,10 +13,10 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { ACCEPTED_TYPES, cleanFileName, downloadName, type FileVariant, MAX_UPLOAD_BYTES, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
+import { ACCEPTED_TYPES, cleanFileName, downloadName, type FileVariant, GLB_TYPE, isImageType, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
 import { FILES_PAGE_SIZE, type WorkspaceFileDto, type WorkspaceFilesPageDto } from "./files.dto";
 import { FilesEvent } from "./files.events";
-import { processImage, UnreadableImage } from "./image-processing";
+import { describeImage, processImage, UnreadableImage } from "./image-processing";
 
 const closed = () => new AppException(ErrorCode.files_closed, HttpStatus.FORBIDDEN, "Files are off (flag brand_assets)");
 export const fileTooLarge = () => new AppException(ErrorCode.file_too_large, HttpStatus.PAYLOAD_TOO_LARGE, "The file is larger than 10 MB");
@@ -24,6 +24,7 @@ const unsupported = () => new AppException(ErrorCode.file_type_unsupported, Http
 const unreadable = () => new AppException(ErrorCode.file_unreadable, HttpStatus.UNPROCESSABLE_ENTITY, "The image could not be read");
 const missing = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "file", rule: "isNotEmpty" }]);
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such file in this workspace");
+const invalid = (field: string, rule: string) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field, rule }]);
 const storageDown = () => new AppException(ErrorCode.storage_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "File storage could not be reached");
 
 const fileSelect = {
@@ -35,6 +36,9 @@ const fileSelect = {
   width: true,
   height: true,
   createdAt: true,
+  logoSlot: true,
+  photoLabel: true,
+  productId: true,
   uploadedBy: { select: { name: true } },
   variants: { where: { status: "ready" }, select: { sizeBytes: true } },
 } as const satisfies Prisma.WorkspaceFileSelect;
@@ -51,7 +55,12 @@ const toDto = (row: FileRow): WorkspaceFileDto => ({
   hasThumbnail: row.variants.length > 0,
   uploadedByName: row.uploadedBy?.name ?? null,
   createdAt: row.createdAt,
+  logoSlot: row.logoSlot,
+  photoLabel: row.photoLabel,
+  productId: row.productId,
 });
+
+type Tx = Prisma.TransactionClient;
 
 /** A blob ready to send, with what the response says about it. */
 export interface OpenedFile {
@@ -66,6 +75,11 @@ export interface UploadInput {
   accountId: string;
   userId: string;
   kind: UploadKind;
+  /** A logo: which one. The logo already in the slot is replaced once the new one is stored. */
+  slot?: LogoSlot;
+  /** A photo: what it shows, and the product of the brief it shows. */
+  label?: PhotoLabel;
+  productId?: string;
   /** The file as received, whole. Its declared type and name are not trusted. */
   bytes: Buffer | undefined;
   originalName?: string;
@@ -101,6 +115,9 @@ export class Files {
    */
   async upload(input: UploadInput): Promise<WorkspaceFileDto> {
     const { workspaceId, accountId, userId, kind } = input;
+    if (kind === "logo" && !input.slot) throw invalid("slot", "isNotEmpty");
+    if (kind !== "logo" && input.slot) throw invalid("slot", "only_for_logos");
+    if (kind !== "photo" && (input.label || input.productId)) throw invalid(input.label ? "label" : "productId", "only_for_photos");
     if (!input.bytes || input.bytes.length === 0) throw missing();
     if (input.bytes.length > MAX_UPLOAD_BYTES) throw fileTooLarge();
     const type = sniffImageType(input.bytes);
@@ -117,6 +134,7 @@ export class Files {
     const base = { workspaceId, uploadedById: userId, status: "uploading" as const, createdAt: this.clock.now() };
 
     await this.prisma.$transaction(async (tx) => {
+      if (input.productId) await this.assertProduct(tx, workspaceId, input.productId);
       await this.entitlements.checkStorage(tx, accountId, totalBytes);
       await tx.workspaceFile.create({
         data: {
@@ -125,6 +143,9 @@ export class Files {
           kind,
           storageKey: keys.original,
           originalName: cleanFileName(input.originalName),
+          logoSlot: input.slot ?? null,
+          photoLabel: input.label ?? null,
+          productId: input.productId ?? null,
           mimeType: original.type,
           sizeBytes: original.bytes.length,
           sha256: original.sha256,
@@ -160,7 +181,15 @@ export class Files {
       throw storageDown();
     }
 
-    const { count } = await this.prisma.workspaceFile.updateMany({ where: { id: { in: [fileId, thumbnailId] }, status: "uploading" }, data: { status: "ready" } });
+    const count = await this.prisma.$transaction(async (tx) => {
+      // A new logo takes its slot: the one that held it goes in the same step, so a workspace never shows two.
+      if (input.slot) {
+        await tx.$queryRaw`SELECT 1 FROM "workspaces" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`;
+        const old = await tx.workspaceFile.findFirst({ where: { workspaceId, logoSlot: input.slot, status: "ready" }, select: { id: true } });
+        if (old) await this.removeRow(tx, workspaceId, old.id);
+      }
+      return (await tx.workspaceFile.updateMany({ where: { id: { in: [fileId, thumbnailId] }, status: "uploading" }, data: { status: "ready" } })).count;
+    });
     // The workspace was deleted while the file was being written: its rows went with it, and the database queued the blobs for removal.
     if (count === 0) throw notFound();
     this.logger.info({ event: FilesEvent.uploaded, workspaceId, fileId, userId, kind, mimeType: original.type, sizeBytes: totalBytes }, "File uploaded");
@@ -168,15 +197,104 @@ export class Files {
     return toDto(await this.prisma.workspaceFile.findUniqueOrThrow({ where: { id: fileId }, select: fileSelect }));
   }
 
-  async list(workspaceId: string, canManage: boolean, filter: { kind?: WorkspaceFileKind; page?: number }): Promise<WorkspaceFilesPageDto> {
+  /**
+   * Refuses (`storage_full`, `plan_required`) when the account has no room for this many bytes. For
+   * work that costs money before its size is known: asked before it starts, with the size expected.
+   */
+  async assertSpace(accountId: string, bytes: number): Promise<void> {
+    await this.prisma.$transaction((tx) => this.entitlements.checkStorage(tx, accountId, bytes));
+  }
+
+  /**
+   * Keeps a file the team made: a picture with its thumbnail, or a 3D model. Its space is counted
+   * at its real size and never refused here: it is already paid for, and `assertSpace` was asked
+   * before it was made. Throws `file_unreadable` for bytes that are not what the type says, and
+   * `storage_unavailable` when storage did not take it.
+   */
+  async storeMade(input: { workspaceId: string; userId: string | null; bytes: Buffer; type: MadeType }): Promise<WorkspaceFileDto> {
+    const { workspaceId, bytes, type } = input;
+    if (type === GLB_TYPE ? bytes.toString("latin1", 0, 4) !== "glTF" : sniffImageType(bytes) !== type) throw unreadable();
+    const picture = isImageType(type)
+      ? await describeImage(bytes).catch((error: unknown) => {
+          if (error instanceof UnreadableImage) throw unreadable();
+          throw error;
+        })
+      : null;
+    const fileId = randomUUID();
+    const thumbnailId = randomUUID();
+    const keys = { file: madeKeyOf(workspaceId, fileId, type), thumbnail: madeKeyOf(workspaceId, thumbnailId, "image/webp") };
+    const ids = picture ? [fileId, thumbnailId] : [fileId];
+    const totalBytes = bytes.length + (picture?.thumbnail.bytes.length ?? 0);
+    const base = { workspaceId, uploadedById: input.userId, status: "uploading" as const, createdAt: this.clock.now() };
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.workspaceFile.create({
+        data: { ...base, id: fileId, kind: picture ? "generated_design" : "generated_model", storageKey: keys.file, mimeType: type, sizeBytes: bytes.length, sha256: picture?.sha256 ?? createHash("sha256").update(bytes).digest("hex"), width: picture?.width ?? null, height: picture?.height ?? null },
+      });
+      if (picture) {
+        const small = picture.thumbnail;
+        await tx.workspaceFile.create({ data: { ...base, id: thumbnailId, kind: "variant", parentId: fileId, storageKey: keys.thumbnail, mimeType: small.type, sizeBytes: small.bytes.length, sha256: small.sha256, width: small.width, height: small.height } });
+      }
+      await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { increment: totalBytes } } });
+    });
+    try {
+      await this.storage.put(keys.file, bytes);
+      if (picture) await this.storage.put(keys.thumbnail, picture.thumbnail.bytes);
+    } catch (error) {
+      await this.giveUp(workspaceId, ids, totalBytes);
+      this.logger.error({ event: FilesEvent.uploadFailed, workspaceId, fileId, kind: "made", errorCode: error instanceof ProviderError ? error.errorCode : "unknown" }, "A made file was not stored");
+      throw storageDown();
+    }
+    const { count } = await this.prisma.workspaceFile.updateMany({ where: { id: { in: ids }, status: "uploading" }, data: { status: "ready" } });
+    if (count === 0) throw notFound();
+    this.logger.info({ event: FilesEvent.made, workspaceId, fileId, mimeType: type, sizeBytes: totalBytes }, "Made file stored");
+    return toDto(await this.prisma.workspaceFile.findUniqueOrThrow({ where: { id: fileId }, select: fileSelect }));
+  }
+
+  /** A ready picture's bytes, to send to a model with a request. Null: no such picture in this workspace. */
+  async pictureBytes(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: ["logo", "photo", "generated_design"] } }, select: { storageKey: true, mimeType: true } });
+    if (!file) return null;
+    try {
+      const blob = await this.storage.get(file.storageKey);
+      const parts: Buffer[] = [];
+      for await (const part of blob.stream) parts.push(Buffer.from(part as Uint8Array));
+      return { bytes: Buffer.concat(parts), mimeType: file.mimeType };
+    } catch (error) {
+      if (error instanceof ProviderError && error.errorCode === StorageErrorCode.notFound) return null;
+      throw storageDown();
+    }
+  }
+
+  async list(workspaceId: string, canManage: boolean, filter: { kind?: WorkspaceFileKind; label?: PhotoLabel; productId?: string; page?: number }): Promise<WorkspaceFilesPageDto> {
     const page = filter.page ?? 1;
-    const where: Prisma.WorkspaceFileWhereInput = { workspaceId, status: "ready", kind: filter.kind ?? { not: "variant" } };
+    const where: Prisma.WorkspaceFileWhereInput = { workspaceId, status: "ready", kind: filter.kind ?? { not: "variant" }, photoLabel: filter.label, productId: filter.productId };
     const [rows, total, workspace] = await Promise.all([
       this.prisma.workspaceFile.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * FILES_PAGE_SIZE, take: FILES_PAGE_SIZE, select: fileSelect }),
       this.prisma.workspaceFile.count({ where }),
       this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { storageBytes: true } }),
     ]);
     return { items: rows.map(toDto), total, page, pageSize: FILES_PAGE_SIZE, workspaceBytes: Number(workspace.storageBytes), canManage };
+  }
+
+  /** The workspace's logos, by slot. */
+  async logos(workspaceId: string): Promise<Record<LogoSlot, WorkspaceFileDto | null>> {
+    const rows = await this.prisma.workspaceFile.findMany({ where: { workspaceId, status: "ready", kind: "logo" }, select: fileSelect });
+    const of = (slot: LogoSlot) => rows.find((row) => row.logoSlot === slot);
+    const main = of("main");
+    const dark = of("dark");
+    return { main: main ? toDto(main) : null, dark: dark ? toDto(dark) : null };
+  }
+
+  /** Changes what a photo is said to show, or the product it is linked to. */
+  async updatePhoto(workspaceId: string, fileId: string, change: { label?: PhotoLabel | null; productId?: string | null }): Promise<WorkspaceFileDto> {
+    return this.prisma.$transaction(async (tx) => {
+      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } }, select: { kind: true } });
+      if (!file) throw notFound();
+      if (file.kind !== "photo") throw invalid(change.label !== undefined ? "label" : "productId", "only_for_photos");
+      if (change.productId) await this.assertProduct(tx, workspaceId, change.productId);
+      return toDto(await tx.workspaceFile.update({ where: { id: fileId }, data: { photoLabel: change.label, productId: change.productId }, select: fileSelect }));
+    });
   }
 
   /** The file's bytes, or those of one of its variants. A variant it does not have is `not_found`. */
@@ -207,18 +325,31 @@ export class Files {
     const freed = await this.prisma.$transaction(async (tx) => {
       // The workspace row is locked, so its running total and its files change together.
       await tx.$queryRaw`SELECT 1 FROM "workspaces" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`;
-      const file = await tx.workspaceFile.findFirst({
-        where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } },
-        select: { sizeBytes: true, variants: { select: { sizeBytes: true, status: true } } },
-      });
-      if (!file) throw notFound();
-      // A failed variant already gave its space back.
-      const bytes = file.sizeBytes + file.variants.filter((variant) => variant.status !== "failed").reduce((sum, variant) => sum + variant.sizeBytes, 0);
-      await tx.workspaceFile.delete({ where: { id: fileId } });
-      await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { decrement: bytes } } });
+      const bytes = await this.removeRow(tx, workspaceId, fileId);
+      if (bytes === null) throw notFound();
       return bytes;
     });
     this.logger.info({ event: FilesEvent.deleted, workspaceId, fileId, userId, sizeBytes: freed }, "File deleted");
+  }
+
+  /** Deletes a ready file's rows and gives its space back. The workspace row must be locked. Null: no such file. */
+  private async removeRow(tx: Tx, workspaceId: string, fileId: string): Promise<number | null> {
+    const file = await tx.workspaceFile.findFirst({
+      where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } },
+      select: { sizeBytes: true, variants: { select: { sizeBytes: true, status: true } } },
+    });
+    if (!file) return null;
+    // A failed variant already gave its space back.
+    const bytes = file.sizeBytes + file.variants.filter((variant) => variant.status !== "failed").reduce((sum, variant) => sum + variant.sizeBytes, 0);
+    await tx.workspaceFile.delete({ where: { id: fileId } });
+    await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { decrement: bytes } } });
+    return bytes;
+  }
+
+  /** A photo is linked only to a product of its own workspace's brief (read here; the brief owns the table). */
+  private async assertProduct(tx: Tx, workspaceId: string, productId: string): Promise<void> {
+    const product = await tx.briefProduct.findFirst({ where: { id: productId, workspaceId }, select: { id: true } });
+    if (!product) throw invalid("productId", "not_found");
   }
 
   /** An upload that storage did not take: its rows are marked failed and its space given back. */

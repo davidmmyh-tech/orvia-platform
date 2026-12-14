@@ -97,6 +97,7 @@ export const usage = (extra: object = {}) => ({
       used: 2,
       overridden: false,
       addOns: 0,
+      gifts: 0,
     },
     {
       feature: "workspaces",
@@ -104,6 +105,7 @@ export const usage = (extra: object = {}) => ({
       used: 1,
       overridden: false,
       addOns: 0,
+      gifts: 0,
     },
     {
       feature: "aiCredits",
@@ -111,6 +113,7 @@ export const usage = (extra: object = {}) => ({
       used: null,
       overridden: false,
       addOns: 0,
+      gifts: 0,
     },
   ],
   credits: {
@@ -120,6 +123,7 @@ export const usage = (extra: object = {}) => ({
     packs: 0,
     nextResetAt: null,
   },
+  gifts: [],
   ...extra,
 });
 

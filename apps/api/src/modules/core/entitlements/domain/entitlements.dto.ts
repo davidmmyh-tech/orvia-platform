@@ -1,8 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsDateString, IsInt, IsString, Length, Max, Min, ValidateIf, ValidateNested } from "class-validator";
+import { IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from "class-validator";
 import { CreditEntryKind, LimitFeature } from "@/generated/prisma/enums";
-import { ADD_ON_FEATURES, type AddOnFeature, PLAN_SOURCES, type PlanSource } from "./limit-rules";
+import { ADD_ON_FEATURES, type AddOnFeature, GIFT_FEATURES, PLAN_SOURCES, type PlanSource } from "./limit-rules";
 
 /** The largest number a limit can hold, as on packages. */
 export const MAX_LIMIT = 1_000_000;
@@ -35,6 +35,18 @@ export class UsageRowDto {
 
   @ApiProperty({ description: "People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.", example: 0 })
   addOns: number;
+
+  @ApiProperty({ description: "People, workspaces or MB of storage given by Orvia, included in `limit`. Given credits are in `credits.packs`.", example: 0 })
+  gifts: number;
+}
+
+/** A gift as the account's people see it: what was given, and staff's words if any. Never the reason. */
+export class GiftDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ description: "Credits, MB of storage, people or workspaces.", example: 500 }) quantity: number;
+  @ApiProperty({ type: String, nullable: true, description: "Staff's words to the customer, as written." }) message: string | null;
+  @ApiProperty({ type: String, format: "date-time" }) givenAt: Date;
 }
 
 /** The account's two AI credit balances (add-ons-and-credits.md, AI credits). */
@@ -48,7 +60,7 @@ export class CreditsDto {
   @ApiProperty({ description: "Left this month, rollover included.", example: 320 })
   monthly: number;
 
-  @ApiProperty({ description: "Left in packs bought, which never expire. Spent after the monthly balance.", example: 1000 })
+  @ApiProperty({ description: "Left of the credits that never expire: packs bought, and credits given by Orvia. Spent after the monthly balance.", example: 1000 })
   packs: number;
 
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "When the monthly balance resets; null while there is no plan." })
@@ -84,6 +96,9 @@ export class UsageDto {
 
   @ApiProperty({ type: StorageUsageDto })
   storage: StorageUsageDto;
+
+  @ApiProperty({ type: [GiftDto], description: "What Orvia gave this account on top of its plan (gifts.md), newest first, the 50 newest. Ones taken back are left out." })
+  gifts: GiftDto[];
 }
 
 /** One change to an account's credits, with the balances after it. */
@@ -131,6 +146,21 @@ export class AccountAddOnDto {
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "A refund of its payment removed it." }) removedAt: Date | null;
 }
 
+export class GiftNoticesDto {
+  @ApiProperty({ type: [GiftDto], description: "Oldest first." })
+  gifts: GiftDto[];
+}
+
+/** A gift as staff see it (gifts.md). */
+export class AccountGiftDto extends GiftDto {
+  @ApiProperty({ description: "Staff's reason. Never shown to the customer." }) reason: string;
+  @ApiProperty({ type: String, nullable: true, description: "Who gave it; null if their staff account is gone." }) givenByName: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "Taken back: it no longer counts." }) revokedAt: Date | null;
+  @ApiProperty({ type: String, nullable: true }) revokedByName: string | null;
+  @ApiProperty({ type: String, nullable: true }) revokeReason: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: "Credits taken back: how many really left the balance; the rest were already used." }) takenBack: number | null;
+}
+
 /** One account's trial, usage and overrides, on its admin page. */
 export class AccountLimitsDto {
   @ApiProperty({ type: AccountTrialDto, nullable: true, description: "Null: the account never had a trial." })
@@ -144,6 +174,39 @@ export class AccountLimitsDto {
 
   @ApiProperty({ type: [AccountAddOnDto], description: "Newest first, removed ones included." })
   addOns: AccountAddOnDto[];
+
+  @ApiProperty({ type: [AccountGiftDto], description: "Newest first, ones taken back included." })
+  gifts: AccountGiftDto[];
+}
+
+export class GiveGiftDto {
+  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature", description: "What is given: `aiCredits` (credits that never expire), `storageMb`, `users` or `workspaces` (added to the plan's limit)." })
+  @IsIn([...GIFT_FEATURES])
+  feature: LimitFeature;
+
+  @ApiProperty({ description: "How much: credits, MB, people or workspaces.", minimum: 1, maximum: MAX_LIMIT, example: 500 })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_LIMIT)
+  quantity: number;
+
+  @ApiProperty({ description: "Why, for the audit record. Never shown to the customer.", minLength: 3, maxLength: 500 })
+  @IsString()
+  @Length(3, 500)
+  reason: string;
+
+  @ApiProperty({ type: String, required: false, nullable: true, maxLength: 500, description: "Words to the customer, shown and emailed as written. Left out or empty: none." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  message?: string | null;
+}
+
+export class RevokeGiftDto {
+  @ApiProperty({ description: "Why, for the audit record.", minLength: 3, maxLength: 500 })
+  @IsString()
+  @Length(3, 500)
+  reason: string;
 }
 
 export class SetTrialEndDto {

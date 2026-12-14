@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Res, StreamableFile, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Res, StreamableFile, UploadedFile, UseInterceptors } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -23,7 +23,7 @@ import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
-import { FileContentQueryDto, Files, ListFilesDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
+import { FileContentQueryDto, Files, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
 import { type UploadedBytes, UploadInterceptor } from "./upload.interceptor";
 
 const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
@@ -72,7 +72,7 @@ export class FilesController {
       "One image as `multipart/form-data`, at most 10 MB. Its type is read from its content: a logo is PNG or WebP, a photo JPEG, PNG or WebP. It is stored re-encoded, without the camera's metadata, with a thumbnail. Counts against the account's storage, thumbnail included.",
   })
   @ApiDataResponse(WorkspaceFileDto, { status: 201 })
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: no file, or an unknown `kind`." })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: no file, an unknown `kind`, a logo without its `slot`, or a `productId` that is not a product of this workspace (`not_found`)." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: `\`storage_full\` (details: \`limitBytes\`, \`usedBytes\`), or ${writeRefusals}` })
   @ApiPayloadTooLargeResponse({ type: ErrorResponse, description: "`file_too_large`" })
   @ApiUnsupportedMediaTypeResponse({ type: ErrorResponse, description: "`file_type_unsupported`: the content is not a type this kind takes." })
@@ -80,7 +80,7 @@ export class FilesController {
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`storage_unavailable`: nothing was stored; try again." })
   async upload(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: UploadFileDto, @UploadedFile() file: UploadedBytes | undefined): Promise<WorkspaceFileDto> {
     await this.assertCanWrite(caller);
-    return this.files.upload({ workspaceId: caller.workspaceId!, accountId: caller.accountId, userId: user.id, kind: body.kind, bytes: file?.buffer, originalName: file?.originalname });
+    return this.files.upload({ workspaceId: caller.workspaceId!, accountId: caller.accountId, userId: user.id, kind: body.kind, slot: body.slot, label: body.label, productId: body.productId, bytes: file?.buffer, originalName: file?.originalname });
   }
 
   @Get(":fileId/content")
@@ -100,6 +100,8 @@ export class FilesController {
     // A file never changes once stored, so the browser may keep it; `private` keeps it out of shared caches.
     res.setHeader("Cache-Control", "private, max-age=3600, immutable");
     res.setHeader("X-Content-Type-Options", "nosniff");
+    // The dashboard is another origin of the same site, and shows files in <img>: allowed for the same site only.
+    res.setHeader("Cross-Origin-Resource-Policy", "same-site");
     // Shown in an <img> only: opened on its own, the response can run nothing.
     res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
     return new StreamableFile(file.stream, {
@@ -107,6 +109,18 @@ export class FilesController {
       length: file.sizeBytes,
       disposition: `${query.download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.downloadName)}`,
     });
+  }
+
+  @Patch(":fileId")
+  @WorkspaceAccess("admin")
+  @ApiOperation({ operationId: "files_update", summary: "Change a photo's label or product", description: "What a photo shows, and the product of the brief it is linked to. A field left out stays; null clears it. Photos only." })
+  @ApiDataResponse(WorkspaceFileDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: not a photo (`only_for_photos`), or a `productId` that is not a product of this workspace (`not_found`)." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  async update(@CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string, @Body() body: UpdateFileDto): Promise<WorkspaceFileDto> {
+    await this.assertCanWrite(caller);
+    return this.files.updatePhoto(caller.workspaceId!, fileId, { label: body.label, productId: body.productId });
   }
 
   @Delete(":fileId")

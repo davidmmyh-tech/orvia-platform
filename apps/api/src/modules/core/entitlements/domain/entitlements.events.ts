@@ -5,12 +5,21 @@ export const EntitlementsEvent = {
   overrideCleared: "entitlements.override_cleared",
 } as const;
 
+/** Gifts from staff (gifts.md). Ids, features and amounts: never the reason or the message. */
+export const GiftsEvent = {
+  given: "gifts.given",
+  revoked: "gifts.revoked",
+  emailFailed: "gifts.email_failed",
+} as const;
+
 /** AI credits (add-ons-and-credits.md). Counts, never what the AI work was about. */
 export const CreditsEvent = {
   spent: "credits.spent",
   refused: "credits.refused",
   packBought: "credits.pack_bought",
   packRemoved: "credits.pack_removed",
+  gifted: "credits.gifted",
+  giftRemoved: "credits.gift_removed",
   reset: "credits.reset",
   allowanceChanged: "credits.allowance_changed",
   jobRan: "credits.job_ran",

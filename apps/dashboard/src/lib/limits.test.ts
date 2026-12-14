@@ -15,6 +15,7 @@ const usage = (users: { max: number | null; used: number } | null) =>
         used: users?.used ?? null,
         overridden: false,
         addOns: 0,
+        gifts: 0,
       },
     ],
   });

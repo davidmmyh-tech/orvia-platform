@@ -31,6 +31,7 @@ const apiEnv = {
   // Chat replies come from the simulator, a word at a time (ai-and-chat.md).
   AI_TEXT_PROVIDER: "simulated",
   AI_ACCOUNT_PROVIDER: "simulated",
+  AI_MEDIA_PROVIDER: "simulated",
   // Files go to a folder of this suite's own: the API and the worker are two programs (files-and-storage.md).
   STORAGE_PROVIDER: "local",
   STORAGE_PROVIDER_SIMULATION_ENABLED: "false",

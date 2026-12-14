@@ -6,6 +6,7 @@ import { accountMessages } from "@/modules/account/messages";
 import { approvalsMessages } from "@/modules/approvals/messages";
 import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
+import { brandMessages } from "@/modules/brand/messages";
 import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
@@ -24,6 +25,12 @@ const navMessages = defineMessages("nav", {
     approvals: "Approvals",
     chat: "Chat",
     brief: "Your business",
+    brand: "Your brand",
+    files: "Files",
+    storage: "Storage: {used} of {limit} used",
+    "storage.unlimited": "Storage: {used} used",
+    "storage.left": "{left} left",
+    "storage.full": "Storage is full. Remove files to make room.",
     members: "Members",
     workspaces: "Workspaces",
     account: "Account settings",
@@ -53,6 +60,12 @@ const navMessages = defineMessages("nav", {
     approvals: "الموافقات",
     chat: "المحادثة",
     brief: "نشاطك",
+    brand: "علامتك",
+    files: "الملفات",
+    storage: "التخزين: {used} من {limit} مستخدمة",
+    "storage.unlimited": "التخزين: {used} مستخدمة",
+    "storage.left": "المتبقي {left}",
+    "storage.full": "التخزين ممتلئ. احذف ملفات لإفساح مساحة.",
     members: "الأعضاء",
     workspaces: "مساحات العمل",
     account: "إعدادات الحساب",
@@ -184,6 +197,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   authMessages,
   billingMessages,
   briefMessages,
+  brandMessages,
   settingsMessages,
   workspaceMessages,
 );

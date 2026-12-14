@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, Max, Min } from "class-validator";
-import { WorkspaceFileKind } from "@/generated/prisma/enums";
-import { FILE_VARIANTS, type FileVariant, UPLOAD_KINDS, type UploadKind } from "./file-rules";
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min, ValidateIf } from "class-validator";
+import { LogoSlot, PhotoLabel, WorkspaceFileKind } from "@/generated/prisma/enums";
+import { FILE_VARIANTS, type FileVariant, LOGO_SLOTS, PHOTO_LABELS, UPLOAD_KINDS, type UploadKind } from "./file-rules";
 
 export const FILES_PAGE_SIZE = 50;
 
@@ -13,6 +13,34 @@ export class UploadFileDto {
   @ApiProperty({ enum: UPLOAD_KINDS, enumName: "UploadKind", description: "`logo`: PNG or WebP. `photo`: JPEG, PNG or WebP." })
   @IsIn(UPLOAD_KINDS)
   kind: UploadKind;
+
+  @ApiPropertyOptional({ enum: LogoSlot, enumName: "LogoSlot", description: "A logo: which one. Needed with `logo`; the logo already there is replaced. Not for photos." })
+  @IsOptional()
+  @IsIn(LOGO_SLOTS)
+  slot?: LogoSlot;
+
+  @ApiPropertyOptional({ enum: PhotoLabel, enumName: "PhotoLabel", description: "A photo: what it shows." })
+  @IsOptional()
+  @IsIn(PHOTO_LABELS)
+  label?: PhotoLabel;
+
+  @ApiPropertyOptional({ format: "uuid", description: "A photo: the product of this workspace's brief it shows." })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+}
+
+/** What can be changed on a stored photo. A field left out stays as it is; null clears it. */
+export class UpdateFileDto {
+  @ApiPropertyOptional({ enum: PhotoLabel, enumName: "PhotoLabel", nullable: true })
+  @ValidateIf((_: unknown, value: unknown) => value !== null && value !== undefined)
+  @IsIn(PHOTO_LABELS)
+  label?: PhotoLabel | null;
+
+  @ApiPropertyOptional({ type: String, format: "uuid", nullable: true })
+  @ValidateIf((_: unknown, value: unknown) => value !== null && value !== undefined)
+  @IsUUID()
+  productId?: string | null;
 }
 
 /** The multipart body, for the API reference: `kind` and the file itself. */
@@ -26,6 +54,16 @@ export class ListFilesDto {
   @IsOptional()
   @IsIn(LISTED_KINDS)
   kind?: WorkspaceFileKind;
+
+  @ApiPropertyOptional({ enum: PhotoLabel, enumName: "PhotoLabel", description: "Only photos with this label." })
+  @IsOptional()
+  @IsIn(PHOTO_LABELS)
+  label?: PhotoLabel;
+
+  @ApiPropertyOptional({ format: "uuid", description: "Only photos of this product." })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
 
   @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()
@@ -71,6 +109,12 @@ export class WorkspaceFileDto {
   uploadedByName: string | null;
 
   @ApiProperty({ type: String, format: "date-time" }) createdAt: Date;
+
+  @ApiProperty({ enum: LogoSlot, enumName: "LogoSlot", nullable: true, description: "A logo: which one." }) logoSlot: LogoSlot | null;
+
+  @ApiProperty({ enum: PhotoLabel, enumName: "PhotoLabel", nullable: true, description: "A photo: what it shows, when said." }) photoLabel: PhotoLabel | null;
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "A photo: the product it shows." }) productId: string | null;
 }
 
 export class WorkspaceFilesPageDto {

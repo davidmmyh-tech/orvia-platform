@@ -138,6 +138,8 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | Send a message | composer (Enter sends, Shift+Enter a new line); members | `chat_start` (new chat) or `chat_send`, then `chat_reply` | the message shows at once; the reply shows as it is written | reply saved with its credits; top bar credits refresh. `ai_chat_closed`, `plan_required`, `credits_exhausted`, `ai_unavailable`, `chat_reply_running` |
 | Stop | composer button while a reply streams | closes the stream | — | reply saved as `stopped`, charged what it wrote |
+| Start from a suggestion | a new chat's three starters; members who can write | none | — | the text fills the composer; nothing is sent until the person sends it |
+| Open another conversation | the list beside the chat; on a phone the Conversations menu in the chat's header | `chat_get` | — | that conversation opens |
 | Try again | under a failed reply | `chat_reply` | as sending | a new reply |
 | Delete a conversation | header, dialog; who started it, owner, admins | `chat_delete` | waits | back to a new chat; `forbidden` |
 | Buy more | notice when credits are used up; owner | — | — | billing with the credit pack dialog open |

@@ -16,6 +16,7 @@ export const STAFF_ALERT_KINDS = [
   "ai_balance_empty",
   "ai_balance_check_failed",
   "ai_rate_changed",
+  "ai_media_price_changed",
   "ai_rates_unreadable",
   "ai_cost_above_hold",
   "ai_call_refused",

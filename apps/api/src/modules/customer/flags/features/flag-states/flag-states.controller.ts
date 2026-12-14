@@ -34,6 +34,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
 
   @flag("A workspace's files can be added and deleted. Off: the upload and delete controls are hidden; files stay visible.")
   brand_assets: boolean;
+
+  @flag("The team can make designs and 3D models. Off: nothing new is made; files already made stay.")
+  ai_media: boolean;
 }
 
 /** Public: the sign-up page reads it before anyone signs in. Flags hold no secrets. */

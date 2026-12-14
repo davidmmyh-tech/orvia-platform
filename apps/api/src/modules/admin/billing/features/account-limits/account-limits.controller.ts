@@ -1,11 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Put, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { LimitFeature } from "@/generated/prisma/enums";
-import { AccountLimitsDto, ClearLimitOverrideDto, CreditLedgerDto, Credits, Entitlements, SetLimitOverrideDto, SetTrialEndDto, Trials } from "@/modules/core/entitlements/entitlements.module";
+import { AccountLimitsDto, ClearLimitOverrideDto, CreditLedgerDto, Credits, Entitlements, Gifts, GiveGiftDto, RevokeGiftDto, SetLimitOverrideDto, SetTrialEndDto, Trials } from "@/modules/core/entitlements/entitlements.module";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 
 const featurePipe = new ParseEnumPipe(LimitFeature, { exceptionFactory: () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Unknown feature", [{ field: "feature", rule: "invalid" }]) });
@@ -23,7 +23,36 @@ export class AccountLimitsController {
     private readonly entitlements: Entitlements,
     private readonly trials: Trials,
     private readonly credits: Credits,
+    private readonly gifts: Gifts,
   ) {}
+
+  @Post("gifts")
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: "customerAccounts_giveGift",
+    summary: "Give the account a gift",
+    description:
+      "On top of its plan, for good: AI credits (into the balance that never expires), or storage in MB, people or workspaces (added to the plan's limit, whatever the plan). An account with no plan keeps the gift and uses it once it has one. The owner is told by email, with `message` if given. Recorded as `account.gift_given` with the reason.",
+  })
+  @ApiDataResponse(AccountLimitsDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`feature`, `quantity`, `reason`, `message`)" })
+  giveGift(@CurrentStaff() staff: AuthenticatedStaff, @Param("accountId", ParseUUIDPipe) accountId: string, @Body() body: GiveGiftDto): Promise<AccountLimitsDto> {
+    return this.gifts.give(accountId, body, staff.id);
+  }
+
+  @Post("gifts/:giftId/revoke")
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: "customerAccounts_revokeGift",
+    summary: "Take a gift back",
+    description:
+      "It no longer counts. Credits: what is left of it leaves the balance, never more than the balance holds. Storage, people and workspaces: the limit drops; nothing is deleted, and nothing more can be added until the account is back under its limit. The customer is not emailed. Recorded as `account.gift_revoked` with the reason; taking back one already taken back changes nothing.",
+  })
+  @ApiDataResponse(AccountLimitsDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`reason`)" })
+  revokeGift(@CurrentStaff() staff: AuthenticatedStaff, @Param("accountId", ParseUUIDPipe) accountId: string, @Param("giftId", ParseUUIDPipe) giftId: string, @Body() body: RevokeGiftDto): Promise<AccountLimitsDto> {
+    return this.gifts.revoke(accountId, giftId, body.reason, staff.id);
+  }
 
   @Get("credit-ledger")
   @ApiQuery({ name: "before", required: false, description: "The last entry id of the page before; omit for the newest." })

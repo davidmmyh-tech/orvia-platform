@@ -90,6 +90,8 @@ export async function setBillingCountry(
 }
 
 export type AccountLimits = components["schemas"]["AccountLimitsDto"];
+export type AccountGift = components["schemas"]["AccountGiftDto"];
+export type GiveGiftBody = components["schemas"]["GiveGiftDto"];
 export type LimitFeature = components["schemas"]["LimitFeature"];
 export type LimitValue = components["schemas"]["LimitValueDto"];
 export type CreditLedger = components["schemas"]["CreditLedgerDto"];
@@ -108,6 +110,16 @@ export async function getAccountLimits(accountId: string, signal?: AbortSignal):
 /** `endsAt` after the trial's start; before now ends it at once. Audited with the reason. */
 export async function setTrialEnd(accountId: string, body: { endsAt: string; reason: string }): Promise<AccountLimits> {
   return unwrap(await api.PUT("/v1/admin/customer-accounts/{accountId}/trial-end", { params: { path: { accountId } }, body }));
+}
+
+/** On top of the plan, for good; the owner is emailed. Audited with the reason. */
+export async function giveGift(accountId: string, body: GiveGiftBody): Promise<AccountLimits> {
+  return unwrap(await api.POST("/v1/admin/customer-accounts/{accountId}/gifts", { params: { path: { accountId } }, body }));
+}
+
+/** The gift no longer counts; nothing the account has is removed. Audited with the reason. */
+export async function revokeGift(accountId: string, giftId: string, reason: string): Promise<AccountLimits> {
+  return unwrap(await api.POST("/v1/admin/customer-accounts/{accountId}/gifts/{giftId}/revoke", { params: { path: { accountId, giftId } }, body: { reason } }));
 }
 
 export async function setLimitOverride(accountId: string, feature: LimitFeature, body: { limit: LimitValue; reason: string }): Promise<AccountLimits> {

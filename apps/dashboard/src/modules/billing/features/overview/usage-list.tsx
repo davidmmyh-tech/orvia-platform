@@ -30,6 +30,7 @@ export function UsageList({ usage }: { usage: Usage }) {
           const notes = [
             row.overridden && t("billing.usage.override"),
             row.addOns > 0 && t("billing.usage.addOns", { count: n(row.addOns) }),
+            row.gifts > 0 && t("billing.usage.gifts", { count: n(row.gifts) }),
           ].filter(Boolean);
           return (
             <StatCard
@@ -46,6 +47,24 @@ export function UsageList({ usage }: { usage: Usage }) {
       {usage.plan !== "none" || usage.credits.packs > 0 ? (
         <CreditsBlock credits={usage.credits} />
       ) : null}
+      {usage.gifts.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="font-semibold">{t("billing.gifts.title")}</h3>
+          <p className="text-muted-foreground">{t("billing.gifts.intro")}</p>
+          <ul className="space-y-2">
+            {usage.gifts.map((gift) => (
+              <li key={gift.id} className="rounded-lg border border-border px-4 py-3">
+                <p className="font-medium">{t(`billing.gift.${gift.feature}`, { count: n(gift.quantity) })}</p>
+                {gift.message && (
+                  <p className="text-muted-foreground" dir="auto">
+                    {gift.message}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

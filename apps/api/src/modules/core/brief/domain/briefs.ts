@@ -5,6 +5,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
+import { BrandKits } from "@/modules/core/brand/brand.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { compileBrief } from "./brief-compiler";
 import {
@@ -56,6 +57,7 @@ export class Briefs {
   constructor(
     private readonly prisma: PrismaService,
     private readonly flags: FeatureFlags,
+    private readonly brands: BrandKits,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -75,9 +77,9 @@ export class Briefs {
 
   /** The block that goes first in an agent call. Refused with `brief_incomplete` until the required sections are done. */
   async compiled(workspaceId: string): Promise<string> {
-    const { sections, products } = await this.load(this.prisma, workspaceId);
+    const [{ sections, products }, brand] = await Promise.all([this.load(this.prisma, workspaceId), this.brands.facts(workspaceId)]);
     if (!isReady(completion(sections, products.length))) throw briefIncomplete();
-    return compileBrief(sections, products);
+    return compileBrief(sections, products, brand);
   }
 
   saveBusiness(workspaceId: string, userId: string, input: BriefBusinessDto): Promise<void> {

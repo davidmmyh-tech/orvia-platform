@@ -24,6 +24,25 @@ export function creditsLeft(account: Account): number | null {
   return credits.unlimited ? null : credits.monthly + credits.packs;
 }
 
+/**
+ * The account's file storage (files-and-storage.md): the bytes left (null when unlimited), and
+ * how full it is, from 0 to 100. `tone` warns from 80% and is an error when nothing is left. Pure.
+ */
+export function storageUse(account: Account): {
+  usedBytes: number;
+  limitBytes: number | null;
+  leftBytes: number | null;
+  percent: number;
+  tone: "default" | "warn" | "error";
+} {
+  const { usedBytes, limitBytes, unlimited } = account.usage.storage;
+  if (unlimited || limitBytes === null)
+    return { usedBytes, limitBytes: null, leftBytes: null, percent: 0, tone: "default" };
+  const leftBytes = Math.max(0, limitBytes - usedBytes);
+  const percent = limitBytes === 0 ? 100 : Math.min(100, Math.round((usedBytes / limitBytes) * 100));
+  return { usedBytes, limitBytes, leftBytes, percent, tone: leftBytes === 0 ? "error" : percent >= 80 ? "warn" : "default" };
+}
+
 /** Work (anything the team does in a workspace) needs a plan: without one the account is read-only. Pure. */
 export function canWork(account: Account): boolean {
   return account.plan !== "none";

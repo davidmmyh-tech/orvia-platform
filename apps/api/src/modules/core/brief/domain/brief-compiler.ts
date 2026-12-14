@@ -1,3 +1,5 @@
+import type { BrandColorRole } from "@/generated/prisma/enums";
+import { BRAND_CAPS, type BrandFacts, colorsForBrief } from "@/modules/core/brand/brand.module";
 import type { BriefCategory, BriefChannel, BriefDialect, BriefEmoji, BriefGoal, BriefProductFacts, BriefSeason, BriefSections, BriefSellsVia, BriefTone } from "./brief-rules";
 
 /**
@@ -47,6 +49,11 @@ interface Labels {
   goals: Record<BriefGoal, string>;
   seasonNames: Record<BriefSeason, string>;
   channelNames: Record<BriefChannel, string>;
+  colors: string;
+  colorRoles: Record<BrandColorRole, string>;
+  fonts: string;
+  headings: string;
+  body: string;
   comma: string;
 }
 
@@ -100,6 +107,11 @@ const LABELS: Record<Lang, Labels> = {
     goals: { sales: "sales", awareness: "awareness", launch: "a launch", leads: "leads", returning_customers: "bringing customers back" },
     seasonNames: { ramadan: "Ramadan", eid: "Eid", valentines: "Valentine's", black_friday: "Black Friday", white_friday: "White Friday", back_to_school: "back to school" },
     channelNames: { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", website: "Website", whatsapp_business: "WhatsApp Business", other: "Other" },
+    colors: "Brand colours",
+    colorRoles: { main: "main", accent: "accent", background: "background", text: "text", other: "other" },
+    fonts: "Fonts",
+    headings: "headings",
+    body: "body",
     comma: ", ",
   },
   ar: {
@@ -151,6 +163,11 @@ const LABELS: Record<Lang, Labels> = {
     goals: { sales: "المبيعات", awareness: "التعريف بالعلامة", launch: "إطلاق", leads: "عملاء محتملون", returning_customers: "استعادة العملاء" },
     seasonNames: { ramadan: "رمضان", eid: "العيد", valentines: "عيد الحب", black_friday: "الجمعة السوداء", white_friday: "الجمعة البيضاء", back_to_school: "العودة للمدارس" },
     channelNames: { instagram: "إنستغرام", facebook: "فيسبوك", tiktok: "تيك توك", website: "الموقع", whatsapp_business: "واتساب للأعمال", other: "أخرى" },
+    colors: "ألوان العلامة",
+    colorRoles: { main: "أساسي", accent: "مميز", background: "خلفية", text: "نص", other: "آخر" },
+    fonts: "الخطوط",
+    headings: "العناوين",
+    body: "النص",
     comma: "، ",
   },
 };
@@ -163,7 +180,7 @@ function ordered(products: readonly BriefProductFacts[]): BriefProductFacts[] {
   return [...products.filter((p) => p.isKey), ...products.filter((p) => !p.isKey)];
 }
 
-export function compileBrief(sections: BriefSections, products: readonly BriefProductFacts[]): string {
+export function compileBrief(sections: BriefSections, products: readonly BriefProductFacts[], brand?: BrandFacts): string {
   const lang: Lang = sections.audience?.language === "ar" ? "ar" : "en";
   const l = LABELS[lang];
   const lines: string[] = [l.title];
@@ -215,6 +232,15 @@ export function compileBrief(sections: BriefSections, products: readonly BriefPr
     line(l.never, rules.neverSay.length > 0 ? rules.neverSay.join("; ") : null);
     line(l.competitors, rules.competitors);
     line(l.difference, rules.difference);
+  }
+  if (brand) {
+    // Only colours with a role, and at most a dozen: a long palette must not raise every call's cost.
+    const colors = colorsForBrief(brand.colors);
+    const listed = colors.slice(0, BRAND_CAPS.compiledColors).map((color) => `${l.colorRoles[color.role]} ${color.hex}${color.name ? ` (${color.name})` : ""}`);
+    if (colors.length > BRAND_CAPS.compiledColors) listed.push(l.more(colors.length - BRAND_CAPS.compiledColors));
+    line(l.colors, list(listed));
+    const fonts = [brand.headingFont && `${l.headings} ${brand.headingFont}`, brand.bodyFont && `${l.body} ${brand.bodyFont}`].filter((font): font is string => Boolean(font));
+    line(l.fonts, list(fonts));
   }
   return lines.join("\n");
 }

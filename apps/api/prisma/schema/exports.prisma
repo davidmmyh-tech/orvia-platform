@@ -1,0 +1,39 @@
+// ---- Account exports (docs/features/customer-accounts/deleting-accounts-and-users.md, Export) ----
+
+/// `queued`: waiting for the worker. `building`: the ZIP is being written. `ready`: it can be downloaded until it expires.
+enum AccountExportStatus {
+  queued
+  building
+  ready
+  failed
+
+  @@map("account_export_status")
+}
+
+/// One export of an account's data, built by the worker as a ZIP in storage.
+/// Deleting the row queues its blob for removal (the same trigger as files).
+model AccountExport {
+  id            String              @id @default(uuid()) @db.Uuid
+  accountId     String              @map("account_id") @db.Uuid
+  requestedById String?             @map("requested_by_id") @db.Uuid
+  status        AccountExportStatus
+  /// Relative to the storage root, built from the ids.
+  storageKey    String              @unique @map("storage_key")
+  sizeBytes     BigInt?             @map("size_bytes")
+  /// Files in the ZIP, and files whose blob could not be read.
+  fileCount     Int?                @map("file_count")
+  missingCount  Int?                @map("missing_count")
+  errorCode     String?             @map("error_code")
+  attempts      Int                 @default(0)
+  createdAt     DateTime            @map("created_at")
+  finishedAt    DateTime?           @map("finished_at")
+  /// Set when ready: the row and its ZIP are deleted after it.
+  expiresAt     DateTime?           @map("expires_at")
+
+  account     Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  requestedBy User?   @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([accountId, createdAt])
+  @@index([expiresAt])
+  @@map("account_exports")
+}

@@ -1,22 +1,56 @@
 import { errorKeyOf } from "@orvia/api-client/form";
+import { formatFileSize } from "@orvia/ui/lib/file-rules";
 import { Button } from "@orvia/ui/ui/button";
 import { Download } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { useExportAccount } from "./use-export-account";
+import { exportFileUrl } from "./account.service";
+import { useAccountExport } from "./use-export-account";
 
-/** Export data, on the account settings and deletion pages. */
+/**
+ * Export data, on the account settings and deletion pages. The export is prepared in the
+ * background: the button asks for it, the page says so while it waits, then offers the download
+ * until it expires. UI only; see useAccountExport.
+ */
 export function ExportButton({ accountId }: { accountId: string }) {
-  const { t } = useT();
-  const exporter = useExportAccount(accountId);
+  const { t, locale } = useT();
+  const { current, preparing, request, requesting, error } = useAccountExport(accountId);
+  const ready = current?.status === "ready";
   return (
-    <div className="space-y-2">
-      <Button variant="outline" loading={exporter.isPending} onClick={() => exporter.mutate()}>
-        <Download aria-hidden />
-        {exporter.isPending ? t("account.export.exporting") : t("account.export.button")}
-      </Button>
-      {exporter.error != null && (
+    <div className="space-y-3">
+      {preparing && (
+        <p role="status" className="text-sm font-semibold">
+          {t("account.export.preparing")}
+        </p>
+      )}
+      {ready && current.expiresAt && (
+        <div className="space-y-2">
+          <p role="status" className="text-sm">
+            {t("account.export.ready", {
+              date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(current.expiresAt)),
+            })}
+          </p>
+          <Button asChild>
+            <a href={exportFileUrl(accountId, current.id)}>
+              <Download aria-hidden />
+              {t("account.export.download", { size: formatFileSize(current.sizeBytes ?? 0, locale) })}
+            </a>
+          </Button>
+        </div>
+      )}
+      {current?.status === "failed" && (
         <p role="alert" className="text-sm font-semibold text-error">
-          {t(errorKeyOf(exporter.error))}
+          {t("account.export.failed")}
+        </p>
+      )}
+      {!preparing && (
+        <Button variant="outline" loading={requesting} onClick={request}>
+          {!ready && <Download aria-hidden />}
+          {t(ready ? "account.export.again" : "account.export.button")}
+        </Button>
+      )}
+      {error != null && (
+        <p role="alert" className="text-sm font-semibold text-error">
+          {t(errorKeyOf(error))}
         </p>
       )}
     </div>

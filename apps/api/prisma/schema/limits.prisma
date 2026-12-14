@@ -104,6 +104,10 @@ enum CreditEntryKind {
   settled
   /// The plan's monthly allowance changed mid-month (a trial setting change): this month's balance moves by the difference.
   allowance_changed
+  /// Staff gave credits (gifts.md): added to the balance that never expires. `detail.giftId`.
+  gifted
+  /// Staff took a gift back: what is left of it, never more than the balance holds.
+  gift_removed
 
   @@map("credit_entry_kind")
 }
@@ -147,6 +151,47 @@ model CreditEntry {
 
   @@index([accountId, at])
   @@map("credit_entries")
+}
+
+/// Something staff gave one account on top of its plan, for good (docs/features/billing/gifts.md).
+model AccountGift {
+  id           String       @id @default(uuid()) @db.Uuid
+  accountId    String       @map("account_id") @db.Uuid
+  feature      LimitFeature
+  /// Credits, MB of storage, people or workspaces.
+  quantity     Int
+  /// Staff's reason. Never shown to the customer.
+  reason       String
+  /// Staff's words to the customer, shown and emailed as written. Null: none.
+  message      String?
+  givenById    String       @map("given_by_id") @db.Uuid
+  givenAt      DateTime     @map("given_at")
+  /// Taken back by staff: it no longer counts.
+  revokedAt    DateTime?    @map("revoked_at")
+  revokedById  String?      @map("revoked_by_id") @db.Uuid
+  revokeReason String?      @map("revoke_reason")
+  /// Credits: how many the take-back really removed (the rest were already used).
+  takenBack    Int?         @map("taken_back")
+
+  account Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  views   AccountGiftView[]
+
+  @@index([accountId])
+  @@map("account_gifts")
+}
+
+/// That one person was shown a gift's notice in the dashboard, so it is shown to them once.
+model AccountGiftView {
+  giftId String   @map("gift_id") @db.Uuid
+  userId String   @map("user_id") @db.Uuid
+  seenAt DateTime @map("seen_at")
+
+  gift AccountGift @relation(fields: [giftId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([giftId, userId])
+  @@index([userId])
+  @@map("account_gift_views")
 }
 
 model AccountLimitOverride {

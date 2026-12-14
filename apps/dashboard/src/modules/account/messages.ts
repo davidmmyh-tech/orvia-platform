@@ -82,7 +82,12 @@ export const accountMessages = defineMessages("account", {
     "export.description":
       "A ZIP file with the account's details, workspaces, members and invites, and a folder for each workspace's files.",
     "export.button": "Export data",
-    "export.exporting": "Preparing your file…",
+    "export.again": "Prepare a new export",
+    "export.preparing":
+      "We're preparing your export. It can take a few minutes. We'll email you when it's ready, so you can leave this page.",
+    "export.ready": "Your export is ready. You can download it until {date}.",
+    "export.download": "Download ({size})",
+    "export.failed": "We couldn't prepare your export. Try again.",
     "danger.title": "Delete this account",
     "danger.description":
       "Every workspace and its work are deleted after 14 days. Nobody can work in the account in the meantime, and you can cancel until then.",
@@ -186,7 +191,12 @@ export const accountMessages = defineMessages("account", {
     "export.description":
       "ملف ZIP فيه تفاصيل الحساب ومساحات العمل والأعضاء والدعوات، ومجلد لملفات كل مساحة عمل.",
     "export.button": "تصدير البيانات",
-    "export.exporting": "جارٍ تجهيز ملفك…",
+    "export.again": "تجهيز تصدير جديد",
+    "export.preparing":
+      "نجهّز تصديرك الآن. قد يستغرق ذلك بضع دقائق. سنرسل إليك بريدًا عند جاهزيته، ويمكنك مغادرة هذه الصفحة.",
+    "export.ready": "تصديرك جاهز. يمكنك تنزيله حتى {date}.",
+    "export.download": "تنزيل ({size})",
+    "export.failed": "تعذّر تجهيز تصديرك. حاول مرة أخرى.",
     "danger.title": "حذف هذا الحساب",
     "danger.description":
       "تُحذف كل مساحات العمل وعملها بعد 14 يومًا. لا يمكن لأحد العمل في الحساب خلال ذلك، ويمكنك الإلغاء حتى ذلك الحين.",

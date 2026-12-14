@@ -1,4 +1,4 @@
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 import type { ProviderLog } from "../../call-provider";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderRejected } from "../../provider-error";
@@ -35,6 +35,29 @@ export function describeFileStorageContract(name: string, setup: FileStorageCont
       expect((await readAll((await storage.get(KEY)).stream)).toString()).toBe("second, longer");
     });
 
+    it("writes a blob from a stream, and says how many bytes", async () => {
+      const storage = await setup(recordingLog());
+      const parts = [Buffer.from([0, 1, 2]), Buffer.alloc(70_000, 7), Buffer.from([250, 251])];
+      expect(await storage.putStream(KEY, Readable.from(parts))).toBe(70_005);
+      const blob = await storage.get(KEY);
+      expect(blob.sizeBytes).toBe(70_005);
+      expect((await readAll(blob.stream)).equals(Buffer.concat(parts))).toBe(true);
+    });
+    it("a stream that fails leaves what was at the key, and nothing half-written", async () => {
+      const storage = await setup(recordingLog());
+      await storage.put(KEY, Buffer.from("kept"));
+      const broken = Readable.from(
+        (async function* () {
+          yield Buffer.from("half");
+          throw new Error("source failed");
+        })(),
+      );
+      await expect(storage.putStream(KEY, broken)).rejects.toBeDefined();
+      expect((await readAll((await storage.get(KEY)).stream)).toString()).toBe("kept");
+      expect(await storage.list("")).toEqual([KEY]);
+      // Nothing waits to be cleared, however old it is counted as.
+      expect(await storage.clearUnfinished(0, Number.MAX_SAFE_INTEGER)).toBe(0);
+    });
     it("reading a key with nothing at it is refused as not found", async () => {
       const storage = await setup(recordingLog());
       await expect(storage.get(KEY)).rejects.toMatchObject({ errorCode: StorageErrorCode.notFound });
@@ -65,6 +88,7 @@ export function describeFileStorageContract(name: string, setup: FileStorageCont
       async (key) => {
         const storage = await setup(recordingLog());
         await expect(storage.put(key, Buffer.from("x"))).rejects.toMatchObject({ errorCode: StorageErrorCode.badKey });
+        await expect(storage.putStream(key, Readable.from([Buffer.from("x")]))).rejects.toMatchObject({ errorCode: StorageErrorCode.badKey });
         await expect(storage.get(key)).rejects.toMatchObject({ errorCode: StorageErrorCode.badKey });
         await expect(storage.delete(key)).rejects.toMatchObject({ errorCode: StorageErrorCode.badKey });
         expect(await storage.list("")).toEqual([]);

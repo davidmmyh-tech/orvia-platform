@@ -1,21 +1,26 @@
+import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { Files } from "./domain/files";
-import { StorageCleanup } from "./domain/storage-cleanup";
+import { StorageChecks } from "./domain/storage-checks";
+import { FILES_CLEANUP_QUEUE, StorageCleanup } from "./domain/storage-cleanup";
+import { StorageNumbers } from "./domain/storage-numbers";
 
 /** Public surface for other modules (they import only this file). */
 export { Files, fileTooLarge, type OpenedFile } from "./domain/files";
-export { FileContentQueryDto, ListFilesDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "./domain/files.dto";
+export { FileContentQueryDto, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "./domain/files.dto";
 export { FilesEvent } from "./domain/files.events";
-export { MAX_UPLOAD_BYTES } from "./domain/file-rules";
+export { LOGO_SLOTS, MAX_UPLOAD_BYTES, PHOTO_LABELS } from "./domain/file-rules";
+export { StorageChecks } from "./domain/storage-checks";
 export { StorageCleanup } from "./domain/storage-cleanup";
+export { StorageNumbers, StorageNumbersDto, WorkspaceStoragePageDto } from "./domain/storage-numbers";
 export { filesRules } from "./retention";
 
 /** A workspace's files and where they are kept (docs/features/files-and-storage.md). */
 @Module({
-  imports: [EntitlementsModule, FlagsModule],
-  providers: [Files, StorageCleanup],
-  exports: [Files, StorageCleanup],
+  imports: [BullModule.registerQueue({ name: FILES_CLEANUP_QUEUE }), EntitlementsModule, FlagsModule],
+  providers: [Files, StorageCleanup, StorageChecks, StorageNumbers],
+  exports: [Files, StorageCleanup, StorageChecks, StorageNumbers],
 })
 export class FilesModule {}

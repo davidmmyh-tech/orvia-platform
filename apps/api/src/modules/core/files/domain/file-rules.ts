@@ -1,3 +1,5 @@
+import type { LogoSlot, PhotoLabel } from "@/generated/prisma/enums";
+
 /**
  * Rules for a workspace's files (docs/features/files-and-storage.md). Pure: no database, no disk.
  */
@@ -14,6 +16,12 @@ export const MAX_IMAGE_PIXELS = 50_000_000;
 /** What a person uploads. The team's own files (designs, 3D models) are made, not uploaded. */
 export const UPLOAD_KINDS = ["logo", "photo"] as const;
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
+
+/** The two logos a workspace keeps: the main one, and one for dark backgrounds. */
+export const LOGO_SLOTS = ["main", "dark"] as const satisfies readonly LogoSlot[];
+
+/** What a photo shows. */
+export const PHOTO_LABELS = ["product", "lifestyle", "team"] as const satisfies readonly PhotoLabel[];
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
@@ -47,6 +55,15 @@ export function sniffImageType(bytes: Uint8Array): ImageType | null {
 /** Where a file's blob lives: built from ids only, so a person's file name never reaches the disk. */
 export const storageKeyOf = (workspaceId: string, fileId: string, type: ImageType): string => `workspaces/${workspaceId}/${fileId}.${FILE_EXTENSION[type]}`;
 
+/** What the team makes: a picture in one of the image types, or a 3D model as a GLB file. */
+export const GLB_TYPE = "model/gltf-binary";
+export type MadeType = ImageType | typeof GLB_TYPE;
+const MADE_EXTENSION: Record<MadeType, string> = { ...FILE_EXTENSION, [GLB_TYPE]: "glb" };
+export const isImageType = (type: string): type is ImageType => (IMAGE_TYPES as readonly string[]).includes(type);
+
+/** Where a made file's blob lives: the same folder as uploads, from ids only. */
+export const madeKeyOf = (workspaceId: string, fileId: string, type: MadeType): string => `workspaces/${workspaceId}/${fileId}.${MADE_EXTENSION[type]}`;
+
 /** Every blob of a workspace is under this. */
 export const workspacePrefix = (workspaceId: string): string => `workspaces/${workspaceId}/`;
 
@@ -64,7 +81,7 @@ export function cleanFileName(name: string | undefined | null): string | null {
 
 /** The name a download gets: the original without its extension, with the stored type's extension; or the id. */
 export function downloadName(originalName: string | null, fileId: string, type: string): string {
-  const extension = FILE_EXTENSION[type as ImageType] ?? "bin";
+  const extension = MADE_EXTENSION[type as MadeType] ?? "bin";
   const stem = originalName?.replace(/\.[^.]*$/, "").trim();
   return `${stem || fileId}.${extension}`;
 }

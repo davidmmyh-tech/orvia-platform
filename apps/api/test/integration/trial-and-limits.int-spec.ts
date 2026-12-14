@@ -259,7 +259,7 @@ describe("Trial and limits (integration)", () => {
       await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { ...TRIAL_LIMITS, workspaces: { unlimited: false, max: 1 } } } });
       expect(await t.prisma.workspace.count()).toBe(2);
       await addWorkspace(a.browser, a.accountId, "Third").expect(403);
-      expect((await usage(a.browser, a.accountId)).features).toContainEqual({ feature: "workspaces", limit: limit(1), used: 2, overridden: false, addOns: 0 });
+      expect((await usage(a.browser, a.accountId)).features).toContainEqual({ feature: "workspaces", limit: limit(1), used: 2, overridden: false, addOns: 0, gifts: 0 });
     });
 
     it("unlimited never refuses", async () => {

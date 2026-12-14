@@ -1,3 +1,4 @@
+import { LogoTile } from "@orvia/brand";
 import { formatNumber } from "@orvia/content";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
@@ -11,10 +12,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@orvia/ui/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@orvia/ui/ui/dropdown-menu";
 import { Textarea } from "@orvia/ui/ui/textarea";
 import { cn } from "@orvia/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowUp, MessageSquarePlus, Square, Trash2 } from "lucide-react";
+import { ArrowUp, History, MessageSquarePlus, Square, Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { useT } from "@/lib/i18n";
@@ -26,8 +33,9 @@ import { useChat } from "./use-chat";
 type Account = Me["accounts"][number];
 
 /**
- * The workspace chat (ai-and-chat.md), laid out like the usual chat tools: conversations on the
- * side, the open one in the middle, the composer at the foot. UI only; see useChat.
+ * The workspace chat (ai-and-chat.md), laid out like the usual chat tools and edge to edge in the
+ * shell (`flush`): conversations in a second side bar (a menu on a phone), the open one on the
+ * page's ground, the composer at the foot. UI only; see useChat.
  */
 export function ChatPage({
   workspaceId,
@@ -43,6 +51,14 @@ export function ChatPage({
 }) {
   const { t } = useT();
   const chat = useChat(workspaceId, conversationId);
+  // What is being written; a starter fills it, and the person sends it when it reads right.
+  const [text, setText] = useState("");
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const start = (starter: string) => {
+    setText(starter);
+    composer.current?.focus();
+  };
+  const conversations = chat.list.data?.conversations ?? [];
   const replies = chat.list.data?.replies;
   const left = creditsLeft(account);
   const outOfCredits = left === 0;
@@ -57,8 +73,8 @@ export function ChatPage({
     .some((m) => m.role === "user" && m.content === chat.draft?.content);
 
   return (
-    <div className="-my-2 flex h-[calc(100dvh-8rem)] min-h-96 gap-4">
-      <aside className="hidden w-60 shrink-0 flex-col gap-2 md:flex">
+    <div className="flex min-h-96 flex-1 lg:min-h-0">
+      <aside className="hidden w-64 shrink-0 flex-col gap-3 border-e bg-card p-3 md:flex">
         <Button asChild variant="outline" className="justify-start">
           <Link to="/w/$workspaceId/chat" params={{ workspaceId }} search={{}}>
             <MessageSquarePlus aria-hidden />
@@ -66,23 +82,30 @@ export function ChatPage({
           </Link>
         </Button>
         <nav aria-label={t("chat.conversations")} className="min-h-0 flex-1 overflow-y-auto">
-          {chat.list.data?.conversations.length === 0 && (
-            <p className="px-2 py-1 text-[13px] text-muted-foreground">{t("chat.none")}</p>
+          <p className="px-3 pb-1 text-[13px] font-medium text-muted-foreground">
+            {t("chat.conversations")}
+          </p>
+          {chat.list.data && conversations.length === 0 && (
+            <p className="px-3 py-1 text-[13px] text-muted-foreground">{t("chat.none")}</p>
           )}
           <ul className="space-y-0.5">
-            {chat.list.data?.conversations.map((c) => (
+            {conversations.map((c) => (
               <li key={c.id}>
                 <Link
                   to="/w/$workspaceId/chat"
                   params={{ workspaceId }}
                   search={{ c: c.id }}
                   aria-current={c.id === conversationId ? "page" : undefined}
+                  title={c.title}
                   className={cn(
-                    "block truncate rounded-md px-2 py-1.5 text-sm hover:bg-subtle",
-                    c.id === conversationId && "bg-subtle font-medium",
+                    "flex min-h-10 items-center rounded-lg px-3 text-sm text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary",
+                    c.id === conversationId &&
+                      "bg-nav-active font-medium text-nav-active-foreground hover:bg-nav-active hover:text-nav-active-foreground",
                   )}
                 >
-                  {c.title}
+                  <span className="truncate" dir="auto">
+                    {c.title}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -91,15 +114,54 @@ export function ChatPage({
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-2 border-b pb-2">
-          <h1 className="truncate font-semibold">
+        <header className="flex min-h-14 items-center justify-between gap-2 border-b px-4 lg:px-8">
+          <h1 className="truncate text-base font-semibold" dir="auto">
             {chat.conversation.data?.conversation.title ?? t("chat.title")}
           </h1>
-          <div className="flex items-center gap-1">
-            <Button asChild variant="ghost" size="sm" className="md:hidden">
+          <div className="flex shrink-0 items-center gap-1">
+            {/* On a phone the side list is a menu, and a new chat an icon, so the title keeps its room. */}
+            {conversations.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="md:hidden"
+                    aria-label={t("chat.conversations")}
+                  >
+                    <History aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto"
+                >
+                  {conversations.map((c) => (
+                    <DropdownMenuItem key={c.id} asChild>
+                      <Link
+                        to="/w/$workspaceId/chat"
+                        params={{ workspaceId }}
+                        search={{ c: c.id }}
+                        className={cn(c.id === conversationId && "font-semibold text-brand-text")}
+                      >
+                        <span className="truncate" dir="auto">
+                          {c.title}
+                        </span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            <Button
+              asChild
+              variant="ghost"
+              size="icon-sm"
+              className="md:hidden"
+              aria-label={t("chat.new")}
+            >
               <Link to="/w/$workspaceId/chat" params={{ workspaceId }} search={{}}>
                 <MessageSquarePlus aria-hidden />
-                {t("chat.new")}
               </Link>
             </Button>
             {conversationId && chat.conversation.data && (
@@ -108,15 +170,32 @@ export function ChatPage({
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto py-4" aria-live="polite">
-          <div className="mx-auto flex max-w-3xl flex-col gap-5 px-1">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8" aria-live="polite">
+          <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
             {conversationId && chat.conversation.isError && (
               <p className="text-muted-foreground">{t("chat.notFound")}</p>
             )}
             {!conversationId && !chat.draft && (
-              <div className="py-16 text-center">
+              <div className="my-auto flex flex-col items-center gap-3 py-8 text-center">
+                <LogoTile size={44} decorative />
                 <h2 className="font-display text-2xl font-semibold">{t("chat.empty.title")}</h2>
-                <p className="mt-2 text-muted-foreground">{t("chat.empty.body")}</p>
+                <p className="max-w-md text-muted-foreground">{t("chat.empty.body")}</p>
+                {canWrite && (
+                  <ul
+                    aria-label={t("chat.starters")}
+                    className="mt-2 flex flex-wrap justify-center gap-2"
+                  >
+                    {(
+                      ["chat.starter.posts", "chat.starter.caption", "chat.starter.offer"] as const
+                    ).map((key) => (
+                      <li key={key}>
+                        <Button variant="outline" size="sm" onClick={() => start(t(key))}>
+                          {t(key)}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
             {messages.map((m) => (
@@ -128,12 +207,10 @@ export function ChatPage({
             ))}
             {chat.draft && !draftSaved && <Bubble mine>{chat.draft.content}</Bubble>}
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
-              <Reply>
-                {chat.reply ? (
-                  <Markdown>{chat.reply}</Markdown>
-                ) : (
-                  <p className="text-muted-foreground">{t("chat.writing")}</p>
-                )}
+              <Reply
+                footer={!chat.reply && <p className="text-muted-foreground">{t("chat.writing")}</p>}
+              >
+                {chat.reply ? <Markdown>{chat.reply}</Markdown> : null}
               </Reply>
             )}
             {failedLast && !chat.busy && canWrite && (
@@ -149,7 +226,7 @@ export function ChatPage({
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-3xl space-y-2">
+        <div className="mx-auto w-full max-w-3xl space-y-2 px-4 pb-5 lg:px-8">
           {chat.error && (
             <Alert variant="destructive">
               <AlertDescription>{t(`error.${chat.error}` as never)}</AlertDescription>
@@ -184,6 +261,9 @@ export function ChatPage({
             </Alert>
           )}
           <Composer
+            inputRef={composer}
+            text={text}
+            onText={setText}
             disabled={!canWrite}
             busy={chat.busy}
             streaming={chat.streaming}
@@ -200,16 +280,23 @@ function Message({ message, actions }: { message: ChatMessage; actions?: ReactNo
   const { t, locale } = useT();
   if (message.role === "user") return <Bubble mine>{message.content}</Bubble>;
   return (
-    <Reply>
-      {message.content && <Markdown>{message.content}</Markdown>}
-      {message.status === "stopped" && <p className="text-muted-foreground">{t("chat.stopped")}</p>}
-      {message.status === "failed" && <p className="text-error">{t("chat.failed")}</p>}
-      {!!message.credits && (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("chat.credits", { count: formatNumber(message.credits, locale) })}
-        </p>
-      )}
-      {message.status !== "failed" && actions}
+    <Reply
+      footer={
+        <>
+          {message.status === "stopped" && (
+            <p className="text-muted-foreground">{t("chat.stopped")}</p>
+          )}
+          {message.status === "failed" && <p className="text-error">{t("chat.failed")}</p>}
+          {!!message.credits && (
+            <p className="text-[13px] text-muted-foreground">
+              {t("chat.credits", { count: formatNumber(message.credits, locale) })}
+            </p>
+          )}
+          {message.status !== "failed" && actions}
+        </>
+      }
+    >
+      {message.content ? <Markdown>{message.content}</Markdown> : null}
     </Reply>
   );
 }
@@ -219,21 +306,34 @@ function Bubble({ mine, children }: { mine?: boolean; children: string }) {
   return (
     <div className={cn("flex flex-col gap-1", mine && "items-end")}>
       <span className="sr-only">{t("chat.you")}</span>
-      <p className="max-w-[85%] rounded-2xl bg-subtle px-4 py-2.5 whitespace-pre-wrap">
+      <p
+        dir="auto"
+        className="max-w-[85%] rounded-2xl border bg-card px-4 py-2.5 text-start whitespace-pre-wrap"
+      >
         {children}
       </p>
     </div>
   );
 }
 
-function Reply({ children }: { children: React.ReactNode }) {
+/** A reply reads in its own direction (English inside the Arabic dashboard, and the other way); what the dashboard says about it, in the page's. */
+function Reply({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { t } = useT();
   return (
-    <div className="space-y-1">
-      <span className="text-[13px] font-semibold">{t("chat.team")}</span>
-      <div className="chat-reply space-y-3 leading-relaxed [&_li]:ms-5 [&_ol]:list-decimal [&_ul]:list-disc [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_code]:rounded [&_code]:bg-subtle [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-subtle [&_pre]:p-3">
-        {children}
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <LogoTile size={24} decorative />
+        <span className="text-[13px] font-semibold">{t("chat.team")}</span>
       </div>
+      {children && (
+        <div
+          dir="auto"
+          className="chat-reply space-y-3 text-start leading-relaxed [&_li]:ms-5 [&_ol]:list-decimal [&_ul]:list-disc [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_a]:text-brand-text [&_a]:underline [&_code]:rounded-md [&_code]:bg-subtle [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-subtle [&_pre]:p-3 [&_pre]:[direction:ltr] [&_pre_code]:p-0"
+        >
+          {children}
+        </div>
+      )}
+      {footer && <div className="space-y-2">{footer}</div>}
     </div>
   );
 }
@@ -248,12 +348,18 @@ function ScrollAnchor({ watch }: { watch: string }) {
 }
 
 function Composer({
+  inputRef,
+  text,
+  onText,
   disabled,
   busy,
   streaming,
   onSend,
   onStop,
 }: {
+  inputRef: React.Ref<HTMLTextAreaElement>;
+  text: string;
+  onText: (text: string) => void;
   disabled: boolean;
   busy: boolean;
   streaming: boolean;
@@ -261,7 +367,7 @@ function Composer({
   onStop: () => void;
 }) {
   const { t } = useT();
-  const [text, setText] = useState("");
+  const setText = onText;
   const content = text.trim();
   const submit = () => {
     if (!content || busy || disabled) return;
@@ -276,13 +382,19 @@ function Composer({
   };
   return (
     <form
-      className="flex items-end gap-2 rounded-2xl border bg-card p-2 focus-within:ring-2 focus-within:ring-ring"
+      className={cn(
+        "flex items-end gap-2 rounded-2xl border border-input bg-card p-2 transition-[border-color,box-shadow]",
+        "focus-within:border-primary focus-within:inset-ring-1 focus-within:inset-ring-primary focus-within:ring-4 focus-within:ring-focus",
+        disabled && "bg-subtle",
+      )}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
       <Textarea
+        ref={inputRef}
+        dir="auto"
         aria-label={t("chat.message")}
         aria-describedby="chat-hint"
         placeholder={t("chat.placeholder")}
@@ -292,7 +404,7 @@ function Composer({
         disabled={disabled}
         rows={1}
         maxLength={8000}
-        className="max-h-48 min-h-10 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+        className="max-h-48 min-h-11 resize-none border-0 bg-transparent py-2.5 shadow-none focus-visible:border-0 focus-visible:shadow-none disabled:bg-transparent"
       />
       <span id="chat-hint" className="sr-only">
         {t("chat.hint")}

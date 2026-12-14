@@ -319,7 +319,7 @@ describe("Members and workspaces (integration)", () => {
       expect((await ad.browser.delete(`${base}/members/${a.ownerMember.id}`).expect(409)).body.errorCode).toBe("owner_cannot_leave");
       expect((await ad.browser.put(`${base}/members/${ad2.memberId}/workspaces`, { workspaceIds: [a.workspaces[0]!.id] }).expect(403)).body.errorCode).toBe("forbidden");
       expect((await ad.browser.get(`${base}/deletion`).expect(403)).body.errorCode).toBe("forbidden");
-      expect((await ad.browser.get(`${base}/export`).expect(403)).body.errorCode).toBe("forbidden");
+      expect((await ad.browser.post(`${base}/exports`).expect(403)).body.errorCode).toBe("forbidden");
 
       await ad.browser.put(`${base}/members/${m.memberId}/workspaces`, { workspaceIds: [a.workspaces[1]!.id] }).expect(204);
       await ad.browser.delete(`${base}/members/${m.memberId}`).expect(204);

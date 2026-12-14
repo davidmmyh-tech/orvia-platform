@@ -87,6 +87,7 @@ describe("WorkspaceMenu", () => {
           used: 1,
           overridden: false,
           addOns: 0,
+          gifts: 0,
         },
         {
           feature: "workspaces",
@@ -94,6 +95,7 @@ describe("WorkspaceMenu", () => {
           used: 2,
           overridden: false,
           addOns: 0,
+          gifts: 0,
         },
       ],
     });

@@ -2,7 +2,24 @@ import { formatMoney } from "@orvia/content";
 import { ADDED, day, PERIOD_NAME, TEST_EN, TEST_AR, END_REASON } from "./shared";
 import type { Catalog } from "./types";
 
-/** Plans, payments, trials, refunds and add-ons. */
+const count = (quantity: number, locale: "en" | "ar") => quantity.toLocaleString(locale === "ar" ? "ar-EG" : "en");
+/** What a gift is, in words: the amount and the thing. */
+const GIFT = {
+  en: {
+    aiCredits: (n: number) => `${count(n, "en")} AI credit${n === 1 ? "" : "s"}. They never expire, and are used after your monthly credits`,
+    storageMb: (n: number) => `${count(n, "en")} MB of extra storage for your files`,
+    users: (n: number) => `room for ${count(n, "en")} more ${n === 1 ? "person" : "people"} on your account`,
+    workspaces: (n: number) => `${count(n, "en")} more workspace${n === 1 ? "" : "s"}`,
+  },
+  ar: {
+    aiCredits: (n: number) => `${count(n, "ar")} من أرصدة الذكاء الاصطناعي. لا تنتهي صلاحيتها، وتُستخدم بعد رصيدك الشهري`,
+    storageMb: (n: number) => `${count(n, "ar")} ميغابايت من مساحة التخزين الإضافية لملفاتك`,
+    users: (n: number) => `مكان لعدد ${count(n, "ar")} إضافي من الأشخاص في حسابك`,
+    workspaces: (n: number) => `عدد ${count(n, "ar")} إضافي من مساحات العمل`,
+  },
+} as const;
+
+/** Plans, payments, trials, refunds, add-ons and gifts. */
 export const billingEmails = {
   subscription_started: {
     en: (p) => ({
@@ -84,6 +101,18 @@ export const billingEmails = {
       subject: "انتهت خطتك في أورفيا",
       paragraphs: [`مرحبًا ${p.name}،`, `انتهت خطة ${p.packageName} لأن الاشتراك ${END_REASON.ar[p.reason]}`, "تبقى بياناتك كما هي. يمكنك الاشتراك مجددًا في أي وقت."],
       button: { label: "عرض الفوترة", link: p.link },
+    }),
+  },
+  gift_received: {
+    en: (p) => ({
+      subject: "A gift from Orvia for your account",
+      paragraphs: [`Hi ${p.name},`, `We've added something to your account, on us: ${GIFT.en[p.feature](p.quantity)}. It's yours to keep, on top of your plan.`, ...(p.message ? [`A note from our team: ${p.message}`] : [])],
+      button: { label: "See your plan", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "هدية من أورفيا لحسابك",
+      paragraphs: [`مرحبًا ${p.name}،`, `أضفنا إلى حسابك هدية منّا: ${GIFT.ar[p.feature](p.quantity)}. هي لك دائمًا، فوق ما تمنحه خطتك.`, ...(p.message ? [`ملاحظة من فريقنا: ${p.message}`] : [])],
+      button: { label: "عرض خطتك", link: p.link },
     }),
   },
   trial_started: {

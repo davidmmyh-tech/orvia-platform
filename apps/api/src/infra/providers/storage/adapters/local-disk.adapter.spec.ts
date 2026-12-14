@@ -51,7 +51,7 @@ describe("LocalDiskStorage", () => {
     await writeFile(join(dir, TMP_FOLDER, "new"), "x");
     const now = Date.now();
     await utimes(old, new Date(now - 3 * 3_600_000), new Date(now - 3 * 3_600_000));
-    expect(await storage.clearTmp(3_600_000, now)).toBe(1);
+    expect(await storage.clearUnfinished(3_600_000, now)).toBe(1);
     expect(await readdir(join(dir, TMP_FOLDER))).toEqual(["new"]);
     expect((await readAll((await storage.get("workspaces/aa/one.png")).stream)).toString()).toBe("1");
   });

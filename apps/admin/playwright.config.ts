@@ -58,6 +58,7 @@ export default defineConfig({
         EMAIL_PROVIDER: "simulated",
         AI_TEXT_PROVIDER: "simulated",
         AI_ACCOUNT_PROVIDER: "simulated",
+        AI_MEDIA_PROVIDER: "simulated",
         STORAGE_PROVIDER: "local",
         STORAGE_PROVIDER_SIMULATION_ENABLED: "false",
         STORAGE_LOCAL_DIR: ".storage-e2e-admin",

@@ -16,6 +16,7 @@ import {
 } from "@orvia/ui/ui/table";
 import type { AccountLimits, CreditEntry, LimitValue } from "../../shared/billing.service";
 import { when } from "../../shared/billing-labels";
+import { AccountGifts } from "./account-gifts";
 import {
   ClearOverrideDialog,
   FEATURE_LABELS,
@@ -33,6 +34,8 @@ const KIND_LABELS = {
   held: "Held for an AI action",
   settled: "AI action settled",
   allowance_changed: "Trial allowance changed",
+  gifted: "Gift from staff",
+  gift_removed: "Gift taken back",
 } as const;
 const n = (value: number) => value.toLocaleString("en");
 const signed = (value: number) => (value > 0 ? `+${n(value)}` : value === 0 ? "—" : n(value));
@@ -82,6 +85,7 @@ export function AccountLimitsSection({ accountId }: { accountId: string }) {
             <TableHead>In use</TableHead>
             <TableHead>Limit</TableHead>
             <TableHead>Add-ons</TableHead>
+            <TableHead>Gifts</TableHead>
             <TableHead>Override</TableHead>
             <TableHead>
               <span className="sr-only">Actions</span>
@@ -89,7 +93,7 @@ export function AccountLimitsSection({ accountId }: { accountId: string }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {!data && <TableLoadingRows columns={6} />}
+          {!data && <TableLoadingRows columns={7} />}
           {data?.usage.features.map((row) => {
             const override = overrideOf(row.feature);
             return (
@@ -100,6 +104,7 @@ export function AccountLimitsSection({ accountId }: { accountId: string }) {
                 </TableCell>
                 <TableCell>{limitText(row.limit)}</TableCell>
                 <TableCell>{row.addOns ? `+${n(row.addOns)}` : "—"}</TableCell>
+                <TableCell>{row.gifts ? `+${n(row.gifts)}` : "—"}</TableCell>
                 <TableCell>
                   {override
                     ? `${limitText(override.limit)}: ${override.reason}${override.setByName ? ` (${override.setByName}, ${when(override.setAt)})` : ""}`
@@ -118,6 +123,11 @@ export function AccountLimitsSection({ accountId }: { accountId: string }) {
           })}
         </TableBody>
       </Table>
+      {data && <AccountGifts
+          accountId={accountId}
+          gifts={data.gifts}
+          unlimited={data.usage.features.filter((row) => row.limit?.unlimited).map((row) => row.feature)}
+        />}
       {data && <Credits accountId={accountId} data={data} />}
     </div>
   );
@@ -140,7 +150,7 @@ function Credits({ accountId, data }: { accountId: string; data: AccountLimits }
               : `${n(credits.monthly)} of ${n(credits.allowance ?? 0)}`
           }
         />
-        <StatCard label="From packs" value={n(credits.packs)} hint="Never expire" />
+        <StatCard label="From packs and gifts" value={n(credits.packs)} hint="Never expire" />
         <StatCard
           label="Next reset"
           value={credits.nextResetAt ? when(credits.nextResetAt) : "None: no plan"}

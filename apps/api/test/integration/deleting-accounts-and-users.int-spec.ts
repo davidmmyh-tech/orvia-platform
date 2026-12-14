@@ -1,6 +1,5 @@
 // First: sets TRUST_PROXY and LOG_LEVEL before the app's config is read.
 import { savedEnv } from "./customer-auth.env";
-import { unzipSync, strFromU8 } from "fflate";
 import { RetentionRunner } from "@/infra/retention/retention-runner";
 import { Retention } from "@/modules/core/retention/retention.module";
 import { AccountDeletions } from "@/modules/core/accounts/accounts.module";
@@ -64,7 +63,7 @@ describe("Deleting accounts and users (integration)", () => {
       expect((await a.browser.get(`/v1/accounts/${a.accountId}/members`).expect(403)).body.errorCode).toBe("account_pending_deletion");
       expect((await a.browser.patch(`/v1/workspaces/${a.workspaces[0]!.id}`, { name: "Test Business 3" }).expect(403)).body.errorCode).toBe("account_pending_deletion");
       expect((await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(403)).body.errorCode).toBe("account_pending_deletion");
-      await a.browser.get(`/v1/accounts/${a.accountId}/export`).expect(200);
+      await a.browser.post(`/v1/accounts/${a.accountId}/exports`).expect(200);
       expect((await a.browser.get(`/v1/accounts/${a.accountId}/deletion`).expect(200)).body.data).toMatchObject({ scheduledFor: dueAt, dueAt });
 
       const me = (await m.browser.get("/v1/auth/me").expect(200)).body.data;
@@ -316,50 +315,18 @@ describe("Deleting accounts and users (integration)", () => {
     });
   });
 
-  describe("export", () => {
-    it("is a ZIP of the account's data, with a files folder by workspace, and no secrets", async () => {
-      const a = await account();
-      const m = await member(a.accountId, [a.workspaces[1]!.id]);
-      expect((await m.browser.get(`/v1/accounts/${a.accountId}/export`).expect(403)).body.errorCode).toBe("forbidden");
-
-      const res = await a.browser
-        .get(`/v1/accounts/${a.accountId}/export`)
-        .buffer(true)
-        .parse((response, done) => {
-          const chunks: Buffer[] = [];
-          response.on("data", (chunk: Buffer) => chunks.push(chunk));
-          response.on("end", () => done(null, Buffer.concat(chunks)));
-        })
-        .expect(200);
-      expect(res.headers["content-type"]).toBe("application/zip");
-      expect(res.headers["content-disposition"]).toMatch(/^attachment; filename="orvia-export-\d{4}-\d{2}-\d{2}\.zip"$/);
-
-      const zip = unzipSync(new Uint8Array(res.body as Buffer));
-      expect(Object.keys(zip).sort()).toEqual(["data.json", "files/", `files/${a.workspaces[0]!.id}/`, `files/${a.workspaces[1]!.id}/`].sort());
-      const text = strFromU8(zip["data.json"]!);
-      const data = JSON.parse(text);
-      expect(data).toMatchObject({ exportVersion: 2, account: { id: a.accountId, billingCountry: "EG", currency: "EGP" } });
-      expect(data.workspaces.map((w: { name: string }) => w.name)).toEqual(["Test Business 1", "Test Business 2"]);
-      // Each workspace's brief goes with it, filled in or not (workspace-brief.md).
-      expect(data.briefs).toEqual(a.workspaces.map((w) => ({ workspaceId: w.id, business: null, audience: null, voice: null, goals: null, channels: null, rules: null, products: [] })));
-      expect(data.members).toEqual([
-        expect.objectContaining({ email: "owner-1@example.test", role: "owner", workspaceIds: [a.workspaces[0]!.id, a.workspaces[1]!.id] }),
-        expect.objectContaining({ email: "member-1@example.test", role: "member", workspaceIds: [a.workspaces[1]!.id] }),
-      ]);
-      for (const secret of ["passwordHash", "$argon2", "tokenHash"]) expect(text).not.toContain(secret);
-    });
-  });
+  // The export itself: exports-and-storage-checks.int-spec.ts.
 
   it("logs ids only: no email, name or workspace name", async () => {
     const a = await account();
     await member(a.accountId, [a.workspaces[0]!.id]);
-    await a.browser.get(`/v1/accounts/${a.accountId}/export`).expect(200);
+    await a.browser.post(`/v1/accounts/${a.accountId}/exports`).expect(200);
     await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(201);
     t.clock.advance(GRACE_MS);
     await purge();
 
     const all = logs.join("\n");
-    for (const event of ["accounts.exported", "accounts.deletion_requested", "accounts.account_purged", "accounts.user_deleted", "accounts.purge_ran"]) expect(all).toContain(event);
+    for (const event of ["exports.requested", "accounts.deletion_requested", "accounts.account_purged", "accounts.user_deleted", "accounts.purge_ran"]) expect(all).toContain(event);
     for (const secret of ["owner-1@example.test", "member-1@example.test", "Test Owner", "Test Member", "Test Business 1"]) expect(all).not.toContain(secret);
   });
 });

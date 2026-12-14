@@ -39,6 +39,7 @@ model User {
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
   memberships    AccountMember[]
+  giftViews      AccountGiftView[]
   tokens         UserToken[]
   refundRequests RefundRequest[]
   chatMessages   ChatMessage[]      @relation("ChatAuthor")
@@ -46,6 +47,8 @@ model User {
   outputFeedback OutputFeedback[]
   briefsUpdated  WorkspaceBrief[]
   filesUploaded  WorkspaceFile[]
+  brandsUpdated  WorkspaceBrand[]
+  exportsAsked   AccountExport[]
 
   @@map("users")
 }
@@ -67,9 +70,11 @@ model Account {
   members        AccountMember[]
   workspaces     Workspace[]
   invites        Invite[]
+  exports        AccountExport[]
   suspensions    AccountSuspension[]
   subscriptions  Subscription[]
   trial          AccountTrial?
+  gifts          AccountGift[]
   limitOverrides AccountLimitOverride[]
   payments       Payment[]
   addOns         AccountAddOn[]
@@ -115,6 +120,8 @@ model Workspace {
   brief          WorkspaceBrief?
   briefProducts  BriefProduct[]
   files          WorkspaceFile[]
+  brand          WorkspaceBrand?
+  brandColors    BrandColor[]
 
   @@index([accountId])
   @@map("workspaces")

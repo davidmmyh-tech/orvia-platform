@@ -13,6 +13,9 @@ describe("alert text", () => {
   });
 
   it("says what the cost alerts are about, with the model and the amounts", () => {
+    expect(alertText(alert("ai_media_price_changed", { model: "test:image@1", highestBefore: 10_000, highestAfter: 25_000 }))).toBe(
+      "The published prices of test:image@1 changed. Its highest listed price went from $0.010000 to $0.025000. Holds use the new prices from now.",
+    );
     expect(alertText(alert("ai_rate_changed", { model: "test:model@1", inputBefore: 1_000_000, inputAfter: 1_000_000, outputBefore: 5_000_000, outputAfter: 6_000_000 }))).toContain("test:model@1 changed. Per million tokens, input: $1.00 to $1.00; output: $5.00 to $6.00.");
     expect(alertText(alert("ai_rates_unreadable", { model: "test:model@1", errorCode: "provider_unreachable" }))).toContain("test:model@1 could not be read (provider_unreachable)");
     expect(alertText(alert("ai_cost_above_hold", { model: "test:model@1", holdMicroUsd: 1_100, costMicroUsd: 5_000_000 }))).toContain("cost $5.000000, more than the $0.001100 held");

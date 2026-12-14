@@ -9,6 +9,7 @@ import { monitoringRoutes } from "./modules/monitoring";
 import { staffRoutes } from "./modules/staff";
 import { packagesRoutes } from "./modules/packages";
 import { retentionRoutes } from "./modules/retention";
+import { storageRoutes } from "./modules/storage";
 import { usersRoutes } from "./modules/users";
 import { rootRoute, signedInRoute } from "./root-route";
 
@@ -34,6 +35,7 @@ const routeTree = rootRoute.addChildren([
     ...monitoringRoutes,
     ...staffRoutes,
     ...retentionRoutes,
+    ...storageRoutes,
   ]),
 ]);
 

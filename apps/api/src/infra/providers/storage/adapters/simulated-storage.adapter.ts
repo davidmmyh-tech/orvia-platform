@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { buffer } from "node:stream/consumers";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderRejected } from "../../provider-error";
 import { simulatedWait } from "../../simulations";
@@ -23,6 +24,20 @@ export class SimulatedStorage implements FileStorage {
     });
   }
 
+  putStream(key: string, body: Readable): Promise<number> {
+    return callProvider({ provider: this.name, operation: StorageOperation.put, log: this.options.log, policy: { attempts: 1 } }, async () => {
+      await simulatedWait(this.options.callDelayMs);
+      assertStorageKey(key);
+      if (this.failWith) {
+        body.destroy();
+        throw this.failWith;
+      }
+      // Read whole before it is kept: a stream that fails leaves nothing at the key.
+      const whole = await buffer(body);
+      this.blobs.set(key, whole);
+      return whole.length;
+    });
+  }
   get(key: string): Promise<StoredBlob> {
     return this.call(StorageOperation.get, () => {
       assertStorageKey(key);
@@ -49,6 +64,10 @@ export class SimulatedStorage implements FileStorage {
 
   signedUrl(): Promise<string | null> {
     return Promise.resolve(null);
+  }
+  /** Memory holds no half-written blobs. */
+  clearUnfinished(): Promise<number> {
+    return Promise.resolve(0);
   }
 
   private call<T>(operation: string, run: () => T): Promise<T> {

@@ -20,6 +20,9 @@ test.describe("chat (docs/features/ai-and-chat.md)", () => {
       "aria-current",
       "page",
     );
+    // In the side bar only Chat is current, not Home, whose path every workspace page starts with.
+    await expect(page.getByRole("link", { name: "Chat", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
 
     await box.fill("And for summer");
     await box.press("Enter");

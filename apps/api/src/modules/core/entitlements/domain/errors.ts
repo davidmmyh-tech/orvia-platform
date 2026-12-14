@@ -34,4 +34,6 @@ export const noTrial = () => new AppException(ErrorCode.conflict, HttpStatus.CON
 
 export const invalidField = (field: string, rule: string) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field, rule }]);
 
+export const giftNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Gift not found");
+
 export const accountNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Account not found");

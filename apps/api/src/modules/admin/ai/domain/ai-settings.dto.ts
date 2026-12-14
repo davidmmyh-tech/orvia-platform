@@ -1,5 +1,8 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsInt, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
+
+export const AI_MEDIA_KINDS = ["image", "model3d"] as const;
+type AiMediaKindName = (typeof AI_MEDIA_KINDS)[number];
 
 /** A million US dollars, in micro-USD: the most any price may be. */
 const MAX_MICRO_USD = 1_000_000_000_000;
@@ -7,6 +10,12 @@ const MAX_MICRO_USD = 1_000_000_000_000;
 export class AiSettingDto {
   @ApiProperty({ type: String, nullable: true, description: "The text model that answers, in the provider's naming. Null: the provider's default.", example: "anthropic:claude@haiku-4.5" })
   textModel: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes pictures. Null: the provider's default.", example: "ideogram:4.6@0" })
+  imageModel: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes 3D models. Null: the provider's default.", example: "microsoft:trellis-2@4b" })
+  model3dModel: string | null;
 
   @ApiProperty({ type: Number, nullable: true, description: "The cost one credit covers, in millionths of a US dollar.", example: 1_000 })
   creditMicroUsd: number | null;
@@ -62,6 +71,72 @@ export class AiModelRatesDto {
 
   @ApiProperty({ type: String, format: "date-time", description: "When a price last differed from the reading before." })
   changedAt: string;
+}
+
+export class AiMediaPriceDto {
+  @ApiProperty({ description: "In millionths of a US dollar.", example: 30_000 })
+  microUsd: number;
+
+  @ApiProperty({ enum: ["output", "input", "megapixel"], enumName: "AiMediaPriceUnit", description: "`output`: for the file made. `input`: for each picture sent. `megapixel`: for each million pixels of the file." })
+  unit: "output" | "input" | "megapixel";
+
+  @ApiProperty({ description: "Added on top of the price of the file." })
+  extra: boolean;
+
+  @ApiProperty({ description: "Not a listed price: what one real run cost, for a model billed by the time it takes." })
+  measured: boolean;
+
+  @ApiProperty({ type: String, nullable: true, description: "The provider's own words for it.", example: "Text to image · Low · Up to 2K (4.19 MP)" })
+  label: string | null;
+}
+
+export class AiMediaFactsDto {
+  @ApiProperty({ type: [AiMediaPriceDto], description: "The model's published prices. The hold is the dearest one a request can reach, plus every extra." })
+  prices: AiMediaPriceDto[];
+
+  @ApiProperty({ type: [String], description: "The qualities it can be asked for. Empty: it has none.", example: ["low", "medium", "high"] })
+  qualities: string[];
+
+  @ApiProperty({ description: "How many pictures a request may send.", example: 5 })
+  maxInputs: number;
+
+  @ApiProperty({ type: String, format: "date-time", description: "When they were last read from the provider." })
+  fetchedAt: string;
+
+  @ApiProperty({ type: String, format: "date-time", description: "When a price last differed from the reading before." })
+  changedAt: string;
+}
+
+export class AiMediaStateDto {
+  @ApiProperty({ enum: AI_MEDIA_KINDS, enumName: "AiMediaKind" })
+  kind: AiMediaKindName;
+
+  @ApiProperty({ type: String, nullable: true, description: "The media provider in use (`AI_MEDIA_PROVIDER`); null when disabled.", example: "simulated" })
+  provider: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The model that makes this kind now: the one staff chose, else the default.", example: "ideogram:4.6@0" })
+  model: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "The provider's default model, used while none is chosen." })
+  defaultModel: string | null;
+
+  @ApiProperty({ type: AiMediaFactsDto, nullable: true, description: "The model's prices and what it accepts, as last read. Null until read: it is read at the first use, on a refresh, and every day." })
+  facts: AiMediaFactsDto | null;
+
+  @ApiProperty({ description: "Files made and kept in the last 30 days.", example: 42 })
+  made: number;
+
+  @ApiProperty({ description: "Calls that made nothing in the last 30 days: refused, failed or timed out. Charged nothing.", example: 3 })
+  failed: number;
+
+  @ApiProperty({ description: "Files the provider made and charged for that were then not kept, in the last 30 days. Orvia's cost; the customer is charged nothing.", example: 0 })
+  notKept: number;
+
+  @ApiProperty({ description: "Cost in the last 30 days, in millionths of a US dollar.", example: 1_260_000 })
+  costMicroUsd: number;
+
+  @ApiProperty({ description: "Credits used in the last 30 days.", example: 1_260 })
+  credits: number;
 }
 
 export class AiModelUsageDto {
@@ -150,6 +225,9 @@ export class AiSettingsStateDto {
   @ApiProperty({ type: [AiModelUsageDto], description: "Charged calls in the last 30 days, by model: tokens, how much input came from the cache, and cost." })
   models: AiModelUsageDto[];
 
+  @ApiProperty({ type: [AiMediaStateDto], description: "Pictures and 3D models (ai-media.md): the model of each kind, its prices and the last 30 days." })
+  media: AiMediaStateDto[];
+
   @ApiProperty({ type: AiTodayDto, description: "Today's cost against the daily cap." })
   today: AiTodayDto;
 
@@ -172,6 +250,20 @@ export class SetAiSettingsDto {
   @MaxLength(120)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
   textModel: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that makes pictures. Null: the provider's default. Left out: unchanged. It must be a live image model with prices a hold can cover, else `validation_failed` on `imageModel` (rule `unknown_model`).", example: "ideogram:4.6@0" })
+  @ValidateIf((dto: SetAiSettingsDto) => dto.imageModel != null)
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
+  imageModel?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120, description: "The model that makes 3D models. As `imageModel`.", example: "microsoft:trellis-2@4b" })
+  @ValidateIf((dto: SetAiSettingsDto) => dto.model3dModel != null)
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9:@._-]*$/)
+  model3dModel?: string | null;
 
   @price("The cost one credit covers; at least 1.", 1_000)
   @ValidateIf((dto: SetAiSettingsDto) => dto.creditMicroUsd !== null)
@@ -209,6 +301,12 @@ export class AiModelOptionDto {
 export class AiModelOptionsDto {
   @ApiProperty({ type: [AiModelOptionDto], description: "The text models the provider offers now (live ones only), by name. Empty when no provider is configured." })
   text: AiModelOptionDto[];
+
+  @ApiProperty({ type: [AiModelOptionDto], description: "The live image models, by name. Empty when no media provider is configured." })
+  image: AiModelOptionDto[];
+
+  @ApiProperty({ type: [AiModelOptionDto], description: "The live 3D models, by name." })
+  model3d: AiModelOptionDto[];
 }
 
 export class AiRatesRefreshDto {

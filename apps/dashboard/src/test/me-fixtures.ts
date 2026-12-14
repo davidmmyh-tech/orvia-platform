@@ -11,12 +11,13 @@ export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
   plan: "subscription",
   trialEndsAt: null,
   features: [
-    { feature: "users", limit: limit(3), used: 2, overridden: false, addOns: 0 },
-    { feature: "workspaces", limit: limit(2), used: 1, overridden: false, addOns: 0 },
-    { feature: "aiCredits", limit: limit(500), used: null, overridden: false, addOns: 0 },
-    { feature: "storageMb", limit: limit(1024), used: 12, overridden: false, addOns: 0 },
+    { feature: "users", limit: limit(3), used: 2, overridden: false, addOns: 0, gifts: 0 },
+    { feature: "workspaces", limit: limit(2), used: 1, overridden: false, addOns: 0, gifts: 0 },
+    { feature: "aiCredits", limit: limit(500), used: null, overridden: false, addOns: 0, gifts: 0 },
+    { feature: "storageMb", limit: limit(1024), used: 12, overridden: false, addOns: 0, gifts: 0 },
   ],
   storage: { usedBytes: 12 * 1024 * 1024, limitBytes: 1024 * 1024 * 1024, unlimited: false },
+  gifts: [],
   credits: {
     unlimited: false,
     allowance: 500,

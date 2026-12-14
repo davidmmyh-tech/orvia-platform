@@ -36,4 +36,12 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | An outbox table where a database write must also enqueue a job | The job is enqueued after the write commits; a crash between the two loses it | Before real money | 2026-12-14 |
 | Object storage, with direct uploads and signed links | Files in a folder on the server, behind the storage port; every file is sent through the API | When files outgrow one server's disk, or the API runs on more than one machine | 2026-12-14 |
 | Backing up customers' files | Not backed up: the nightly backup holds the database only; files sit on the `storage-data` volume | Before `brand_assets` is turned on for real customers | 2026-12-14 |
+| An alert when the nightly storage check holds, fails or finds files with no blob | Shown on the admin's File storage page and logged; nobody is told | Before `brand_assets` is turned on for real customers | 2026-12-14 |
+| A media model per use case (post design, product photo, 3D) instead of one per kind | One image model and one 3D model for everything, chosen in the admin | With the Designer (plan 08, step 7) | 2026-12-14 |
+| Feedback on designs and 3D models | Not taken: output feedback covers chat replies only | With the screens that make them (plan 08, steps 6 and 7) | 2026-12-14 |
+| Showing staff the media calls that failed or were made and not kept, one by one | Counted per kind on the admin's AI page; each is an `AiCall` row and a log line | With the task queue (plan 08), which gives retry and cancel | 2026-12-14 |
+| Giving one gift to many accounts at once (everyone hit by an incident) | One account at a time, from its page in the admin | When an incident touches more accounts than staff want to open one by one | 2026-12-14 |
+| Gifts that end on a date | Every gift is permanent until staff take it back | If a time-limited gift is ever wanted | 2026-12-14 |
+| Telling the customer when a gift is taken back | Nobody is told; the limit or balance just drops | If taking back is used for more than fixing a mistake | 2026-12-14 |
+| A list of all gifts across accounts in the admin | Each account's page lists its own; every gift is an audit event | When gifts are given often enough to want totals | 2026-12-14 |
 | Scanning uploads for malware | Not done: only images are taken, read from their content and re-encoded | If other file types are ever taken | 2026-12-14 |

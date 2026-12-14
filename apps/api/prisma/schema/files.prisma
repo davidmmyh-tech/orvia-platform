@@ -20,6 +20,24 @@ enum WorkspaceFileStatus {
   @@map("workspace_file_status")
 }
 
+/// Which of the two logos a logo file is.
+enum LogoSlot {
+  main
+  /// For dark backgrounds.
+  dark
+
+  @@map("logo_slot")
+}
+
+/// What a photo shows, for finding it later.
+enum PhotoLabel {
+  product
+  lifestyle
+  team
+
+  @@map("photo_label")
+}
+
 /// One stored file of a workspace: an upload, a file the team made, or a variant of one.
 /// Deleting the row queues its blob for removal (a trigger writes storage_deletions), whatever deleted it.
 model WorkspaceFile {
@@ -41,14 +59,22 @@ model WorkspaceFile {
   uploadedById String?             @map("uploaded_by_id") @db.Uuid
   status       WorkspaceFileStatus
   createdAt    DateTime            @map("created_at")
+  /// A logo: which one. At most one ready file per slot in a workspace (a partial unique index).
+  logoSlot     LogoSlot?           @map("logo_slot")
+  /// A photo: what it shows. Null: not said.
+  photoLabel   PhotoLabel?         @map("photo_label")
+  /// A photo: the product of the brief it shows. Cleared when the product is removed.
+  productId    String?             @map("product_id") @db.Uuid
 
   workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   parent     WorkspaceFile?  @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)
   variants   WorkspaceFile[] @relation("FileVariants")
   uploadedBy User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  product    BriefProduct?   @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, createdAt])
   @@index([parentId])
+  @@index([productId])
   @@index([status, createdAt])
   @@map("workspace_files")
 }
@@ -65,4 +91,73 @@ model StorageDeletion {
 
   @@index([queuedAt])
   @@map("storage_deletions")
+}
+
+// ---- Brand assets (docs/features/brand-assets.md) ----
+
+/// What a brand colour is for. Only colours with a role go into the brief the team reads.
+enum BrandColorRole {
+  main
+  accent
+  background
+  text
+  other
+
+  @@map("brand_color_role")
+}
+
+/// A workspace's fonts: a name each, from the list or the person's own. One row per workspace.
+model WorkspaceBrand {
+  workspaceId String   @id @map("workspace_id") @db.Uuid
+  headingFont String?  @map("heading_font")
+  bodyFont    String?  @map("body_font")
+  updatedAt   DateTime @map("updated_at")
+  /// Null once the person is deleted.
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  updatedBy User?     @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("workspace_brands")
+}
+
+/// One colour of a workspace's brand: edited one at a time.
+model BrandColor {
+  id          String          @id @default(uuid()) @db.Uuid
+  workspaceId String          @map("workspace_id") @db.Uuid
+  /// `#RRGGBB`, upper case (a check constraint).
+  hex         String
+  name        String?
+  role        BrandColorRole?
+  createdAt   DateTime        @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("brand_colors")
+}
+
+/// One run of the check that compares storage with the database (files-and-storage.md, The nightly check).
+model StorageCheck {
+  id             String    @id @default(uuid()) @db.Uuid
+  startedAt      DateTime  @map("started_at")
+  finishedAt     DateTime? @map("finished_at")
+  /// Blobs seen in storage.
+  blobs          Int       @default(0)
+  /// Blobs with no row.
+  orphans        Int       @default(0)
+  orphansRemoved Int       @default(0) @map("orphans_removed")
+  /// True when too many blobs had no row to remove them without a person looking first.
+  held           Boolean   @default(false)
+  /// Ready rows with no blob. `missingFileIds` holds the first of them.
+  missing        Int       @default(0)
+  missingFileIds String[]  @default([]) @map("missing_file_ids") @db.Uuid
+  /// Unfinished writes cleared from the storage's temporary folder.
+  tmpCleared     Int       @default(0) @map("tmp_cleared")
+  errorCode      String?   @map("error_code")
+  /// Staff who started it by hand; null for the nightly run.
+  startedById    String?   @map("started_by_id") @db.Uuid
+
+  @@index([startedAt])
+  @@map("storage_checks")
 }

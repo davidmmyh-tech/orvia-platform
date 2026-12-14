@@ -88,6 +88,7 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 - **No plan:** the monthly balance is 0 and is not reset; packs stay and are usable again once the account subscribes.
 - **A package change at renewal** applies the new allowance from that renewal's reset.
 - **Overrides** (part B) can replace the monthly allowance for one account; they never touch packs.
+- **Gifts from staff** ([gifts.md](gifts.md)) add on top the same way, and gifted credits join the pack balance. Unlike add-ons, they also work while the account has no plan.
 - **Add-ons add on top** of the limit in force, an override included. They count only while the account has a plan.
 - **Arabic:** the billing page, the dialog, errors and receipts in English and Arabic.
 

@@ -6,6 +6,8 @@ import { accountLimitsQuery, creditLedgerQuery } from "../../shared/billing-quer
 import {
   type AccountLimits,
   clearLimitOverride,
+  giveGift,
+  revokeGift,
   type LimitFeature,
   setLimitOverride,
   setTrialEnd,
@@ -13,6 +15,9 @@ import {
 import {
   type ClearValues,
   clearSchema,
+  type GiftValues,
+  giftSchema,
+  toGiftRequest,
   type OverrideValues,
   overrideSchema,
   toOverrideRequest,
@@ -76,6 +81,14 @@ export function useSetOverride(accountId: string, feature: LimitFeature) {
     { unlimited: false, max: "", reason: "" },
     (v) => setLimitOverride(accountId, feature, toOverrideRequest(v)),
   );
+}
+
+export function useGiveGift(accountId: string, first: GiftValues["feature"]) {
+  return useDialogForm<GiftValues>(accountId, giftSchema, { feature: first, quantity: "", message: "", reason: "" }, (v) => giveGift(accountId, toGiftRequest(v)));
+}
+
+export function useRevokeGift(accountId: string, giftId: string) {
+  return useDialogForm<ClearValues>(accountId, clearSchema, { reason: "" }, (v) => revokeGift(accountId, giftId, v.reason.trim()));
 }
 
 export function useClearOverride(accountId: string, feature: LimitFeature) {

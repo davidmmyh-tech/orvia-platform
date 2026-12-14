@@ -8,6 +8,23 @@ import { BillingPage } from "./billing.page";
 const path = "/accounts/a1/billing";
 const withUsage = (extra: object = {}) => ({ "GET /v1/accounts/a1/usage": () => ok(usage(extra)) });
 
+describe("gifts on the plan page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows what Orvia gave: in the limit it raised, and listed with our team's note", async () => {
+    const features = (usage() as { features: Array<{ feature: string; gifts: number }> }).features.map((row) => (row.feature === "users" ? { ...row, gifts: 2 } : row));
+    mockApi({
+      "GET /v1/accounts/a1/subscription": () => ok(state()),
+      ...withUsage({ features, gifts: [{ id: "g1", feature: "users", quantity: 2, message: "Welcome aboard.", givenAt: "2026-01-05T09:00:00.000Z" }] }),
+    });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    expect(await screen.findByText("A gift from Orvia: 2")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Gifts from Orvia" })).toBeInTheDocument();
+    expect(screen.getByText("Room for more people: 2")).toBeInTheDocument();
+    expect(screen.getByText("Welcome aboard.")).toBeInTheDocument();
+  });
+});
+
 describe("BillingPage", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

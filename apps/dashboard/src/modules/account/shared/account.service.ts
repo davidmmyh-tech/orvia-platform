@@ -1,5 +1,5 @@
 import type { components } from "@orvia/api-client";
-import { api, unwrap } from "@/lib/api";
+import { api, API_URL, unwrap } from "@/lib/api";
 
 /** API calls of the account module. Hooks and queries call these, never `api` directly. */
 
@@ -133,15 +133,18 @@ export async function cancelAccountDeletion(accountId: string): Promise<void> {
   unwrap(await api.DELETE("/v1/accounts/{accountId}/deletion", account(accountId)));
 }
 
-/** The account's ZIP, and the file name the API gave it. */
-export async function exportAccount(accountId: string): Promise<{ file: Blob; name: string }> {
-  const result = await api.GET("/v1/accounts/{accountId}/export", {
-    ...account(accountId),
-    parseAs: "blob",
-  });
-  if (!result.response.ok) unwrap(result);
-  const name =
-    /filename="([^"]+)"/.exec(result.response.headers.get("content-disposition") ?? "")?.[1] ??
-    "orvia-export.zip";
-  return { file: result.data as Blob, name };
+export type AccountExport = components["schemas"]["AccountExportDto"];
+
+/** Asks for the account's ZIP. The worker builds it; while one is being prepared, this answers that one. */
+export async function requestExport(accountId: string): Promise<AccountExport> {
+  return unwrap(await api.POST("/v1/accounts/{accountId}/exports", account(accountId)));
 }
+
+/** The account's newest export; null when it has none, or the last one has expired. */
+export async function getLatestExport(accountId: string, signal?: AbortSignal): Promise<AccountExport | null> {
+  return unwrap(await api.GET("/v1/accounts/{accountId}/exports/latest", { ...account(accountId), signal })).export;
+}
+
+/** Where the browser downloads a ready export from: the API checks the session again there. */
+export const exportFileUrl = (accountId: string, exportId: string): string =>
+  `${API_URL}/v1/accounts/${accountId}/exports/${exportId}/file`;

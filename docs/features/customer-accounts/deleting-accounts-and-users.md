@@ -74,7 +74,9 @@ The owner reaches account settings from "Account settings" in the user menu at t
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
-| `GET /v1/accounts/{accountId}/export` | `accounts_export` | the account's owner, also while a deletion is scheduled |
+| `POST /v1/accounts/{accountId}/exports` | `accounts_requestExport` | the account's owner, also while a deletion is scheduled |
+| `GET /v1/accounts/{accountId}/exports/latest` | `accounts_latestExport` | the same |
+| `GET /v1/accounts/{accountId}/exports/{exportId}/file` | `accounts_downloadExport` | the same |
 | `GET /v1/accounts/{accountId}/deletion` | `accounts_deletion` | the account's owner: the preview, or the scheduled deletion |
 | `POST /v1/accounts/{accountId}/deletion` | `accounts_requestDeletion` | the account's owner, password entered in the last 10 minutes |
 | `DELETE /v1/accounts/{accountId}/deletion` | `accounts_cancelDeletion` | the account's owner, while a deletion is scheduled |
@@ -102,7 +104,7 @@ flowchart LR
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Export data | account settings or deletion page; owner | `accounts_export` | waits, button shows progress | a ZIP file downloads |
+| Export data | account settings or deletion page; owner | `accounts_requestExport`, then `accounts_latestExport` every 3 seconds | the page says the export is being prepared and that an email follows; it can be left | once ready: Download (with the size) and the date it expires; `accounts_downloadExport` sends the ZIP. Failed: says so, and the button asks again |
 | Delete account | account settings, dialog with the preview and password; owner | `accounts_deletion`, `auth_confirmPassword`, then `accounts_requestDeletion` | waits; dialog cannot close | the deletion page with the date; email to the owner; wrong password under its field |
 | Delete my user | profile, dialog with the preview and password; anyone signed in | `me_deletionPreview`, `auth_confirmPassword`, then `me_delete` | waits; dialog cannot close | owning no account: signed out everywhere, `/sign-in` says the user was deleted, email sent. An owner: their account is scheduled with their user; `/` lists it with its date |
 | Cancel deletion | deletion page; owner | `accounts_cancelDeletion` | waits | the account works again, back to its first workspace; every member emailed; `not_found` when nothing is scheduled |
@@ -118,7 +120,9 @@ flowchart LR
   - for "Delete my user", the accounts they leave;
   - that records the law requires are kept (payments and the credit ledger, without the account or the card's details: data-retention.md), and that they can export first.
 - **Invites into an account being deleted** are refused (`account_pending_deletion`) on preview and accept. They work again if the deletion is canceled.
-- **Export** is one ZIP file: `data.json` (the account's country, currency and dates, its workspaces, members with name, email, role and workspaces, each workspace's brief and products, and open invites) and a `files/` folder with every file the account's work holds, one folder per workspace id (images, assets, models and any other file later plans store). `data.json` carries an `exportVersion`, raised when its layout changes. No password hashes, tokens or session data. Today the account holds no files, so `files/` is empty and the ZIP is built on request. When the plan that adds file storage lands, export becomes a job: it builds the ZIP in storage, and emails the owner a download link that expires. That plan adds its files to the export and the purge, with tests.
+- **Export** is one ZIP file: `data.json` (the account's country, currency and dates, its workspaces, members with name, email, role and workspaces, each workspace's brief and products, its brand colours and fonts, and open invites) and a `files/` folder with every file the account's work holds, one folder per workspace id (images, assets, models and any other file later plans store). `data.json` carries an `exportVersion`, raised when its layout changes. No password hashes, tokens or session data. `data.json` lists every file with its id, kind, name, type, size and its path in the ZIP; thumbnails are left out. A file whose blob cannot be found is listed with `missing: true` and the export goes on.
+- **Export is a job.** Asking creates an `AccountExport` and queues it; the worker writes the ZIP to storage as a stream (never whole in memory) at `exports/<accountId>/<exportId>.zip`, then emails the person who asked (`export_ready`) a link to account settings: downloading needs the owner's session, so the link alone opens nothing. An account has one export at a time: asking while one is being prepared answers that one, and a new one replaces the last. A ready export can be downloaded for 7 days, then it is deleted (retention rule `exports.exports`). A build that fails is retried 5 times with backoff, then marked `failed`. An export does not count against the account's storage.
+- **The purge and files.** Deleting the account's rows queues every blob they named (files, thumbnails, exports) through the database trigger of files-and-storage.md; the worker removes them within minutes.
 - **Grace period: 14 days**, counted from the request. Canceling restores everything as it was: nothing is deleted before the purge.
 - **The purge** runs daily, started by the retention run as the rule `accounts.purge` (data-retention.md); it has no job of its own. It takes each `scheduled` row whose due date has passed, deletes the account (and the user, by the rule above) in one transaction, marks the row `completed`, then sends the emails. One summary log line per run: counts only. A deletion that fails is retried the next day and logged at `error`; the others go on.
 - **Pausing the purge:** the staff flag `account_purge_paused` (off by default, so the purge runs) holds every purge during an incident, with no deploy. `retention_paused` holds it too, with every other retention rule. Due deletions wait, still scheduled, and run on the first day after it is turned off. Asking and canceling keep working.
@@ -152,8 +156,8 @@ Agreed 2026-12-12:
 
 ## Links
 
-- Swagger operations: `accounts_deletion`, `accounts_requestDeletion`, `accounts_cancelDeletion`, `accounts_export`, `me_deletionPreview`, `me_delete`
-- Code: `apps/api/src/modules/core/accounts/domain/account-deletions.ts` (the rules), `retention.ts` (the rule that starts the purge); dashboard `modules/account` (settings, deletion) and `modules/settings` (Delete my user)
-- Log events: `accounts.deletion_requested`, `accounts.deletion_canceled`, `accounts.account_purged`, `accounts.purge_ran`, `accounts.purge_failed`, `accounts.purge_paused`, `accounts.user_deleted`, `accounts.exported`
+- Swagger operations: `accounts_deletion`, `accounts_requestDeletion`, `accounts_cancelDeletion`, `accounts_requestExport`, `accounts_latestExport`, `accounts_downloadExport`, `me_deletionPreview`, `me_delete`
+- Code: `apps/api/src/modules/core/accounts/domain/account-deletions.ts` (the rules), `retention.ts` (the rule that starts the purge), `apps/api/src/modules/core/exports` (the export and its job); dashboard `modules/account` (settings, deletion) and `modules/settings` (Delete my user)
+- Log events: `accounts.deletion_requested`, `accounts.deletion_canceled`, `accounts.account_purged`, `accounts.purge_ran`, `accounts.purge_failed`, `accounts.purge_paused`, `accounts.user_deleted`; for the export `exports.requested`, `exports.built`, `exports.retrying`, `exports.failed`, `exports.downloaded` (ids, counts and sizes only)
 - Plan: `plans/01-customer-accounts.md` (Delete my user; Delete account and data)
 - Part B: [members-and-workspaces.md](members-and-workspaces.md) (deleting one workspace)

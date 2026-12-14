@@ -1,4 +1,4 @@
-import { keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
+import { age, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
 
 /** Files and storage (docs/features/files-and-storage.md). */
 export const filesRules = moduleRules("files", [
@@ -17,5 +17,13 @@ export const filesRules = moduleRules("files", [
     description: "The queue of deleted files' blobs still to remove from storage: a storage key each, nothing else.",
     reason: "A row lives until its blob is removed, usually within a minute. One that cannot be removed stays for staff to see, so no blob is forgotten.",
     reviewBy: "2027-12-01",
+  }),
+  age({
+    id: "files.storage_checks",
+    model: "StorageCheck",
+    personalData: false,
+    field: "startedAt",
+    days: 90,
+    description: "The record of each check of storage against the database (counts, and the ids of files with no blob) is deleted 90 days after the check.",
   }),
 ]);

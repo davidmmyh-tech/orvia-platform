@@ -7,6 +7,12 @@ export const LIMIT_FEATURES = ["users", "workspaces", "aiCredits", "storageMb"] 
 /** The features counted when something is added. AI credits are a balance instead (credit-rules.ts), and storage is measured in bytes (storageAllows). */
 export type CountedFeature = "users" | "workspaces";
 
+/** What staff can give on top of a plan (gifts.md): every limit. Credits are a balance; the rest raise the limit. */
+export const GIFT_FEATURES = LIMIT_FEATURES;
+/** The limits that extras (add-ons bought, gifts) are added to. Credits are a balance instead. */
+export type ExtraFeature = CountedFeature | "storageMb";
+export const EXTRA_FEATURES = ["users", "workspaces", "storageMb"] as const satisfies readonly ExtraFeature[];
+
 /** What can be bought on top of a plan (add-ons-and-credits.md). Storage is not sold as an add-on: a bigger plan has more. */
 export const ADD_ON_FEATURES = ["users", "workspaces", "aiCredits"] as const satisfies readonly LimitFeature[];
 export type AddOnFeature = (typeof ADD_ON_FEATURES)[number];
@@ -76,13 +82,14 @@ export function parseLimit(value: unknown): Limit | null {
 export const withOverrides = (base: Limits, overrides: Partial<Limits>): Limits => ({ ...base, ...overrides });
 
 /**
- * People and workspaces bought as add-ons, on top of the limit (after any override): 3 + 2 = 5.
- * An unlimited feature stays unlimited. Credit packs are a balance, not a limit.
+ * People, workspaces and storage on top of the limit (after any override): add-ons bought, and
+ * gifts from staff. 3 + 2 = 5. An unlimited feature stays unlimited. Credits, bought or given, are
+ * a balance, not a limit.
  */
-export function withAddOns(limits: Limits, extra: Partial<Record<CountedFeature, number>>): Limits {
-  const add = (feature: CountedFeature): Limit => {
+export function withAddOns(limits: Limits, extra: Partial<Record<ExtraFeature, number>>): Limits {
+  const add = (feature: ExtraFeature): Limit => {
     const limit = limits[feature];
     return limit.unlimited ? limit : { unlimited: false, max: limit.max + (extra[feature] ?? 0) };
   };
-  return { ...limits, users: add("users"), workspaces: add("workspaces") };
+  return { ...limits, users: add("users"), workspaces: add("workspaces"), storageMb: add("storageMb") };
 }

@@ -122,6 +122,22 @@ export class Credits {
     this.logger.info({ event: CreditsEvent.packRemoved, accountId, bought: credits, taken, paymentId }, "Credit pack removed");
   }
 
+  /** Staff gave credits (gifts.md): into the balance that never expires. Inside the gift's transaction. */
+  async addGift(tx: Tx, accountId: string, credits: number, giftId: string): Promise<void> {
+    const balance = await this.locked(tx, accountId);
+    await this.write(tx, accountId, "gifted", balance, { monthly: balance.monthly, packs: balance.packs + credits }, { detail: { giftId } });
+    this.logger.info({ event: CreditsEvent.gifted, accountId, credits, giftId }, "Credits given");
+  }
+
+  /** Staff took a gift of credits back: what is left of it, never more than the balance holds. Returns what was taken. */
+  async removeGift(tx: Tx, accountId: string, credits: number, giftId: string): Promise<number> {
+    const balance = await this.locked(tx, accountId);
+    const taken = packTakenBack(balance.packs, credits);
+    await this.write(tx, accountId, "gift_removed", balance, { monthly: balance.monthly, packs: balance.packs - taken }, { detail: { giftId, given: credits, taken } });
+    this.logger.info({ event: CreditsEvent.giftRemoved, accountId, given: credits, taken, giftId }, "Given credits taken back");
+    return taken;
+  }
+
   /**
    * Holds the most one AI action may use, before it runs: from the monthly balance first, then
    * packs. Refused with `plan_required` (no plan) or `credits_exhausted` (not enough left).
@@ -134,7 +150,8 @@ export class Credits {
       let balance = await this.locked(tx, accountId);
       const plan = await this.entitlements.plan(accountId, tx);
       if (!plan.limits) return "plan_required" as const;
-      if (!balance.nextResetAt) {
+      // With no plan (gifts only) what is left of the old plan's month is not spendable: it goes first.
+      if (!balance.nextResetAt || (plan.source === "none" && balance.monthly > 0)) {
         await this.reset(tx, accountId, balance, plan, this.clock.now(), null, "started");
         balance = await tx.creditBalance.findUniqueOrThrow({ where: { accountId } });
       }

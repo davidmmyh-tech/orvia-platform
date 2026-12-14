@@ -3,6 +3,7 @@ import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
 import { Credits } from "./domain/credits";
 import { Entitlements } from "./domain/entitlements";
+import { Gifts } from "./domain/gifts";
 import { PlanRequests } from "./domain/plan-requests";
 import { Trials } from "./domain/trials";
 
@@ -13,6 +14,7 @@ export { Entitlements, fromLimitValue, type Plan, toLimitValue } from "./domain/
 export { type CreditHold, Credits, type CreditSettlement } from "./domain/credits";
 export { TRIAL_SETTING_ID, Trials } from "./domain/trials";
 export { PlanRequests } from "./domain/plan-requests";
+export { Gifts } from "./domain/gifts";
 export { ADD_ON_FEATURES, type AddOnFeature, asBoughtAddOn, type CountedFeature, LIMIT_FEATURES, type Limits, parseLimits, PLAN_SOURCES, type PlanSource, planSource, trialRunning } from "./domain/limit-rules";
 export * from "./domain/entitlements.dto";
 
@@ -23,7 +25,7 @@ export * from "./domain/entitlements.dto";
  */
 @Module({
   imports: [FlagsModule, NotificationsModule],
-  providers: [Entitlements, Credits, Trials, PlanRequests],
-  exports: [Entitlements, Credits, Trials, PlanRequests],
+  providers: [Entitlements, Credits, Trials, PlanRequests, Gifts],
+  exports: [Entitlements, Credits, Trials, PlanRequests, Gifts],
 })
 export class EntitlementsModule {}

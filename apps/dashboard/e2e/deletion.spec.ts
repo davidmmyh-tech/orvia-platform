@@ -11,8 +11,13 @@ test.describe("deleting accounts and users (docs/features/customer-accounts/dele
     await page.getByRole("menuitem", { name: "Account settings" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Account settings" })).toBeVisible();
 
-    const download = page.waitForEvent("download");
+    // The export is prepared by the worker; the page offers it once it is ready.
     await page.getByRole("button", { name: "Export data" }).click();
+    await expect(page.getByText("We're preparing your export.")).toBeVisible();
+    const link = page.getByRole("link", { name: /^Download \(/ });
+    await expect(link).toBeVisible({ timeout: 30_000 });
+    const download = page.waitForEvent("download");
+    await link.click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/^orvia-export-\d{4}-\d{2}-\d{2}\.zip$/);
     expect(readFileSync((await file.path())!).subarray(0, 2).toString()).toBe("PK");

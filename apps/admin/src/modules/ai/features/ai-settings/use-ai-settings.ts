@@ -51,6 +51,8 @@ export function useAiSettings() {
   return {
     models: {
       options: textModelOptions(models.data?.text ?? [], saved?.textModel ?? null),
+      image: textModelOptions(models.data?.image ?? [], saved?.imageModel ?? null),
+      model3d: textModelOptions(models.data?.model3d ?? [], saved?.model3dModel ?? null),
       loading: models.isPending && open,
       error: models.error,
     },

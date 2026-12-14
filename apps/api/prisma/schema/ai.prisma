@@ -4,6 +4,9 @@ model AiSetting {
   id                   String   @id
   /// The text model that answers, in the provider's naming. Null: the provider's default.
   textModel            String?  @map("text_model")
+  /// The model that makes pictures, and the one that makes 3D models (docs/features/ai-media.md). Null: the provider's default.
+  imageModel           String?  @map("image_model")
+  model3dModel         String?  @map("model_3d_model")
   /// The cost one credit covers.
   creditMicroUsd       Int?     @map("credit_micro_usd")
   /// The most AI may cost Orvia in one UTC day, all accounts together. Null: AI actions are refused.
@@ -39,6 +42,31 @@ model AiModelRate {
   @@map("ai_model_rates")
 }
 
+/// What a media model costs and accepts, read from the provider (docs/features/ai-media.md).
+/// One row per model, replaced at every reading. Prices in millionths of a US dollar.
+model AiMediaModel {
+  model       String   @id
+  provider    String
+  /// image or model3d.
+  kind        String
+  /// The published prices, each with what narrows it (MediaPrice[]).
+  prices      Json
+  qualities   String[]
+  sizeMin     Int?     @map("size_min")
+  sizeMax     Int?     @map("size_max")
+  sizeStep    Int?     @map("size_step")
+  maxInputs   Int      @map("max_inputs")
+  takesPrompt Boolean  @map("takes_prompt")
+  materials   Boolean
+  /// What the provider's adapter keeps about the model to build a request. Opaque here.
+  profile     Json
+  fetchedAt   DateTime @map("fetched_at")
+  /// When a price last differed from the reading before.
+  changedAt   DateTime @map("changed_at")
+
+  @@map("ai_media_models")
+}
+
 /// One call to an AI model: what was held, what it cost and where the cost came from
 /// (docs/features/ai-and-chat.md, Cost). Numbers and codes only: never a prompt or a reply.
 model AiCall {
@@ -46,6 +74,8 @@ model AiCall {
   /// The call's id at the provider. Null when it failed before the provider took it.
   taskId           String?  @map("task_id")
   action           String
+  /// text, image or model3d. A media call has no tokens: its token columns are 0.
+  kind             String   @default("text")
   /// Null once the account is purged: the numbers stay.
   accountId        String?  @map("account_id") @db.Uuid
   workspaceId      String?  @map("workspace_id") @db.Uuid

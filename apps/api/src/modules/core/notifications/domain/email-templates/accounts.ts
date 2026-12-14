@@ -57,6 +57,18 @@ export const accountsEmails = {
       paragraphs: [`مرحبًا ${p.name}،`, `لم يعد الحساب الذي يضم ${p.workspaces} قيد الحذف. يمكنك العمل فيه مجددًا كما كان.`],
     }),
   },
+  export_ready: {
+    en: (p) => ({
+      subject: "Your Orvia data is ready to download",
+      paragraphs: [`Hi ${p.name},`, `The export you asked for is ready: your account's data and every file your workspaces keep, in one ZIP file. You can download it until ${day(p.expiresOn, "en")}. After that it is deleted, and you can ask for a new one.`, "You'll need to sign in to download it."],
+      button: { label: "Download your data", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "بياناتك في أورفيا جاهزة للتنزيل",
+      paragraphs: [`مرحبًا ${p.name}،`, `التصدير الذي طلبته جاهز: بيانات حسابك وكل ملف تحتفظ به مساحات عملك، في ملف ZIP واحد. يمكنك تنزيله حتى ${day(p.expiresOn, "ar")}. بعد ذلك يُحذف، ويمكنك طلب تصدير جديد.`, "ستحتاج إلى تسجيل الدخول لتنزيله."],
+      button: { label: "تنزيل بياناتك", link: p.link },
+    }),
+  },
   account_deleted: {
     en: (p) => ({
       subject: "An Orvia account was deleted",

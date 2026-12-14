@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AiModelOption, AiModelRates, AiSetting, SetAiSettingsBody } from "../../shared/ai.service";
+import type { AiMediaPrice, AiMediaState, AiModelOption, AiModelRates, AiSetting, SetAiSettingsBody } from "../../shared/ai.service";
 
 /**
  * The AI settings (ai-and-chat.md, Cost), typed in US dollars and sent in millionths of a dollar.
@@ -62,8 +62,20 @@ export function textModelOptions(offered: AiModelOption[], saved: string | null)
 /** What the select shows for a model: its name, and who makes it. */
 export const modelLabel = (option: AiModelOption): string => (option.creator ? `${option.name} (${option.creator})` : option.name);
 
+export const MEDIA_KIND_NAME: Record<AiMediaState["kind"], string> = { image: "Designs", model3d: "3D models" };
+
+const CHARGED: Record<AiMediaPrice["unit"], string> = { output: "For the file", input: "For each picture sent", megapixel: "For each megapixel" };
+
+/** One published price of a media model, in words: what it is charged for, and how much. */
+export const priceText = (price: Pick<AiMediaPrice, "microUsd" | "unit" | "extra" | "measured">): { charged: string; amount: string } => ({
+  charged: `${CHARGED[price.unit]}${price.extra ? ", added on top" : ""}${price.measured ? ", measured on one run" : ""}`,
+  amount: `$${usdText(price.microUsd)}`,
+});
+
 export const aiSettingsSchema = z.object({
   textModel: modelId,
+  imageModel: modelId,
+  model3dModel: modelId,
   credit: dollars(1),
   cap: dollars(1),
   balanceAlert: dollars(1),
@@ -73,10 +85,12 @@ export type AiSettingsValues = z.infer<typeof aiSettingsSchema>;
 const text = (micro: number | null) => (micro === null ? "" : usdText(micro));
 const micro = (value: string) => (value === "" ? null : toMicro(value));
 
-export const EMPTY_VALUES: AiSettingsValues = { textModel: "", credit: "", cap: "", balanceAlert: "" };
+export const EMPTY_VALUES: AiSettingsValues = { textModel: "", imageModel: "", model3dModel: "", credit: "", cap: "", balanceAlert: "" };
 
 export const toValues = (s: AiSetting): AiSettingsValues => ({
   textModel: s.textModel ?? "",
+  imageModel: s.imageModel ?? "",
+  model3dModel: s.model3dModel ?? "",
   credit: text(s.creditMicroUsd),
   cap: text(s.dailyCapMicroUsd),
   balanceAlert: text(s.balanceAlertMicroUsd),
@@ -85,6 +99,8 @@ export const toValues = (s: AiSetting): AiSettingsValues => ({
 export const toRequest = (revision: number, v: AiSettingsValues): SetAiSettingsBody => ({
   revision,
   textModel: v.textModel.trim() === "" ? null : v.textModel.trim(),
+  imageModel: v.imageModel.trim() === "" ? null : v.imageModel.trim(),
+  model3dModel: v.model3dModel.trim() === "" ? null : v.model3dModel.trim(),
   creditMicroUsd: micro(v.credit),
   dailyCapMicroUsd: micro(v.cap),
   balanceAlertMicroUsd: micro(v.balanceAlert),

@@ -345,7 +345,7 @@ describe("Admin views, email bounces, owner recovery and suspension (integration
 
       expect((await a.browser.get(`/v1/accounts/${a.accountId}/members`).expect(403)).body.errorCode).toBe("account_suspended");
       expect((await a.browser.patch(`/v1/workspaces/${a.workspaces[0]!.id}`, { name: "Test Renamed" }).expect(403)).body.errorCode).toBe("account_suspended");
-      await a.browser.get(`/v1/accounts/${a.accountId}/export`).expect(200);
+      await a.browser.post(`/v1/accounts/${a.accountId}/exports`).expect(200);
       await a.browser.get(`/v1/accounts/${a.accountId}/deletion`).expect(200);
       const me = await m.browser.get("/v1/auth/me").expect(200);
       expect(me.body.data.accounts[0].suspension).toEqual({ reason: "payment_issue", message: "Contact support.", since: t.clock.now().toISOString() });

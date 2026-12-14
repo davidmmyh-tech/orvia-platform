@@ -12,6 +12,7 @@ const TEXT: Record<StaffAlert["kind"], (detail: StaffAlert["detail"]) => string>
   ai_balance_empty: (d) => `The AI provider balance is empty (${usd(d.balanceMicroUsd)}). AI actions are refused until funds are added and the balance is read again.`,
   ai_balance_check_failed: (d) => `The AI provider balance could not be read (${typeof d.errorCode === "string" ? d.errorCode : "unknown error"}).`,
   ai_rate_changed: (d) => `The published prices of ${word(d.model, "a model")} changed. Per million tokens, input: ${usd(d.inputBefore)} to ${usd(d.inputAfter)}; output: ${usd(d.outputBefore)} to ${usd(d.outputAfter)}. Holds use the new prices from now.`,
+  ai_media_price_changed: (d) => `The published prices of ${word(d.model, "a model")} changed. Its highest listed price went from ${usdExact(d.highestBefore)} to ${usdExact(d.highestAfter)}. Holds use the new prices from now.`,
   ai_rates_unreadable: (d) => `The prices of ${word(d.model, "a model")} could not be read (${word(d.errorCode, "unknown error")}). The prices last read stay in use.`,
   ai_cost_above_hold: (d) => `A call to ${word(d.model, "a model")} cost ${usdExact(d.costMicroUsd)}, more than the ${usdExact(d.holdMicroUsd)} held for it. The account was charged the real cost, down to a balance of zero at most.`,
   ai_call_refused: (d) => `The AI provider refused a call to ${word(d.model, "a model")} (${word(d.errorCode, "unknown error")}${typeof d.vendorCode === "string" ? `, ${d.vendorCode}` : ""}). The action failed and was not charged.`,

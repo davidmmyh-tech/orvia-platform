@@ -24,6 +24,8 @@ export type EmailParams = {
   account_deletion_canceled: { name: string; workspaces: string };
   account_deleted: { name: string; workspaces: string };
   user_deleted: { name: string };
+  /** To the owner who asked for the account's data. `expiresOn`: ISO date the file is deleted. */
+  export_ready: { name: string; link: string; expiresOn: string };
   /** Lost owner recovery (admin-views-bounces-and-recovery.md). To the new address: confirm it. */
   recovery_confirm: { name: string; link: string };
   /** To the owner's current address, when a request is linked to their account. */
@@ -48,6 +50,8 @@ export type EmailParams = {
   renewal_changing: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; amount: number; currency: Currency; link: string };
   subscription_ending: { name: string; packageName: string; endsOn: string; link: string };
   // Trial (docs/features/billing/trial-and-limits.md)
+  /** To the owner: staff gave the account something on top of its plan (gifts.md). `message`: staff's words, as written. */
+  gift_received: { name: string; feature: LimitFeature; quantity: number; message: string | null; link: string };
   trial_started: { name: string; endsOn: string; link: string };
   trial_ending: { name: string; endsOn: string; link: string };
   trial_ended: { name: string; link: string };
