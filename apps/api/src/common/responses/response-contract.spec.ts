@@ -1,8 +1,8 @@
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { OpenAPIObject } from "@nestjs/swagger";
-import { AppModule } from "../../app.module";
-import { buildOpenApiDocument, configureApp } from "../../bootstrap/configure-app";
+import { AppModule } from "@/app.module";
+import { buildOpenApiDocument, configureApp } from "@/bootstrap/configure-app";
 
 type Schema = { $ref?: string; type?: string; format?: string; required?: string[]; properties?: Record<string, unknown> };
 type Responses = Record<string, { content?: Record<string, { schema?: Schema }> }>;

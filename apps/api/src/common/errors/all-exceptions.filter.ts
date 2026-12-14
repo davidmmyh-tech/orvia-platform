@@ -7,7 +7,9 @@ import { unavailableDependency } from "./dependency-unavailable";
 import { ErrorCode } from "./error-codes";
 import type { ErrorResponse } from "./error-response";
 import { ErrorEvents } from "./errors.events";
-import { requestIdOf, REQUEST_ID_HEADER } from "../responses/request-id.middleware";
+import { nameSpanForRoute, recordSpanError } from "@/infra/telemetry/trace-context";
+import { routeOf } from "@/infra/telemetry/trace-route.interceptor";
+import { requestIdOf, REQUEST_ID_HEADER } from "@/common/responses/request-id.middleware";
 
 const codeForStatus: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.BAD_REQUEST]: ErrorCode.bad_request,
@@ -36,9 +38,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // Never empty: errors thrown before the request-id middleware ran still get one.
     const requestId = requestIdOf(req);
     if (!res.headersSent) res.setHeader(REQUEST_ID_HEADER, requestId);
+    // A request refused by a guard never reached the interceptor that names its span.
+    nameSpanForRoute(req.method, routeOf(req));
 
     const dependency = unavailableDependency(exception);
     if (dependency) {
+      recordSpanError(exception);
       this.logger.error(
         { event: ErrorEvents.dependencyUnavailable, dependency, err: exception, path: req.path },
         "Dependency unavailable",
@@ -51,6 +56,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof RetryLaterException && !res.headersSent) res.setHeader("Retry-After", String(exception.retryAfterSeconds));
     // Thrown on purpose (such as a 503 from readiness) is not a bug; anything else is.
     if (body.statusCode >= 500 && !(exception instanceof HttpException)) {
+      recordSpanError(exception);
       this.logger.error({ event: ErrorEvents.unhandledError, err: exception, path: req.path }, "Unhandled error");
     }
     res.status(body.statusCode).json(body);

@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsEmail, IsIn, IsISO31661Alpha2, IsString, MaxLength, MinLength } from "class-validator";
-import { Locale } from "../../../../../generated/prisma/enums";
-import { NewPasswordField } from "../../domain/password-fields";
+import { Locale } from "@/generated/prisma/enums";
+import { NewPasswordField } from "@/modules/core/auth/auth.module";
 
 export class RegisterDto {
   @ApiProperty({ description: "Your name.", example: "Test Owner", minLength: 1, maxLength: 80 })

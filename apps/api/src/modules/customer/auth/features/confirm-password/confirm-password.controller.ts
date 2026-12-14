@@ -2,15 +2,10 @@ import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { PinoLogger } from "nestjs-pino";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { PasswordHasher } from "../../../../../common/security/password";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import type { AuthenticatedUser } from "../../domain/authenticated-user";
-import { CurrentUser } from "../../domain/decorators";
-import { invalidCredentials } from "../../domain/errors";
-import { CurrentPasswordField } from "../../domain/password-fields";
-import { UserSessionStore } from "../../domain/user-session.store";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { PasswordHasher } from "@/common/security/password";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { type AuthenticatedUser, CurrentPasswordField, CurrentUser, CustomerAuthEvent, invalidCredentials, UserSessionStore } from "@/modules/core/auth/auth.module";
 
 export class ConfirmPasswordDto {
   @CurrentPasswordField()

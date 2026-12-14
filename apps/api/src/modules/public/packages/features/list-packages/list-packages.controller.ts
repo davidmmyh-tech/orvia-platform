@@ -1,10 +1,10 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiOperation, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Public } from "../../../../../common/security/public";
-import { Packages, PublicPackagesDto } from "../../../../admin/packages/packages.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Public } from "@/common/security/public";
+import { Packages, PublicPackagesDto } from "@/modules/core/packages/packages.module";
 
 @ApiTags("packages")
 @Public()

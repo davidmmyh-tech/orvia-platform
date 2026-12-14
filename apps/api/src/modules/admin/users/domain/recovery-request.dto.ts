@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from "class-validator";
-import { CursorPageDto } from "../../../../common/responses/cursor-page";
-import { AccountRecoveryRejection, AccountRecoveryStatus, Locale } from "../../../../generated/prisma/enums";
-import { RECOVERY_QUESTIONS } from "../../../customer/recovery/recovery.module";
+import { CursorPageDto } from "@/common/responses/cursor-page";
+import { AccountRecoveryRejection, AccountRecoveryStatus, Locale } from "@/generated/prisma/enums";
+import { RECOVERY_QUESTIONS } from "@/modules/core/recovery/recovery.module";
 import { CustomerAccountDetailDto } from "./customer-account.dto";
 
 /** A recovery request in the staff queue. */

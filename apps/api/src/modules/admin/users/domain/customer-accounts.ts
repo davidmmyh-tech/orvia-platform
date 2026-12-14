@@ -1,16 +1,16 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../common/errors/error-codes";
-import type { Prisma } from "../../../../generated/prisma/client";
-import type { AccountSuspensionReason } from "../../../../generated/prisma/enums";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infra/audit/audit.module";
-import { Clock } from "../../../../infra/clock/clock";
-import { PrismaService } from "../../../../infra/database/prisma.service";
-import { DailyCounters } from "../../../../infra/metrics/daily-counters";
-import { normalizeEmail } from "../../../customer/auth/auth.module";
-import { emailHash, Notifications } from "../../../customer/notifications/notifications.module";
-import { toAuditEvent } from "../../audit/audit.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { Prisma } from "@/generated/prisma/client";
+import type { AccountSuspensionReason } from "@/generated/prisma/enums";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { DailyCounters } from "@/infra/metrics/daily-counters";
+import { normalizeEmail } from "@/modules/core/auth/auth.module";
+import { emailHash, Notifications } from "@/modules/core/notifications/notifications.module";
+import { toAuditEvent } from "@/modules/admin/audit/audit.module";
 import type { CustomerAccountDetailDto, CustomerAccountPageDto, CustomerAccountSummaryDto, CustomerOverviewDto } from "./customer-account.dto";
 import { UsersEvent } from "./users.events";
 

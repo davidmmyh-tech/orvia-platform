@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { EMAIL_PROVIDER_NAMES } from "../infra/providers/email/email-provider.port";
-import { TEXT_MODEL_ADAPTER_NAMES, TEXT_MODEL_DEFAULT_PROVIDER } from "../infra/providers/ai/text-model.port";
-import { AI_ACCOUNT_ADAPTER_NAMES, AI_ACCOUNT_DEFAULT_PROVIDER } from "../infra/providers/ai-account/ai-account.port";
-import { PAYMENT_ADAPTER_NAMES } from "../infra/providers/payments/payment-provider.port";
+import { EMAIL_PROVIDER_NAMES } from "@/infra/providers/email/email-provider.port";
+import { TEXT_MODEL_ADAPTER_NAMES, TEXT_MODEL_DEFAULT_PROVIDER } from "@/infra/providers/ai/text-model.port";
+import { AI_ACCOUNT_ADAPTER_NAMES, AI_ACCOUNT_DEFAULT_PROVIDER } from "@/infra/providers/ai-account/ai-account.port";
+import { PAYMENT_ADAPTER_NAMES } from "@/infra/providers/payments/payment-provider.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
@@ -41,7 +41,30 @@ export const envSchema = z
     PORT: z.coerce.number().int().positive().default(4000),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
     DATABASE_URL: z.url(),
+    /**
+     * Connections this process may hold (docs/architecture.md, Postgres). Every API copy and worker has
+     * its own pool: their sum must stay under Postgres's max_connections, with room for migrations and backups.
+     */
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    /** Postgres cancels a statement that runs longer than this. Set it higher for the worker, where retention and exports run. */
+    DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(30_000),
+    /** Queues, sessions, sign-in limits, quotas and counters: a Redis that never evicts and keeps its data on disk. */
     REDIS_URL: z.url(),
+    /**
+     * Cached reads and request rate-limit windows: a Redis that may drop any key (allkeys-lru, nothing on disk).
+     * Required outside local, and a separate instance from REDIS_URL there, so a full cache can never stop
+     * jobs or sign-ins. Unset locally: REDIS_URL serves both.
+     */
+    CACHE_REDIS_URL: optional(z.url()),
+    /**
+     * Where traces and errors are sent, as OTLP over HTTP (docs/architecture.md, Telemetry), for example
+     * https://collector.example.com/v1/traces. Unset: nothing is traced or sent.
+     */
+    TELEMETRY_OTLP_ENDPOINT: optional(z.url()),
+    /** Headers the collector asks for, as `name=value,name=value` (usually its key). Never logged. */
+    TELEMETRY_OTLP_HEADERS: optional(z.string()),
+    /** The share of requests traced, 0 to 1. */
+    TELEMETRY_SAMPLE_RATIO: z.coerce.number().min(0).max(1).default(1),
     /** Origins allowed to call the API with cookies: the dashboard and admin of this environment. */
     CORS_ORIGINS: csv,
     /**
@@ -156,6 +179,11 @@ export const envSchema = z
       ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "must be a real provider in production" });
     }
     if (env.APP_ENV === "local") return;
+    if (!env.CACHE_REDIS_URL) {
+      ctx.addIssue({ code: "custom", path: ["CACHE_REDIS_URL"], message: "required outside local" });
+    } else if (env.CACHE_REDIS_URL === env.REDIS_URL) {
+      ctx.addIssue({ code: "custom", path: ["CACHE_REDIS_URL"], message: "must be a different Redis from REDIS_URL outside local" });
+    }
     if (real(env.EMAIL_PROVIDER) && !env.EMAIL_WEBHOOK_SECRET) {
       ctx.addIssue({ code: "custom", path: ["EMAIL_WEBHOOK_SECRET"], message: `required with EMAIL_PROVIDER=${env.EMAIL_PROVIDER} outside local` });
     }
@@ -185,6 +213,7 @@ export const envSchema = z
     const fallback = env.SIMULATIONS_ENABLED && env.AI_PROVIDER_SIMULATION_ENABLED ? "simulated" : "disabled";
     return {
       ...env,
+      CACHE_REDIS_URL: env.CACHE_REDIS_URL ?? env.REDIS_URL,
       EMAIL_PROVIDER: env.EMAIL_PROVIDER ?? "simulated",
       PAYMENTS_EGYPT_PROVIDER: env.PAYMENTS_EGYPT_PROVIDER ?? payments,
       PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? payments,

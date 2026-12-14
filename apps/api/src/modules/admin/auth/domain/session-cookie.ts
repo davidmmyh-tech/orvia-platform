@@ -1,5 +1,5 @@
 import type { CookieOptions, Response } from "express";
-import type { AppConfig } from "../../../../config/app-config";
+import type { AppConfig } from "@/config/app-config";
 import { SESSION_MAX_MS } from "./session.store";
 
 /**

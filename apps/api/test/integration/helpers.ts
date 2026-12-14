@@ -2,17 +2,17 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import type { Redis } from "ioredis";
 import request from "supertest";
-import { AppModule } from "../../src/app.module";
-import { configureApp } from "../../src/bootstrap/configure-app";
-import type { StaffRole } from "../../src/generated/prisma/enums";
-import { Clock } from "../../src/infra/clock/clock";
-import { PrismaService } from "../../src/infra/database/prisma.service";
-import { REDIS } from "../../src/infra/redis/redis.module";
+import { AppModule } from "@/app.module";
+import { configureApp } from "@/bootstrap/configure-app";
+import type { StaffRole } from "@/generated/prisma/enums";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { REDIS } from "@/infra/redis/redis.module";
 import { getQueueToken } from "@nestjs/bullmq";
 import type { Queue } from "bullmq";
-import { PasswordHasher } from "../../src/modules/admin/auth/auth.module";
-import { FLAG_CACHE_MS } from "../../src/modules/admin/flags/flags.module";
-import { type EmailMessage, SEND_EMAIL_QUEUE, type SendEmailJob } from "../../src/modules/customer/notifications/notifications.module";
+import { PasswordHasher } from "@/modules/admin/auth/auth.module";
+import { FLAG_CACHE_MS } from "@/modules/core/flags/flags.module";
+import { type EmailMessage, SEND_EMAIL_QUEUE, type SendEmailJob } from "@/modules/core/notifications/notifications.module";
 
 /** ADMIN_ORIGINS in tests (test/setup-env.ts). */
 export const ADMIN_ORIGIN_FOR_TESTS = "http://admin.test";

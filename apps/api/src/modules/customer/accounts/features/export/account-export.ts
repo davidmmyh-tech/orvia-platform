@@ -1,10 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { strToU8, zipSync } from "fflate";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { manages } from "../../domain/account-access.guard";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { manages } from "@/modules/core/accounts/accounts.module";
+import { Briefs } from "@/modules/core/brief/brief.module";
 
 /** The export's layout: change only with a version bump, people may parse it. */
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
 
 /**
  * One ZIP: `data.json` and a `files/` folder for every file the account's work holds, by
@@ -14,7 +15,10 @@ export const EXPORT_VERSION = 1;
  */
 @Injectable()
 export class AccountExport {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly briefs: Briefs,
+  ) {}
 
   async build(accountId: string, now: Date): Promise<Uint8Array> {
     const account = await this.prisma.account.findUniqueOrThrow({
@@ -46,6 +50,8 @@ export class AccountExport {
         // The owner and admins open every workspace.
         workspaceIds: manages(m.role) ? account.workspaces.map((w) => w.id) : m.workspaces.map((w) => w.workspaceId),
       })),
+      // Each workspace's brief as saved (workspace-brief.md): null sections were never filled in.
+      briefs: await this.briefs.exportFor(account.workspaces.map((w) => w.id)),
       invites: account.invites.map((i) => ({ email: i.email, sentAt: i.createdAt, expiresAt: i.expiresAt, workspaceIds: i.workspaces.map((w) => w.workspaceId) })),
     };
 

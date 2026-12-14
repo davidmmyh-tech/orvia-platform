@@ -1,19 +1,15 @@
 import { Body, Controller, Delete, HttpCode, HttpStatus, Patch, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { PinoLogger } from "nestjs-pino";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AuditAction, AuditLog, AuditTarget, userActor } from "../../../../../infra/audit/audit.module";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { assertRecentPassword, type AuthenticatedUser, CurrentUser, MeWorkspaceDto } from "../../../auth/auth.module";
-import { Entitlements } from "../../../entitlements/entitlements.module";
-import { Notifications } from "../../../notifications/notifications.module";
-import { AccountAccess, CurrentMember, WorkspaceAccess } from "../../domain/account-access.guard";
-import { AccountsEvent } from "../../domain/accounts.events";
-import { lastWorkspace } from "../../domain/errors";
-import { WorkspaceNameField } from "../../domain/fields";
-import type { Membership } from "../../domain/membership";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { assertRecentPassword, type AuthenticatedUser, CurrentUser, MeWorkspaceDto } from "@/modules/core/auth/auth.module";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { AccountAccess, AccountsEvent, CurrentMember, lastWorkspace, type Membership, WorkspaceAccess, WorkspaceNameField } from "@/modules/core/accounts/accounts.module";
 
 export class WorkspaceNameDto {
   @WorkspaceNameField()

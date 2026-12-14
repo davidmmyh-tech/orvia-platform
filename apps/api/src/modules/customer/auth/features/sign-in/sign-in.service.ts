@@ -1,19 +1,14 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
-import { AppException, RetryLaterException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { PasswordHasher } from "../../../../../common/security/password";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Trials } from "../../../entitlements/entitlements.module";
-import { Notifications } from "../../../notifications/notifications.module";
-import { CustomerAuthEvent, type LoginFailureReason } from "../../domain/auth.events";
-import { normalizeEmail } from "../../domain/email";
-import { invalidCredentials } from "../../domain/errors";
-import { DashboardLinks } from "../../domain/links";
-import { SignInLimiter } from "../../domain/sign-in-limiter";
-import { UserSessionStore } from "../../domain/user-session.store";
+import { DailyCounters } from "@/infra/metrics/daily-counters";
+import { AppException, RetryLaterException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { PasswordHasher } from "@/common/security/password";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Trials } from "@/modules/core/entitlements/entitlements.module";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { CustomerAuthEvent, DashboardLinks, invalidCredentials, type LoginFailureReason, normalizeEmail, SignInLimiter, UserSessionStore } from "@/modules/core/auth/auth.module";
 
 @Injectable()
 export class SignInService {

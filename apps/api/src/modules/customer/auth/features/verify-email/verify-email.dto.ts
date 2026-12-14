@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { TokenField } from "../../domain/password-fields";
+import { TokenField } from "@/modules/core/auth/auth.module";
 
 export class TokenDto {
   @TokenField()

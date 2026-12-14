@@ -9,6 +9,7 @@ describe("unavailableDependency", () => {
     ["Prisma can't reach the database", error("PrismaClientKnownRequestError", { code: "P1001" })],
     ["Prisma pool timeout", error("PrismaClientKnownRequestError", { code: "P2024" })],
     ["Prisma failed to start", error("PrismaClientInitializationError")],
+    ["the pool had no free connection in time", new Error("timeout exceeded when trying to connect")],
   ])("maps %s to the database", (_, exception) => {
     expect(unavailableDependency(exception)).toBe("database");
   });

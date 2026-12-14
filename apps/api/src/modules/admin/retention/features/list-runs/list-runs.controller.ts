@@ -1,12 +1,11 @@
 import { Controller, Get, HttpStatus, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { StaffOnly } from "../../../auth/auth.module";
-import { Retention } from "../../domain/retention";
-import { ListRetentionRunsQueryDto, RetentionRunPageDto, toRun } from "../../domain/retention.dto";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
+import { ListRetentionRunsQueryDto, Retention, RetentionRunPageDto, toRun } from "@/modules/core/retention/retention.module";
 
 /** Cursor: `<startedAt ISO>|<id>` of the last item, base64url. Opaque to clients. */
 const encodeCursor = (at: Date, id: string) => Buffer.from(`${at.toISOString()}|${id}`).toString("base64url");

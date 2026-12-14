@@ -1,16 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
-import { PasswordHasher } from "../../../../../common/security/password";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Notifications } from "../../../notifications/notifications.module";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import { normalizeEmail } from "../../domain/email";
-import { EmailQuota } from "../../domain/email-quota";
-import { DashboardLinks } from "../../domain/links";
-import { SignupGate } from "../../domain/signup-gate";
-import { newToken, VERIFY_TOKEN_MS } from "../../domain/tokens";
+import { DailyCounters } from "@/infra/metrics/daily-counters";
+import { PasswordHasher } from "@/common/security/password";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { CustomerAuthEvent, DashboardLinks, EmailQuota, newToken, normalizeEmail, SignupGate, VERIFY_TOKEN_MS } from "@/modules/core/auth/auth.module";
 import type { EmailOnlyDto, RegisterDto } from "./register.dto";
 
 /** Sign-up and "send the link again". Both answer the same whatever the email, so they reveal nothing. */

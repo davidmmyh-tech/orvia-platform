@@ -1,16 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AuditAction, AuditLog, AuditTarget, userActor } from "../../../../../infra/audit/audit.module";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Notifications } from "../../../notifications/notifications.module";
-import { AccountsEvent } from "../../domain/accounts.events";
-import { manages } from "../../domain/account-access.guard";
-import { forbidden, notFound, ownerCannotLeave, unknownWorkspaces } from "../../domain/errors";
-import type { Membership } from "../../domain/membership";
-import { isUuid } from "../../domain/uuid";
-import { joinNames } from "../../domain/workspace-names";
-import type { AccountRole } from "../../../../../generated/prisma/enums";
+import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { AccountsEvent, forbidden, isUuid, joinNames, manages, type Membership, notFound, ownerCannotLeave, unknownWorkspaces } from "@/modules/core/accounts/accounts.module";
+import type { AccountRole } from "@/generated/prisma/enums";
 import type { MemberDto } from "./members.dto";
 
 const ORDER: Record<AccountRole, number> = { owner: 0, admin: 1, member: 2 };

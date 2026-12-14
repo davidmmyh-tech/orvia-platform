@@ -1,6 +1,6 @@
-import { SimulatedPaymentsProvider } from "../../src/infra/providers/payments/adapters/simulated-payments.adapter";
-import { PAYMENT_SLOTS, type PaymentSlots } from "../../src/infra/providers/payments/payment-provider.port";
-import { PaymentEvents, periodEnd, Subscriptions } from "../../src/modules/customer/billing/billing.module";
+import { SimulatedPaymentsProvider } from "@/infra/providers/payments/adapters/simulated-payments.adapter";
+import { PAYMENT_SLOTS, type PaymentSlots } from "@/infra/providers/payments/payment-provider.port";
+import { PaymentEvents, periodEnd, Subscriptions } from "@/modules/core/billing/billing.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

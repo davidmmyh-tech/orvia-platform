@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from "class-validator";
-import { CursorPageDto } from "../../../../common/responses/cursor-page";
-import { AccountDeletionStatus, AccountRole, AccountSuspensionReason, Currency, EmailSuppressionReason } from "../../../../generated/prisma/enums";
-import { AuditEventDto } from "../../audit/audit.module";
+import { CursorPageDto } from "@/common/responses/cursor-page";
+import { AccountDeletionStatus, AccountRole, AccountSuspensionReason, Currency, EmailSuppressionReason } from "@/generated/prisma/enums";
+import { AuditEventDto } from "@/modules/admin/audit/audit.module";
 
 /** A row of the staff's account list. Accounts have no name of their own: their workspaces' names show. */
 export class CustomerAccountSummaryDto {

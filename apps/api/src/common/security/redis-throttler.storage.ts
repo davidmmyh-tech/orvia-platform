@@ -1,6 +1,7 @@
 import type { ThrottlerStorage } from "@nestjs/throttler";
 import type { ThrottlerStorageRecord } from "@nestjs/throttler/dist/throttler-storage-record.interface";
 import type { Redis } from "ioredis";
+import type { CacheOutage } from "@/infra/cache/cache-outage";
 
 /**
  * Counts hits in one atomic step: increment, start the window on the first hit,
@@ -18,9 +19,16 @@ end
 return { hits, ttl, blocked }
 `;
 
-/** Rate-limit counters in Redis, so limits hold across API instances (SETUP.md step 0.8). */
+/**
+ * Rate-limit counters in the cache Redis, so limits hold across API copies (SETUP.md step 0.8).
+ * A window is harmless to lose, and so is that Redis: when it does not answer, the request is let
+ * through and the outage reported. Sign-in limits are not kept here (docs/architecture.md, Redis).
+ */
 export class RedisThrottlerStorage implements ThrottlerStorage {
-  constructor(private readonly redis: Redis) {}
+  constructor(
+    private readonly redis: Redis,
+    private readonly outage: CacheOutage,
+  ) {}
 
   async increment(
     key: string,
@@ -30,15 +38,14 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
     throttlerName: string,
   ): Promise<ThrottlerStorageRecord> {
     const base = `throttle:${throttlerName}:${key}`;
-    const [hits, ttlMs, blockMs] = (await this.redis.eval(
-      INCREMENT,
-      2,
-      base,
-      `${base}:block`,
-      ttl,
-      limit,
-      blockDuration,
-    )) as [number, number, number];
+    let counted: [number, number, number];
+    try {
+      counted = (await this.redis.eval(INCREMENT, 2, base, `${base}:block`, ttl, limit, blockDuration)) as [number, number, number];
+    } catch (err) {
+      this.outage.report("rate_limit", err);
+      return { totalHits: 0, timeToExpire: 0, isBlocked: false, timeToBlockExpire: 0 };
+    }
+    const [hits, ttlMs, blockMs] = counted;
 
     return {
       totalHits: hits,

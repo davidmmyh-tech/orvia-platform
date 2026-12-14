@@ -1,7 +1,7 @@
 import { Test } from "@nestjs/testing";
 import { TerminusModule } from "@nestjs/terminus";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { REDIS } from "../../../../../infra/redis/redis.module";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { REDIS } from "@/infra/redis/redis.module";
 import { CheckHealthController } from "./check-health.controller";
 
 describe("CheckHealthController", () => {

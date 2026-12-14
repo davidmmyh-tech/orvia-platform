@@ -4,8 +4,8 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { AppModule } from "../app.module";
-import { buildOpenApiDocument, configureApp } from "../bootstrap/configure-app";
+import { AppModule } from "@/app.module";
+import { buildOpenApiDocument, configureApp } from "@/bootstrap/configure-app";
 
 /**
  * Writes apps/api/openapi.json without starting a server or needing a database

@@ -1,11 +1,11 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse } from "../../../../../common/responses/api-data-response";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { normalizeEmail } from "../../../../customer/auth/auth.module";
-import { StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse } from "@/common/responses/api-data-response";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { normalizeEmail } from "@/modules/core/auth/auth.module";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { PendingSignupDto, PendingSignupQueryDto, toPendingSignup } from "../../domain/pending-signup.dto";
 
 @ApiTags("users", "admin")

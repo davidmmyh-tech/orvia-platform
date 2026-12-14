@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { AiModule } from "../../customer/ai/ai.module";
+import { AiModule } from "@/modules/core/ai/ai.module";
 import { AiFeedback } from "./domain/ai-feedback";
 import { AiSettings } from "./domain/ai-settings";
 import { AiFeedbackController } from "./features/ai-feedback/ai-feedback.controller";

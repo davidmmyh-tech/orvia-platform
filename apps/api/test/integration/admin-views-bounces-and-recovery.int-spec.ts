@@ -1,10 +1,10 @@
 // First: sets TRUST_PROXY and LOG_LEVEL before the app's config is read.
 import { savedEnv } from "./customer-auth.env";
-import { EMAIL_PROVIDER } from "../../src/infra/providers/email/email-provider.port";
-import type { SimulatedEmailProvider, SimulatedWebhookBody } from "../../src/infra/providers/email/adapters/simulated-email.adapter";
-import { AccountDeletions } from "../../src/modules/customer/accounts/accounts.module";
-import { emailHash } from "../../src/modules/customer/notifications/notifications.module";
-import { RECOVERY_QUESTIONS } from "../../src/modules/customer/recovery/recovery.module";
+import { EMAIL_PROVIDER } from "@/infra/providers/email/email-provider.port";
+import type { SimulatedEmailProvider, SimulatedWebhookBody } from "@/infra/providers/email/adapters/simulated-email.adapter";
+import { AccountDeletions } from "@/modules/core/accounts/accounts.module";
+import { emailHash } from "@/modules/core/notifications/notifications.module";
+import { RECOVERY_QUESTIONS } from "@/modules/core/recovery/recovery.module";
 import { accountsFixtures, PASSWORD } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

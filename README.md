@@ -1,6 +1,6 @@
 # Orvia marketing
 
-Landing page, user dashboard, super admin (with the CMS) and the NestJS API, in one pnpm workspace. Architecture and one-time setup: [SETUP.md](SETUP.md). Server and deploys: [deploy/README.md](deploy/README.md).
+Landing page, user dashboard, super admin (with the CMS) and the NestJS API, in one pnpm workspace. Architecture: [docs/architecture.md](docs/architecture.md). One-time setup: [docs/SETUP.md](docs/SETUP.md). Server and deploys: [deploy/README.md](deploy/README.md).
 
 ## Run locally
 

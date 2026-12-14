@@ -3,15 +3,14 @@ import { ApiBadRequestResponse, ApiHeader, ApiNoContentResponse, ApiOperation, A
 import { Throttle } from "@nestjs/throttler";
 import type { Request } from "express";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { SkipCsrf } from "../../../../../common/security/csrf";
-import { Public } from "../../../../../common/security/public";
-import { EMAIL_PROVIDER, type EmailProvider, type EmailWebhookEvent } from "../../../../../infra/providers/email/email-provider.port";
-import { ProviderRejected } from "../../../../../infra/providers/provider-error";
-import { emailHash, EmailSuppressions, hashPrefix } from "../../domain/email-suppressions";
-import { NotificationEvent } from "../../domain/notifications.events";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { SkipCsrf } from "@/common/security/csrf";
+import { Public } from "@/common/security/public";
+import { EMAIL_PROVIDER, type EmailProvider, type EmailWebhookEvent } from "@/infra/providers/email/email-provider.port";
+import { ProviderRejected } from "@/infra/providers/provider-error";
+import { emailHash, EmailSuppressions, hashPrefix, NotificationEvent } from "@/modules/core/notifications/notifications.module";
 
 /**
  * The email provider tells us about bounces and complaints (admin-views-bounces-and-recovery.md).

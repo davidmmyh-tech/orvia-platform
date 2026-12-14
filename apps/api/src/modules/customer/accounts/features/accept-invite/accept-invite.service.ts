@@ -1,16 +1,15 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException, RetryLaterException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../../../../../common/security/password";
-import type { Locale } from "../../../../../generated/prisma/enums";
-import { AuditAction, AuditLog, AuditTarget, userActor } from "../../../../../infra/audit/audit.module";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { hashToken, invalidCredentials, looksLikeToken, PasswordHasher, SignInLimiter, tokenInvalid, UserSessionStore } from "../../../auth/auth.module";
-import { AccountsEvent } from "../../domain/accounts.events";
+import { AppException, RetryLaterException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/common/security/password";
+import type { Locale } from "@/generated/prisma/enums";
+import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { hashToken, invalidCredentials, looksLikeToken, PasswordHasher, SignInLimiter, tokenInvalid, UserSessionStore } from "@/modules/core/auth/auth.module";
+import { accountPendingDeletion, AccountsEvent, accountSuspended } from "@/modules/core/accounts/accounts.module";
 import type { InvitePreviewDto } from "./accept-invite.dto";
-import { accountPendingDeletion, accountSuspended } from "../../domain/errors";
 
 export type AcceptInput = { token: string; name?: string; password?: string; locale?: Locale };
 /** `sessionToken`: a new session to set as the cookie, unless the request was already signed in as them. */

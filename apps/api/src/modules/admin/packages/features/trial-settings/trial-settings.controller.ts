@@ -1,10 +1,9 @@
 import { Body, Controller, Get, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
-import { SetTrialSettingDto, TrialSettingStateDto } from "../../domain/trial-setting.dto";
-import { TrialSettings } from "../../domain/trial-settings";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
+import { SetTrialSettingDto, TrialSettings, TrialSettingStateDto } from "@/modules/core/packages/packages.module";
 
 /** The product's trial (billing/trial-and-limits.md): on or off, days, limits and its landing card. */
 @ApiTags("billing", "admin")

@@ -15,4 +15,5 @@ How each Orvia feature works: its purpose, flow and rules. One file per feature,
 | AI and chat | api, dashboard, admin | [ai-and-chat.md](ai-and-chat.md) |
 | Staff alerts | api, admin | [staff-alerts.md](staff-alerts.md) |
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |
+| Workspace brief | api, dashboard, admin | [workspace-brief.md](workspace-brief.md) |
 | Data retention (chat's rules still owed, with plan 08) | api, admin | [data-retention.md](data-retention.md) |

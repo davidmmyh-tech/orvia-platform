@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
-import { Locale } from "../../../../../generated/prisma/enums";
-import { TokenField } from "../../../auth/auth.module";
-import { WorkspaceRefDto } from "../../domain/workspace-ref.dto";
+import { Locale } from "@/generated/prisma/enums";
+import { TokenField } from "@/modules/core/auth/auth.module";
+import { WorkspaceRefDto } from "@/modules/core/accounts/accounts.module";
 
 export class InviteTokenDto {
   @TokenField()

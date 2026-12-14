@@ -1,8 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsEnum, IsString, Matches, MaxLength, MinLength } from "class-validator";
-import { StaffRole } from "../../../../../generated/prisma/enums";
-import { normalizeUsername, USERNAME_PATTERN } from "../../../auth/auth.module";
+import { StaffRole } from "@/generated/prisma/enums";
+import { normalizeUsername, USERNAME_PATTERN } from "@/modules/admin/auth/auth.module";
 import { OptionalPasswordField } from "../../domain/password-field";
 import { GeneratedPasswordDto, StaffAccountDto } from "../../domain/staff-account.dto";
 

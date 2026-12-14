@@ -2,8 +2,9 @@ import type { IncomingMessage } from "node:http";
 import { Global, Module } from "@nestjs/common";
 import pino from "pino";
 import { LoggerModule as PinoLoggerModule } from "nestjs-pino";
-import { requestIdOf, REQUEST_ID_HEADER } from "../../common/responses/request-id.middleware";
-import { AppConfig } from "../../config/app-config";
+import { requestIdOf, REQUEST_ID_HEADER } from "@/common/responses/request-id.middleware";
+import { AppConfig } from "@/config/app-config";
+import { traceLogFields } from "@/infra/telemetry/trace-context";
 import { RecentLogBuffer } from "./recent-logs";
 
 /** The lines of this process, for the admin's logs view. Read by the monitoring module. */
@@ -66,6 +67,8 @@ export const serializers = {
             },
             redact: redaction,
             serializers,
+            // Every line written inside a traced request or job carries its trace (docs/architecture.md, Telemetry).
+            mixin: traceLogFields,
             autoLogging: { ignore: (req) => req.url?.startsWith("/health") ?? false },
             stream,
           },

@@ -269,5 +269,5 @@ None.
 
 - Plan: `plans/01-customer-accounts.md` (Lost owner recovery; Emails)
 - Tests: `apps/api/test/integration/admin-views-bounces-and-recovery.int-spec.ts`
-- Email port: `apps/api/src/infra/providers/email/`; send job: `apps/api/src/modules/customer/notifications/jobs/send-email.processor.ts`
+- Email port: `apps/api/src/infra/providers/email/`; send job: `apps/api/src/modules/core/notifications/jobs/send-email.processor.ts`
 - Parts: [sign-up-and-sign-in.md](sign-up-and-sign-in.md), [members-and-workspaces.md](members-and-workspaces.md), [deleting-accounts-and-users.md](deleting-accounts-and-users.md)

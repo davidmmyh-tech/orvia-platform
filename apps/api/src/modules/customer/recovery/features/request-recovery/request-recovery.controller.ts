@@ -3,12 +3,11 @@ import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiO
 import { Throttle } from "@nestjs/throttler";
 import { Type } from "class-transformer";
 import { IsEmail, IsIn, IsString, MaxLength, MinLength, ValidateIf, ValidateNested } from "class-validator";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { Public } from "../../../../../common/security/public";
-import { Locale } from "../../../../../generated/prisma/enums";
-import { TokenField } from "../../../auth/auth.module";
-import { AccountRecoveries } from "../../domain/account-recoveries";
-import { RecoveryAnswersDto } from "../../domain/recovery-answers";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { Public } from "@/common/security/public";
+import { Locale } from "@/generated/prisma/enums";
+import { TokenField } from "@/modules/core/auth/auth.module";
+import { AccountRecoveries, RecoveryAnswersDto } from "@/modules/core/recovery/recovery.module";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

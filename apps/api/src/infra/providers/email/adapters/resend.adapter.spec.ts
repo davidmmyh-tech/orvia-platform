@@ -1,10 +1,10 @@
 import type { ProviderLog } from "../../call-provider";
-import { describeEmailProviderContract } from "../../contract/email-provider.contract";
+import { describeEmailProviderContract } from "../contract/email-provider.contract";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { ProviderEvent } from "../../providers.events";
 import { RESEND_EMAILS_URL, ResendEmailProvider } from "./resend.adapter";
-import { describeEmailWebhookContract, TEST_WEBHOOK_SECRET, WEBHOOK_TEST_NOW } from "../../contract/email-webhook.contract";
+import { describeEmailWebhookContract, TEST_WEBHOOK_SECRET, WEBHOOK_TEST_NOW } from "../contract/email-webhook.contract";
 import { signWebhook } from "./webhook-signature";
 
 const API_KEY = "re_test_key_not_real";

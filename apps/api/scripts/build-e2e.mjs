@@ -2,7 +2,7 @@
 // dev watcher runs from dist/, and the admin and dashboard suites build at the same time.
 // Run by each app's playwright.config.ts before it starts this API; usage: node scripts/build-e2e.mjs dist-e2e-admin
 import { execFileSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,7 +12,15 @@ if (!outDir || !/^dist-e2e-[a-z]+$/.test(outDir)) {
 }
 
 const apiDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-// tsc never deletes output, so start empty: a file removed from src must not linger.
+// Start empty: a file removed from src must not linger.
 rmSync(resolve(apiDir, outDir), { recursive: true, force: true });
-const tsc = resolve(apiDir, "node_modules/typescript/bin/tsc");
-execFileSync(process.execPath, [tsc, "-p", "tsconfig.build.json", "--outDir", outDir], { cwd: apiDir, stdio: "inherit" });
+// The Nest compiler, not plain tsc: it rewrites "@/" imports to relative paths. It takes the
+// output folder from a tsconfig, so one is written for this suite and removed afterwards.
+const tsconfig = resolve(apiDir, `tsconfig.${outDir}.json`);
+writeFileSync(tsconfig, JSON.stringify({ extends: "./tsconfig.build.json", compilerOptions: { outDir } }));
+try {
+  const nest = resolve(apiDir, "node_modules/@nestjs/cli/bin/nest.js");
+  execFileSync(process.execPath, [nest, "build", "--path", tsconfig], { cwd: apiDir, stdio: "inherit" });
+} finally {
+  rmSync(tsconfig, { force: true });
+}

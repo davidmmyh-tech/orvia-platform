@@ -8,15 +8,14 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { RequestId } from "../../../../../common/responses/request-id.middleware";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { type AuthenticatedStaff, CurrentStaff } from "../../../auth/auth.module";
-import { LandingRefreshDto } from "../../domain/landing-refresh.dto";
-import { LandingRefreshes } from "../../domain/landing-refreshes";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { RequestId } from "@/common/responses/request-id.middleware";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { type AuthenticatedStaff, CurrentStaff } from "@/modules/admin/auth/auth.module";
+import { LandingRefreshDto, LandingRefreshes } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
 @ApiCookieAuth("orvia_staff_session")

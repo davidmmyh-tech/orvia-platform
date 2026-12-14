@@ -11,15 +11,15 @@ import {
 } from "@nestjs/swagger";
 import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { StaffRole } from "../../../../../generated/prisma/enums";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { AuditAction, type AuditFields, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
-import { type AuthenticatedStaff, CurrentStaff, SessionStore, StaffOnly } from "../../../auth/auth.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { StaffRole } from "@/generated/prisma/enums";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { AuditAction, type AuditFields, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { type AuthenticatedStaff, CurrentStaff, SessionStore, StaffOnly } from "@/modules/admin/auth/auth.module";
 import { StaffAccountDto, toStaffAccount } from "../../domain/staff-account.dto";
 import { StaffEvent } from "../../domain/staff.events";
 

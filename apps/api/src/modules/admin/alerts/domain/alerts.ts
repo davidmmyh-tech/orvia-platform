@@ -1,12 +1,12 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../common/errors/error-codes";
-import type { StaffAlert } from "../../../../generated/prisma/client";
-import { AlertEvent } from "../../../../infra/alerts/alerts.module";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infra/audit/audit.module";
-import { Clock } from "../../../../infra/clock/clock";
-import { PrismaService } from "../../../../infra/database/prisma.service";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { StaffAlert } from "@/generated/prisma/client";
+import { AlertEvent } from "@/infra/alerts/alerts.module";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
 
 const LIST_LIMIT = 50;
 

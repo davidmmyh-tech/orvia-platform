@@ -43,6 +43,9 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATABASE_URL: E2E_DATABASE_URL,
         REDIS_URL: E2E_REDIS_URL,
+        // The cache shares the run's Redis db, so the reset empties rate limits too; and no traces are sent.
+        CACHE_REDIS_URL: E2E_REDIS_URL,
+        TELEMETRY_OTLP_ENDPOINT: "",
         CORS_ORIGINS: `http://localhost:${ADMIN_PORT}`,
         SWAGGER_ENABLED: "false",
         LOG_LEVEL: "warn",

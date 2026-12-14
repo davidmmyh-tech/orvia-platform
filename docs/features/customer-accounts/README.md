@@ -44,7 +44,7 @@ erDiagram
 | Routes | `/v1/admin/*` | `/v1/*` outside `/v1/admin` |
 | Cookie (API host only) | `orvia_staff_session` | `orvia_customer_session` |
 | Origins | `ADMIN_ORIGINS` | the dashboard origin |
-| Code | `modules/admin/auth` | `modules/customer/auth` |
+| Code | `modules/admin/auth` | `modules/core/auth` (rules), `modules/customer/auth` (routes) |
 
 The path picks the guard: `/v1/admin/*` gets the staff guard, every other path the customer guard, so a route that is not `@Public()` is closed by default. Each guard reads only its own cookie, so a staff session is unknown on customer routes and the reverse. They share the session store and CSRF code, never tables or tokens.
 

@@ -1,12 +1,12 @@
 import { Controller, Delete, Get, HttpCode, HttpStatus, NotFoundException, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { PinoLogger } from "nestjs-pino";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
-import { normalizeEmail } from "../../../../customer/auth/auth.module";
-import { emailHash, EmailSuppressions, hashPrefix } from "../../../../customer/notifications/notifications.module";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { normalizeEmail } from "@/modules/core/auth/auth.module";
+import { emailHash, EmailSuppressions, hashPrefix } from "@/modules/core/notifications/notifications.module";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 import { SuppressionDto, SuppressionQueryDto } from "../../domain/customer-account.dto";
 import { UsersEvent } from "../../domain/users.events";
 

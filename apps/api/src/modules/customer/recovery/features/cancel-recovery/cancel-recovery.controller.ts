@@ -1,10 +1,10 @@
 import { Controller, Delete, HttpCode, HttpStatus } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { AccountRecoveries } from "../../domain/account-recoveries";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { AccountRecoveries } from "@/modules/core/recovery/recovery.module";
 
 @ApiTags("auth")
 @ApiCookieAuth("orvia_customer_session")

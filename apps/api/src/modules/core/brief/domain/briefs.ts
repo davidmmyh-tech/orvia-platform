@@ -1,0 +1,244 @@
+import { HttpStatus, Injectable } from "@nestjs/common";
+import { PinoLogger } from "nestjs-pino";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { Prisma } from "@/generated/prisma/client";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { FeatureFlags } from "@/modules/core/flags/flags.module";
+import { compileBrief } from "./brief-compiler";
+import {
+  audienceProblems,
+  BRIEF_CAPS,
+  type BriefAudience,
+  type BriefBusiness,
+  type BriefChannels,
+  type BriefGoals,
+  type BriefProductFacts,
+  type BriefRules,
+  type BriefSection,
+  type BriefSections,
+  type BriefVoice,
+  clean,
+  cleanList,
+  completion,
+  type FieldProblem,
+  isLink,
+  isReady,
+} from "./brief-rules";
+import type { BriefAudienceDto, BriefBusinessDto, BriefChannelsDto, BriefDto, BriefGoalsDto, BriefProductDto, BriefProductInputDto, BriefRulesDto, BriefVoiceDto } from "./brief.dto";
+import { BriefEvent } from "./brief.events";
+
+const invalid = (problems: FieldProblem[]) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", problems);
+const closed = () => new AppException(ErrorCode.brief_closed, HttpStatus.FORBIDDEN, "Workspace preparation is off (flag workspace_brief)");
+const noProduct = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such product in this workspace's brief");
+const tooMany = () => new AppException(ErrorCode.brief_products_full, HttpStatus.CONFLICT, `A brief holds at most ${BRIEF_CAPS.products} products`);
+export const briefIncomplete = () => new AppException(ErrorCode.brief_incomplete, HttpStatus.CONFLICT, "The workspace's brief is not complete");
+
+const productSelect = { id: true, name: true, description: true, difference: true, priceRange: true, link: true, isKey: true } as const;
+type SectionColumn = Exclude<BriefSection, "products">;
+type Db = Prisma.TransactionClient;
+
+/** A text that must hold something once cleaned. */
+function required(field: string, value: string, problems: FieldProblem[]): string {
+  const cleaned = clean(value);
+  if (!cleaned) problems.push({ field, rule: "isNotEmpty" });
+  return cleaned ?? "";
+}
+
+/**
+ * The workspace brief (docs/features/workspace-brief.md): one per workspace, saved a section at a
+ * time, and compiled into the block every agent call starts with. Who may call what is the
+ * controllers' job; brief text is never logged.
+ */
+@Injectable()
+export class Briefs {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly flags: FeatureFlags,
+    private readonly clock: Clock,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(Briefs.name);
+  }
+
+  /** The kill switch for the preparation screen: off, its routes answer `brief_closed`. Saved briefs stay and are still used. */
+  async assertOpen(): Promise<void> {
+    if (!(await this.flags.isEnabled("workspace_brief"))) throw closed();
+  }
+
+  async get(workspaceId: string): Promise<Omit<BriefDto, "canEdit" | "draft">> {
+    const { sections, products, updatedAt } = await this.load(this.prisma, workspaceId);
+    const done = completion(sections, products.length);
+    return { ...sections, products, done, ready: isReady(done), updatedAt };
+  }
+
+  /** The block that goes first in an agent call. Refused with `brief_incomplete` until the required sections are done. */
+  async compiled(workspaceId: string): Promise<string> {
+    const { sections, products } = await this.load(this.prisma, workspaceId);
+    if (!isReady(completion(sections, products.length))) throw briefIncomplete();
+    return compileBrief(sections, products);
+  }
+
+  saveBusiness(workspaceId: string, userId: string, input: BriefBusinessDto): Promise<void> {
+    const problems: FieldProblem[] = [];
+    const value: BriefBusiness = {
+      offer: required("offer", input.offer, problems),
+      category: input.category,
+      sellsVia: input.sellsVia,
+      customersIn: required("customersIn", input.customersIn, problems),
+    };
+    return this.saveSection(workspaceId, userId, "business", value, problems);
+  }
+
+  saveAudience(workspaceId: string, userId: string, input: BriefAudienceDto): Promise<void> {
+    const problems: FieldProblem[] = [];
+    const value: BriefAudience = { who: required("who", input.who, problems), why: required("why", input.why, problems), language: input.language, dialect: input.dialect ?? null };
+    return this.saveSection(workspaceId, userId, "audience", value, [...problems, ...audienceProblems(value)]);
+  }
+
+  saveVoice(workspaceId: string, userId: string, input: BriefVoiceDto): Promise<void> {
+    const value: BriefVoice = { tones: input.tones, wordsToUse: cleanList(input.wordsToUse), wordsToAvoid: cleanList(input.wordsToAvoid), emoji: input.emoji, sample: clean(input.sample) };
+    return this.saveSection(workspaceId, userId, "voice", value, []);
+  }
+
+  saveGoals(workspaceId: string, userId: string, input: BriefGoalsDto): Promise<void> {
+    const value: BriefGoals = { mainGoal: input.mainGoal, seasons: input.seasons, ownDates: clean(input.ownDates) };
+    return this.saveSection(workspaceId, userId, "goals", value, []);
+  }
+
+  saveChannels(workspaceId: string, userId: string, input: BriefChannelsDto): Promise<void> {
+    const problems: FieldProblem[] = [];
+    const seen = new Set<string>();
+    const items = input.items.map((item, index) => {
+      // Each channel once; several "other" channels are fine.
+      if (item.channel !== "other" && seen.has(item.channel)) problems.push({ field: `items.${index}.channel`, rule: "repeated" });
+      seen.add(item.channel);
+      return { channel: item.channel, handle: required(`items.${index}.handle`, item.handle, problems) };
+    });
+    const value: BriefChannels = { items };
+    return this.saveSection(workspaceId, userId, "channels", value, problems);
+  }
+
+  saveRules(workspaceId: string, userId: string, input: BriefRulesDto): Promise<void> {
+    const value: BriefRules = { neverSay: cleanList(input.neverSay), competitors: clean(input.competitors), difference: clean(input.difference) };
+    return this.saveSection(workspaceId, userId, "rules", value, []);
+  }
+
+  async addProduct(workspaceId: string, userId: string, input: BriefProductInputDto): Promise<BriefProductDto> {
+    const facts = this.productFacts(input);
+    const now = this.clock.now();
+    const product = await this.prisma.$transaction(async (tx) => {
+      // The workspace row is locked, so two adds at once cannot pass the limit together.
+      await tx.$queryRaw`SELECT id FROM workspaces WHERE id = ${workspaceId}::uuid FOR UPDATE`;
+      if ((await tx.briefProduct.count({ where: { workspaceId } })) >= BRIEF_CAPS.products) throw tooMany();
+      const created = await tx.briefProduct.create({ data: { workspaceId, ...facts, createdAt: now, updatedAt: now }, select: productSelect });
+      await this.touch(tx, workspaceId, userId);
+      return created;
+    });
+    this.logger.info({ event: BriefEvent.productSaved, workspaceId, productId: product.id, userId, added: true }, "Brief product added");
+    return product;
+  }
+
+  async updateProduct(workspaceId: string, userId: string, productId: string, input: BriefProductInputDto): Promise<BriefProductDto> {
+    const facts = this.productFacts(input);
+    const product = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.briefProduct.updateMany({ where: { id: productId, workspaceId }, data: { ...facts, updatedAt: this.clock.now() } });
+      if (count === 0) throw noProduct();
+      await this.touch(tx, workspaceId, userId);
+      return tx.briefProduct.findUniqueOrThrow({ where: { id: productId }, select: productSelect });
+    });
+    this.logger.info({ event: BriefEvent.productSaved, workspaceId, productId, userId, added: false }, "Brief product changed");
+    return product;
+  }
+
+  async removeProduct(workspaceId: string, userId: string, productId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.briefProduct.deleteMany({ where: { id: productId, workspaceId } });
+      if (count === 0) throw noProduct();
+      await this.touch(tx, workspaceId, userId);
+    });
+    this.logger.info({ event: BriefEvent.productRemoved, workspaceId, productId, userId }, "Brief product removed");
+  }
+
+  /** For the account's export: each workspace's brief as saved, with its products. */
+  async exportFor(workspaceIds: string[]): Promise<Array<{ workspaceId: string } & BriefSections & { products: Array<Omit<BriefProductDto, "id">> }>> {
+    return Promise.all(
+      workspaceIds.map(async (workspaceId) => {
+        const { sections, products } = await this.load(this.prisma, workspaceId);
+        return { workspaceId, ...sections, products: products.map(({ name, description, difference, priceRange, link, isKey }) => ({ name, description, difference, priceRange, link, isKey })) };
+      }),
+    );
+  }
+
+  /** For the admin: how many workspaces there are, how many started a brief, and how many are prepared. */
+  async numbers(): Promise<{ workspaces: number; started: number; prepared: number }> {
+    const [workspaces, started, prepared] = await Promise.all([
+      this.prisma.workspace.count(),
+      this.prisma.workspaceBrief.count(),
+      this.prisma.workspaceBrief.count({ where: { readyAt: { not: null } } }),
+    ]);
+    return { workspaces, started, prepared };
+  }
+
+  private productFacts(input: BriefProductInputDto): BriefProductFacts {
+    const problems: FieldProblem[] = [];
+    const link = clean(input.link);
+    if (link && !isLink(link)) problems.push({ field: "link", rule: "isUrl" });
+    const facts: BriefProductFacts = {
+      name: required("name", input.name, problems),
+      description: required("description", input.description, problems),
+      difference: required("difference", input.difference, problems),
+      priceRange: clean(input.priceRange),
+      link,
+      isKey: input.isKey,
+    };
+    if (problems.length > 0) throw invalid(problems);
+    return facts;
+  }
+
+  private async saveSection(workspaceId: string, userId: string, section: SectionColumn, value: object, problems: FieldProblem[]): Promise<void> {
+    if (problems.length > 0) throw invalid(problems);
+    const now = this.clock.now();
+    const json = value as Prisma.InputJsonValue;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.workspaceBrief.upsert({
+        where: { workspaceId },
+        create: { workspaceId, [section]: json, createdAt: now, updatedAt: now, updatedById: userId },
+        update: { [section]: json },
+      });
+      await this.touch(tx, workspaceId, userId);
+    });
+    this.logger.info({ event: BriefEvent.sectionSaved, workspaceId, section, userId }, "Brief section saved");
+  }
+
+  /** After any change: who and when, and whether the required sections are all done now. */
+  private async touch(tx: Db, workspaceId: string, userId: string): Promise<void> {
+    const now = this.clock.now();
+    const { sections, products, readyAt } = await this.load(tx, workspaceId);
+    const ready = isReady(completion(sections, products.length));
+    const nextReadyAt = ready ? (readyAt ?? now) : null;
+    await tx.workspaceBrief.upsert({
+      where: { workspaceId },
+      create: { workspaceId, createdAt: now, updatedAt: now, updatedById: userId, readyAt: nextReadyAt },
+      update: { updatedAt: now, updatedById: userId, readyAt: nextReadyAt },
+    });
+  }
+
+  private async load(db: Db | PrismaService, workspaceId: string): Promise<{ sections: BriefSections; products: BriefProductDto[]; updatedAt: Date | null; readyAt: Date | null }> {
+    const [brief, products] = await Promise.all([
+      db.workspaceBrief.findUnique({ where: { workspaceId } }),
+      db.briefProduct.findMany({ where: { workspaceId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: productSelect }),
+    ]);
+    // Each section was checked by the rules when it was saved.
+    const sections: BriefSections = {
+      business: (brief?.business ?? null) as BriefBusiness | null,
+      audience: (brief?.audience ?? null) as BriefAudience | null,
+      voice: (brief?.voice ?? null) as BriefVoice | null,
+      goals: (brief?.goals ?? null) as BriefGoals | null,
+      channels: (brief?.channels ?? null) as BriefChannels | null,
+      rules: (brief?.rules ?? null) as BriefRules | null,
+    };
+    return { sections, products, updatedAt: brief?.updatedAt ?? null, readyAt: brief?.readyAt ?? null };
+  }
+}

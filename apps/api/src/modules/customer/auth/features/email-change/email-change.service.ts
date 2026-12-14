@@ -1,18 +1,12 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { PasswordHasher } from "../../../../../common/security/password";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Notifications } from "../../../notifications/notifications.module";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import type { AuthenticatedUser } from "../../domain/authenticated-user";
-import { normalizeEmail } from "../../domain/email";
-import { EmailQuota } from "../../domain/email-quota";
-import { invalidCredentials, tokenInvalid } from "../../domain/errors";
-import { DashboardLinks } from "../../domain/links";
-import { EMAIL_CHANGE_TOKEN_MS, hashToken, looksLikeToken, newToken } from "../../domain/tokens";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { PasswordHasher } from "@/common/security/password";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { type AuthenticatedUser, CustomerAuthEvent, DashboardLinks, EMAIL_CHANGE_TOKEN_MS, EmailQuota, hashToken, invalidCredentials, looksLikeToken, newToken, normalizeEmail, tokenInvalid } from "@/modules/core/auth/auth.module";
 
 @Injectable()
 export class EmailChangeService {

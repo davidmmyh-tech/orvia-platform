@@ -1,6 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppConfig } from "../../config/app-config";
+import { AppConfig } from "@/config/app-config";
 import { TEXT_MODEL } from "./ai/text-model.port";
 import { AI_ACCOUNT } from "./ai-account/ai-account.port";
 import { createAiAccount } from "./ai-account/ai-account.registry";

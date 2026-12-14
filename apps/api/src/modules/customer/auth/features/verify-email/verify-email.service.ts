@@ -1,14 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import { tokenInvalid } from "../../domain/errors";
-import { SignupCompleter } from "../../domain/signup-completer";
-import { hashToken, looksLikeToken } from "../../domain/tokens";
-import { UserSessionStore } from "../../domain/user-session.store";
-import { Trials } from "../../../entitlements/entitlements.module";
+import { DailyCounters } from "@/infra/metrics/daily-counters";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { CustomerAuthEvent, hashToken, looksLikeToken, SignupCompleter, tokenInvalid, UserSessionStore } from "@/modules/core/auth/auth.module";
+import { Trials } from "@/modules/core/entitlements/entitlements.module";
 
 @Injectable()
 export class VerifyEmailService {

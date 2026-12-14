@@ -1,11 +1,11 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
 import { AuthEvent, type LoginFailureReason } from "../../domain/auth.events";
-import { PasswordHasher } from "../../../../../common/security/password";
+import { PasswordHasher } from "@/common/security/password";
 import { SessionStore } from "../../domain/session.store";
 import { normalizeUsername } from "../../domain/username";
 

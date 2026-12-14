@@ -13,6 +13,7 @@ const CLOSED = {
   add_ons: "error.add_ons_closed",
   ai_chat: "error.ai_chat_closed",
   ai_feedback: "error.ai_feedback_closed",
+  workspace_brief: "error.brief_closed",
 } as const satisfies Record<FlagName, string>;
 
 /**

@@ -1,0 +1,50 @@
+import { Module, type OnModuleInit } from "@nestjs/common";
+import { FlagsModule } from "@/modules/core/flags/flags.module";
+import { AccountLifecycle, AccountsModule } from "@/modules/core/accounts/accounts.module";
+import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
+import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
+import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
+import { AddOnPurchases } from "./domain/add-ons/add-on-purchases";
+import { AddOns } from "./domain/add-ons/add-ons";
+import { BillingMail } from "./domain/billing-mail";
+import { BillingRecords } from "./domain/billing-records";
+import { PaymentEvents } from "./domain/payments/payment-events";
+import { Payments } from "./domain/payments/payments";
+import { Refunds } from "./domain/payments/refunds";
+import { Subscriptions } from "./domain/subscriptions";
+
+export { billingRules } from "./retention";
+
+/** Public surface: the admin's billing pages and the worker's jobs use these. */
+export { BillingRecords, type PaymentFilter } from "./domain/billing-records";
+export { Refunds } from "./domain/payments/refunds";
+export { Subscriptions } from "./domain/subscriptions";
+export { PaymentEvents } from "./domain/payments/payment-events";
+export * from "./domain/billing.dto";
+export { periodEnd } from "./domain/billing-rules";
+export { ADD_ON_FEATURES, ADD_ON_SETTING_ID, type AddOnPrices, MAX_ADD_ON_PRICE, MAX_PACK_SIZE, parseAddOnPrices } from "./domain/add-ons/add-on-rules";
+
+/**
+ * Subscriptions and payments (docs/features/billing/subscriptions-and-payments.md): the owner's
+ * plan, payments and refund requests, and the payment providers' events; add-ons
+ * (add-ons-and-credits.md).
+ */
+// For this module's features in the caller groups.
+export { AddOns } from "./domain/add-ons/add-ons";
+
+@Module({
+  imports: [AccountsModule, CustomerAuthModule, NotificationsModule, FlagsModule, EntitlementsModule],
+  providers: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases],
+  exports: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases],
+})
+export class BillingModule implements OnModuleInit {
+  constructor(
+    private readonly lifecycle: AccountLifecycle,
+    private readonly subscriptions: Subscriptions,
+  ) {}
+
+  /** An account scheduled for deletion loses its subscription at once, with no refund. */
+  onModuleInit(): void {
+    this.lifecycle.onDeletionScheduled((accountId) => this.subscriptions.cancelForDeletion(accountId));
+  }
+}

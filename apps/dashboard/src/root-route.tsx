@@ -16,10 +16,11 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { House, Inbox, MessagesSquare } from "lucide-react";
+import { House, Inbox, MessagesSquare, Store } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
+import { useFlag } from "./lib/flags";
 import { queryClient } from "./lib/api";
 import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
@@ -51,6 +52,8 @@ function AppShell() {
   const suspension =
     current?.suspension && !openWhileSuspended(pathname) ? current.suspension : null;
   const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
+  // Preparing the workspace (workspace-brief.md): its link goes with its flag.
+  const briefOpen = useFlag("workspace_brief");
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -96,6 +99,12 @@ function AppShell() {
             >
               <MessagesSquare aria-hidden />
               {t("nav.chat")}
+            </Link>
+          )}
+          {workspaceId && briefOpen && (
+            <Link to="/w/$workspaceId/brief" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <Store aria-hidden />
+              {t("nav.brief")}
             </Link>
           )}
           <Link to="/approvals" className={sideNavLinkClassName}>

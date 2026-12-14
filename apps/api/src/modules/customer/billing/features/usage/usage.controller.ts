@@ -1,9 +1,9 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AccountAccess, CurrentMember, DuringDeletion, type Membership } from "../../../accounts/accounts.module";
-import { Entitlements, UsageDto } from "../../../entitlements/entitlements.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AccountAccess, CurrentMember, DuringDeletion, type Membership } from "@/modules/core/accounts/accounts.module";
+import { Entitlements, UsageDto } from "@/modules/core/entitlements/entitlements.module";
 
 /** What the account uses against its plan's limits (trial-and-limits.md). */
 @ApiTags("billing")

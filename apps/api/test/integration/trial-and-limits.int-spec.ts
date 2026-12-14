@@ -1,4 +1,4 @@
-import { Entitlements, Trials } from "../../src/modules/customer/entitlements/entitlements.module";
+import { Entitlements, Trials } from "@/modules/core/entitlements/entitlements.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

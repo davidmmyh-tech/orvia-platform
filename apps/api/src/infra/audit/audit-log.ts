@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { currentRequestId } from "../../common/responses/request-id.middleware";
-import type { Prisma } from "../../generated/prisma/client";
-import type { AuditActorType } from "../../generated/prisma/enums";
-import { Clock } from "../clock/clock";
-import { PrismaService } from "../database/prisma.service";
+import { currentRequestId } from "@/common/responses/request-id.middleware";
+import type { Prisma } from "@/generated/prisma/client";
+import type { AuditActorType } from "@/generated/prisma/enums";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
 import type { AuditAction, AuditTarget } from "./audit-actions";
 
 export interface AuditActor {

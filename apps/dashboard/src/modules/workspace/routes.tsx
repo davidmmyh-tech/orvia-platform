@@ -1,5 +1,7 @@
 import { createRoute, redirect } from "@tanstack/react-router";
+import { useFlag } from "@/lib/flags";
 import { homeWorkspace, rememberWorkspace } from "@/lib/session";
+import { BriefPrompt } from "@/modules/brief";
 import { signedInRoute, useMe } from "@/root-route";
 import { NoWorkspacePage } from "./features/no-workspace/no-workspace.page";
 import { WorkspaceHomePage } from "./features/workspace-home/workspace-home.page";
@@ -32,7 +34,14 @@ const workspaceRoute = createRoute({
   },
   component: function WorkspaceRoute() {
     const { workspace } = workspaceRoute.useRouteContext();
-    return <WorkspaceHomePage name={workspace.name} />;
+    // While the workspace is not prepared, its home says where to do it (workspace-brief.md).
+    const briefOpen = useFlag("workspace_brief");
+    return (
+      <WorkspaceHomePage
+        name={workspace.name}
+        prompt={briefOpen ? <BriefPrompt workspaceId={workspace.id} /> : undefined}
+      />
+    );
   },
 });
 

@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
-import { CustomerAuthModule } from "../../customer/auth/auth.module";
-import { NotificationsModule } from "../../customer/notifications/notifications.module";
-import { RecoveryModule } from "../../customer/recovery/recovery.module";
+import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
+import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
+import { RecoveryModule } from "@/modules/core/recovery/recovery.module";
 import { CustomerAccounts } from "./domain/customer-accounts";
 import { CustomerAccountsController } from "./features/customer-accounts/customer-accounts.controller";
 import { EmailSuppressionsController } from "./features/email-suppressions/email-suppressions.controller";

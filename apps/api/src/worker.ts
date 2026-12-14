@@ -1,3 +1,5 @@
+// First: tracing must be on before the modules below load what it instruments.
+import "./bootstrap/worker-process";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { Logger } from "nestjs-pino";

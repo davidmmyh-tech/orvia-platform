@@ -10,11 +10,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse, ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
-import { ArchivePackageDto, CreatePackageDto, PackageDto, ReorderPackagesDto, SetCardDto, SetPricesDto, UpdatePackageDto } from "../../domain/package.dto";
-import { Packages } from "../../domain/packages";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse, ApiDataResponse } from "@/common/responses/api-data-response";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
+import { ArchivePackageDto, CreatePackageDto, PackageDto, Packages, ReorderPackagesDto, SetCardDto, SetPricesDto, UpdatePackageDto } from "@/modules/core/packages/packages.module";
 
 const adminOnly = "`forbidden`: editors cannot change packages or prices.";
 const versionConflict = "`package_version_conflict`: someone saved since `revision`; reload.";

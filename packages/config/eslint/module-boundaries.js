@@ -4,6 +4,8 @@ import path from "node:path";
  * Enforces the module and feature rules in SETUP.md (step 0.3):
  * 1. A feature never imports from another feature.
  * 2. Code outside a module reaches it only through its public entry.
+ * 3. With `allowedGroups`, a group of modules imports only from the groups listed for it
+ *    (docs/architecture.md: core imports no group, the caller groups import only core).
  *
  * Only relative imports and the "@/" alias (= src/) are checked; packages are free.
  */
@@ -52,7 +54,7 @@ export function resolveImport(fromFile, specifier) {
 }
 
 /** Problem with one import, or null when it is allowed. */
-export function checkImport(fromFile, specifier, publicEntries, groups = []) {
+export function checkImport(fromFile, specifier, publicEntries, groups = [], allowedGroups = null) {
   const target = resolveImport(fromFile, specifier);
   if (!target) return null;
   const to = locate(target, groups);
@@ -66,17 +68,30 @@ export function checkImport(fromFile, specifier, publicEntries, groups = []) {
     return null;
   }
 
+  const fromGroup = from ? groupOf(from, groups) : null;
+  const toGroup = groupOf(to, groups);
+  if (allowedGroups && fromGroup && toGroup && fromGroup !== toGroup && !(allowedGroups[fromGroup] ?? []).includes(toGroup)) {
+    return { messageId: "crossGroup", data: { from: fromGroup, to: toGroup, allowed: (allowedGroups[fromGroup] ?? []).join(", ") || "no other group" } };
+  }
+
   const allowed = publicEntries.map((entry) => entry.replaceAll("{module}", to.name));
   if (allowed.includes(to.inner)) return null;
   const names = [...new Set(allowed.map((entry) => entry || "index"))];
   return { messageId: "privateModule", data: { module: to.module, entries: names.join(", ") } };
 }
 
+/** The group a located file belongs to (modules/<group>/...), or null when its module is not in one. */
+function groupOf(location, groups) {
+  const first = location.module.split("/")[0];
+  return groups.includes(first) ? first : null;
+}
+
 /**
- * @param {{ publicEntries: string[], groups?: string[] }} options "" and "index" mean the module
- * folder's index file. `groups` are folders under modules/ that hold modules instead of being one.
+ * @param {{ publicEntries: string[], groups?: string[], allowedGroups?: Record<string, string[]> }} options
+ * "" and "index" mean the module folder's index file. `groups` are folders under modules/ that hold
+ * modules instead of being one. `allowedGroups` lists, per group, the other groups it may import from.
  */
-export function moduleBoundaries({ publicEntries, groups = [] }) {
+export function moduleBoundaries({ publicEntries, groups = [], allowedGroups = null }) {
   const rule = {
     meta: {
       type: "problem",
@@ -84,6 +99,7 @@ export function moduleBoundaries({ publicEntries, groups = [] }) {
         crossFeature:
           "Feature '{{from}}' must not import from feature '{{to}}'. Move shared code to the '{{module}}' module's shared folder.",
         privateModule: "Import module '{{module}}' only through its public entry ({{entries}}).",
+        crossGroup: "Group '{{from}}' must not import from group '{{to}}' (it may import: {{allowed}}). Shared rules belong in core.",
       },
       schema: [],
     },
@@ -92,7 +108,7 @@ export function moduleBoundaries({ publicEntries, groups = [] }) {
       const check = (node) => {
         const source = node.source;
         if (!source || source.type !== "Literal" || typeof source.value !== "string") return;
-        const problem = checkImport(file, source.value, publicEntries, groups);
+        const problem = checkImport(file, source.value, publicEntries, groups, allowedGroups);
         if (problem) context.report({ node: source, ...problem });
       };
       return {

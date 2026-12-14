@@ -1,12 +1,12 @@
 import { type CanActivate, type ExecutionContext, HttpStatus, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Request } from "express";
-import { AppException } from "../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../common/errors/error-codes";
-import { IS_PUBLIC } from "../../../../common/security/public";
-import { isAdminPath } from "../../../../common/security/route-groups";
-import type { StaffRole } from "../../../../generated/prisma/enums";
-import { PrismaService } from "../../../../infra/database/prisma.service";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { IS_PUBLIC } from "@/common/security/public";
+import { isAdminPath } from "@/common/security/route-groups";
+import type { StaffRole } from "@/generated/prisma/enums";
+import { PrismaService } from "@/infra/database/prisma.service";
 import { STAFF_ROLES } from "./decorators";
 import { SESSION_COOKIE } from "./session-cookie";
 import { SessionStore } from "./session.store";

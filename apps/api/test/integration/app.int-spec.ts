@@ -2,9 +2,9 @@ import { Controller, HttpCode, Post } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { AppModule } from "../../src/app.module";
-import { Public } from "../../src/common/security/public";
-import { configureApp } from "../../src/bootstrap/configure-app";
+import { AppModule } from "@/app.module";
+import { Public } from "@/common/security/public";
+import { configureApp } from "@/bootstrap/configure-app";
 
 /** A write route that exists only in this test, to reach the global guards. */
 @Public()

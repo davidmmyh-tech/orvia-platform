@@ -3,18 +3,14 @@ import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbidden
 import { Throttle } from "@nestjs/throttler";
 import { IsISO31661Alpha2, IsString, MaxLength, MinLength } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AuditAction, AuditLog, AuditTarget, userActor } from "../../../../../infra/audit/audit.module";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Trials } from "../../../entitlements/entitlements.module";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import type { AuthenticatedUser } from "../../domain/authenticated-user";
-import { CurrentUser } from "../../domain/decorators";
-import { SignupCompleter } from "../../domain/signup-completer";
-import { SignupGate } from "../../domain/signup-gate";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Trials } from "@/modules/core/entitlements/entitlements.module";
+import { type AuthenticatedUser, CurrentUser, CustomerAuthEvent, SignupCompleter, SignupGate } from "@/modules/core/auth/auth.module";
 
 export class StartAccountDto {
   @ApiProperty({ description: "The business name: the account's first workspace.", example: "Test Business 1", minLength: 1, maxLength: 80 })

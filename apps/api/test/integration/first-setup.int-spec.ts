@@ -1,5 +1,5 @@
-import { AppConfig } from "../../src/config/app-config";
-import type { Env } from "../../src/config/env";
+import { AppConfig } from "@/config/app-config";
+import type { Env } from "@/config/env";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 const owner = { username: "Test-Owner", displayName: "Test Owner", password: "owner-password-123" };

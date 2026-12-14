@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from "class-validator";
-import { FeedbackRating, FeedbackReason, FeedbackStatus, OutputKind } from "../../../../generated/prisma/enums";
+import { FeedbackRating, FeedbackReason, FeedbackStatus, OutputKind } from "@/generated/prisma/enums";
 
 export const MAX_STAFF_NOTE = 2_000;
 

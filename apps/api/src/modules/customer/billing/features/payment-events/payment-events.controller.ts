@@ -2,12 +2,12 @@ import { Controller, HttpCode, HttpStatus, Param, Post, type RawBodyRequest, Req
 import { ApiBadRequestResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Request } from "express";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { SkipCsrf } from "../../../../../common/security/csrf";
-import { Public } from "../../../../../common/security/public";
-import { PaymentEvents } from "../../domain/payment-events";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { SkipCsrf } from "@/common/security/csrf";
+import { Public } from "@/common/security/public";
+import { PaymentEvents } from "@/modules/core/billing/billing.module";
 
 /**
  * Payment providers tell us about payments (subscriptions-and-payments.md, The port and its

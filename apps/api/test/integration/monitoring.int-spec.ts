@@ -1,5 +1,5 @@
-import { recentLogs } from "../../src/infra/logger/logger.module";
-import { MonitoringService } from "../../src/modules/admin/monitoring/monitoring.module";
+import { recentLogs } from "@/infra/logger/logger.module";
+import { MonitoringService } from "@/modules/admin/monitoring/monitoring.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 describe("Server monitoring (integration)", () => {

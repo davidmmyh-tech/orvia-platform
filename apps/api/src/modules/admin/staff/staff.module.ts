@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { AuthModule } from "../auth/auth.module";
+import { AuthModule } from "@/modules/admin/auth/auth.module";
 import { CreateStaffController } from "./features/create-staff/create-staff.controller";
 import { CreateStaffService } from "./features/create-staff/create-staff.service";
 import { ListStaffController } from "./features/list-staff/list-staff.controller";

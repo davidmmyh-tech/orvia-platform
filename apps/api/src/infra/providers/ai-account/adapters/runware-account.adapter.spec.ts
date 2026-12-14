@@ -1,4 +1,4 @@
-import { describeAiAccountContract, type AiAccountScenario } from "../../contract/ai-account.contract";
+import { describeAiAccountContract, type AiAccountScenario } from "../contract/ai-account.contract";
 import type { ProviderLog } from "../../call-provider";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode } from "../../provider-error";

@@ -1,4 +1,4 @@
-import { describePaymentProviderContract } from "../../contract/payment-provider.contract";
+import { describePaymentProviderContract } from "../contract/payment-provider.contract";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderRejected } from "../../provider-error";
 import { createPaymentSlots } from "../payment-provider.registry";

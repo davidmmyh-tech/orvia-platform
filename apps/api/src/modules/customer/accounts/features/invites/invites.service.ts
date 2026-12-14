@@ -1,21 +1,17 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import type { Prisma } from "../../../../../generated/prisma/client";
-import type { Locale } from "../../../../../generated/prisma/enums";
-import { AuditAction, AuditLog, AuditTarget, userActor } from "../../../../../infra/audit/audit.module";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { FeatureFlags } from "../../../../admin/flags/flags.module";
-import { type AuthenticatedUser, DashboardLinks, EmailQuota, INVITE_TOKEN_MS, newToken, normalizeEmail } from "../../../auth/auth.module";
-import { Entitlements } from "../../../entitlements/entitlements.module";
-import { Notifications } from "../../../notifications/notifications.module";
-import { AccountsEvent } from "../../domain/accounts.events";
-import { notFound, unknownWorkspaces } from "../../domain/errors";
-import type { Membership } from "../../domain/membership";
-import { isUuid } from "../../domain/uuid";
-import { joinNames } from "../../domain/workspace-names";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { Prisma } from "@/generated/prisma/client";
+import type { Locale } from "@/generated/prisma/enums";
+import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { FeatureFlags } from "@/modules/core/flags/flags.module";
+import { type AuthenticatedUser, DashboardLinks, EmailQuota, INVITE_TOKEN_MS, newToken, normalizeEmail } from "@/modules/core/auth/auth.module";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { AccountsEvent, isUuid, joinNames, type Membership, notFound, unknownWorkspaces } from "@/modules/core/accounts/accounts.module";
 import type { InviteDto } from "./invites.dto";
 
 const inviteSelect = {

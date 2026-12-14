@@ -1,7 +1,7 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
 import type { AuthenticatedStaff } from "../../domain/authenticated-staff";
 import { CurrentStaff } from "../../domain/decorators";
 import { StaffProfileDto } from "../../domain/staff-profile.dto";

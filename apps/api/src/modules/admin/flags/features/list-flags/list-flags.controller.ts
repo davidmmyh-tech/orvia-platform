@@ -1,10 +1,9 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse } from "../../../../../common/responses/api-data-response";
-import { StaffOnly } from "../../../auth/auth.module";
-import { FeatureFlags } from "../../domain/feature-flags";
-import { FlagDto, toFlag } from "../../domain/flag.dto";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse } from "@/common/responses/api-data-response";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
+import { FeatureFlags, FlagDto, toFlag } from "@/modules/core/flags/flags.module";
 
 @ApiTags("flags", "admin")
 @ApiCookieAuth("orvia_staff_session")

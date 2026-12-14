@@ -1,4 +1,4 @@
-import { describeTextModelContract } from "../../contract/text-model.contract";
+import { describeTextModelContract } from "../contract/text-model.contract";
 import { recordingLog } from "../../contract/recording-log";
 import type { TextPiece } from "../text-model.port";
 import { createTextModel } from "../text-model.registry";

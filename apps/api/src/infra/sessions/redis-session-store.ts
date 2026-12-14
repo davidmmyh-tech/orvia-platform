@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Redis } from "ioredis";
-import type { Clock } from "../clock/clock";
+import type { Clock } from "@/infra/clock/clock";
 
 /** Idle sessions end after 12 hours; every session ends 7 days after sign-in. Staff and customers alike. */
 export const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;

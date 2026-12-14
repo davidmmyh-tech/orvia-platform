@@ -28,6 +28,9 @@ test("an admin reads a reported reply, opens what was asked, marks it reviewed w
   runSql({ databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR }, SEED);
   await page.goto("/");
   await page.getByRole("link", { name: "AI", exact: true }).click();
+  // Workspace preparation (workspace-brief.md): no workspace here has a brief.
+  await expect(page.getByRole("group", { name: "Workspaces prepared" })).toContainText("0");
+  await expect(page.getByRole("group", { name: "Drafts used, 30 days" })).toContainText("0");
   await page.getByRole("link", { name: "Feedback on outputs" }).click();
 
   // The numbers, then the item with the first line of its notes.

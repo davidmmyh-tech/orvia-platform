@@ -3,11 +3,11 @@ import { Inject, Injectable, type Type } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import type { Redis } from "ioredis";
 import { PinoLogger } from "nestjs-pino";
-import { Prisma, type RetentionRun } from "../../generated/prisma/client";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../audit/audit.module";
-import { Clock } from "../clock/clock";
-import { PrismaService } from "../database/prisma.service";
-import { REDIS } from "../redis/redis.module";
+import { Prisma, type RetentionRun } from "@/generated/prisma/client";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { REDIS } from "@/infra/redis/redis.module";
 import { RetentionEvent } from "./retention.events";
 import { isScheduled, type RegisteredRule, type RuleCounts } from "./retention-rule";
 

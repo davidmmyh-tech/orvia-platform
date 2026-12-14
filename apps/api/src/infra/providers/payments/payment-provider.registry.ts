@@ -1,4 +1,4 @@
-import type { Env } from "../../../config/env";
+import type { Env } from "@/config/env";
 import type { ProviderLog } from "../call-provider";
 import { assertSimulationsEnabled } from "../simulations";
 import { SimulatedPaymentsProvider } from "./adapters/simulated-payments.adapter";

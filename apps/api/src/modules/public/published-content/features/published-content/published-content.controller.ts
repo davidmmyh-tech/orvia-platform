@@ -4,13 +4,13 @@ import { ApiNotFoundResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse 
 import { Throttle } from "@nestjs/throttler";
 import { contentKeys } from "@orvia/content/schemas";
 import type { Cache } from "cache-manager";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Public } from "../../../../../common/security/public";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { PUBLISHED_CACHE_KEY, PublishedContentDto } from "../../../../admin/content/content.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Public } from "@/common/security/public";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { PUBLISHED_CACHE_KEY, PublishedContentDto } from "@/modules/core/content/content.module";
 
 const CACHE_TTL_MS = 60_000;
 

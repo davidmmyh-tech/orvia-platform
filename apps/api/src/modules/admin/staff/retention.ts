@@ -1,4 +1,4 @@
-import { keep, moduleRules } from "../../../infra/retention/retention-rule";
+import { keep, moduleRules } from "@/infra/retention/retention-rule";
 
 export const staffRules = moduleRules("staff", [
   keep({

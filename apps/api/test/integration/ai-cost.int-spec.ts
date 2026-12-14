@@ -1,9 +1,9 @@
-import { AI_ACCOUNT } from "../../src/infra/providers/ai-account/ai-account.port";
-import type { SimulatedAiAccount } from "../../src/infra/providers/ai-account/adapters/simulated-ai-account.adapter";
-import { TEXT_MODEL } from "../../src/infra/providers/ai/text-model.port";
-import { SIMULATED_RATES, type SimulatedTextModel } from "../../src/infra/providers/ai/adapters/simulated-text-model.adapter";
-import { ProviderErrorCode, ProviderUnavailable } from "../../src/infra/providers/provider-error";
-import { AiSpendCheck, Chats } from "../../src/modules/customer/ai/ai.module";
+import { AI_ACCOUNT } from "@/infra/providers/ai-account/ai-account.port";
+import type { SimulatedAiAccount } from "@/infra/providers/ai-account/adapters/simulated-ai-account.adapter";
+import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
+import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
+import { ProviderErrorCode, ProviderUnavailable } from "@/infra/providers/provider-error";
+import { AiSpendCheck, Chats } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

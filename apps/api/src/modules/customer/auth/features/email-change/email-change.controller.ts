@@ -13,11 +13,9 @@ import {
 } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { IsEmail, MaxLength } from "class-validator";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { Public } from "../../../../../common/security/public";
-import type { AuthenticatedUser } from "../../domain/authenticated-user";
-import { CurrentUser } from "../../domain/decorators";
-import { CurrentPasswordField, TokenField } from "../../domain/password-fields";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { Public } from "@/common/security/public";
+import { type AuthenticatedUser, CurrentPasswordField, CurrentUser, TokenField } from "@/modules/core/auth/auth.module";
 import { EmailChangeService } from "./email-change.service";
 
 export class RequestEmailChangeDto {

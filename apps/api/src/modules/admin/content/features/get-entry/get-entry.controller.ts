@@ -1,13 +1,12 @@
 import { Controller, Get, HttpStatus, Param } from "@nestjs/common";
 import { ApiCookieAuth, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import type { ContentKey } from "@orvia/content/schemas";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { ContentEntryDto, entryInclude, toEntry } from "../../domain/content-entry.dto";
-import { ApiContentKeyParam, ContentKeyPipe } from "../../domain/content-key";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { ApiContentKeyParam, ContentEntryDto, ContentKeyPipe, entryInclude, toEntry } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
 @ApiCookieAuth("orvia_staff_session")

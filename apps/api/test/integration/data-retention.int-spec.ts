@@ -1,14 +1,14 @@
 import { Test } from "@nestjs/testing";
 import type { Redis } from "ioredis";
-import { Clock } from "../../src/infra/clock/clock";
-import { InfraModule } from "../../src/infra/infra.module";
-import { REDIS } from "../../src/infra/redis/redis.module";
-import { age, anonymise, custom, expire, moduleRules, type RegisteredRule, type RetentionRule, withParent } from "../../src/infra/retention/retention-rule";
-import { RETENTION_FAILED_CODE, RetentionRunner } from "../../src/infra/retention/retention-runner";
-import { RetentionJobsModule } from "../../src/modules/admin/retention/retention.jobs.module";
-import { Retention } from "../../src/modules/admin/retention/retention.module";
-import { AccountsJobsModule } from "../../src/modules/customer/accounts/accounts.jobs.module";
-import { RetentionRulesModule } from "../../src/retention.rules";
+import { Clock } from "@/infra/clock/clock";
+import { InfraModule } from "@/infra/infra.module";
+import { REDIS } from "@/infra/redis/redis.module";
+import { age, anonymise, custom, expire, moduleRules, type RegisteredRule, type RetentionRule, withParent } from "@/infra/retention/retention-rule";
+import { RETENTION_FAILED_CODE, RetentionRunner } from "@/infra/retention/retention-runner";
+import { RetentionJobsModule } from "@/modules/core/retention/retention.jobs.module";
+import { Retention } from "@/modules/core/retention/retention.module";
+import { AccountsJobsModule } from "@/modules/core/accounts/accounts.jobs.module";
+import { RetentionRulesModule } from "@/bootstrap/retention.rules";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

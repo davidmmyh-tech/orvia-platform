@@ -1,14 +1,15 @@
 import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
-import { allowedOriginsMiddleware } from "../../common/security/allowed-origins";
-import { isCustomerPath } from "../../common/security/route-groups";
-import { AppConfig } from "../../config/app-config";
-import { AccountsModule } from "./accounts/accounts.module";
-import { CustomerAuthModule } from "./auth/auth.module";
-import { AiModule } from "./ai/ai.module";
-import { BillingModule } from "./billing/billing.module";
+import { allowedOriginsMiddleware } from "@/common/security/allowed-origins";
+import { isCustomerPath } from "@/common/security/route-groups";
+import { AppConfig } from "@/config/app-config";
+import { CustomerAccountsModule } from "./accounts/accounts.module";
+import { CustomerAuthFeaturesModule } from "./auth/auth.module";
+import { CustomerAiModule } from "./ai/ai.module";
+import { CustomerBillingModule } from "./billing/billing.module";
+import { CustomerBriefModule } from "./brief/brief.module";
 import { CustomerFlagsModule } from "./flags/flags.module";
-import { NotificationsModule } from "./notifications/notifications.module";
-import { RecoveryModule } from "./recovery/recovery.module";
+import { CustomerNotificationsModule } from "./notifications/notifications.module";
+import { CustomerRecoveryModule } from "./recovery/recovery.module";
 
 /**
  * Everything the dashboard calls as a signed-in (or signing-in) customer, under /v1 outside
@@ -16,7 +17,7 @@ import { RecoveryModule } from "./recovery/recovery.module";
  * (customer-accounts/README.md, Staff and customer isolation).
  */
 @Module({
-  imports: [CustomerAuthModule, AccountsModule, NotificationsModule, RecoveryModule, BillingModule, AiModule, CustomerFlagsModule],
+  imports: [CustomerAuthFeaturesModule, CustomerAccountsModule, CustomerNotificationsModule, CustomerRecoveryModule, CustomerBillingModule, CustomerAiModule, CustomerBriefModule, CustomerFlagsModule],
 })
 export class CustomerModule implements NestModule {
   constructor(private readonly config: AppConfig) {}

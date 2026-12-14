@@ -196,4 +196,4 @@ None.
 - Part C, which charges these prices: [subscriptions-and-payments.md](subscriptions-and-payments.md)
 - The CMS and landing refresh: [landing-cms.md](../landing-cms.md); content shapes in `packages/content/`
 - Swagger operations: `packages_*`, `vatNotes_*`, `pricingText_*`
-- Code: `apps/api/src/modules/admin/packages/`, `apps/api/src/modules/public/packages/`, `apps/admin/src/modules/packages/`, `apps/landing/components/pricing-*.tsx`, `packages/content/src/billing.ts`
+- Code: `apps/api/src/modules/core/packages/` (rules, jobs), `apps/api/src/modules/admin/packages/` (routes), `apps/api/src/modules/public/packages/`, `apps/admin/src/modules/packages/`, `apps/landing/components/pricing-*.tsx`, `packages/content/src/billing.ts`

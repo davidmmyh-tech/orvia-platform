@@ -1,8 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
-import { CursorPageDto } from "../../../../common/responses/cursor-page";
-import { LOG_LEVELS, type LogLevel } from "../../../../infra/logger/recent-logs";
+import { CursorPageDto } from "@/common/responses/cursor-page";
+import { LOG_LEVELS, type LogLevel } from "@/infra/logger/recent-logs";
 import { ALERT_RULES } from "./alert-rules";
 
 const RULE_IDS = ALERT_RULES.map((rule) => rule.id);

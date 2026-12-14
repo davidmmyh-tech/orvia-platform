@@ -3,7 +3,9 @@ import { APP_GUARD } from "@nestjs/core";
 import { ApiNoContentResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import type { Redis } from "ioredis";
-import { REDIS } from "../../infra/redis/redis.module";
+import { PinoLogger } from "nestjs-pino";
+import { CacheOutage } from "@/infra/cache/cache-outage";
+import { CACHE_REDIS } from "@/infra/redis/redis.module";
 import { CsrfGuard } from "./csrf";
 import { Public } from "./public";
 import { RedisThrottlerStorage } from "./redis-throttler.storage";
@@ -27,10 +29,10 @@ class CsrfController {
 @Module({
   imports: [
     ThrottlerModule.forRootAsync({
-      inject: [REDIS],
-      useFactory: (redis: Redis) => ({
+      inject: [CACHE_REDIS, PinoLogger],
+      useFactory: (redis: Redis, logger: PinoLogger) => ({
         throttlers: [{ name: "default", ttl: 60_000, limit: 120 }],
-        storage: new RedisThrottlerStorage(redis),
+        storage: new RedisThrottlerStorage(redis, new CacheOutage(logger)),
       }),
     }),
   ],

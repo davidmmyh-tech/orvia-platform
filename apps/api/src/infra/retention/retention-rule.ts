@@ -1,10 +1,10 @@
 import type { Type } from "@nestjs/common";
-import type { Prisma } from "../../generated/prisma/client";
-import type { PrismaService } from "../database/prisma.service";
+import type { Prisma } from "@/generated/prisma/client";
+import type { PrismaService } from "@/infra/database/prisma.service";
 
 /**
  * Retention rules (docs/features/data-retention.md). A rule is a declaration: each module exports
- * its rules from `modules/<module>/retention.ts`, and `src/retention.rules.ts` collects them.
+ * its rules from `modules/<module>/retention.ts`, and `src/bootstrap/retention.rules.ts` collects them.
  * The runner (retention-runner.ts) applies the scheduled kinds once a day.
  */
 
@@ -127,5 +127,5 @@ export const moduleRules = (module: string, rules: RetentionRule[]): RegisteredR
 export const isScheduled = (rule: RetentionRule): rule is ExpireRule | AgeRule | AnonymiseRule | CustomRule =>
   rule.kind === "expire" || rule.kind === "age" || rule.kind === "custom" || (rule.kind === "anonymise" && rule.trigger.type === "age");
 
-/** The registry, as an injected list (provided by src/retention.rules.ts). */
+/** The registry, as an injected list (provided by src/bootstrap/retention.rules.ts). */
 export const RETENTION_RULES = Symbol("RETENTION_RULES");

@@ -1,10 +1,9 @@
 import { Body, Controller, Get, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
-import { VatNotesDto } from "../../domain/package.dto";
-import { Packages } from "../../domain/packages";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
+import { Packages, VatNotesDto } from "@/modules/core/packages/packages.module";
 
 /** What each region's prices include. A note shown with prices; the system never calculates VAT. */
 @ApiTags("packages", "admin")

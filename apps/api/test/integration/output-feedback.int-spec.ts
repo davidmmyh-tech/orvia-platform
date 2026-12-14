@@ -1,5 +1,5 @@
-import { RetentionRunner } from "../../src/infra/retention/retention-runner";
-import { aiRules } from "../../src/modules/customer/ai/ai.module";
+import { RetentionRunner } from "@/infra/retention/retention-runner";
+import { aiRules } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

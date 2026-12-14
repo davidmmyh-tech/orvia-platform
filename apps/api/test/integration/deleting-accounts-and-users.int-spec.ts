@@ -1,10 +1,10 @@
 // First: sets TRUST_PROXY and LOG_LEVEL before the app's config is read.
 import { savedEnv } from "./customer-auth.env";
 import { unzipSync, strFromU8 } from "fflate";
-import { RetentionRunner } from "../../src/infra/retention/retention-runner";
-import { Retention } from "../../src/modules/admin/retention/retention.module";
-import { AccountDeletions } from "../../src/modules/customer/accounts/accounts.module";
-import { RETENTION_RULE_LIST } from "../../src/retention.rules";
+import { RetentionRunner } from "@/infra/retention/retention-runner";
+import { Retention } from "@/modules/core/retention/retention.module";
+import { AccountDeletions } from "@/modules/core/accounts/accounts.module";
+import { RETENTION_RULE_LIST } from "@/bootstrap/retention.rules";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
@@ -338,8 +338,10 @@ describe("Deleting accounts and users (integration)", () => {
       expect(Object.keys(zip).sort()).toEqual(["data.json", "files/", `files/${a.workspaces[0]!.id}/`, `files/${a.workspaces[1]!.id}/`].sort());
       const text = strFromU8(zip["data.json"]!);
       const data = JSON.parse(text);
-      expect(data).toMatchObject({ exportVersion: 1, account: { id: a.accountId, billingCountry: "EG", currency: "EGP" } });
+      expect(data).toMatchObject({ exportVersion: 2, account: { id: a.accountId, billingCountry: "EG", currency: "EGP" } });
       expect(data.workspaces.map((w: { name: string }) => w.name)).toEqual(["Test Business 1", "Test Business 2"]);
+      // Each workspace's brief goes with it, filled in or not (workspace-brief.md).
+      expect(data.briefs).toEqual(a.workspaces.map((w) => ({ workspaceId: w.id, business: null, audience: null, voice: null, goals: null, channels: null, rules: null, products: [] })));
       expect(data.members).toEqual([
         expect.objectContaining({ email: "owner-1@example.test", role: "owner", workspaceIds: [a.workspaces[0]!.id, a.workspaces[1]!.id] }),
         expect.objectContaining({ email: "member-1@example.test", role: "member", workspaceIds: [a.workspaces[1]!.id] }),

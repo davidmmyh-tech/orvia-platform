@@ -1,10 +1,9 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse } from "../../../../../common/responses/api-data-response";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { AccountAccess, CurrentMember, DuringDeletion } from "../../domain/account-access.guard";
-import type { Membership } from "../../domain/membership";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse } from "@/common/responses/api-data-response";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { AccountAccess, CurrentMember, DuringDeletion, type Membership } from "@/modules/core/accounts/accounts.module";
 import { MemberDto, SetAccessDto, SetRoleDto } from "./members.dto";
 import { MembersService } from "./members.service";
 

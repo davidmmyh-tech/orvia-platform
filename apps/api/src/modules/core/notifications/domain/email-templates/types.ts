@@ -1,0 +1,70 @@
+import type { AccountSuspensionReason, BillingPeriod, Currency, LimitFeature, Locale, SubscriptionEndReason } from "@/generated/prisma/enums";
+
+/**
+ * Customer emails, in English and Arabic. The one place the backend writes display text
+ * (customer-accounts/README.md, Emails). Arabic copy needs native review before launch.
+ * Voice: calm, clear, in control.
+ */
+export type EmailParams = {
+  verify_email: { name: string; link: string };
+  signup_attempt_existing: { name: string; signInLink: string; resetLink: string };
+  password_reset: { name: string; link: string };
+  password_changed: { name: string };
+  sign_in_blocked: { name: string; resetLink: string };
+  confirm_email_change: { name: string; link: string };
+  email_change_existing: { name: string };
+  email_changed: { name: string };
+  /** `workspaces`: the names the invite gives, joined for display. */
+  invite: { inviterName: string; workspaces: string; link: string };
+  member_removed: { name: string; workspaces: string };
+  role_changed: { name: string; fromName: string; role: "admin" | "member" };
+  workspace_deleted: { name: string; workspace: string };
+  /** To the owner who asked. `workspaces`: the account's workspace names, joined. `dueAt`: ISO date. `userGoes`: their user goes with it. */
+  account_deletion_started: { name: string; workspaces: string; dueAt: string; userGoes: boolean; link: string };
+  account_deletion_canceled: { name: string; workspaces: string };
+  account_deleted: { name: string; workspaces: string };
+  user_deleted: { name: string };
+  /** Lost owner recovery (admin-views-bounces-and-recovery.md). To the new address: confirm it. */
+  recovery_confirm: { name: string; link: string };
+  /** To the owner's current address, when a request is linked to their account. */
+  recovery_requested: { name: string; link: string };
+  /** To the new address: approved, set a password (link: 24 hours). */
+  recovery_approved: { name: string; link: string };
+  /** To the new address: rejected. Never the reason. */
+  recovery_not_verified: { name: string };
+  /** To the account's other members: the owner now signs in with another address. */
+  owner_email_changed: { name: string; ownerName: string };
+  /** To the owner, when staff suspend the account (by hand). `message`: staff's words, as written. */
+  account_suspended: { name: string; reason: AccountSuspensionReason; message: string | null };
+  account_suspension_lifted: { name: string };
+  /**
+   * Billing (subscriptions-and-payments.md, Emails). To the owner. `packageName` in the reader's
+   * language; amounts in the smallest unit; dates ISO. `test`: simulated money, labelled as such.
+   */
+  subscription_started: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; endsOn: string; test: boolean; link: string };
+  payment_received: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; endsOn: string; test: boolean; link: string };
+  /** `retryOn`: the next try, or null after the last one (the subscription then ends). */
+  payment_failed: { name: string; packageName: string; retryOn: string | null; link: string };
+  renewal_changing: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; amount: number; currency: Currency; link: string };
+  subscription_ending: { name: string; packageName: string; endsOn: string; link: string };
+  // Trial (docs/features/billing/trial-and-limits.md)
+  trial_started: { name: string; endsOn: string; link: string };
+  trial_ending: { name: string; endsOn: string; link: string };
+  trial_ended: { name: string; link: string };
+  // Someone asked the owner to choose a plan (trial-and-limits.md). `requester`: their name.
+  plan_requested: { name: string; requester: string; link: string };
+  subscription_canceled: { name: string; packageName: string; reason: SubscriptionEndReason; link: string };
+  refund_requested: { name: string; receiptNumber: string };
+  refund_refunded: { name: string; receiptNumber: string; amount: number; currency: Currency; test: boolean };
+  refund_refused: { name: string; receiptNumber: string };
+  // Add-ons (docs/features/billing/add-ons-and-credits.md). `credits`: a pack's credits in all.
+  add_on_bought: { name: string; feature: LimitFeature; quantity: number; credits: number | null; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
+};
+
+export type EmailTemplate = keyof EmailParams;
+
+/** One email to send: which template, to whom, in which language, with its values. */
+export type EmailMessage = { [K in EmailTemplate]: { template: K; to: string; locale: Locale; params: EmailParams[K] } }[EmailTemplate];
+
+export type Copy = { subject: string; paragraphs: string[]; button?: { label: string; link: string } };
+export type Catalog = { [K in EmailTemplate]: Record<Locale, (p: EmailParams[K]) => Copy> };

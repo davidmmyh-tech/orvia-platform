@@ -6,7 +6,7 @@ import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 function seedContent(): void {
   execFileSync("node", ["dist/scripts/content-seed.js"], {
     cwd: API_DIR,
-    env: { ...process.env, APP_ENV: "local", DATABASE_URL: E2E_DATABASE_URL, REDIS_URL: E2E_REDIS_URL, LOG_LEVEL: "warn" },
+    env: { ...process.env, APP_ENV: "local", DATABASE_URL: E2E_DATABASE_URL, REDIS_URL: E2E_REDIS_URL, CACHE_REDIS_URL: E2E_REDIS_URL, TELEMETRY_OTLP_ENDPOINT: "", LOG_LEVEL: "warn" },
     stdio: "pipe",
   });
 }

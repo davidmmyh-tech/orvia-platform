@@ -1,11 +1,10 @@
 import { Body, Controller, Param, ParseUUIDPipe, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { CurrentMember, type Membership, WorkspaceAccess } from "../../../accounts/accounts.module";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { OutputFeedbacks } from "../../domain/output-feedback";
-import { GiveOutputFeedbackDto, OutputFeedbackDto } from "../../domain/output-feedback.dto";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { GiveOutputFeedbackDto, OutputFeedbackDto, OutputFeedbacks } from "@/modules/core/ai/ai.module";
 
 /** Feedback on outputs (docs/features/output-feedback.md). Everyone who can open the workspace. */
 @ApiTags("feedback")

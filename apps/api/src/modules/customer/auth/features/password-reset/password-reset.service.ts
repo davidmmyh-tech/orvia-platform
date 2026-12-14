@@ -1,17 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { PasswordHasher } from "../../../../../common/security/password";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Notifications } from "../../../notifications/notifications.module";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import { normalizeEmail } from "../../domain/email";
-import { EmailQuota } from "../../domain/email-quota";
-import { tokenInvalid } from "../../domain/errors";
-import { DashboardLinks } from "../../domain/links";
-import { SignInLimiter } from "../../domain/sign-in-limiter";
-import { hashToken, looksLikeToken, newToken, RESET_TOKEN_MS } from "../../domain/tokens";
-import { UserSessionStore } from "../../domain/user-session.store";
+import { PasswordHasher } from "@/common/security/password";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { CustomerAuthEvent, DashboardLinks, EmailQuota, hashToken, looksLikeToken, newToken, normalizeEmail, RESET_TOKEN_MS, SignInLimiter, tokenInvalid, UserSessionStore } from "@/modules/core/auth/auth.module";
 
 @Injectable()
 export class PasswordResetService {

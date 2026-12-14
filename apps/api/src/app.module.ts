@@ -4,11 +4,12 @@ import { DataEnvelopeInterceptor } from "./common/responses/data-envelope.interc
 import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter";
 import { SecurityModule } from "./common/security/security.module";
 import { InfraModule } from "./infra/infra.module";
+import { TraceRouteInterceptor } from "./infra/telemetry/trace-route.interceptor";
 import { AdminModule } from "./modules/admin/admin.module";
 import { MonitoringModule, RequestTimingMiddleware } from "./modules/admin/monitoring/monitoring.module";
 import { CustomerModule } from "./modules/customer/customer.module";
 import { PublicModule } from "./modules/public/public.module";
-import { RetentionRulesModule } from "./retention.rules";
+import { RetentionRulesModule } from "./bootstrap/retention.rules";
 
 /**
  * The HTTP API. Each business module is added here as it is built (SETUP.md step 0.2).
@@ -24,6 +25,8 @@ import { RetentionRulesModule } from "./retention.rules";
     // Every response has one of two shapes: `{ data }` on success, ErrorResponse on failure.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_INTERCEPTOR, useClass: DataEnvelopeInterceptor },
+    // Names each request's trace after its route (docs/architecture.md, Telemetry).
+    { provide: APP_INTERCEPTOR, useClass: TraceRouteInterceptor },
   ],
 })
 export class AppModule implements NestModule {

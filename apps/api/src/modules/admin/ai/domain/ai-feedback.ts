@@ -1,13 +1,13 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../common/errors/error-codes";
-import type { Prisma } from "../../../../generated/prisma/client";
-import type { FeedbackReason } from "../../../../generated/prisma/enums";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infra/audit/audit.module";
-import { Clock } from "../../../../infra/clock/clock";
-import { PrismaService } from "../../../../infra/database/prisma.service";
-import { FeedbackEvent } from "../../../customer/ai/ai.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { Prisma } from "@/generated/prisma/client";
+import type { FeedbackReason } from "@/generated/prisma/enums";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { FeedbackEvent } from "@/modules/core/ai/ai.module";
 import type { AiFeedbackDetailDto, AiFeedbackItemDto, AiFeedbackNumbersDto, AiFeedbackNumbersRowDto, AiFeedbackPageDto, AiFeedbackQueryDto, AiFeedbackRequestDto } from "./ai-feedback.dto";
 
 const PAGE_SIZE = 50;

@@ -1,4 +1,4 @@
-import { PasswordHasher } from "../../src/modules/customer/auth/auth.module";
+import { PasswordHasher } from "@/modules/core/auth/auth.module";
 import { newBrowser, type TestApp } from "./helpers";
 
 /** The password every fixture user signs in with. */

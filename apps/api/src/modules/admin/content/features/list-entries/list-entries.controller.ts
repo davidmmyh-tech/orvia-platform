@@ -1,10 +1,10 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { contentKeys } from "@orvia/content/schemas";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse } from "../../../../../common/responses/api-data-response";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { ContentEntrySummaryDto, entryInclude, toEntrySummary } from "../../domain/content-entry.dto";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse } from "@/common/responses/api-data-response";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { ContentEntrySummaryDto, entryInclude, toEntrySummary } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
 @ApiCookieAuth("orvia_staff_session")

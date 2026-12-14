@@ -2,12 +2,10 @@ import { Controller, Get, Header, Res, StreamableFile } from "@nestjs/common";
 import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import type { Response } from "express";
 import { PinoLogger } from "nestjs-pino";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { Clock } from "../../../../../infra/clock/clock";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { AccountAccess, CurrentMember, DuringDeletion } from "../../domain/account-access.guard";
-import { AccountsEvent } from "../../domain/accounts.events";
-import type { Membership } from "../../domain/membership";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { Clock } from "@/infra/clock/clock";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { AccountAccess, AccountsEvent, CurrentMember, DuringDeletion, type Membership } from "@/modules/core/accounts/accounts.module";
 import { AccountExport } from "./account-export";
 
 @ApiTags("accounts")

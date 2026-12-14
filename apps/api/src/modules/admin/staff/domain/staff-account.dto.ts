@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { StaffRole } from "../../../../generated/prisma/enums";
-import type { StaffUser } from "../../../../generated/prisma/client";
+import { StaffRole } from "@/generated/prisma/enums";
+import type { StaffUser } from "@/generated/prisma/client";
 
 /** A staff account as the Staff page shows it. Never includes the password hash. */
 export class StaffAccountDto {

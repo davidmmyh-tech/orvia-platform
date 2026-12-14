@@ -1,9 +1,9 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse } from "../../../../../common/responses/api-data-response";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse } from "@/common/responses/api-data-response";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { StaffAccountDto, toStaffAccount } from "../../domain/staff-account.dto";
 
 @ApiTags("staff", "admin")

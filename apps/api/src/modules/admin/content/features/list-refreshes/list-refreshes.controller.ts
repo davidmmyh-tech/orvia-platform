@@ -1,9 +1,9 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse } from "../../../../../common/responses/api-data-response";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { refreshInclude, LandingRefreshDto, toLandingRefresh } from "../../domain/landing-refresh.dto";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse } from "@/common/responses/api-data-response";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { LandingRefreshDto, refreshInclude, toLandingRefresh } from "@/modules/core/content/content.module";
 
 const LIST_LIMIT = 20;
 

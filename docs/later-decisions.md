@@ -22,3 +22,15 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | AI model providers for the marketing agents: one company key, or a key per customer | One Runware company key for text and media (decided 2026-12-13) | When the marketing agents are planned | 2026-12-11 |
 | What a stopped AI reply is charged: whether Runware bills a stopped stream in full, and so whether our estimate is right | An estimate on the high side (the input as held, and the text written), recorded as an estimate | After one stopped call is checked against Runware's own record, with a key (`docs/providers/runware/README.md`, Live checks owed) | 2026-12-14 |
 | Which providers get a sandbox in CI, and which only a manual check | Tests run on the simulators; no CI yet | When CI is set up and a real provider is integrated | 2026-12-11 |
+| CI: where lint, typecheck, tests and image builds run, and whether they block merges | None; everything is run by hand | Before the first deploy | 2026-12-14 |
+| Which service receives traces and errors | Telemetry speaks OTLP and is off: no endpoint is set anywhere | Before the first deploy | 2026-12-14 |
+| Point-in-time database backups (WAL archiving) and a scheduled restore test | A nightly dump, kept 30 days: up to a day can be lost | Before real customer data | 2026-12-14 |
+| Running two API copies behind Caddy, so a deploy causes no downtime | One copy; nothing in the code prevents a second (`docs/architecture.md`) | Before launch | 2026-12-14 |
+| AI replies that survive a restart: drain on shutdown, a streaming container, or the call in the worker relayed through Redis | A restart cuts every open reply | When deploys happen while customers chat | 2026-12-14 |
+| A worker per kind of queue | One worker runs every queue | When a slow queue (AI, retention) delays emails or billing | 2026-12-14 |
+| Caching landing pages at Cloudflare, purged on publish | Every visit reaches the Next server | When landing traffic shows on the server | 2026-12-14 |
+| Postgres and staging off the app server (SETUP.md section 9, leaving the single VPS) | One VPS runs everything | With paying customers, or when memory is short | 2026-12-14 |
+| Keyset pagination and monthly partitions for the tables that only grow (audit events, credit ledger, AI messages) | Plain tables | When one passes a few million rows | 2026-12-14 |
+| A read replica for admin lists and reports | One database | After Postgres moves off the app server | 2026-12-14 |
+| An outbox table where a database write must also enqueue a job | The job is enqueued after the write commits; a crash between the two loses it | Before real money | 2026-12-14 |
+| Object storage behind a port, with direct uploads | No file storage yet | With brand assets (plan 08) | 2026-12-14 |

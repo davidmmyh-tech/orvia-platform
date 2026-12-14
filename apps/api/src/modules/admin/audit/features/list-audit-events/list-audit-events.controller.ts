@@ -7,13 +7,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import type { Prisma } from "../../../../../generated/prisma/client";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { StaffOnly } from "../../../auth/auth.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import type { Prisma } from "@/generated/prisma/client";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { AuditEventPageDto, ListAuditEventsQueryDto, toAuditEvent } from "../../domain/audit-event.dto";
 
 /** Cursor: `<occurredAt ISO>|<id>` of the last item, base64url. Opaque to clients. */

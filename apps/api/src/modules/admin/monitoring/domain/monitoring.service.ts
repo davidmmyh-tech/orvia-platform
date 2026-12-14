@@ -1,7 +1,7 @@
 import { Injectable, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { Clock } from "../../../../infra/clock/clock";
-import { PrismaService } from "../../../../infra/database/prisma.service";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
 import { ALERT_RULES, evaluateRules, type AlertRule, type RuleState, type RuleStatus } from "./alert-rules";
 import { type HostStats, sampleHost } from "./host-stats";
 import { LiveSeries } from "./live-series";

@@ -1,7 +1,7 @@
 # Data retention
 
 **Apps:** api, admin
-**Status:** in progress. The mechanism is built, and the two older clean-up jobs run through it (2026-12-13): expired sign-ups, links and invites, and the purge of deleted accounts. Every model has its rule except chat, which is listed as owed in `RETENTION_EXEMPT` (`apps/api/src/retention.rules.ts`) until plan 08 moves it to campaigns. Money records are kept with no end date until the accounting period is answered (`docs/later-decisions.md`).
+**Status:** in progress. The mechanism is built, and the two older clean-up jobs run through it (2026-12-13): expired sign-ups, links and invites, and the purge of deleted accounts. Every model has its rule except chat, which is listed as owed in `RETENTION_EXEMPT` (`apps/api/src/bootstrap/retention.rules.ts`) until plan 08 moves it to campaigns. Money records are kept with no end date until the accounting period is answered (`docs/later-decisions.md`).
 
 ## Purpose
 
@@ -11,7 +11,7 @@ Every kind of data Orvia stores has a declared lifetime, or a written reason for
 
 ```mermaid
 flowchart TD
-    module["A module declares rules<br/>modules/&lt;module&gt;/retention.ts"] --> registry["The registry<br/>src/retention.rules.ts"]
+    module["A module declares rules<br/>modules/core/&lt;module&gt;/retention.ts"] --> registry["The registry<br/>src/bootstrap/retention.rules.ts"]
     registry --> test{"Enforcement test:<br/>every model covered,<br/>every rule sound?"}
     test -- no --> blocked[The change cannot merge]
     test -- yes --> daily["Worker: retention.daily<br/>once a day"]
@@ -91,8 +91,8 @@ A `RetentionRun` is written once, when the run ends, and never changes. `ok` wit
 ## Links
 
 - Swagger operations: `retention_get`, `retention_listRuns`, `retention_dryRun`
-- Code: `apps/api/src/infra/retention/` (rule kinds, checks, runner), `apps/api/src/retention.rules.ts` (registry and the exempt list), `apps/api/src/modules/admin/retention/` (admin endpoints, the daily job, the module's own rule); admin `modules/retention`
-- Enforcement test: `apps/api/src/retention.rules.spec.ts`
+- Code: `apps/api/src/infra/retention/` (rule kinds, checks, runner), `apps/api/src/bootstrap/retention.rules.ts` (registry and the exempt list), `apps/api/src/modules/core/retention/` (rules, jobs), `apps/api/src/modules/admin/retention/` (routes) (admin endpoints, the daily job, the module's own rule); admin `modules/retention`
+- Enforcement test: `apps/api/src/bootstrap/retention.rules.spec.ts`
 - Flag: `retention_paused` (staff-only)
 - Audit events: `retention.ran`, `retention.dry_run_requested`
 - Log events: `retention.ran`, `retention.failed`, `retention.paused`, `retention.skipped_locked`, `retention.daily_ran`

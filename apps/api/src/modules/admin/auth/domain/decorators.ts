@@ -1,6 +1,6 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from "@nestjs/common";
 import type { Request } from "express";
-import type { StaffRole } from "../../../../generated/prisma/enums";
+import type { StaffRole } from "@/generated/prisma/enums";
 import type { AuthenticatedStaff } from "./authenticated-staff";
 
 export const STAFF_ROLES = "orvia:staff-roles";

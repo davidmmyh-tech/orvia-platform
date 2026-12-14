@@ -1,10 +1,9 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { StaffOnly } from "../../../auth/auth.module";
-import { Retention } from "../../domain/retention";
-import { RetentionOverviewDto, toRule } from "../../domain/retention.dto";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
+import { Retention, RetentionOverviewDto, toRule } from "@/modules/core/retention/retention.module";
 
 @ApiTags("retention", "admin")
 @ApiCookieAuth("orvia_staff_session")

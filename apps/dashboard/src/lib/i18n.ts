@@ -6,6 +6,7 @@ import { accountMessages } from "@/modules/account/messages";
 import { approvalsMessages } from "@/modules/approvals/messages";
 import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
+import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
 import { chatMessages } from "@/modules/chat/messages";
@@ -22,6 +23,7 @@ const navMessages = defineMessages("nav", {
     home: "Home",
     approvals: "Approvals",
     chat: "Chat",
+    brief: "Your business",
     members: "Members",
     workspaces: "Workspaces",
     account: "Account settings",
@@ -50,6 +52,7 @@ const navMessages = defineMessages("nav", {
     home: "الرئيسية",
     approvals: "الموافقات",
     chat: "المحادثة",
+    brief: "نشاطك",
     members: "الأعضاء",
     workspaces: "مساحات العمل",
     account: "إعدادات الحساب",
@@ -180,6 +183,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   chatMessages,
   authMessages,
   billingMessages,
+  briefMessages,
   settingsMessages,
   workspaceMessages,
 );

@@ -19,7 +19,7 @@ Modules inject a port and never import a vendor's SDK or URL (lint-enforced). Co
 | Port | `<capability>.port.ts` | The interface modules use, and the injection token |
 | Adapters | `adapters/<name>.adapter.ts` | One per vendor, plus the simulator; only these touch the vendor |
 | Registry | `<capability>.registry.ts` | Builds the adapter named by config; the only switch on names |
-| Contract | `contract/<capability>.contract.ts` | Tests every adapter, the simulator included, against the same expectations |
+| Contract | `<capability>/contract/*.contract.ts` | Tests every adapter, the simulator included, against the same expectations |
 | Errors | `provider-error.ts` | Vendor errors mapped to our codes, with `retryable` set |
 
 Every call goes through `callProvider` (`call-provider.ts`): timeout, retries with a limit for

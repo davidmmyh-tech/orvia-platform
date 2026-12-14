@@ -1,4 +1,4 @@
-import { age, anonymise, moduleRules } from "../../../infra/retention/retention-rule";
+import { age, anonymise, moduleRules } from "@/infra/retention/retention-rule";
 
 const YEAR = 365;
 

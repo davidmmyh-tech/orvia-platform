@@ -12,12 +12,11 @@ import {
   getSchemaPath,
 } from "@nestjs/swagger";
 import type { Response } from "express";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { CurrentMember, type Membership, WorkspaceAccess } from "../../../accounts/accounts.module";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ChatTextEventDto, SendChatMessageDto } from "../../domain/chat.dto";
-import { Chats } from "../../domain/chats";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, Chats, ChatTextEventDto, SendChatMessageDto } from "@/modules/core/ai/ai.module";
 
 const writeRefusals =
   "`ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";

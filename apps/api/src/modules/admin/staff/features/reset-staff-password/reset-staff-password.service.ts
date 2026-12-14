@@ -1,10 +1,10 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
-import { generatePassword, normalizeUsername, PasswordHasher, SessionStore } from "../../../auth/auth.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { generatePassword, normalizeUsername, PasswordHasher, SessionStore } from "@/modules/admin/auth/auth.module";
 import type { GeneratedPasswordDto } from "../../domain/staff-account.dto";
 import { StaffEvent } from "../../domain/staff.events";
 

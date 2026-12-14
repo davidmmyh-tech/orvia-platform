@@ -1,14 +1,14 @@
 import { Controller, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { PinoLogger } from "nestjs-pino";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../../infra/audit/audit.module";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { DailyCounters } from "../../../../../infra/metrics/daily-counters";
-import { SignupCompleter } from "../../../../customer/auth/auth.module";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { DailyCounters } from "@/infra/metrics/daily-counters";
+import { SignupCompleter } from "@/modules/core/auth/auth.module";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 import { UsersEvent } from "../../domain/users.events";
 import { VerifiedSignupDto } from "../../domain/pending-signup.dto";
 

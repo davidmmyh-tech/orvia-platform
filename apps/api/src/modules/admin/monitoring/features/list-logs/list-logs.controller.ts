@@ -7,11 +7,11 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { RECENT_LOGS } from "../../../../../infra/logger/logger.module";
-import type { RecentLogBuffer } from "../../../../../infra/logger/recent-logs";
-import { StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { RECENT_LOGS } from "@/infra/logger/logger.module";
+import type { RecentLogBuffer } from "@/infra/logger/recent-logs";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { ListLogsQueryDto, LogPageDto } from "../../domain/monitoring.dto";
 
 @ApiTags("monitoring", "admin")

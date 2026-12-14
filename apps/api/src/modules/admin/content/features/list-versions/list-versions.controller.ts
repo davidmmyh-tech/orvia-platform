@@ -1,13 +1,12 @@
 import { Controller, Get, HttpStatus, Param } from "@nestjs/common";
 import { ApiCookieAuth, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import type { ContentKey } from "@orvia/content/schemas";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse } from "../../../../../common/responses/api-data-response";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { ContentVersionDto } from "../../domain/content-entry.dto";
-import { ApiContentKeyParam, ContentKeyPipe } from "../../domain/content-key";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse } from "@/common/responses/api-data-response";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { ApiContentKeyParam, ContentKeyPipe, ContentVersionDto } from "@/modules/core/content/content.module";
 
 /** Enough history to roll back to; older versions stay stored. */
 const HISTORY_LIMIT = 50;

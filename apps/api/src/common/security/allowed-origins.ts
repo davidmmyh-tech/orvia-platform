@@ -1,7 +1,7 @@
 import { HttpStatus } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
-import { AppException } from "../errors/app-exception";
-import { ErrorCode } from "../errors/error-codes";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
 
 /**
  * Refuses browser requests from an origin outside `allowed` (an empty list allows any, for

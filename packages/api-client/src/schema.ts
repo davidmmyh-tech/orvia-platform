@@ -678,387 +678,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign up
-         * @description Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).
-         */
-        post: operations["auth_register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/email-verification/resend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send the verification link again
-         * @description Public. Answers the same whether or not the email has a pending sign-up. At most 3 links an hour per email.
-         */
-        post: operations["auth_resendVerification"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/email-verification": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Open the verification link
-         * @description Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvia_customer_session).
-         */
-        post: operations["auth_verifyEmail"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign in
-         * @description Public. Sets the orvia_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.
-         */
-        post: operations["auth_login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign out
-         * @description Public. Ends this session and clears the cookie.
-         */
-        post: operations["auth_logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/logout-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign out everywhere
-         * @description Ends every session of the signed-in user, this one included.
-         */
-        post: operations["auth_logoutAll"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The signed-in user
-         * @description The user, their accounts with their role, plan and usage (limits, add-ons, AI credits left), and the workspaces they can open.
-         */
-        get: operations["auth_me"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/password-reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Forgot password
-         * @description Public. Emails a link (1 hour) when the email has a user; answers the same either way. At most 3 an hour per email.
-         */
-        post: operations["auth_requestPasswordReset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/password-reset/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set a new password
-         * @description Public, with the link's token. Ends every session and emails "password changed". Does not sign in.
-         */
-        post: operations["auth_resetPassword"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/password-confirmation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirm your password
-         * @description For an action that answered `reauth_required`: after this, such actions work for 10 minutes in this session.
-         */
-        post: operations["auth_confirmPassword"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/email": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change your email
-         * @description Needs the current password. Sends a link (1 hour) to the new address; the email changes when it is opened.
-         */
-        post: operations["users_requestEmailChange"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/email/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Open the email-change link
-         * @description Public, with the link's token. The old address is told.
-         */
-        post: operations["users_confirmEmailChange"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start your own account
-         * @description Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up.
-         */
-        post: operations["users_startAccount"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete my user
-         * @description Needs the password typed in the last 10 minutes (`auth_confirmPassword`). Someone who owns no account is deleted and signed out at once. For an owner, their account is scheduled for deletion, and their user goes with it, leaving any other account.
-         */
-        delete: operations["me_delete"];
-        options?: never;
-        head?: never;
-        /** Change your name or language */
-        patch: operations["users_updateMe"];
-        trace?: never;
-    };
-    "/v1/me/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Change your password
-         * @description Needs the current password. Ends every other session and emails "password changed".
-         */
-        post: operations["users_changePassword"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/webhooks/email": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Email provider events
-         * @description Public, for the email provider only: signed with the webhook secret (`svix-id`, `svix-timestamp`, `svix-signature`), at most 5 minutes old. A permanent bounce or a complaint suppresses the address; an address taken off the provider's list is lifted. Repeated events change nothing.
-         */
-        post: operations["webhooks_email"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/account-recovery": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ask to recover an account
-         * @description Public. For an owner who lost both their email and password. Stores the questionnaire and emails a confirm link (24 hours) to the new address; staff review it once confirmed. Answers the same whether or not any account matches.
-         */
-        post: operations["auth_requestRecovery"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/account-recovery/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirm the new address of a recovery request
-         * @description Public, with the link's token. The request then waits for staff; when its old email is an owner's, it is linked to that account and the owner's address is warned.
-         */
-        post: operations["auth_confirmRecovery"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/account-recovery": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * This wasn't me
-         * @description The signed-in owner cancels every recovery request linked to them (`auth_me` `recoveryRequestWaiting`). Recorded as `account_recovery.canceled`.
-         */
-        delete: operations["me_cancelRecovery"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/packages": {
         parameters: {
             query?: never;
@@ -1571,7 +1190,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts/{accountId}/subscription": {
+    "/v1/admin/ai-settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -1579,87 +1198,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The account's plan
-         * @description Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with the account's region and whether new subscriptions are open.
+         * AI settings
+         * @description Staff admins. The model and the credit's value (null until first saved: AI actions are refused), the provider and model in use with its published prices, today's cost and the provider balance, and the last 30 days by provider and by model.
          */
-        get: operations["subscriptions_get"];
-        put?: never;
+        get: operations["aiSettings_get"];
         /**
-         * Subscribe and pay
-         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription.
+         * Change the AI settings
+         * @description Staff admins. Applies to actions from now. A model newly chosen has its prices read from the provider first. Recorded as `ai_settings.updated` with the fields changed.
          */
-        post: operations["subscriptions_start"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/accounts/{accountId}/subscription/scheduled-change": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Change the plan from the next renewal
-         * @description The owner only, while active and not ending. Replaces an earlier change; choosing the current package and period clears it. No proration.
-         */
-        put: operations["subscriptions_scheduleChange"];
+        put: operations["aiSettings_update"];
         post?: never;
-        /**
-         * Keep the current plan at renewal
-         * @description The owner only.
-         */
-        delete: operations["subscriptions_clearScheduledChange"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/accounts/{accountId}/subscription/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * End the plan when its paid period ends
-         * @description The owner only, while active. It stays active until then; clears any scheduled change. Nothing is refunded.
-         */
-        post: operations["subscriptions_cancel"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts/{accountId}/subscription/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Keep renewing
-         * @description The owner only, before the period ends: undoes cancel.
-         */
-        post: operations["subscriptions_resume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/accounts/{accountId}/payments": {
+    "/v1/admin/ai-settings/models": {
         parameters: {
             query?: never;
             header?: never;
@@ -1667,10 +1222,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The account's payments
-         * @description The owner only; also while suspended or being deleted. Charges and refunds, newest first; simulated ones are labelled.
+         * The models to choose from
+         * @description Staff admins. The models the provider offers now for each use case, read from the provider at each call: today, the live text models. Whether one can be used (priced by the token) is checked when it is saved.
          */
-        get: operations["payments_list"];
+        get: operations["aiSettings_models"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1679,7 +1234,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts/{accountId}/payments/{paymentId}": {
+    "/v1/admin/ai-settings/rates-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the model's prices now
+         * @description Staff admins. The worker reads the published prices of the model in use once a day; this reads them at once. Answers 200 also when the provider could not be read: `status` says so, and the prices last read stay. A changed price raises a staff alert.
+         */
+        post: operations["aiSettings_refreshRates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-settings/balance-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the AI provider's balance now
+         * @description Staff admins. The worker reads the balance every hour; this reads it at once, for after funds were added (an empty balance refuses AI actions until it is read again). Answers 200 also when the provider could not be read: `status` says so. A low, empty or unreadable balance raises a staff alert, each at most once a day.
+         */
+        post: operations["aiSettings_checkBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-feedback": {
         parameters: {
             query?: never;
             header?: never;
@@ -1687,10 +1282,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One payment's receipt
-         * @description The owner only, with the region's VAT note.
+         * Feedback on outputs
+         * @description Any staff member. Newest first, 50 a page, filtered by rating, report reason, model, action, status, workspace and the day it was given. Each item has only the first line of its notes.
          */
-        get: operations["payments_get"];
+        get: operations["aiFeedback_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1699,47 +1294,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts/{accountId}/payments/{paymentId}/refund-request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ask for a refund
-         * @description The owner only, on a succeeded charge. Staff decide by hand; nothing is refunded by itself. The owner is emailed.
-         */
-        post: operations["refunds_request"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/payments/events/{provider}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Payment provider events
-         * @description Public, for the named provider only, signed its own way. A confirmed or failed payment settles it once; a lost chargeback is recorded as a refund and ends the subscription. A repeated event changes nothing.
-         */
-        post: operations["payments_receiveEvent"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/accounts/{accountId}/usage": {
+    "/v1/admin/ai-feedback/numbers": {
         parameters: {
             query?: never;
             header?: never;
@@ -1747,10 +1302,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Usage against the plan's limits
-         * @description Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, trial or none), each limit with what is in use, and whether limits are enforced.
+         * Feedback numbers per model and action
+         * @description Any staff member. Over a range of UTC days (default: the last 30): good and not-good ratings, reports by reason, how many have notes, and the credits spent per good rating, which compares models for cost.
          */
-        get: operations["usage_get"];
+        get: operations["aiFeedback_numbers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1759,7 +1314,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts/{accountId}/add-ons": {
+    "/v1/admin/ai-feedback/{feedbackId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1767,23 +1322,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Add-ons bought, and what can be bought
-         * @description Every member, read-only. Each add-on with its price in the account's region now, or why it cannot be bought (no plan, unlimited, not sold).
+         * One feedback item
+         * @description Any staff member. The rating, the report and its notes, the output that was rated (null once deleted), and staff's review.
          */
-        get: operations["addOns_list"];
+        get: operations["aiFeedback_get"];
         put?: never;
+        post?: never;
         /**
-         * Buy an add-on
-         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.
+         * Delete a feedback item
+         * @description Staff admins, on a person's request: the notes can hold personal data. Recorded as `feedback.deleted`, without the notes.
          */
-        post: operations["addOns_buy"];
-        delete?: never;
+        delete: operations["aiFeedback_delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts/{accountId}/plan-request": {
+    "/v1/admin/ai-feedback/{feedbackId}/request-view": {
         parameters: {
             query?: never;
             header?: never;
@@ -1793,10 +1348,451 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ask the owner to choose a plan
-         * @description Admins and members, while the account has no plan: emails the owner. Once a day per person and account.
+         * Show what was asked
+         * @description Any staff member. For a chat reply: the message it answered. It is a business's own data, so every call is recorded as `feedback.request_viewed`.
          */
-        post: operations["planRequest_send"];
+        post: operations["aiFeedback_viewRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai-feedback/{feedbackId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark reviewed, with an internal note
+         * @description Any staff member. Sets the status to `reviewed` and the internal note (empty clears it). Neither is shown to the customer. Recorded as `feedback.reviewed`, without the note's text. Sending the same again records nothing.
+         */
+        post: operations["aiFeedback_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/brief-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workspace brief numbers
+         * @description Staff admins. How many workspaces are prepared, and how the shortcut did over the last 30 days.
+         */
+        get: operations["briefNumbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every retention rule, with its last runs
+         * @description Admin role only. The rules are declared in code, in a fixed order; each carries its last live run and its last dry run.
+         */
+        get: operations["retention_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention runs, newest first
+         * @description Admin role only. Live and dry runs of every rule, or of one rule. Counts and times only. Pass nextCursor as cursor for older runs.
+         */
+        get: operations["retention_listRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention/rules/{ruleId}/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count what a rule would delete or clear now
+         * @description Admin role only. Runs the rule's own query as a count and changes nothing, so it also works while `retention_paused` is on. Answers when the count is done. Writes the audit event `retention.dry_run_requested` with the counts. A run that failed is returned with status `failed` and its `errorCode`.
+         */
+        post: operations["retention_dryRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open staff alerts
+         * @description Staff admins. Things staff must know about (the daily AI cap reached, the AI provider's balance low, empty or unreadable), until dismissed. Newest first, at most 50. Each was also emailed once to `ALERT_EMAIL` when that is set.
+         */
+        get: operations["alerts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/alerts/{alertId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a staff alert
+         * @description Staff admins. Hides the alert for every admin; it changes nothing else (a reached cap still refuses AI actions). Recorded as `alert.dismissed`. Dismissing one already dismissed answers 204 and records nothing.
+         */
+        post: operations["alerts_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign up
+         * @description Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).
+         */
+        post: operations["auth_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/email-verification/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the verification link again
+         * @description Public. Answers the same whether or not the email has a pending sign-up. At most 3 links an hour per email.
+         */
+        post: operations["auth_resendVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/email-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the verification link
+         * @description Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvia_customer_session).
+         */
+        post: operations["auth_verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in
+         * @description Public. Sets the orvia_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.
+         */
+        post: operations["auth_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out
+         * @description Public. Ends this session and clears the cookie.
+         */
+        post: operations["auth_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out everywhere
+         * @description Ends every session of the signed-in user, this one included.
+         */
+        post: operations["auth_logoutAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user
+         * @description The user, their accounts with their role, plan and usage (limits, add-ons, AI credits left), and the workspaces they can open.
+         */
+        get: operations["auth_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot password
+         * @description Public. Emails a link (1 hour) when the email has a user; answers the same either way. At most 3 an hour per email.
+         */
+        post: operations["auth_requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password
+         * @description Public, with the link's token. Ends every session and emails "password changed". Does not sign in.
+         */
+        post: operations["auth_resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/password-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm your password
+         * @description For an action that answered `reauth_required`: after this, such actions work for 10 minutes in this session.
+         */
+        post: operations["auth_confirmPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change your email
+         * @description Needs the current password. Sends a link (1 hour) to the new address; the email changes when it is opened.
+         */
+        post: operations["users_requestEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the email-change link
+         * @description Public, with the link's token. The old address is told.
+         */
+        post: operations["users_confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start your own account
+         * @description Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up.
+         */
+        post: operations["users_startAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete my user
+         * @description Needs the password typed in the last 10 minutes (`auth_confirmPassword`). Someone who owns no account is deleted and signed out at once. For an owner, their account is scheduled for deletion, and their user goes with it, leaving any other account.
+         */
+        delete: operations["me_delete"];
+        options?: never;
+        head?: never;
+        /** Change your name or language */
+        patch: operations["users_updateMe"];
+        trace?: never;
+    };
+    "/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change your password
+         * @description Needs the current password. Ends every other session and emails "password changed".
+         */
+        post: operations["users_changePassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2116,51 +2112,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/ai-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * AI settings
-         * @description Staff admins. The model and the credit's value (null until first saved: AI actions are refused), the provider and model in use with its published prices, today's cost and the provider balance, and the last 30 days by provider and by model.
-         */
-        get: operations["aiSettings_get"];
-        /**
-         * Change the AI settings
-         * @description Staff admins. Applies to actions from now. A model newly chosen has its prices read from the provider first. Recorded as `ai_settings.updated` with the fields changed.
-         */
-        put: operations["aiSettings_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/ai-settings/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The models to choose from
-         * @description Staff admins. The models the provider offers now for each use case, read from the provider at each call: today, the live text models. Whether one can be used (priced by the token) is checked when it is saved.
-         */
-        get: operations["aiSettings_models"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/ai-settings/rates-refresh": {
+    "/v1/webhooks/email": {
         parameters: {
             query?: never;
             header?: never;
@@ -2170,17 +2122,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read the model's prices now
-         * @description Staff admins. The worker reads the published prices of the model in use once a day; this reads them at once. Answers 200 also when the provider could not be read: `status` says so, and the prices last read stay. A changed price raises a staff alert.
+         * Email provider events
+         * @description Public, for the email provider only: signed with the webhook secret (`svix-id`, `svix-timestamp`, `svix-signature`), at most 5 minutes old. A permanent bounce or a complaint suppresses the address; an address taken off the provider's list is lifted. Repeated events change nothing.
          */
-        post: operations["aiSettings_refreshRates"];
+        post: operations["webhooks_email"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/ai-settings/balance-check": {
+    "/v1/auth/account-recovery": {
         parameters: {
             query?: never;
             header?: never;
@@ -2190,81 +2142,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read the AI provider's balance now
-         * @description Staff admins. The worker reads the balance every hour; this reads it at once, for after funds were added (an empty balance refuses AI actions until it is read again). Answers 200 also when the provider could not be read: `status` says so. A low, empty or unreadable balance raises a staff alert, each at most once a day.
+         * Ask to recover an account
+         * @description Public. For an owner who lost both their email and password. Stores the questionnaire and emails a confirm link (24 hours) to the new address; staff review it once confirmed. Answers the same whether or not any account matches.
          */
-        post: operations["aiSettings_checkBalance"];
+        post: operations["auth_requestRecovery"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/ai-feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Feedback on outputs
-         * @description Any staff member. Newest first, 50 a page, filtered by rating, report reason, model, action, status, workspace and the day it was given. Each item has only the first line of its notes.
-         */
-        get: operations["aiFeedback_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/ai-feedback/numbers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Feedback numbers per model and action
-         * @description Any staff member. Over a range of UTC days (default: the last 30): good and not-good ratings, reports by reason, how many have notes, and the credits spent per good rating, which compares models for cost.
-         */
-        get: operations["aiFeedback_numbers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/ai-feedback/{feedbackId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * One feedback item
-         * @description Any staff member. The rating, the report and its notes, the output that was rated (null once deleted), and staff's review.
-         */
-        get: operations["aiFeedback_get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a feedback item
-         * @description Staff admins, on a person's request: the notes can hold personal data. Recorded as `feedback.deleted`, without the notes.
-         */
-        delete: operations["aiFeedback_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/ai-feedback/{feedbackId}/request-view": {
+    "/v1/auth/account-recovery/confirm": {
         parameters: {
             query?: never;
             header?: never;
@@ -2274,17 +2162,85 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Show what was asked
-         * @description Any staff member. For a chat reply: the message it answered. It is a business's own data, so every call is recorded as `feedback.request_viewed`.
+         * Confirm the new address of a recovery request
+         * @description Public, with the link's token. The request then waits for staff; when its old email is an owner's, it is linked to that account and the owner's address is warned.
          */
-        post: operations["aiFeedback_viewRequest"];
+        post: operations["auth_confirmRecovery"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/ai-feedback/{feedbackId}/review": {
+    "/v1/me/account-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * This wasn't me
+         * @description The signed-in owner cancels every recovery request linked to them (`auth_me` `recoveryRequestWaiting`). Recorded as `account_recovery.canceled`.
+         */
+        delete: operations["me_cancelRecovery"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's plan
+         * @description Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with the account's region and whether new subscriptions are open.
+         */
+        get: operations["subscriptions_get"];
+        put?: never;
+        /**
+         * Subscribe and pay
+         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription.
+         */
+        post: operations["subscriptions_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/scheduled-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the plan from the next renewal
+         * @description The owner only, while active and not ending. Replaces an earlier change; choosing the current package and period clears it. No proration.
+         */
+        put: operations["subscriptions_scheduleChange"];
+        post?: never;
+        /**
+         * Keep the current plan at renewal
+         * @description The owner only.
+         */
+        delete: operations["subscriptions_clearScheduledChange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -2294,10 +2250,174 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Mark reviewed, with an internal note
-         * @description Any staff member. Sets the status to `reviewed` and the internal note (empty clears it). Neither is shown to the customer. Recorded as `feedback.reviewed`, without the note's text. Sending the same again records nothing.
+         * End the plan when its paid period ends
+         * @description The owner only, while active. It stays active until then; clears any scheduled change. Nothing is refunded.
          */
-        post: operations["aiFeedback_review"];
+        post: operations["subscriptions_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep renewing
+         * @description The owner only, before the period ends: undoes cancel.
+         */
+        post: operations["subscriptions_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account's payments
+         * @description The owner only; also while suspended or being deleted. Charges and refunds, newest first; simulated ones are labelled.
+         */
+        get: operations["payments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One payment's receipt
+         * @description The owner only, with the region's VAT note.
+         */
+        get: operations["payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/payments/{paymentId}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a refund
+         * @description The owner only, on a succeeded charge. Staff decide by hand; nothing is refunded by itself. The owner is emailed.
+         */
+        post: operations["refunds_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/payments/events/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Payment provider events
+         * @description Public, for the named provider only, signed its own way. A confirmed or failed payment settles it once; a lost chargeback is recorded as a refund and ends the subscription. A repeated event changes nothing.
+         */
+        post: operations["payments_receiveEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage against the plan's limits
+         * @description Every member, read-only; also while the account is suspended or being deleted. Where the limits come from (subscription, trial or none), each limit with what is in use, and whether limits are enforced.
+         */
+        get: operations["usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/add-ons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Add-ons bought, and what can be bought
+         * @description Every member, read-only. Each add-on with its price in the account's region now, or why it cannot be bought (no plan, unlimited, not sold).
+         */
+        get: operations["addOns_list"];
+        put?: never;
+        /**
+         * Buy an add-on
+         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.
+         */
+        post: operations["addOns_buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/plan-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the owner to choose a plan
+         * @description Admins and members, while the account has no plan: emails the owner. Once a day per person and account.
+         */
+        post: operations["planRequest_send"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2412,47 +2532,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/retention": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Every retention rule, with its last runs
-         * @description Admin role only. The rules are declared in code, in a fixed order; each carries its last live run and its last dry run.
-         */
-        get: operations["retention_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/retention/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Retention runs, newest first
-         * @description Admin role only. Live and dry runs of every rule, or of one rule. Counts and times only. Pass nextCursor as cursor for older runs.
-         */
-        get: operations["retention_listRuns"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/retention/rules/{ruleId}/dry-run": {
+    "/v1/workspaces/{workspaceId}/brief/draft": {
         parameters: {
             query?: never;
             header?: never;
@@ -2462,17 +2542,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Count what a rule would delete or clear now
-         * @description Admin role only. Runs the rule's own query as a count and changes nothing, so it also works while `retention_paused` is on. Answers when the count is done. Writes the audit event `retention.dry_run_requested` with the counts. A run that failed is returned with status `failed` and its `errorCode`.
+         * Draft the brief from a description
+         * @description One AI action reads the description and returns what it could fill, within the brief's lists and caps. Nothing is saved: the person checks and saves each section. It uses credits, also when nothing usable comes back.
          */
-        post: operations["retention_dryRun"];
+        post: operations["brief_draft"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/alerts": {
+    "/v1/workspaces/{workspaceId}/brief": {
         parameters: {
             query?: never;
             header?: never;
@@ -2480,10 +2560,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Open staff alerts
-         * @description Staff admins. Things staff must know about (the daily AI cap reached, the AI provider's balance low, empty or unreadable), until dismissed. Newest first, at most 50. Each was also emailed once to `ALERT_EMAIL` when that is set.
+         * The workspace's brief
+         * @description Every section (null until first saved), the products, which sections are done, and whether the caller may edit.
          */
-        get: operations["alerts_list"];
+        get: operations["brief_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2492,7 +2572,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/alerts/{alertId}/dismiss": {
+    "/v1/workspaces/{workspaceId}/brief/business": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the business section
+         * @description Replaces the section. Changes new work only.
+         */
+        put: operations["brief_saveBusiness"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brief/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the audience section
+         * @description Replaces the section. Arabic content (`ar` or `both`) names its dialect.
+         */
+        put: operations["brief_saveAudience"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brief/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the voice section
+         * @description Replaces the section: 2 or 3 tones, words to use and avoid, emoji, an optional sample.
+         */
+        put: operations["brief_saveVoice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brief/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the goals section
+         * @description Replaces the section: the main goal now and the seasons that matter.
+         */
+        put: operations["brief_saveGoals"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brief/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the channels section
+         * @description Replaces the list. Each channel once, except `other`.
+         */
+        put: operations["brief_saveChannels"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brief/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the rules section
+         * @description Replaces the section: things never to say, competitors, and what the business does differently.
+         */
+        put: operations["brief_saveRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brief/products": {
         parameters: {
             query?: never;
             header?: never;
@@ -2502,11 +2702,35 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Dismiss a staff alert
-         * @description Staff admins. Hides the alert for every admin; it changes nothing else (a reached cap still refuses AI actions). Recorded as `alert.dismissed`. Dismissing one already dismissed answers 204 and records nothing.
+         * Add a product or service
+         * @description At most 50 per workspace.
          */
-        post: operations["alerts_dismiss"];
+        post: operations["brief_addProduct"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/brief/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a product or service
+         * @description Replaces it.
+         */
+        put: operations["brief_updateProduct"];
+        post?: never;
+        /**
+         * Remove a product or service
+         * @description Removing the last one makes the brief incomplete again.
+         */
+        delete: operations["brief_removeProduct"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3246,7 +3470,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -3652,520 +3876,6 @@ export interface components {
             /** Format: date-time */
             since: string | null;
         };
-        RegisterDto: {
-            /**
-             * @description Your name.
-             * @example Test Owner
-             */
-            name: string;
-            /**
-             * @description Any case; stored lowercase.
-             * @example owner@example.test
-             */
-            email: string;
-            /**
-             * @description 12 to 128 characters.
-             * @example not-a-real-password
-             */
-            password: string;
-            /**
-             * @description The business name: your first workspace.
-             * @example Test Business 1
-             */
-            businessName: string;
-            /**
-             * @description Billing country, ISO 3166-1 alpha-2. Fixed after sign-up; EG pays in EGP, others in USD.
-             * @example EG
-             */
-            country: string;
-            /**
-             * @description The language the page is in; emails use it.
-             * @example en
-             */
-            locale: components["schemas"]["Locale"];
-        };
-        EmailOnlyDto: {
-            /**
-             * @description Any case.
-             * @example owner@example.test
-             */
-            email: string;
-        };
-        VerifiedDto: {
-            /**
-             * Format: uuid
-             * @description The new workspace, to open first.
-             * @example 5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e
-             */
-            workspaceId: string;
-        };
-        TokenDto: {
-            /**
-             * @description The token from the link (`#token=`).
-             * @example not-a-real-token
-             */
-            token: string;
-        };
-        SignInDto: {
-            /**
-             * @description Any case.
-             * @example owner@example.test
-             */
-            email: string;
-            /**
-             * @description Your password.
-             * @example not-a-real-password
-             */
-            password: string;
-        };
-        MeSignedInUserDto: {
-            /**
-             * Format: uuid
-             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
-             */
-            id: string;
-            /**
-             * @description Lowercase.
-             * @example owner@example.test
-             */
-            email: string;
-            /** @example Test Owner */
-            name: string;
-            /**
-             * @description The language of the dashboard and of emails.
-             * @example en
-             */
-            locale: components["schemas"]["Locale"];
-            /**
-             * @description Emails to this address stopped: it bounced or marked our email as spam. The dashboard asks the user to change it.
-             * @example false
-             */
-            emailSuppressed: boolean;
-            /**
-             * @description Someone asked to recover this owner's access and the request is linked to their account: the dashboard offers "This wasn't me".
-             * @example false
-             */
-            recoveryRequestWaiting: boolean;
-        };
-        MeSuspensionDto: {
-            /**
-             * @description Why, as a key the dashboard translates.
-             * @example payment_issue
-             */
-            reason: components["schemas"]["AccountSuspensionReason"];
-            /**
-             * @description Words from Orvia's team to the customer, shown as written (English).
-             * @example Contact support to update your billing details.
-             */
-            message: string | null;
-            /**
-             * Format: date-time
-             * @example 2026-01-05T09:00:00.000Z
-             */
-            since: string;
-        };
-        /** @enum {string} */
-        SubscriptionStatus: "pending_payment" | "active" | "past_due" | "canceled";
-        MeSubscriptionDto: {
-            /** @example active */
-            status: components["schemas"]["SubscriptionStatus"];
-            /**
-             * @description The package's key.
-             * @example starter
-             */
-            packageKey: string;
-            /** @description Paid with simulated money: label it "test". */
-            simulated: boolean;
-        };
-        /**
-         * @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused.
-         * @enum {string}
-         */
-        PlanSource: "subscription" | "trial" | "none";
-        /** @enum {string} */
-        LimitFeature: "users" | "workspaces" | "aiCredits";
-        LimitValueDto: {
-            /**
-             * @description Unlimited is a flag, never a number. True: `max` is ignored.
-             * @example false
-             */
-            unlimited: boolean;
-            /**
-             * @description The maximum when not unlimited. Null when unlimited.
-             * @example 3
-             */
-            max: number | null;
-        };
-        UsageRowDto: {
-            /** @example workspaces */
-            feature: components["schemas"]["LimitFeature"];
-            /** @description Null when the account has no plan. */
-            limit: components["schemas"]["LimitValueDto"] | null;
-            /**
-             * @description In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.
-             * @example 2
-             */
-            used: number | null;
-            /** @description Staff set this limit for the account; it replaces the plan's. */
-            overridden: boolean;
-            /**
-             * @description People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.
-             * @example 0
-             */
-            addOns: number;
-        };
-        CreditsDto: {
-            /** @description Monthly credits are unlimited: nothing is counted against them. */
-            unlimited: boolean;
-            /**
-             * @description This month's allowance; null when unlimited.
-             * @example 500
-             */
-            allowance: number | null;
-            /**
-             * @description Left this month, rollover included.
-             * @example 320
-             */
-            monthly: number;
-            /**
-             * @description Left in packs bought, which never expire. Spent after the monthly balance.
-             * @example 1000
-             */
-            packs: number;
-            /**
-             * Format: date-time
-             * @description When the monthly balance resets; null while there is no plan.
-             */
-            nextResetAt: string | null;
-        };
-        UsageDto: {
-            /**
-             * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
-             * @example trial
-             */
-            plan: components["schemas"]["PlanSource"];
-            /**
-             * Format: date-time
-             * @description While the trial counts: when it ends.
-             */
-            trialEndsAt: string | null;
-            features: components["schemas"]["UsageRowDto"][];
-            credits: components["schemas"]["CreditsDto"];
-        };
-        MeAccountDto: {
-            /**
-             * Format: uuid
-             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
-             */
-            id: string;
-            /**
-             * @description The caller's role in this account.
-             * @example owner
-             */
-            role: components["schemas"]["AccountRole"];
-            /**
-             * @description The owner's name, to tell a shared account from another: accounts have no name of their own. Null for the caller's own account.
-             * @example Test Owner
-             */
-            ownerName: string | null;
-            /**
-             * Format: date-time
-             * @description Set while the account is scheduled for deletion: the date it is deleted. Its workspaces are left out of `workspaces`.
-             */
-            deletionScheduledFor: string | null;
-            /**
-             * @description Names of the workspaces the caller can open in this account, oldest first, also while it is being deleted: accounts have no name of their own.
-             * @example [
-             *       "Test Business 1"
-             *     ]
-             */
-            workspaceNames: string[];
-            /** @description Set while staff have suspended the account: its workspaces stay listed, but only export, deletion, leave and billing work. */
-            suspension: components["schemas"]["MeSuspensionDto"] | null;
-            /** @description The live subscription (pending_payment, active or past_due); null when there is none. */
-            subscription: components["schemas"]["MeSubscriptionDto"] | null;
-            /** @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused. */
-            plan: components["schemas"]["PlanSource"];
-            /**
-             * Format: date-time
-             * @description While the trial counts: when it ends.
-             */
-            trialEndsAt: string | null;
-            /**
-             * @description With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now.
-             * @enum {string|null}
-             */
-            planEnded: "trial" | "subscription" | null;
-            /** @description What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md). */
-            usage: components["schemas"]["UsageDto"];
-        };
-        MeWorkspaceDto: {
-            /**
-             * Format: uuid
-             * @example 5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
-             */
-            accountId: string;
-            /** @example Test Business 1 */
-            name: string;
-        };
-        MeDto: {
-            user: components["schemas"]["MeSignedInUserDto"];
-            accounts: components["schemas"]["MeAccountDto"][];
-            /** @description The workspaces the caller can open: all of an account they administer, else those given to them. None of an account scheduled for deletion. */
-            workspaces: components["schemas"]["MeWorkspaceDto"][];
-        };
-        RequestPasswordResetDto: {
-            /**
-             * @description Any case.
-             * @example owner@example.test
-             */
-            email: string;
-        };
-        ResetPasswordDto: {
-            /**
-             * @description The token from the link (`#token=`).
-             * @example not-a-real-token
-             */
-            token: string;
-            /**
-             * @description The new password: 12 to 128 characters.
-             * @example not-a-real-password
-             */
-            password: string;
-        };
-        ConfirmPasswordDto: {
-            /**
-             * @description The current password.
-             * @example not-a-real-password
-             */
-            password: string;
-        };
-        RequestEmailChangeDto: {
-            /**
-             * @description The new address, any case.
-             * @example new-owner@example.test
-             */
-            newEmail: string;
-            /**
-             * @description The current password.
-             * @example not-a-real-password
-             */
-            password: string;
-        };
-        ConfirmEmailChangeDto: {
-            /**
-             * @description The token from the link (`#token=`).
-             * @example not-a-real-token
-             */
-            token: string;
-        };
-        StartedAccountDto: {
-            /**
-             * Format: uuid
-             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
-             */
-            accountId: string;
-            /**
-             * Format: uuid
-             * @description The account's first workspace.
-             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
-             */
-            workspaceId: string;
-        };
-        StartAccountDto: {
-            /**
-             * @description The business name: the account's first workspace.
-             * @example Test Business 1
-             */
-            businessName: string;
-            /**
-             * @description Billing country, ISO 3166-1 alpha-2. Fixed afterwards; EG pays in EGP, others in USD.
-             * @example EG
-             */
-            country: string;
-        };
-        MeUserDto: {
-            /**
-             * Format: uuid
-             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
-             */
-            id: string;
-            /**
-             * @description Lowercase.
-             * @example owner@example.test
-             */
-            email: string;
-            /** @example Test Owner */
-            name: string;
-            /**
-             * @description The language of the dashboard and of emails.
-             * @example en
-             */
-            locale: components["schemas"]["Locale"];
-        };
-        UpdateMeDto: {
-            /** @example Test Owner */
-            name?: string;
-            /**
-             * @description The dashboard's and emails' language.
-             * @example ar
-             */
-            locale?: components["schemas"]["Locale"];
-        };
-        ChangePasswordDto: {
-            /**
-             * @description The current password.
-             * @example not-a-real-password
-             */
-            currentPassword: string;
-            /**
-             * @description The new password: 12 to 128 characters.
-             * @example not-a-real-password
-             */
-            newPassword: string;
-        };
-        RecoveryAnswersDto: {
-            /**
-             * @description The account's business name (its first workspace). Null: "I don't remember".
-             * @example Test Business 1
-             */
-            businessName: string | null;
-            /**
-             * @description When they signed up (month and year). Null: "I don't remember".
-             * @example Test Business 1
-             */
-            signUpDate: string | null;
-            /**
-             * @description The billing country. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            billingCountry: string | null;
-            /**
-             * @description The billing currency. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            billingCurrency: string | null;
-            /**
-             * @description Subscription status and renewal date. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            subscription: string | null;
-            /**
-             * @description How many workspaces. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            workspaceCount: string | null;
-            /**
-             * @description Each workspace's name. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            workspaceNames: string | null;
-            /**
-             * @description Each workspace's brand name and language. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            workspaceBrands: string | null;
-            /**
-             * @description How many people are in the account. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            memberCount: string | null;
-            /**
-             * @description Their names. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            memberNames: string | null;
-            /**
-             * @description How many invites are waiting. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            pendingInvites: string | null;
-            /**
-             * @description The name of the last person invited. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastInvited: string | null;
-            /**
-             * @description Last payment date and amount. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastPayment: string | null;
-            /**
-             * @description Card brand and last four digits. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            card: string | null;
-            /**
-             * @description Last invoice number. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastInvoice: string | null;
-            /**
-             * @description Last sign-in date. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastSignIn: string | null;
-            /**
-             * @description Last workspace created or renamed (name and date). Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastWorkspaceChange: string | null;
-            /**
-             * @description Last invite sent (to whom). Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastInviteSent: string | null;
-            /**
-             * @description Last member removed or role changed. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastMemberChange: string | null;
-            /**
-             * @description Last data export. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastExport: string | null;
-            /**
-             * @description Last change to billing details. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            lastBillingChange: string | null;
-        };
-        RequestRecoveryDto: {
-            /**
-             * @description Your name.
-             * @example Test Owner
-             */
-            name: string;
-            /**
-             * @description The address to sign in with from now on. Any case; stored lowercase.
-             * @example new-owner@example.test
-             */
-            newEmail: string;
-            /**
-             * @description The email they signed up with. Null: they don't remember it (the main case).
-             * @example owner@example.test
-             */
-            oldEmail: string | null;
-            /**
-             * @description The language the page is in; the emails to the new address use it.
-             * @example en
-             */
-            locale: components["schemas"]["Locale"];
-            answers: components["schemas"]["RecoveryAnswersDto"];
-        };
-        ConfirmRecoveryDto: {
-            /**
-             * @description The token from the link (`#token=`).
-             * @example not-a-real-token
-             */
-            token: string;
-        };
         /** @enum {string} */
         PackageStatus: "draft" | "active" | "archived";
         PackageRefDto: {
@@ -4390,6 +4100,18 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        LimitValueDto: {
+            /**
+             * @description Unlimited is a flag, never a number. True: `max` is ignored.
+             * @example false
+             */
+            unlimited: boolean;
+            /**
+             * @description The maximum when not unlimited. Null when unlimited.
+             * @example 3
+             */
+            max: number | null;
+        };
         TrialLimitsDto: {
             /** @description Members plus pending invites. */
             users: components["schemas"]["LimitValueDto"];
@@ -4485,6 +4207,8 @@ export interface components {
             /** @description Staff display name; null when the account is gone. */
             updatedBy: string | null;
         };
+        /** @enum {string} */
+        LimitFeature: "users" | "workspaces" | "aiCredits";
         AddOnSalesDto: {
             feature: components["schemas"]["LimitFeature"];
             region: components["schemas"]["PriceRegion"];
@@ -4702,6 +4426,11 @@ export interface components {
              */
             used: number;
         };
+        /**
+         * @description Its subscription now. A refund cancels it at once.
+         * @enum {string}
+         */
+        SubscriptionStatus: "pending_payment" | "active" | "past_due" | "canceled";
         RefundRequestDetailDto: {
             /** Format: uuid */
             id: string;
@@ -4892,6 +4621,67 @@ export interface components {
              */
             replacedAt: string | null;
         };
+        /**
+         * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
+         * @enum {string}
+         */
+        PlanSource: "subscription" | "trial" | "none";
+        UsageRowDto: {
+            /** @example workspaces */
+            feature: components["schemas"]["LimitFeature"];
+            /** @description Null when the account has no plan. */
+            limit: components["schemas"]["LimitValueDto"] | null;
+            /**
+             * @description In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.
+             * @example 2
+             */
+            used: number | null;
+            /** @description Staff set this limit for the account; it replaces the plan's. */
+            overridden: boolean;
+            /**
+             * @description People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.
+             * @example 0
+             */
+            addOns: number;
+        };
+        CreditsDto: {
+            /** @description Monthly credits are unlimited: nothing is counted against them. */
+            unlimited: boolean;
+            /**
+             * @description This month's allowance; null when unlimited.
+             * @example 500
+             */
+            allowance: number | null;
+            /**
+             * @description Left this month, rollover included.
+             * @example 320
+             */
+            monthly: number;
+            /**
+             * @description Left in packs bought, which never expire. Spent after the monthly balance.
+             * @example 1000
+             */
+            packs: number;
+            /**
+             * Format: date-time
+             * @description When the monthly balance resets; null while there is no plan.
+             */
+            nextResetAt: string | null;
+        };
+        UsageDto: {
+            /**
+             * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
+             * @example trial
+             */
+            plan: components["schemas"]["PlanSource"];
+            /**
+             * Format: date-time
+             * @description While the trial counts: when it ends.
+             */
+            trialEndsAt: string | null;
+            features: components["schemas"]["UsageRowDto"][];
+            credits: components["schemas"]["CreditsDto"];
+        };
         LimitOverrideDto: {
             feature: components["schemas"]["LimitFeature"];
             limit: components["schemas"]["LimitValueDto"];
@@ -4948,412 +4738,6 @@ export interface components {
         ClearLimitOverrideDto: {
             /** @description Why, for the audit record. */
             reason: string;
-        };
-        SubscriptionStateDto: {
-            /** @description The live subscription, else the last one that ended, else null. */
-            subscription: components["schemas"]["SubscriptionDto"] | null;
-            /** @description The account's region now, from its billing country: the prices to show. */
-            region: components["schemas"]["PriceRegion"];
-            /** @description New subscriptions are open (flag customer_subscriptions). */
-            subscriptionsOpen: boolean;
-            /** @description The region's payment slot is running (not disabled): paying is possible. */
-            paymentsOpen: boolean;
-            /** @description The region's slot runs the simulator: a payment now is a test, and no money moves. */
-            simulated: boolean;
-        };
-        StartSubscriptionDto: {
-            /**
-             * Format: uuid
-             * @description An active package.
-             */
-            packageId: string;
-            /** @description A period the package sells in the account's region. */
-            period: components["schemas"]["BillingPeriod"];
-            /**
-             * Format: uuid
-             * @description Made by the client once per attempt: the same key again answers the same subscription instead of starting another.
-             */
-            startKey: string;
-        };
-        ScheduleChangeDto: {
-            /**
-             * Format: uuid
-             * @description An active package; may be the current one, with another period.
-             */
-            packageId: string;
-            period: components["schemas"]["BillingPeriod"];
-        };
-        PaymentDto: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["PaymentKind"];
-            status: components["schemas"]["PaymentStatus"];
-            /** @example 34900 */
-            amount: number;
-            currency: components["schemas"]["Currency"];
-            /**
-             * @description Succeeded charges and refunds.
-             * @example 2026-000001
-             */
-            receiptNumber: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            settledAt: string | null;
-            /** @description Simulated money: label it "test". */
-            simulated: boolean;
-            card: components["schemas"]["CardDto"] | null;
-            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
-            failureCode: string | null;
-            /** @description Charges: the package paid for. */
-            packageName: components["schemas"]["LocalizedTextDto"] | null;
-            /** @description Add-on charges: what was bought. */
-            addOn: components["schemas"]["PaymentAddOnDto"] | null;
-            period: components["schemas"]["BillingPeriod"] | null;
-            /**
-             * Format: date-time
-             * @description The paid period it bought.
-             */
-            periodStartsAt: string | null;
-            /** Format: date-time */
-            periodEndsAt: string | null;
-            /**
-             * Format: uuid
-             * @description Refunds: the payment refunded.
-             */
-            refundOfId: string | null;
-            /**
-             * @description Charges: the sum refunded so far.
-             * @example 0
-             */
-            refunded: number;
-            /** @description Charges: the latest refund request. */
-            refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
-        };
-        ReceiptDto: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["PaymentKind"];
-            status: components["schemas"]["PaymentStatus"];
-            /** @example 34900 */
-            amount: number;
-            currency: components["schemas"]["Currency"];
-            /**
-             * @description Succeeded charges and refunds.
-             * @example 2026-000001
-             */
-            receiptNumber: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            settledAt: string | null;
-            /** @description Simulated money: label it "test". */
-            simulated: boolean;
-            card: components["schemas"]["CardDto"] | null;
-            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
-            failureCode: string | null;
-            /** @description Charges: the package paid for. */
-            packageName: components["schemas"]["LocalizedTextDto"] | null;
-            /** @description Add-on charges: what was bought. */
-            addOn: components["schemas"]["PaymentAddOnDto"] | null;
-            period: components["schemas"]["BillingPeriod"] | null;
-            /**
-             * Format: date-time
-             * @description The paid period it bought.
-             */
-            periodStartsAt: string | null;
-            /** Format: date-time */
-            periodEndsAt: string | null;
-            /**
-             * Format: uuid
-             * @description Refunds: the payment refunded.
-             */
-            refundOfId: string | null;
-            /**
-             * @description Charges: the sum refunded so far.
-             * @example 0
-             */
-            refunded: number;
-            /** @description Charges: the latest refund request. */
-            refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
-            /** @description The region's VAT note, shown on the receipt. */
-            vatNote: components["schemas"]["LocalizedTextDto"] | null;
-        };
-        RequestRefundDto: {
-            /**
-             * @description Why the owner asks, in their words. Staff read it.
-             * @example We stopped using it this month.
-             */
-            reason: string;
-        };
-        /**
-         * @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.
-         * @enum {string}
-         */
-        AddOnUnavailableReason: "no_plan" | "unlimited" | "not_sold";
-        AddOnOfferDto: {
-            feature: components["schemas"]["LimitFeature"];
-            /**
-             * @description One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.
-             * @example 9900
-             */
-            unitPrice: number | null;
-            currency: components["schemas"]["Currency"];
-            /**
-             * @description aiCredits: credits in one pack.
-             * @example 500
-             */
-            packSize: number | null;
-            /** @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can. */
-            unavailable: components["schemas"]["AddOnUnavailableReason"] | null;
-        };
-        AddOnsDto: {
-            region: components["schemas"]["PriceRegion"];
-            /** @description Buying is open (flag add_ons). */
-            open: boolean;
-            /** @description The region's payment slot is running. */
-            paymentsOpen: boolean;
-            /** @description The region's slot runs the simulator: a payment now is a test. */
-            simulated: boolean;
-            offers: components["schemas"]["AddOnOfferDto"][];
-            /** @description Newest first; removed ones (refunded) included. */
-            bought: components["schemas"]["AccountAddOnDto"][];
-        };
-        AddOnPurchaseDto: {
-            /** @description succeeded: the add-on counts now. pending: it counts once the provider confirms. */
-            status: components["schemas"]["PaymentStatus"];
-            /** Format: uuid */
-            paymentId: string;
-            /** @description Once paid. */
-            addOn: components["schemas"]["AccountAddOnDto"] | null;
-            /** @description A real provider's page to pay on; null with the simulator. */
-            checkoutUrl: string | null;
-        };
-        BuyAddOnDto: {
-            /** @description users and workspaces add to the limit; aiCredits buys credit packs. */
-            feature: components["schemas"]["LimitFeature"];
-            /**
-             * @description How many people, workspaces or packs.
-             * @example 2
-             */
-            quantity: number;
-            /**
-             * Format: uuid
-             * @description Made by the client once per attempt: the same key again answers the same purchase instead of buying twice.
-             */
-            purchaseKey: string;
-        };
-        WorkspaceRefDto: {
-            /**
-             * Format: uuid
-             * @example 5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e
-             */
-            id: string;
-            /** @example Test Business 1 */
-            name: string;
-        };
-        MemberDto: {
-            /**
-             * Format: uuid
-             * @description The membership's id (not the user's).
-             * @example 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
-             */
-            id: string;
-            /** @example Test Member */
-            name: string;
-            /**
-             * @description Lowercase.
-             * @example member@example.test
-             */
-            email: string;
-            /** @example member */
-            role: components["schemas"]["AccountRole"];
-            /** @description The workspaces they open: every workspace for the owner and admins. */
-            workspaces: components["schemas"]["WorkspaceRefDto"][];
-            /** Format: date-time */
-            joinedAt: string;
-        };
-        SetAccessDto: {
-            /**
-             * @description Every workspace the member may open from now on: replaces the current list.
-             * @example [
-             *       "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
-             *     ]
-             */
-            workspaceIds: string[];
-        };
-        SetRoleDto: {
-            /**
-             * @description The new role. Nobody becomes the owner: each account has the one who signed up.
-             * @enum {string}
-             */
-            role: "admin" | "member";
-        };
-        InviteDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example member@example.test */
-            email: string;
-            workspaces: components["schemas"]["WorkspaceRefDto"][];
-            /**
-             * @description Who sent it; null once they left the account.
-             * @example Test Owner
-             */
-            invitedByName: string | null;
-            /** Format: date-time */
-            expiresAt: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        CreateInviteDto: {
-            /**
-             * @description Stored lowercase and trimmed.
-             * @example member@example.test
-             */
-            email: string;
-            /**
-             * @description The workspaces the person opens once they join.
-             * @example [
-             *       "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
-             *     ]
-             */
-            workspaceIds: string[];
-        };
-        InvitePreviewDto: {
-            /**
-             * @description The invited email: the person joins as this email.
-             * @example member@example.test
-             */
-            email: string;
-            /**
-             * @description Who sent it; null once they left the account.
-             * @example Test Owner
-             */
-            invitedByName: string | null;
-            /** @description The workspaces they open once they join. */
-            workspaces: components["schemas"]["WorkspaceRefDto"][];
-            /** @description True when this email already has an Orvia user: they join with its password. False: they choose a name and password. */
-            hasUser: boolean;
-        };
-        InviteTokenDto: {
-            /**
-             * @description The token from the link (`#token=`).
-             * @example not-a-real-token
-             */
-            token: string;
-        };
-        AcceptedInviteDto: {
-            /**
-             * Format: uuid
-             * @description The first workspace the invite gives, to open next.
-             */
-            workspaceId: string;
-        };
-        AcceptInviteDto: {
-            /**
-             * @description The token from the link (`#token=`).
-             * @example not-a-real-token
-             */
-            token: string;
-            /**
-             * @description A new person's name.
-             * @example Test Member
-             */
-            name?: string;
-            /**
-             * @description A new person: the password to set (12 to 128 characters). Existing user: their password.
-             * @example not-a-real-password
-             */
-            password?: string;
-            /**
-             * @description A new person's language: the page's.
-             * @example en
-             */
-            locale?: components["schemas"]["Locale"];
-        };
-        WorkspaceNameDto: {
-            /** @example Test Business 2 */
-            name: string;
-        };
-        DeletionAccountDto: {
-            /** Format: uuid */
-            id: string;
-            /**
-             * @description Its workspace names, oldest first.
-             * @example [
-             *       "Test Business 1"
-             *     ]
-             */
-            workspaces: string[];
-        };
-        AccountDeletionDto: {
-            /** Format: uuid */
-            id: string;
-            /**
-             * @description Its workspace names, oldest first.
-             * @example [
-             *       "Test Business 1"
-             *     ]
-             */
-            workspaces: string[];
-            /**
-             * Format: date-time
-             * @description When the account is deleted: the scheduled date, else what asking now gives (14 days).
-             */
-            dueAt: string;
-            /**
-             * Format: date-time
-             * @description Set while a deletion is scheduled.
-             */
-            scheduledFor: string | null;
-            /**
-             * @description People other than the owner (admins and members) who lose access.
-             * @example 2
-             */
-            memberCount: number;
-            /** @description The owner's user goes with the account: they are in no other account, or asked through `me_delete`. */
-            userGoes: boolean;
-            /** @description Other accounts they are in, as an admin or a member, which keep their user. Empty when it goes. */
-            staysIn: components["schemas"]["DeletionAccountDto"][];
-        };
-        ScheduledDeletionDto: {
-            /** Format: date-time */
-            dueAt: string;
-        };
-        ManagedAccountDeletionDto: {
-            /** Format: uuid */
-            id: string;
-            /**
-             * @description Its workspace names, oldest first.
-             * @example [
-             *       "Test Business 1"
-             *     ]
-             */
-            workspaces: string[];
-            /** @example 2 */
-            memberCount: number;
-            /** Format: date-time */
-            scheduledFor: string | null;
-        };
-        UserDeletionDto: {
-            /** @description True for someone who owns no account: their user is deleted at once. */
-            immediate: boolean;
-            /**
-             * Format: date-time
-             * @description When the account they own is deleted, if they ask now.
-             */
-            dueAt: string;
-            /** @description The account they own: deleted after 14 days, and their user with it. Null when they own none. */
-            account: components["schemas"]["ManagedAccountDeletionDto"] | null;
-            /** @description Other accounts they are in, as an admin or a member, left when their user goes. */
-            leaves: components["schemas"]["DeletionAccountDto"][];
-        };
-        UserDeletionResultDto: {
-            /**
-             * @description `deleted`: the user is gone and signed out. `scheduled`: the account they own is scheduled, and their user goes with it.
-             * @enum {string}
-             */
-            result: "deleted" | "scheduled";
         };
         AiSettingDto: {
             /**
@@ -5797,95 +5181,37 @@ export interface components {
              */
             staffNote?: string | null;
         };
-        ChatTextEventDto: {
-            /** @example Three ideas */
-            text: string;
-        };
-        /** @enum {string} */
-        ChatRole: "user" | "assistant";
-        /**
-         * @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).
-         * @enum {string}
-         */
-        ChatMessageStatus: "complete" | "stopped" | "failed";
-        OutputFeedbackDto: {
-            rating: components["schemas"]["FeedbackRating"];
-            /** @description Set when the output was reported. */
-            reportReason: components["schemas"]["FeedbackReason"] | null;
-            /** @description The caller's own notes on their report. */
-            notes: string | null;
-        };
-        ChatMessageDto: {
-            /** Format: uuid */
-            id: string;
-            role: components["schemas"]["ChatRole"];
+        BriefNumbersDto: {
             /**
-             * @description What was written; a stopped reply keeps what was written so far.
-             * @example Three ideas for your spring campaign: …
+             * @description Every workspace.
+             * @example 40
              */
-            content: string;
-            /** @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged). */
-            status: components["schemas"]["ChatMessageStatus"];
+            workspaces: number;
             /**
-             * @description Who wrote it: a person's name; null for replies, and once they are deleted.
-             * @example Test Owner
+             * @description Workspaces with anything saved in their brief.
+             * @example 31
              */
-            authorName: string | null;
+            started: number;
             /**
-             * @description Replies: the AI credits it used (its real cost, ai-and-chat.md).
-             * @example 3
+             * @description Workspaces whose required sections are all done.
+             * @example 24
              */
-            credits: number | null;
-            /** @description Replies: the caller's own rating of it, if they gave one (`feedback_rateChatReply`). Null on the reply stream's `done` event. */
-            feedback: components["schemas"]["OutputFeedbackDto"] | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        /**
-         * @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.
-         * @enum {string}
-         */
-        ChatReplies: "open" | "closed" | "unavailable";
-        ChatConversationDto: {
-            /** Format: uuid */
-            id: string;
+            prepared: number;
             /**
-             * @description From the first message, cut short.
-             * @example Ideas for the spring campaign
+             * @description Shortcut drafts that gave something to check, in the last 30 days.
+             * @example 18
              */
-            title: string;
-            /** Format: date-time */
-            createdAt: string;
+            draftsUsed: number;
             /**
-             * Format: date-time
-             * @description The last message's time; the list is newest first.
+             * @description Shortcut drafts that gave nothing usable, in the last 30 days.
+             * @example 2
              */
-            updatedAt: string;
-        };
-        ChatListDto: {
-            /** @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way. */
-            replies: components["schemas"]["ChatReplies"];
-            /** @description The workspace's conversations, newest first, up to 100. */
-            conversations: components["schemas"]["ChatConversationDto"][];
-        };
-        SendChatMessageDto: {
-            /** @example Give me three ideas for our spring campaign. */
-            content: string;
-        };
-        ChatConversationDetailDto: {
-            conversation: components["schemas"]["ChatConversationDto"];
-            /** @description Oldest first. */
-            messages: components["schemas"]["ChatMessageDto"][];
-        };
-        GiveOutputFeedbackDto: {
-            rating: components["schemas"]["FeedbackRating"];
-            /** @description Makes it a report. Only with `not_good`. */
-            reportReason?: components["schemas"]["FeedbackReason"] | null;
+            draftsFailed: number;
             /**
-             * @description Free text, any language. Only with a report reason.
-             * @example The price in the second line is not ours.
+             * @description The days the draft counts cover.
+             * @example 30
              */
-            notes?: string | null;
+            days: number;
         };
         /** @enum {string} */
         RetentionRuleKind: "expire" | "age" | "withParent" | "anonymise" | "keep" | "custom" | "external";
@@ -6100,6 +5426,1259 @@ export interface components {
             /** @description Alerts not dismissed yet, newest first; at most 50. */
             alerts: components["schemas"]["StaffAlertDto"][];
         };
+        RegisterDto: {
+            /**
+             * @description Your name.
+             * @example Test Owner
+             */
+            name: string;
+            /**
+             * @description Any case; stored lowercase.
+             * @example owner@example.test
+             */
+            email: string;
+            /**
+             * @description 12 to 128 characters.
+             * @example not-a-real-password
+             */
+            password: string;
+            /**
+             * @description The business name: your first workspace.
+             * @example Test Business 1
+             */
+            businessName: string;
+            /**
+             * @description Billing country, ISO 3166-1 alpha-2. Fixed after sign-up; EG pays in EGP, others in USD.
+             * @example EG
+             */
+            country: string;
+            /**
+             * @description The language the page is in; emails use it.
+             * @example en
+             */
+            locale: components["schemas"]["Locale"];
+        };
+        EmailOnlyDto: {
+            /**
+             * @description Any case.
+             * @example owner@example.test
+             */
+            email: string;
+        };
+        VerifiedDto: {
+            /**
+             * Format: uuid
+             * @description The new workspace, to open first.
+             * @example 5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e
+             */
+            workspaceId: string;
+        };
+        TokenDto: {
+            /**
+             * @description The token from the link (`#token=`).
+             * @example not-a-real-token
+             */
+            token: string;
+        };
+        SignInDto: {
+            /**
+             * @description Any case.
+             * @example owner@example.test
+             */
+            email: string;
+            /**
+             * @description Your password.
+             * @example not-a-real-password
+             */
+            password: string;
+        };
+        MeSignedInUserDto: {
+            /**
+             * Format: uuid
+             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
+             */
+            id: string;
+            /**
+             * @description Lowercase.
+             * @example owner@example.test
+             */
+            email: string;
+            /** @example Test Owner */
+            name: string;
+            /**
+             * @description The language of the dashboard and of emails.
+             * @example en
+             */
+            locale: components["schemas"]["Locale"];
+            /**
+             * @description Emails to this address stopped: it bounced or marked our email as spam. The dashboard asks the user to change it.
+             * @example false
+             */
+            emailSuppressed: boolean;
+            /**
+             * @description Someone asked to recover this owner's access and the request is linked to their account: the dashboard offers "This wasn't me".
+             * @example false
+             */
+            recoveryRequestWaiting: boolean;
+        };
+        MeSuspensionDto: {
+            /**
+             * @description Why, as a key the dashboard translates.
+             * @example payment_issue
+             */
+            reason: components["schemas"]["AccountSuspensionReason"];
+            /**
+             * @description Words from Orvia's team to the customer, shown as written (English).
+             * @example Contact support to update your billing details.
+             */
+            message: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-01-05T09:00:00.000Z
+             */
+            since: string;
+        };
+        MeSubscriptionDto: {
+            /** @example active */
+            status: components["schemas"]["SubscriptionStatus"];
+            /**
+             * @description The package's key.
+             * @example starter
+             */
+            packageKey: string;
+            /** @description Paid with simulated money: label it "test". */
+            simulated: boolean;
+        };
+        MeAccountDto: {
+            /**
+             * Format: uuid
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            id: string;
+            /**
+             * @description The caller's role in this account.
+             * @example owner
+             */
+            role: components["schemas"]["AccountRole"];
+            /**
+             * @description The owner's name, to tell a shared account from another: accounts have no name of their own. Null for the caller's own account.
+             * @example Test Owner
+             */
+            ownerName: string | null;
+            /**
+             * Format: date-time
+             * @description Set while the account is scheduled for deletion: the date it is deleted. Its workspaces are left out of `workspaces`.
+             */
+            deletionScheduledFor: string | null;
+            /**
+             * @description Names of the workspaces the caller can open in this account, oldest first, also while it is being deleted: accounts have no name of their own.
+             * @example [
+             *       "Test Business 1"
+             *     ]
+             */
+            workspaceNames: string[];
+            /** @description Set while staff have suspended the account: its workspaces stay listed, but only export, deletion, leave and billing work. */
+            suspension: components["schemas"]["MeSuspensionDto"] | null;
+            /** @description The live subscription (pending_payment, active or past_due); null when there is none. */
+            subscription: components["schemas"]["MeSubscriptionDto"] | null;
+            /** @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused. */
+            plan: components["schemas"]["PlanSource"];
+            /**
+             * Format: date-time
+             * @description While the trial counts: when it ends.
+             */
+            trialEndsAt: string | null;
+            /**
+             * @description With no plan: what ended, `subscription` when one was ever paid for, else `trial`; null when the account never had a plan, or has one now.
+             * @enum {string|null}
+             */
+            planEnded: "trial" | "subscription" | null;
+            /** @description What the account may add and what it uses, with add-ons and the AI credits left: the same as `usage_get`, so the app knows its limits from the start (trial-and-limits.md). */
+            usage: components["schemas"]["UsageDto"];
+        };
+        MeWorkspaceDto: {
+            /**
+             * Format: uuid
+             * @example 5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            accountId: string;
+            /** @example Test Business 1 */
+            name: string;
+        };
+        MeDto: {
+            user: components["schemas"]["MeSignedInUserDto"];
+            accounts: components["schemas"]["MeAccountDto"][];
+            /** @description The workspaces the caller can open: all of an account they administer, else those given to them. None of an account scheduled for deletion. */
+            workspaces: components["schemas"]["MeWorkspaceDto"][];
+        };
+        RequestPasswordResetDto: {
+            /**
+             * @description Any case.
+             * @example owner@example.test
+             */
+            email: string;
+        };
+        ResetPasswordDto: {
+            /**
+             * @description The token from the link (`#token=`).
+             * @example not-a-real-token
+             */
+            token: string;
+            /**
+             * @description The new password: 12 to 128 characters.
+             * @example not-a-real-password
+             */
+            password: string;
+        };
+        ConfirmPasswordDto: {
+            /**
+             * @description The current password.
+             * @example not-a-real-password
+             */
+            password: string;
+        };
+        RequestEmailChangeDto: {
+            /**
+             * @description The new address, any case.
+             * @example new-owner@example.test
+             */
+            newEmail: string;
+            /**
+             * @description The current password.
+             * @example not-a-real-password
+             */
+            password: string;
+        };
+        ConfirmEmailChangeDto: {
+            /**
+             * @description The token from the link (`#token=`).
+             * @example not-a-real-token
+             */
+            token: string;
+        };
+        StartedAccountDto: {
+            /**
+             * Format: uuid
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            accountId: string;
+            /**
+             * Format: uuid
+             * @description The account's first workspace.
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            workspaceId: string;
+        };
+        StartAccountDto: {
+            /**
+             * @description The business name: the account's first workspace.
+             * @example Test Business 1
+             */
+            businessName: string;
+            /**
+             * @description Billing country, ISO 3166-1 alpha-2. Fixed afterwards; EG pays in EGP, others in USD.
+             * @example EG
+             */
+            country: string;
+        };
+        MeUserDto: {
+            /**
+             * Format: uuid
+             * @example 3f0c2b8e-6a7d-4f55-9a8e-1f2b3c4d5e6f
+             */
+            id: string;
+            /**
+             * @description Lowercase.
+             * @example owner@example.test
+             */
+            email: string;
+            /** @example Test Owner */
+            name: string;
+            /**
+             * @description The language of the dashboard and of emails.
+             * @example en
+             */
+            locale: components["schemas"]["Locale"];
+        };
+        UpdateMeDto: {
+            /** @example Test Owner */
+            name?: string;
+            /**
+             * @description The dashboard's and emails' language.
+             * @example ar
+             */
+            locale?: components["schemas"]["Locale"];
+        };
+        ChangePasswordDto: {
+            /**
+             * @description The current password.
+             * @example not-a-real-password
+             */
+            currentPassword: string;
+            /**
+             * @description The new password: 12 to 128 characters.
+             * @example not-a-real-password
+             */
+            newPassword: string;
+        };
+        WorkspaceRefDto: {
+            /**
+             * Format: uuid
+             * @example 5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e
+             */
+            id: string;
+            /** @example Test Business 1 */
+            name: string;
+        };
+        MemberDto: {
+            /**
+             * Format: uuid
+             * @description The membership's id (not the user's).
+             * @example 2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+             */
+            id: string;
+            /** @example Test Member */
+            name: string;
+            /**
+             * @description Lowercase.
+             * @example member@example.test
+             */
+            email: string;
+            /** @example member */
+            role: components["schemas"]["AccountRole"];
+            /** @description The workspaces they open: every workspace for the owner and admins. */
+            workspaces: components["schemas"]["WorkspaceRefDto"][];
+            /** Format: date-time */
+            joinedAt: string;
+        };
+        SetAccessDto: {
+            /**
+             * @description Every workspace the member may open from now on: replaces the current list.
+             * @example [
+             *       "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+             *     ]
+             */
+            workspaceIds: string[];
+        };
+        SetRoleDto: {
+            /**
+             * @description The new role. Nobody becomes the owner: each account has the one who signed up.
+             * @enum {string}
+             */
+            role: "admin" | "member";
+        };
+        InviteDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example member@example.test */
+            email: string;
+            workspaces: components["schemas"]["WorkspaceRefDto"][];
+            /**
+             * @description Who sent it; null once they left the account.
+             * @example Test Owner
+             */
+            invitedByName: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateInviteDto: {
+            /**
+             * @description Stored lowercase and trimmed.
+             * @example member@example.test
+             */
+            email: string;
+            /**
+             * @description The workspaces the person opens once they join.
+             * @example [
+             *       "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e"
+             *     ]
+             */
+            workspaceIds: string[];
+        };
+        InvitePreviewDto: {
+            /**
+             * @description The invited email: the person joins as this email.
+             * @example member@example.test
+             */
+            email: string;
+            /**
+             * @description Who sent it; null once they left the account.
+             * @example Test Owner
+             */
+            invitedByName: string | null;
+            /** @description The workspaces they open once they join. */
+            workspaces: components["schemas"]["WorkspaceRefDto"][];
+            /** @description True when this email already has an Orvia user: they join with its password. False: they choose a name and password. */
+            hasUser: boolean;
+        };
+        InviteTokenDto: {
+            /**
+             * @description The token from the link (`#token=`).
+             * @example not-a-real-token
+             */
+            token: string;
+        };
+        AcceptedInviteDto: {
+            /**
+             * Format: uuid
+             * @description The first workspace the invite gives, to open next.
+             */
+            workspaceId: string;
+        };
+        AcceptInviteDto: {
+            /**
+             * @description The token from the link (`#token=`).
+             * @example not-a-real-token
+             */
+            token: string;
+            /**
+             * @description A new person's name.
+             * @example Test Member
+             */
+            name?: string;
+            /**
+             * @description A new person: the password to set (12 to 128 characters). Existing user: their password.
+             * @example not-a-real-password
+             */
+            password?: string;
+            /**
+             * @description A new person's language: the page's.
+             * @example en
+             */
+            locale?: components["schemas"]["Locale"];
+        };
+        WorkspaceNameDto: {
+            /** @example Test Business 2 */
+            name: string;
+        };
+        DeletionAccountDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Its workspace names, oldest first.
+             * @example [
+             *       "Test Business 1"
+             *     ]
+             */
+            workspaces: string[];
+        };
+        AccountDeletionDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Its workspace names, oldest first.
+             * @example [
+             *       "Test Business 1"
+             *     ]
+             */
+            workspaces: string[];
+            /**
+             * Format: date-time
+             * @description When the account is deleted: the scheduled date, else what asking now gives (14 days).
+             */
+            dueAt: string;
+            /**
+             * Format: date-time
+             * @description Set while a deletion is scheduled.
+             */
+            scheduledFor: string | null;
+            /**
+             * @description People other than the owner (admins and members) who lose access.
+             * @example 2
+             */
+            memberCount: number;
+            /** @description The owner's user goes with the account: they are in no other account, or asked through `me_delete`. */
+            userGoes: boolean;
+            /** @description Other accounts they are in, as an admin or a member, which keep their user. Empty when it goes. */
+            staysIn: components["schemas"]["DeletionAccountDto"][];
+        };
+        ScheduledDeletionDto: {
+            /** Format: date-time */
+            dueAt: string;
+        };
+        ManagedAccountDeletionDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Its workspace names, oldest first.
+             * @example [
+             *       "Test Business 1"
+             *     ]
+             */
+            workspaces: string[];
+            /** @example 2 */
+            memberCount: number;
+            /** Format: date-time */
+            scheduledFor: string | null;
+        };
+        UserDeletionDto: {
+            /** @description True for someone who owns no account: their user is deleted at once. */
+            immediate: boolean;
+            /**
+             * Format: date-time
+             * @description When the account they own is deleted, if they ask now.
+             */
+            dueAt: string;
+            /** @description The account they own: deleted after 14 days, and their user with it. Null when they own none. */
+            account: components["schemas"]["ManagedAccountDeletionDto"] | null;
+            /** @description Other accounts they are in, as an admin or a member, left when their user goes. */
+            leaves: components["schemas"]["DeletionAccountDto"][];
+        };
+        UserDeletionResultDto: {
+            /**
+             * @description `deleted`: the user is gone and signed out. `scheduled`: the account they own is scheduled, and their user goes with it.
+             * @enum {string}
+             */
+            result: "deleted" | "scheduled";
+        };
+        RecoveryAnswersDto: {
+            /**
+             * @description The account's business name (its first workspace). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            businessName: string | null;
+            /**
+             * @description When they signed up (month and year). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            signUpDate: string | null;
+            /**
+             * @description The billing country. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            billingCountry: string | null;
+            /**
+             * @description The billing currency. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            billingCurrency: string | null;
+            /**
+             * @description Subscription status and renewal date. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            subscription: string | null;
+            /**
+             * @description How many workspaces. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            workspaceCount: string | null;
+            /**
+             * @description Each workspace's name. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            workspaceNames: string | null;
+            /**
+             * @description Each workspace's brand name and language. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            workspaceBrands: string | null;
+            /**
+             * @description How many people are in the account. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            memberCount: string | null;
+            /**
+             * @description Their names. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            memberNames: string | null;
+            /**
+             * @description How many invites are waiting. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            pendingInvites: string | null;
+            /**
+             * @description The name of the last person invited. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastInvited: string | null;
+            /**
+             * @description Last payment date and amount. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastPayment: string | null;
+            /**
+             * @description Card brand and last four digits. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            card: string | null;
+            /**
+             * @description Last invoice number. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastInvoice: string | null;
+            /**
+             * @description Last sign-in date. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastSignIn: string | null;
+            /**
+             * @description Last workspace created or renamed (name and date). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastWorkspaceChange: string | null;
+            /**
+             * @description Last invite sent (to whom). Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastInviteSent: string | null;
+            /**
+             * @description Last member removed or role changed. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastMemberChange: string | null;
+            /**
+             * @description Last data export. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastExport: string | null;
+            /**
+             * @description Last change to billing details. Null: "I don't remember".
+             * @example Test Business 1
+             */
+            lastBillingChange: string | null;
+        };
+        RequestRecoveryDto: {
+            /**
+             * @description Your name.
+             * @example Test Owner
+             */
+            name: string;
+            /**
+             * @description The address to sign in with from now on. Any case; stored lowercase.
+             * @example new-owner@example.test
+             */
+            newEmail: string;
+            /**
+             * @description The email they signed up with. Null: they don't remember it (the main case).
+             * @example owner@example.test
+             */
+            oldEmail: string | null;
+            /**
+             * @description The language the page is in; the emails to the new address use it.
+             * @example en
+             */
+            locale: components["schemas"]["Locale"];
+            answers: components["schemas"]["RecoveryAnswersDto"];
+        };
+        ConfirmRecoveryDto: {
+            /**
+             * @description The token from the link (`#token=`).
+             * @example not-a-real-token
+             */
+            token: string;
+        };
+        SubscriptionStateDto: {
+            /** @description The live subscription, else the last one that ended, else null. */
+            subscription: components["schemas"]["SubscriptionDto"] | null;
+            /** @description The account's region now, from its billing country: the prices to show. */
+            region: components["schemas"]["PriceRegion"];
+            /** @description New subscriptions are open (flag customer_subscriptions). */
+            subscriptionsOpen: boolean;
+            /** @description The region's payment slot is running (not disabled): paying is possible. */
+            paymentsOpen: boolean;
+            /** @description The region's slot runs the simulator: a payment now is a test, and no money moves. */
+            simulated: boolean;
+        };
+        StartSubscriptionDto: {
+            /**
+             * Format: uuid
+             * @description An active package.
+             */
+            packageId: string;
+            /** @description A period the package sells in the account's region. */
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * Format: uuid
+             * @description Made by the client once per attempt: the same key again answers the same subscription instead of starting another.
+             */
+            startKey: string;
+        };
+        ScheduleChangeDto: {
+            /**
+             * Format: uuid
+             * @description An active package; may be the current one, with another period.
+             */
+            packageId: string;
+            period: components["schemas"]["BillingPeriod"];
+        };
+        PaymentDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["PaymentKind"];
+            status: components["schemas"]["PaymentStatus"];
+            /** @example 34900 */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description Succeeded charges and refunds.
+             * @example 2026-000001
+             */
+            receiptNumber: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            settledAt: string | null;
+            /** @description Simulated money: label it "test". */
+            simulated: boolean;
+            card: components["schemas"]["CardDto"] | null;
+            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            failureCode: string | null;
+            /** @description Charges: the package paid for. */
+            packageName: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Add-on charges: what was bought. */
+            addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            period: components["schemas"]["BillingPeriod"] | null;
+            /**
+             * Format: date-time
+             * @description The paid period it bought.
+             */
+            periodStartsAt: string | null;
+            /** Format: date-time */
+            periodEndsAt: string | null;
+            /**
+             * Format: uuid
+             * @description Refunds: the payment refunded.
+             */
+            refundOfId: string | null;
+            /**
+             * @description Charges: the sum refunded so far.
+             * @example 0
+             */
+            refunded: number;
+            /** @description Charges: the latest refund request. */
+            refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
+        };
+        ReceiptDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["PaymentKind"];
+            status: components["schemas"]["PaymentStatus"];
+            /** @example 34900 */
+            amount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description Succeeded charges and refunds.
+             * @example 2026-000001
+             */
+            receiptNumber: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            settledAt: string | null;
+            /** @description Simulated money: label it "test". */
+            simulated: boolean;
+            card: components["schemas"]["CardDto"] | null;
+            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            failureCode: string | null;
+            /** @description Charges: the package paid for. */
+            packageName: components["schemas"]["LocalizedTextDto"] | null;
+            /** @description Add-on charges: what was bought. */
+            addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            period: components["schemas"]["BillingPeriod"] | null;
+            /**
+             * Format: date-time
+             * @description The paid period it bought.
+             */
+            periodStartsAt: string | null;
+            /** Format: date-time */
+            periodEndsAt: string | null;
+            /**
+             * Format: uuid
+             * @description Refunds: the payment refunded.
+             */
+            refundOfId: string | null;
+            /**
+             * @description Charges: the sum refunded so far.
+             * @example 0
+             */
+            refunded: number;
+            /** @description Charges: the latest refund request. */
+            refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
+            /** @description The region's VAT note, shown on the receipt. */
+            vatNote: components["schemas"]["LocalizedTextDto"] | null;
+        };
+        RequestRefundDto: {
+            /**
+             * @description Why the owner asks, in their words. Staff read it.
+             * @example We stopped using it this month.
+             */
+            reason: string;
+        };
+        /**
+         * @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.
+         * @enum {string}
+         */
+        AddOnUnavailableReason: "no_plan" | "unlimited" | "not_sold";
+        AddOnOfferDto: {
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.
+             * @example 9900
+             */
+            unitPrice: number | null;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description aiCredits: credits in one pack.
+             * @example 500
+             */
+            packSize: number | null;
+            /** @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can. */
+            unavailable: components["schemas"]["AddOnUnavailableReason"] | null;
+        };
+        AddOnsDto: {
+            region: components["schemas"]["PriceRegion"];
+            /** @description Buying is open (flag add_ons). */
+            open: boolean;
+            /** @description The region's payment slot is running. */
+            paymentsOpen: boolean;
+            /** @description The region's slot runs the simulator: a payment now is a test. */
+            simulated: boolean;
+            offers: components["schemas"]["AddOnOfferDto"][];
+            /** @description Newest first; removed ones (refunded) included. */
+            bought: components["schemas"]["AccountAddOnDto"][];
+        };
+        AddOnPurchaseDto: {
+            /** @description succeeded: the add-on counts now. pending: it counts once the provider confirms. */
+            status: components["schemas"]["PaymentStatus"];
+            /** Format: uuid */
+            paymentId: string;
+            /** @description Once paid. */
+            addOn: components["schemas"]["AccountAddOnDto"] | null;
+            /** @description A real provider's page to pay on; null with the simulator. */
+            checkoutUrl: string | null;
+        };
+        BuyAddOnDto: {
+            /** @description users and workspaces add to the limit; aiCredits buys credit packs. */
+            feature: components["schemas"]["LimitFeature"];
+            /**
+             * @description How many people, workspaces or packs.
+             * @example 2
+             */
+            quantity: number;
+            /**
+             * Format: uuid
+             * @description Made by the client once per attempt: the same key again answers the same purchase instead of buying twice.
+             */
+            purchaseKey: string;
+        };
+        ChatTextEventDto: {
+            /** @example Three ideas */
+            text: string;
+        };
+        /** @enum {string} */
+        ChatRole: "user" | "assistant";
+        /**
+         * @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).
+         * @enum {string}
+         */
+        ChatMessageStatus: "complete" | "stopped" | "failed";
+        OutputFeedbackDto: {
+            rating: components["schemas"]["FeedbackRating"];
+            /** @description Set when the output was reported. */
+            reportReason: components["schemas"]["FeedbackReason"] | null;
+            /** @description The caller's own notes on their report. */
+            notes: string | null;
+        };
+        ChatMessageDto: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["ChatRole"];
+            /**
+             * @description What was written; a stopped reply keeps what was written so far.
+             * @example Three ideas for your spring campaign: …
+             */
+            content: string;
+            /** @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged). */
+            status: components["schemas"]["ChatMessageStatus"];
+            /**
+             * @description Who wrote it: a person's name; null for replies, and once they are deleted.
+             * @example Test Owner
+             */
+            authorName: string | null;
+            /**
+             * @description Replies: the AI credits it used (its real cost, ai-and-chat.md).
+             * @example 3
+             */
+            credits: number | null;
+            /** @description Replies: the caller's own rating of it, if they gave one (`feedback_rateChatReply`). Null on the reply stream's `done` event. */
+            feedback: components["schemas"]["OutputFeedbackDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /**
+         * @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.
+         * @enum {string}
+         */
+        ChatReplies: "open" | "closed" | "unavailable";
+        ChatConversationDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description From the first message, cut short.
+             * @example Ideas for the spring campaign
+             */
+            title: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description The last message's time; the list is newest first.
+             */
+            updatedAt: string;
+        };
+        ChatListDto: {
+            /** @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way. */
+            replies: components["schemas"]["ChatReplies"];
+            /** @description The workspace's conversations, newest first, up to 100. */
+            conversations: components["schemas"]["ChatConversationDto"][];
+        };
+        SendChatMessageDto: {
+            /** @example Give me three ideas for our spring campaign. */
+            content: string;
+        };
+        ChatConversationDetailDto: {
+            conversation: components["schemas"]["ChatConversationDto"];
+            /** @description Oldest first. */
+            messages: components["schemas"]["ChatMessageDto"][];
+        };
+        GiveOutputFeedbackDto: {
+            rating: components["schemas"]["FeedbackRating"];
+            /** @description Makes it a report. Only with `not_good`. */
+            reportReason?: components["schemas"]["FeedbackReason"] | null;
+            /**
+             * @description Free text, any language. Only with a report reason.
+             * @example The price in the second line is not ours.
+             */
+            notes?: string | null;
+        };
+        /** @enum {string} */
+        BriefCategory: "fashion" | "beauty" | "food_drink" | "home_decor" | "electronics" | "health_fitness" | "education" | "services" | "real_estate" | "travel" | "kids" | "handmade" | "other";
+        /**
+         * @description Where they sell; at least one.
+         * @enum {string}
+         */
+        BriefSellsVia: "online_store" | "social_pages" | "physical_shop" | "marketplaces";
+        BriefBusinessDraftDto: {
+            /**
+             * @description What they sell, in one line.
+             * @example Handmade leather bags, made to order
+             */
+            offer?: string;
+            category?: components["schemas"]["BriefCategory"];
+            /** @description Where they sell; at least one. */
+            sellsVia?: components["schemas"]["BriefSellsVia"][];
+            /**
+             * @description Where their customers are.
+             * @example Cairo and Alexandria
+             */
+            customersIn?: string;
+        };
+        BriefProductDraftDto: {
+            /** @example Classic tote */
+            name?: string;
+            /** @example A large leather tote for every day */
+            description?: string;
+            /**
+             * @description What makes it different.
+             * @example Stitched by hand, with your initials
+             */
+            difference?: string;
+            /**
+             * @description As they would say it; never invented.
+             * @example 1,200 to 1,800 EGP
+             */
+            priceRange?: string | null;
+            /**
+             * @description An http or https link.
+             * @example https://example.test/classic-tote
+             */
+            link?: string | null;
+            /** @description A key product goes first in what the team reads. */
+            isKey?: boolean;
+        };
+        /**
+         * @description The language of their content.
+         * @enum {string}
+         */
+        BriefLanguage: "en" | "ar" | "both";
+        /**
+         * @description Needed when the content is in Arabic (`ar` or `both`); null for English only.
+         * @enum {string}
+         */
+        BriefDialect: "egyptian" | "gulf" | "levantine" | "msa";
+        BriefAudienceDraftDto: {
+            /**
+             * @description Who buys, in a few words.
+             * @example Women 25 to 40 who buy gifts
+             */
+            who?: string;
+            /**
+             * @description Why they buy, or the problem it solves.
+             * @example A gift that lasts and looks personal
+             */
+            why?: string;
+            /** @description The language of their content. */
+            language?: components["schemas"]["BriefLanguage"];
+            /** @description Needed when the content is in Arabic (`ar` or `both`); null for English only. */
+            dialect?: components["schemas"]["BriefDialect"] | null;
+        };
+        /** @enum {string} */
+        BriefTone: "warm" | "playful" | "premium" | "direct" | "expert" | "calm" | "bold" | "friendly";
+        /** @enum {string} */
+        BriefEmoji: "none" | "few" | "freely";
+        BriefVoiceDraftDto: {
+            tones?: components["schemas"]["BriefTone"][];
+            /**
+             * @description Words to use: up to 10, 30 characters each.
+             * @example [
+             *       "handmade",
+             *       "made to order"
+             *     ]
+             */
+            wordsToUse?: string[];
+            /**
+             * @description Words to avoid: up to 10, 30 characters each.
+             * @example [
+             *       "handmade",
+             *       "made to order"
+             *     ]
+             */
+            wordsToAvoid?: string[];
+            emoji?: components["schemas"]["BriefEmoji"];
+            /** @description A text in their voice, as an example. */
+            sample?: string | null;
+        };
+        /**
+         * @description The main goal now.
+         * @enum {string}
+         */
+        BriefGoal: "sales" | "awareness" | "launch" | "leads" | "returning_customers";
+        /**
+         * @description The seasons that matter.
+         * @enum {string}
+         */
+        BriefSeason: "ramadan" | "eid" | "valentines" | "black_friday" | "white_friday" | "back_to_school";
+        BriefGoalsDraftDto: {
+            /** @description The main goal now. */
+            mainGoal?: components["schemas"]["BriefGoal"];
+            /** @description The seasons that matter. */
+            seasons?: components["schemas"]["BriefSeason"][];
+            /**
+             * @description Their own dates.
+             * @example Our anniversary sale, first week of March
+             */
+            ownDates?: string | null;
+        };
+        BriefRulesDraftDto: {
+            /**
+             * @description Things never to say (claims, prices, names): up to 10, 120 characters each.
+             * @example [
+             *       "Never promise next-day delivery"
+             *     ]
+             */
+            neverSay?: string[];
+            competitors?: string | null;
+            /** @description What they do differently. */
+            difference?: string | null;
+        };
+        BriefDraftDto: {
+            /** @description Null when nothing was found; the same for every section. */
+            business: components["schemas"]["BriefBusinessDraftDto"] | null;
+            /** @description Up to 5, each with a name. */
+            products: components["schemas"]["BriefProductDraftDto"][];
+            audience: components["schemas"]["BriefAudienceDraftDto"] | null;
+            voice: components["schemas"]["BriefVoiceDraftDto"] | null;
+            goals: components["schemas"]["BriefGoalsDraftDto"] | null;
+            rules: components["schemas"]["BriefRulesDraftDto"] | null;
+            /**
+             * @description The credits the draft used.
+             * @example 2
+             */
+            credits: number;
+        };
+        DraftBriefDto: {
+            /**
+             * @description The business in the person's own words, any language.
+             * @example We make leather bags by hand in Cairo and sell them on Instagram to women who want a gift that lasts.
+             */
+            text: string;
+        };
+        BriefBusinessDto: {
+            /**
+             * @description What they sell, in one line.
+             * @example Handmade leather bags, made to order
+             */
+            offer: string;
+            category: components["schemas"]["BriefCategory"];
+            /** @description Where they sell; at least one. */
+            sellsVia: components["schemas"]["BriefSellsVia"][];
+            /**
+             * @description Where their customers are.
+             * @example Cairo and Alexandria
+             */
+            customersIn: string;
+        };
+        BriefProductDto: {
+            /**
+             * Format: uuid
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            id: string;
+            /** @example Classic tote */
+            name: string;
+            /** @example A large leather tote for every day */
+            description: string;
+            /** @example Stitched by hand, with your initials */
+            difference: string;
+            priceRange: string | null;
+            link: string | null;
+            isKey: boolean;
+        };
+        BriefAudienceDto: {
+            /**
+             * @description Who buys, in a few words.
+             * @example Women 25 to 40 who buy gifts
+             */
+            who: string;
+            /**
+             * @description Why they buy, or the problem it solves.
+             * @example A gift that lasts and looks personal
+             */
+            why: string;
+            /** @description The language of their content. */
+            language: components["schemas"]["BriefLanguage"];
+            /** @description Needed when the content is in Arabic (`ar` or `both`); null for English only. */
+            dialect: components["schemas"]["BriefDialect"] | null;
+        };
+        BriefVoiceDto: {
+            tones: components["schemas"]["BriefTone"][];
+            /**
+             * @description Words to use: up to 10, 30 characters each.
+             * @example [
+             *       "handmade",
+             *       "made to order"
+             *     ]
+             */
+            wordsToUse: string[];
+            /**
+             * @description Words to avoid: up to 10, 30 characters each.
+             * @example [
+             *       "handmade",
+             *       "made to order"
+             *     ]
+             */
+            wordsToAvoid: string[];
+            emoji: components["schemas"]["BriefEmoji"];
+            /** @description A text in their voice, as an example. */
+            sample: string | null;
+        };
+        BriefGoalsDto: {
+            /** @description The main goal now. */
+            mainGoal: components["schemas"]["BriefGoal"];
+            /** @description The seasons that matter. */
+            seasons: components["schemas"]["BriefSeason"][];
+            /**
+             * @description Their own dates.
+             * @example Our anniversary sale, first week of March
+             */
+            ownDates: string | null;
+        };
+        /** @enum {string} */
+        BriefChannel: "instagram" | "facebook" | "tiktok" | "website" | "whatsapp_business" | "other";
+        BriefChannelLinkDto: {
+            channel: components["schemas"]["BriefChannel"];
+            /**
+             * @description A link or a handle.
+             * @example @testbusiness1
+             */
+            handle: string;
+        };
+        BriefChannelsDto: {
+            /** @description Each channel once, except `other`. */
+            items: components["schemas"]["BriefChannelLinkDto"][];
+        };
+        BriefRulesDto: {
+            /**
+             * @description Things never to say (claims, prices, names): up to 10, 120 characters each.
+             * @example [
+             *       "Never promise next-day delivery"
+             *     ]
+             */
+            neverSay: string[];
+            competitors: string | null;
+            /** @description What they do differently. */
+            difference: string | null;
+        };
+        BriefCompletionDto: {
+            business: boolean;
+            /** @description At least one product or service. */
+            products: boolean;
+            audience: boolean;
+            voice: boolean;
+            goals: boolean;
+            /** @description At least one channel. */
+            channels: boolean;
+            rules: boolean;
+        };
+        /**
+         * @description Whether the shortcut can run now. `unavailable`: AI is off for the moment; the sections are still filled in by hand.
+         * @enum {string}
+         */
+        BriefDraftState: "open" | "unavailable";
+        BriefDto: {
+            /** @description Null until first saved; the same for every section. */
+            business: components["schemas"]["BriefBusinessDto"] | null;
+            /** @description Oldest first. */
+            products: components["schemas"]["BriefProductDto"][];
+            audience: components["schemas"]["BriefAudienceDto"] | null;
+            voice: components["schemas"]["BriefVoiceDto"] | null;
+            goals: components["schemas"]["BriefGoalsDto"] | null;
+            channels: components["schemas"]["BriefChannelsDto"] | null;
+            rules: components["schemas"]["BriefRulesDto"] | null;
+            done: components["schemas"]["BriefCompletionDto"];
+            /** @description The required sections (business, products, audience, voice) are all done: the team can be given work. */
+            ready: boolean;
+            /** @description The caller may edit: the account's owner and admins. */
+            canEdit: boolean;
+            /** @description Whether the shortcut can run now. `unavailable`: AI is off for the moment; the sections are still filled in by hand. */
+            draft: components["schemas"]["BriefDraftState"];
+            /**
+             * Format: date-time
+             * @description When anything in the brief last changed.
+             */
+            updatedAt: string | null;
+        };
+        BriefProductInputDto: {
+            /** @example Classic tote */
+            name: string;
+            /** @example A large leather tote for every day */
+            description: string;
+            /**
+             * @description What makes it different.
+             * @example Stitched by hand, with your initials
+             */
+            difference: string;
+            /**
+             * @description As they would say it; never invented.
+             * @example 1,200 to 1,800 EGP
+             */
+            priceRange?: string | null;
+            /**
+             * @description An http or https link.
+             * @example https://example.test/classic-tote
+             */
+            link?: string | null;
+            /** @description A key product goes first in what the team reads. */
+            isKey: boolean;
+        };
         FlagStatesDto: {
             /**
              * @description Sign-up is open. Off: the sign-up page says it is closed.
@@ -6136,6 +6715,11 @@ export interface components {
              * @example true
              */
             ai_feedback: boolean;
+            /**
+             * @description Preparing a workspace: its brief. Off: the preparation screen is hidden.
+             * @example true
+             */
+            workspace_brief: boolean;
         };
         LivenessDto: {
             /**
@@ -8172,939 +8756,6 @@ export interface operations {
             };
         };
     };
-    auth_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterDto"];
-            };
-        };
-        responses: {
-            /** @description Check your email. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `signup_closed` (flag `customer_signup` off) or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited`: 5 sign-ups an hour per IP. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_resendVerification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmailOnlyDto"];
-            };
-        };
-        responses: {
-            /** @description If a sign-up is waiting, a new link is on its way. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited`: 10 an hour per IP. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_verifyEmail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TokenDto"];
-            };
-        };
-        responses: {
-            /** @description Signed in. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["VerifiedDto"];
-                    };
-                };
-            };
-            /** @description `token_invalid` (used, expired or unknown) or `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `signup_closed` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_login: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignInDto"];
-            };
-        };
-        responses: {
-            /** @description Signed in; the session cookie is set. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `invalid_credentials`: wrong email or password. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `email_not_verified`: the password matches a sign-up still waiting for its link. Or `csrf_invalid`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `sign_in_delayed` (details: `retryAfter` with the seconds to wait, also in `Retry-After`) or `rate_limited` (30 per 15 minutes per IP). */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_logout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Signed out. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_logoutAll: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Every session ended. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_me: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MeDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized`: not signed in, or the session ended. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_requestPasswordReset: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestPasswordResetDto"];
-            };
-        };
-        responses: {
-            /** @description If an account exists, an email is on its way. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited`: 10 an hour per IP. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_resetPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResetPasswordDto"];
-            };
-        };
-        responses: {
-            /** @description Password changed. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `token_invalid` or `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited` */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_confirmPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmPasswordDto"];
-            };
-        };
-        responses: {
-            /** @description Confirmed. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `invalid_credentials` or `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    users_requestEmailChange: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestEmailChangeDto"];
-            };
-        };
-        responses: {
-            /** @description A link is on its way to the new address. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `invalid_credentials` (password wrong) or `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited` */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    users_confirmEmailChange: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmEmailChangeDto"];
-            };
-        };
-        responses: {
-            /** @description Email changed. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `token_invalid` or `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `email_taken`: the address became another user's. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    users_startAccount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartAccountDto"];
-            };
-        };
-        responses: {
-            /** @description The new account and its first workspace. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["StartedAccountDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `signup_closed` (flag `customer_signup` off) or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `account_already_owned` */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    me_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["UserDeletionResultDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `reauth_required` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    users_updateMe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMeDto"];
-            };
-        };
-        responses: {
-            /** @description The profile as saved. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["MeUserDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    users_changePassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangePasswordDto"];
-            };
-        };
-        responses: {
-            /** @description Changed. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `invalid_credentials` (current password wrong) or `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    webhooks_email: {
-        parameters: {
-            query?: never;
-            header: {
-                "svix-signature": string;
-                "svix-timestamp": string;
-                "svix-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Received (also for events Orvia ignores). */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `bad_request`: no body. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized`: signature missing, wrong or too old. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_requestRecovery: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestRecoveryDto"];
-            };
-        };
-        responses: {
-            /** @description Received; a confirm link is on its way to the new address. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `validation_failed`: every question needs an answer, or null for "I don't remember". */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `recovery_closed` (flag `account_recovery` off) or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited`: 5 a day per IP. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    auth_confirmRecovery: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmRecoveryDto"];
-            };
-        };
-        responses: {
-            /** @description Confirmed. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `token_invalid` or `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `rate_limited` */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    me_cancelRecovery: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Canceled. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no request is linked to you. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     packages_list: {
         parameters: {
             query?: never;
@@ -10877,14 +10528,11 @@ export interface operations {
             };
         };
     };
-    subscriptions_get: {
+    aiSettings_get: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -10895,7 +10543,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["SubscriptionStateDto"];
+                        data: components["schemas"]["AiSettingsStateDto"];
                     };
                 };
             };
@@ -10908,17 +10556,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `forbidden` (editors) or `csrf_invalid` */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10928,29 +10567,234 @@ export interface operations {
             };
         };
     };
-    subscriptions_start: {
+    aiSettings_update: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StartSubscriptionDto"];
+                "application/json": components["schemas"]["SetAiSettingsDto"];
             };
         };
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["SubscriptionDto"];
+                        data: components["schemas"]["AiSettingsStateDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`; on `textModel`, rule `unknown_model`: not a live text model priced by the token. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: saved by someone else since it was read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: the provider's prices for the new model could not be read; nothing was saved. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiSettings_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiModelOptionsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: the provider's models could not be read. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiSettings_refreshRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiRatesRefreshDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiSettings_checkBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiBalanceCheckDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiFeedback_list: {
+        parameters: {
+            query?: {
+                rating?: components["schemas"]["FeedbackRating"];
+                /** @description Only reports with this reason. */
+                reportReason?: components["schemas"]["FeedbackReason"];
+                /** @description Only this model, in the provider's naming. */
+                model?: string;
+                /** @description Only this AI action. */
+                action?: string;
+                status?: components["schemas"]["FeedbackStatus"];
+                /** @description Only this workspace. */
+                workspaceId?: string;
+                /** @description Given on or after this UTC day. */
+                from?: string;
+                /** @description Given on or before this UTC day. */
+                to?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackPageDto"];
                     };
                 };
             };
@@ -10972,125 +10816,18 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`. */
-            402: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
-    subscriptions_scheduleChange: {
+    aiFeedback_numbers: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description From this UTC day. Default: 30 days ago. */
+                from?: string;
+                /** @description To this UTC day, included. Default: today. */
+                to?: string;
+            };
             header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScheduleChangeDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SubscriptionDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `package_unavailable`, `subscription_state_invalid`: not allowed in the subscription's state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    subscriptions_clearScheduledChange: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -11101,518 +10838,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["SubscriptionDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    subscriptions_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SubscriptionDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    subscriptions_resume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["SubscriptionDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    payments_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["PaymentDto"][];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    payments_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paymentId: string;
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["ReceiptDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    refunds_request: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                paymentId: string;
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestRefundDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["RefundRequestStateDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` (`reason`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `refund_request_open` (one open request per payment), `refund_too_large` (already fully refunded). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    payments_receiveEvent: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The provider's name, as stored on its payments. */
-                provider: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Received (also repeats, and events Orvia ignores). */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description `bad_request`: no body. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized`: signature missing, wrong or too old. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no slot runs this provider. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    usage_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["UsageDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    addOns_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AddOnsDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    addOns_buy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BuyAddOnDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AddOnPurchaseDto"];
+                        data: components["schemas"]["AiFeedbackNumbersDto"];
                     };
                 };
             };
@@ -11634,8 +10860,31 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`. */
-            402: {
+        };
+    };
+    aiFeedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackDetailDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11643,39 +10892,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /**
-             * @description `add_ons_closed` (flag add_ons off); `forbidden` (not the owner).
-             *
-             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
-             */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such account, or the caller is not in it. */
+            /** @description `not_found` */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11685,19 +10903,18 @@ export interface operations {
             };
         };
     };
-    planRequest_send: {
+    aiFeedback_delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description An account the caller belongs to. */
-                accountId: unknown;
+                feedbackId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The owner was emailed. */
+            /** @description Deleted. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -11713,11 +10930,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /**
-             * @description `forbidden`: the owner chooses the plan themselves; or not a member.
-             *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
-             */
+            /** @description `forbidden` (editors) or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11726,7 +10939,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found`: no such account, or the caller is not in it. */
+            /** @description `not_found` */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -11735,7 +10948,303 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `conflict`: the account has a plan. */
+        };
+    };
+    aiFeedback_viewRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackRequestDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    aiFeedback_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAiFeedbackDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiFeedbackDetailDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    briefNumbers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionOverviewDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_listRuns: {
+        parameters: {
+            query?: {
+                /** @description Only runs of this rule. */
+                ruleId?: string;
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionRunPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (bad filter or limit) or `bad_request` (invalid cursor). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_dryRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The rule's id, from `retention_get`. */
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionRunDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not an admin) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such rule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the rule is running now, or it is not one the daily run applies (`scheduled` false). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11744,8 +11253,835 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `rate_limited`: already asked today. */
+        };
+    };
+    alerts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffAlertListDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alerts_dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alertId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDto"];
+            };
+        };
+        responses: {
+            /** @description Check your email. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `signup_closed` (flag `customer_signup` off) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited`: 5 sign-ups an hour per IP. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_resendVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailOnlyDto"];
+            };
+        };
+        responses: {
+            /** @description If a sign-up is waiting, a new link is on its way. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited`: 10 an hour per IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenDto"];
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["VerifiedDto"];
+                    };
+                };
+            };
+            /** @description `token_invalid` (used, expired or unknown) or `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `signup_closed` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInDto"];
+            };
+        };
+        responses: {
+            /** @description Signed in; the session cookie is set. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `invalid_credentials`: wrong email or password. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `email_not_verified`: the password matches a sign-up still waiting for its link. Or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `sign_in_delayed` (details: `retryAfter` with the seconds to wait, also in `Retry-After`) or `rate_limited` (30 per 15 minutes per IP). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_logoutAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every session ended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: not signed in, or the session ended. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPasswordResetDto"];
+            };
+        };
+        responses: {
+            /** @description If an account exists, an email is on its way. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited`: 10 an hour per IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordDto"];
+            };
+        };
+        responses: {
+            /** @description Password changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `token_invalid` or `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    auth_confirmPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPasswordDto"];
+            };
+        };
+        responses: {
+            /** @description Confirmed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `invalid_credentials` or `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_requestEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestEmailChangeDto"];
+            };
+        };
+        responses: {
+            /** @description A link is on its way to the new address. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `invalid_credentials` (password wrong) or `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEmailChangeDto"];
+            };
+        };
+        responses: {
+            /** @description Email changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `token_invalid` or `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `email_taken`: the address became another user's. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_startAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartAccountDto"];
+            };
+        };
+        responses: {
+            /** @description The new account and its first workspace. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StartedAccountDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `signup_closed` (flag `customer_signup` off) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_already_owned` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserDeletionResultDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `reauth_required` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_updateMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeDto"];
+            };
+        };
+        responses: {
+            /** @description The profile as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeUserDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `invalid_credentials` (current password wrong) or `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `csrf_invalid` */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12850,27 +13186,28 @@ export interface operations {
             };
         };
     };
-    aiSettings_get: {
+    webhooks_email: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "svix-signature": string;
+                "svix-timestamp": string;
+                "svix-id": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description Received (also for events Orvia ignores). */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiSettingsStateDto"];
-                    };
-                };
+                content?: never;
             };
-            /** @description `unauthorized` */
-            401: {
+            /** @description `bad_request`: no body. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12878,8 +13215,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
-            403: {
+            /** @description `unauthorized`: signature missing, wrong or too old. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12889,7 +13226,7 @@ export interface operations {
             };
         };
     };
-    aiSettings_update: {
+    auth_requestRecovery: {
         parameters: {
             query?: never;
             header?: never;
@@ -12898,21 +13235,18 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetAiSettingsDto"];
+                "application/json": components["schemas"]["RequestRecoveryDto"];
             };
         };
         responses: {
-            200: {
+            /** @description Received; a confirm link is on its way to the new address. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiSettingsStateDto"];
-                    };
-                };
+                content?: never;
             };
-            /** @description `validation_failed`; on `textModel`, rule `unknown_model`: not a live text model priced by the token. */
+            /** @description `validation_failed`: every question needs an answer, or null for "I don't remember". */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12921,16 +13255,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
+            /** @description `recovery_closed` (flag `account_recovery` off) or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12939,17 +13264,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `conflict`: saved by someone else since it was read. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `ai_unavailable`: the provider's prices for the new model could not be read; nothing was saved. */
-            503: {
+            /** @description `rate_limited`: 5 a day per IP. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12959,168 +13275,27 @@ export interface operations {
             };
         };
     };
-    aiSettings_models: {
+    auth_confirmRecovery: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRecoveryDto"];
+            };
+        };
         responses: {
-            200: {
+            /** @description Confirmed. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiModelOptionsDto"];
-                    };
-                };
+                content?: never;
             };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `ai_unavailable`: the provider's models could not be read. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    aiSettings_refreshRates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiRatesRefreshDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    aiSettings_checkBalance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiBalanceCheckDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    aiFeedback_list: {
-        parameters: {
-            query?: {
-                rating?: components["schemas"]["FeedbackRating"];
-                /** @description Only reports with this reason. */
-                reportReason?: components["schemas"]["FeedbackReason"];
-                /** @description Only this model, in the provider's naming. */
-                model?: string;
-                /** @description Only this AI action. */
-                action?: string;
-                status?: components["schemas"]["FeedbackStatus"];
-                /** @description Only this workspace. */
-                workspaceId?: string;
-                /** @description Given on or after this UTC day. */
-                from?: string;
-                /** @description Given on or before this UTC day. */
-                to?: string;
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiFeedbackPageDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` */
+            /** @description `token_invalid` or `validation_failed` */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13129,8 +13304,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `unauthorized` */
-            401: {
+            /** @description `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13140,103 +13324,16 @@ export interface operations {
             };
         };
     };
-    aiFeedback_numbers: {
+    me_cancelRecovery: {
         parameters: {
-            query?: {
-                /** @description From this UTC day. Default: 30 days ago. */
-                from?: string;
-                /** @description To this UTC day, included. Default: today. */
-                to?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiFeedbackNumbersDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    aiFeedback_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feedbackId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AiFeedbackDetailDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    aiFeedback_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feedbackId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted. */
+            /** @description Canceled. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -13252,7 +13349,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
+            /** @description `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13261,7 +13358,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found` */
+            /** @description `not_found`: no request is linked to you. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -13272,12 +13369,13 @@ export interface operations {
             };
         };
     };
-    aiFeedback_viewRequest: {
+    subscriptions_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                feedbackId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
             };
             cookie?: never;
         };
@@ -13289,7 +13387,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AiFeedbackRequestDto"];
+                        data: components["schemas"]["SubscriptionStateDto"];
                     };
                 };
             };
@@ -13302,7 +13400,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13311,7 +13409,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found` */
+            /** @description `not_found`: no such account, or the caller is not in it. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -13322,28 +13420,29 @@ export interface operations {
             };
         };
     };
-    aiFeedback_review: {
+    subscriptions_start: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                feedbackId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewAiFeedbackDto"];
+                "application/json": components["schemas"]["StartSubscriptionDto"];
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["AiFeedbackDetailDto"];
+                        data: components["schemas"]["SubscriptionDto"];
                     };
                 };
             };
@@ -13365,7 +13464,16 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `csrf_invalid` */
+            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13374,8 +13482,762 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found` */
+            /** @description `not_found`: no such account, or the caller is not in it. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_scheduleChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleChangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_unavailable`, `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_clearScheduledChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReceiptDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refunds_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestRefundDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RefundRequestStateDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refund_request_open` (one open request per payment), `refund_too_large` (already fully refunded). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payments_receiveEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The provider's name, as stored on its payments. */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Received (also repeats, and events Orvia ignores). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `bad_request`: no body. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: signature missing, wrong or too old. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no slot runs this provider. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UsageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addOns_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddOnsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addOns_buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyAddOnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AddOnPurchaseDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `add_ons_closed` (flag add_ons off); `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    planRequest_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner was emailed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden`: the owner chooses the plan themselves; or not a member.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the account has a plan. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited`: already asked today. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13790,14 +14652,21 @@ export interface operations {
             };
         };
     };
-    retention_get: {
+    brief_draft: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBriefDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -13805,56 +14674,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["RetentionOverviewDto"];
+                        data: components["schemas"]["BriefDraftDto"];
                     };
                 };
             };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden`: not an admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    retention_listRuns: {
-        parameters: {
-            query?: {
-                /** @description Only runs of this rule. */
-                ruleId?: string;
-                /** @description nextCursor from the previous page. */
-                cursor?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["RetentionRunPageDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` (bad filter or limit) or `bad_request` (invalid cursor). */
+            /** @description `validation_failed`: `text` needs 20 to 1,500 characters. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13872,8 +14696,39 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden`: not an admin. */
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required`, `credits_exhausted`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brief_draft_failed`: nothing usable came back. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13883,13 +14738,13 @@ export interface operations {
             };
         };
     };
-    retention_dryRun: {
+    brief_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description The rule's id, from `retention_get`. */
-                ruleId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
             };
             cookie?: never;
         };
@@ -13901,7 +14756,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["RetentionRunDto"];
+                        data: components["schemas"]["BriefDto"];
                     };
                 };
             };
@@ -13914,7 +14769,11 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (not an admin) or `csrf_invalid` */
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13923,7 +14782,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found`: no such rule. */
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -13932,7 +14791,483 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `conflict`: the rule is running now, or it is not one the daily run applies (`scheduled` false). */
+        };
+    };
+    brief_saveBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefBusinessDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brief_saveAudience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefAudienceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `dialect` (`needed_for_arabic`, `only_for_arabic`) among the usual field rules. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brief_saveVoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefVoiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brief_saveGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefGoalsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brief_saveChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefChannelsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `items.<n>.channel` (`repeated`) among the usual field rules. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brief_saveRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefRulesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brief_addProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefProductInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BriefProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `link` (`isUrl`: http or https only) among the usual field rules. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brief_products_full` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13943,14 +15278,22 @@ export interface operations {
             };
         };
     };
-    alerts_list: {
+    brief_updateProduct: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefProductInputDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -13958,8 +15301,17 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["StaffAlertListDto"];
+                        data: components["schemas"]["BriefProductDto"];
                     };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `unauthorized` */
@@ -13971,8 +15323,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's brief.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13982,18 +15351,20 @@ export interface operations {
             };
         };
     };
-    alerts_dismiss: {
+    brief_removeProduct: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                alertId: string;
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Dismissed. */
+            /** @description Removed. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -14009,7 +15380,11 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (editors) or `csrf_invalid` */
+            /**
+             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14018,7 +15393,11 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found` */
+            /**
+             * @description `not_found`: no such product in this workspace's brief.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
             404: {
                 headers: {
                     [name: string]: unknown;

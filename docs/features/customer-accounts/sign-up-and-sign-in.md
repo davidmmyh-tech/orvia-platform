@@ -139,6 +139,6 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 ## Links
 
 - Swagger operations: the operationIds in the API table
-- Code: `apps/api/src/modules/customer/auth/`, `apps/api/src/modules/customer/notifications/`, `apps/dashboard/src/modules/auth/`, `apps/dashboard/src/modules/settings/`
+- Code: `apps/api/src/modules/core/auth/` (rules, jobs), `apps/api/src/modules/customer/auth/` (routes), `apps/api/src/modules/core/notifications/` (rules, jobs), `apps/api/src/modules/customer/notifications/` (routes), `apps/dashboard/src/modules/auth/`, `apps/dashboard/src/modules/settings/`
 - New error codes: `email_not_verified`, `token_invalid`, `sign_in_delayed`, `signup_closed`, `reauth_required`, `email_taken`
 - Log events: `auth.signup_requested`, `auth.email_verified`, `auth.login_succeeded`, `auth.login_failed`, `auth.login_blocked`, `auth.logged_out`, `auth.password_reset_requested`, `auth.password_reset`, `users.password_changed`, `users.email_change_requested`, `users.email_changed`

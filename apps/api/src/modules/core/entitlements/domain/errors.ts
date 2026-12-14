@@ -1,0 +1,27 @@
+import { HttpStatus } from "@nestjs/common";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { CountedFeature } from "./limit-rules";
+
+/**
+ * The plan's limit for a feature is used up. `details`: the feature (`{ field: "users", rule: "limit" }`)
+ * and its maximum (`{ field: "max", rule: "3" }`), so the dashboard can say what the limit is.
+ */
+export const limitReached = (feature: CountedFeature, max: number) =>
+  new AppException(ErrorCode.limit_reached, HttpStatus.FORBIDDEN, `Plan limit reached for ${feature}`, [
+    { field: feature, rule: "limit" },
+    { field: "max", rule: String(max) },
+  ]);
+
+/** No paying subscription and no running trial: adding is refused until the owner subscribes. */
+export const planRequired = () => new AppException(ErrorCode.plan_required, HttpStatus.FORBIDDEN, "The account has no plan");
+
+/** Both credit balances are at 0 (or too low for the action): new AI work waits for a reset or a pack. */
+export const creditsExhausted = () => new AppException(ErrorCode.credits_exhausted, HttpStatus.FORBIDDEN, "No AI credits left");
+
+/** The account never had a trial, so there is no end to move. */
+export const noTrial = () => new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The account has no trial");
+
+export const invalidField = (field: string, rule: string) => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field, rule }]);
+
+export const accountNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Account not found");

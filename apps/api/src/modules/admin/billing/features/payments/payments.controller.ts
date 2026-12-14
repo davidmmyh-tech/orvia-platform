@@ -1,9 +1,9 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AdminPaymentsPageDto, BillingOverviewDto, BillingRecords } from "../../../../customer/billing/billing.module";
-import { StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AdminPaymentsPageDto, BillingOverviewDto, BillingRecords } from "@/modules/core/billing/billing.module";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { PaymentsQueryDto } from "../../domain/payments-query.dto";
 
 const PAGE_SIZE = 50;

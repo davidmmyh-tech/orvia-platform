@@ -1,0 +1,51 @@
+/// The workspace brief (docs/features/workspace-brief.md): what a business tells its team once.
+/// One per workspace. Each section is saved whole, as JSON checked by the brief rules
+/// (modules/core/brief/domain/brief-rules.ts); null until first saved. Never logged.
+model WorkspaceBrief {
+  workspaceId String    @id @map("workspace_id") @db.Uuid
+  /// What they sell, the category, where they sell, where their customers are.
+  business    Json?
+  /// Who buys, why, the content language and dialect.
+  audience    Json?
+  /// Tones, words to use and avoid, emoji, a sample text.
+  voice       Json?
+  /// The main goal now and the seasons that matter.
+  goals       Json?
+  /// Channels with a link or handle each.
+  channels    Json?
+  /// Things never to say; competitors and the difference.
+  rules       Json?
+  /// Set while the required sections (business, products, audience, voice) are all done.
+  readyAt     DateTime? @map("ready_at")
+  createdAt   DateTime  @map("created_at")
+  updatedAt   DateTime  @map("updated_at")
+  /// Null once the person is deleted.
+  updatedById String?   @map("updated_by_id") @db.Uuid
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  updatedBy User?     @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([readyAt])
+  @@map("workspace_briefs")
+}
+
+/// A product or service in the brief: at most 50 per workspace, edited one at a time.
+model BriefProduct {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  name        String
+  description String
+  /// What makes it different.
+  difference  String
+  priceRange  String?  @map("price_range")
+  link        String?
+  /// Key products go first in what the team reads.
+  isKey       Boolean  @default(false) @map("is_key")
+  createdAt   DateTime @map("created_at")
+  updatedAt   DateTime @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("brief_products")
+}

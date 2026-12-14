@@ -1,8 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsEmail, MaxLength } from "class-validator";
-import { WorkspaceIdsField } from "../../domain/fields";
-import { WorkspaceRefDto } from "../../domain/workspace-ref.dto";
+import { WorkspaceIdsField, WorkspaceRefDto } from "@/modules/core/accounts/accounts.module";
 
 export class CreateInviteDto {
   @ApiProperty({ description: "Stored lowercase and trimmed.", example: "member@example.test", maxLength: 254 })

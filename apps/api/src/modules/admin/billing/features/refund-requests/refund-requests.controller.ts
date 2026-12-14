@@ -1,9 +1,9 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse, ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { ApproveRefundDto, RefundRequestDetailDto, RefundRequestSummaryDto, Refunds, RefuseRefundDto } from "../../../../customer/billing/billing.module";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse, ApiDataResponse } from "@/common/responses/api-data-response";
+import { ApproveRefundDto, RefundRequestDetailDto, RefundRequestSummaryDto, Refunds, RefuseRefundDto } from "@/modules/core/billing/billing.module";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 
 /** Owners' refund requests, decided by hand (subscriptions-and-payments.md, Refunds). Staff admins. */
 @ApiTags("billing", "admin")

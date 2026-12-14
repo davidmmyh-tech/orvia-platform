@@ -1,0 +1,29 @@
+import { Module } from "@nestjs/common";
+import { FlagsModule } from "@/modules/core/flags/flags.module";
+import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
+import { Credits } from "./domain/credits";
+import { Entitlements } from "./domain/entitlements";
+import { PlanRequests } from "./domain/plan-requests";
+import { Trials } from "./domain/trials";
+
+export { entitlementsRules } from "./retention";
+
+/** Public surface for other modules (they import only this file). */
+export { Entitlements, fromLimitValue, type Plan, toLimitValue } from "./domain/entitlements";
+export { type CreditHold, Credits, type CreditSettlement } from "./domain/credits";
+export { TRIAL_SETTING_ID, Trials } from "./domain/trials";
+export { PlanRequests } from "./domain/plan-requests";
+export { type CountedFeature, LIMIT_FEATURES, type Limits, parseLimits, PLAN_SOURCES, type PlanSource, planSource, trialRunning } from "./domain/limit-rules";
+export * from "./domain/entitlements.dto";
+
+/**
+ * Trial and limits (docs/features/billing/trial-and-limits.md): what an account may add, and its
+ * trial; and its AI credits (add-ons-and-credits.md). Imported by sign-in (trials start), accounts (limits checked) and billing (usage, and the
+ * first payment ending the trial). Imports none of them.
+ */
+@Module({
+  imports: [FlagsModule, NotificationsModule],
+  providers: [Entitlements, Credits, Trials, PlanRequests],
+  exports: [Entitlements, Credits, Trials, PlanRequests],
+})
+export class EntitlementsModule {}

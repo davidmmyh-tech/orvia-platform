@@ -1,10 +1,9 @@
 import { Body, Controller, Get, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
-import { AddOnPricesStateDto, SetAddOnPricesDto } from "../../domain/add-on-prices.dto";
-import { AddOnPrices } from "../../domain/add-on-prices";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
+import { AddOnPrices, AddOnPricesStateDto, SetAddOnPricesDto } from "@/modules/core/packages/packages.module";
 
 /** Add-on prices shared by all packages (billing/add-ons-and-credits.md). */
 @ApiTags("billing", "admin")

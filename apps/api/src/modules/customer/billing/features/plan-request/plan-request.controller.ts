@@ -1,9 +1,9 @@
 import { Controller, HttpCode, HttpStatus, Post } from "@nestjs/common";
 import { ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { AccountAccess, CurrentMember, type Membership } from "../../../accounts/accounts.module";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { PlanRequests } from "../../../entitlements/entitlements.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { AccountAccess, CurrentMember, type Membership } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { PlanRequests } from "@/modules/core/entitlements/entitlements.module";
 
 /** "Ask the owner" while the account has no plan (trial-and-limits.md). */
 @ApiTags("billing")

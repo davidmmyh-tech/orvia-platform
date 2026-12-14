@@ -3,13 +3,13 @@ import { ApiOperation, ApiServiceUnavailableResponse, ApiTags } from "@nestjs/sw
 import { type HealthCheckResult, HealthCheckService, HealthIndicatorService } from "@nestjs/terminus";
 import { SkipThrottle } from "@nestjs/throttler";
 import type { Redis } from "ioredis";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Public } from "../../../../../common/security/public";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { REDIS } from "../../../../../infra/redis/redis.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Public } from "@/common/security/public";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { REDIS } from "@/infra/redis/redis.module";
 import { LivenessDto, ReadinessDto } from "./health.dto";
 
 /** Liveness and readiness for the uptime check and the host (SETUP.md step 0.6). Not under /v1. */

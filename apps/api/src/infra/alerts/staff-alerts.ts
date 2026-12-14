@@ -1,11 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppConfig } from "../../config/app-config";
-import type { Prisma, StaffAlert } from "../../generated/prisma/client";
-import { Clock } from "../clock/clock";
-import { PrismaService } from "../database/prisma.service";
-import { EMAIL_PROVIDER, type EmailProvider } from "../providers/email/email-provider.port";
-import { ProviderError } from "../providers/provider-error";
+import { AppConfig } from "@/config/app-config";
+import type { Prisma, StaffAlert } from "@/generated/prisma/client";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { EMAIL_PROVIDER, type EmailProvider } from "@/infra/providers/email/email-provider.port";
+import { ProviderError } from "@/infra/providers/provider-error";
 import { alertEmail } from "./alert-email";
 import { AlertEvent } from "./alerts.events";
 

@@ -3,9 +3,9 @@ import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiO
 import { Throttle } from "@nestjs/throttler";
 import { IsEmail, MaxLength } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { Public } from "../../../../../common/security/public";
-import { NewPasswordField, TokenField } from "../../domain/password-fields";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { Public } from "@/common/security/public";
+import { NewPasswordField, TokenField } from "@/modules/core/auth/auth.module";
 import { PasswordResetService } from "./password-reset.service";
 
 export class RequestPasswordResetDto {

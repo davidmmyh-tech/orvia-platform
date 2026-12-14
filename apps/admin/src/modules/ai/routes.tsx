@@ -5,6 +5,7 @@ import { signedInRoute } from "@/root-route";
 import { AiFeedbackPage } from "./features/ai-feedback/ai-feedback.page";
 import { parseFilter } from "./features/ai-feedback/ai-feedback.schema";
 import { AiSettingsPage } from "./features/ai-settings/ai-settings.page";
+import { BriefNumbers } from "./features/brief-numbers/brief-numbers";
 import { FeedbackItemDialog } from "./features/feedback-item/feedback-item.dialog";
 import type { FeedbackFilter } from "./shared/ai-feedback.service";
 
@@ -15,16 +16,19 @@ const aiRoute = createRoute({
     if (context.staff.role !== "admin") throw redirect({ to: "/cms" });
   },
   component: () => (
-    <AiSettingsPage
-      actions={
-        <Button asChild variant="outline">
-          <Link to="/ai/feedback" search={{}}>
-            <MessageSquareWarning aria-hidden />
-            Feedback on outputs
-          </Link>
-        </Button>
-      }
-    />
+    <div className="space-y-6">
+      <AiSettingsPage
+        actions={
+          <Button asChild variant="outline">
+            <Link to="/ai/feedback" search={{}}>
+              <MessageSquareWarning aria-hidden />
+              Feedback on outputs
+            </Link>
+          </Button>
+        }
+      />
+      <BriefNumbers />
+    </div>
   ),
 });
 

@@ -17,6 +17,9 @@ const apiEnv = {
   APP_ENV: "local",
   DATABASE_URL: E2E_DATABASE_URL,
   REDIS_URL: E2E_REDIS_URL,
+  // The cache shares the run's Redis db, so the reset empties rate limits too; and no traces are sent.
+  CACHE_REDIS_URL: E2E_REDIS_URL,
+  TELEMETRY_OTLP_ENDPOINT: "",
   DASHBOARD_URL,
   CORS_ORIGINS: DASHBOARD_URL,
   // E2E runs on the simulators (email, payments), which need this switch.

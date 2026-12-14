@@ -44,6 +44,7 @@ model User {
   chatMessages   ChatMessage[]      @relation("ChatAuthor")
   chatsStarted   ChatConversation[] @relation("ChatStartedBy")
   outputFeedback OutputFeedback[]
+  briefsUpdated  WorkspaceBrief[]
 
   @@map("users")
 }
@@ -108,6 +109,8 @@ model Workspace {
   chats          ChatConversation[]
   aiCalls        AiCall[]
   outputFeedback OutputFeedback[]
+  brief          WorkspaceBrief?
+  briefProducts  BriefProduct[]
 
   @@index([accountId])
   @@map("workspaces")

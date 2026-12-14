@@ -1,7 +1,7 @@
 import { Global, Inject, Injectable, Module } from "@nestjs/common";
 import type { Redis } from "ioredis";
-import { Clock } from "../clock/clock";
-import { REDIS } from "../redis/redis.module";
+import { Clock } from "@/infra/clock/clock";
+import { REDIS } from "@/infra/redis/redis.module";
 
 /**
  * Daily counts the admin shows (admin-views-bounces-and-recovery.md, Admin controls), for facts no
@@ -23,6 +23,9 @@ export const DAILY_COUNTERS = [
   // Add-ons and AI credits (billing/add-ons-and-credits.md): credits spent, and AI work refused at 0.
   "credits_spent",
   "credits_refused",
+  // The brief shortcut (workspace-brief.md): drafts that gave something to check, and drafts that gave nothing usable.
+  "brief_drafts_used",
+  "brief_drafts_failed",
 ] as const;
 
 export type DailyCounter = (typeof DAILY_COUNTERS)[number];

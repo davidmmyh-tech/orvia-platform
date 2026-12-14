@@ -1,10 +1,10 @@
 import "reflect-metadata";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { InfraModule } from "../infra/infra.module";
-import { Retention, RetentionModule } from "../modules/admin/retention/retention.module";
-import { AccountsJobsModule } from "../modules/customer/accounts/accounts.jobs.module";
-import { RetentionRulesModule } from "../retention.rules";
+import { InfraModule } from "@/infra/infra.module";
+import { Retention, RetentionModule } from "@/modules/core/retention/retention.module";
+import { AccountsJobsModule } from "@/modules/core/accounts/accounts.jobs.module";
+import { RetentionRulesModule } from "@/bootstrap/retention.rules";
 
 @Module({ imports: [InfraModule, RetentionRulesModule, RetentionModule, AccountsJobsModule] })
 class RetentionRunModule {}

@@ -1,13 +1,10 @@
 import { Controller, Delete, Get, HttpCode, HttpStatus, Post } from "@nestjs/common";
 import { ApiCookieAuth, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Clock } from "../../../../../infra/clock/clock";
-import { assertRecentPassword, type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { AccountAccess, CurrentMember, DuringDeletion } from "../../domain/account-access.guard";
-import { AccountDeletions } from "../../domain/account-deletions";
-import { AccountDeletionDto, ScheduledDeletionDto } from "../../domain/deletion.dto";
-import type { Membership } from "../../domain/membership";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Clock } from "@/infra/clock/clock";
+import { assertRecentPassword, type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { AccountAccess, AccountDeletionDto, AccountDeletions, CurrentMember, DuringDeletion, type Membership, ScheduledDeletionDto } from "@/modules/core/accounts/accounts.module";
 
 @ApiTags("accounts")
 @ApiCookieAuth("orvia_customer_session")

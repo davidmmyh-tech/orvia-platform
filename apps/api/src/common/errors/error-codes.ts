@@ -77,6 +77,11 @@ export const ErrorCode = {
   chat_nothing_to_answer: "chat_nothing_to_answer",
   // Feedback on outputs (docs/features/output-feedback.md)
   ai_feedback_closed: "ai_feedback_closed",
+  // The workspace brief (docs/features/workspace-brief.md)
+  brief_closed: "brief_closed",
+  brief_incomplete: "brief_incomplete",
+  brief_products_full: "brief_products_full",
+  brief_draft_failed: "brief_draft_failed",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

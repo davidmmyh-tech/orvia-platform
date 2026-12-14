@@ -1,4 +1,4 @@
-import { describeAiAccountContract } from "../../contract/ai-account.contract";
+import { describeAiAccountContract } from "../contract/ai-account.contract";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { createAiAccount } from "../ai-account.registry";

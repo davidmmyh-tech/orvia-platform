@@ -1,8 +1,8 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiOperation, ApiProperty, ApiTags } from "@nestjs/swagger";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Public } from "../../../../../common/security/public";
-import { CUSTOMER_FLAG_KEYS, type CustomerFlagKey, FeatureFlags } from "../../../../admin/flags/flags.module";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Public } from "@/common/security/public";
+import { CUSTOMER_FLAG_KEYS, type CustomerFlagKey, FeatureFlags } from "@/modules/core/flags/flags.module";
 
 const flag = (description: string) => ApiProperty({ description, example: true });
 
@@ -28,6 +28,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
 
   @flag("Outputs can be rated and reported. Off: the rating buttons are hidden.")
   ai_feedback: boolean;
+
+  @flag("Preparing a workspace: its brief. Off: the preparation screen is hidden.")
+  workspace_brief: boolean;
 }
 
 /** Public: the sign-up page reads it before anyone signs in. Flags hold no secrets. */

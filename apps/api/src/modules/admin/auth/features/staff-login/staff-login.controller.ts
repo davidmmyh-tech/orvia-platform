@@ -10,9 +10,9 @@ import {
 } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { Public } from "../../../../../common/security/public";
-import { AppConfig } from "../../../../../config/app-config";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { Public } from "@/common/security/public";
+import { AppConfig } from "@/config/app-config";
 import { setSessionCookie } from "../../domain/session-cookie";
 import { StaffLoginDto } from "./staff-login.dto";
 import { StaffLoginService } from "./staff-login.service";

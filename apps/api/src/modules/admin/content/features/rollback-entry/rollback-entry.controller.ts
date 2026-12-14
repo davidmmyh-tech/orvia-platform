@@ -12,20 +12,15 @@ import {
 } from "@nestjs/swagger";
 import type { ContentKey } from "@orvia/content/schemas";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { RequestId } from "../../../../../common/responses/request-id.middleware";
-import type { Prisma } from "../../../../../generated/prisma/client";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { type AuthenticatedStaff, CurrentStaff } from "../../../auth/auth.module";
-import { entryInclude, toEntry } from "../../domain/content-entry.dto";
-import { ApiContentKeyParam, ContentKeyPipe } from "../../domain/content-key";
-import { ContentPublisher } from "../../domain/content-publisher";
-import { assertPublishable } from "../../domain/content-validation";
-import { ContentEvent } from "../../domain/content.events";
-import { PublishResultDto } from "../../domain/publish-result.dto";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { RequestId } from "@/common/responses/request-id.middleware";
+import type { Prisma } from "@/generated/prisma/client";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { type AuthenticatedStaff, CurrentStaff } from "@/modules/admin/auth/auth.module";
+import { ApiContentKeyParam, assertPublishable, ContentEvent, ContentKeyPipe, ContentPublisher, entryInclude, PublishResultDto, toEntry } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
 @ApiCookieAuth("orvia_staff_session")

@@ -2,11 +2,11 @@ import { Body, Controller, HttpCode, Post, Req, Res } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Public } from "../../../../../common/security/public";
-import { AppConfig } from "../../../../../config/app-config";
-import { CUSTOMER_SESSION_COOKIE, setCustomerSessionCookie, UserSessionStore } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Public } from "@/common/security/public";
+import { AppConfig } from "@/config/app-config";
+import { CUSTOMER_SESSION_COOKIE, setCustomerSessionCookie, UserSessionStore } from "@/modules/core/auth/auth.module";
 import { AcceptedInviteDto, AcceptInviteDto, InvitePreviewDto, InviteTokenDto } from "./accept-invite.dto";
 import { AcceptInviteService } from "./accept-invite.service";
 

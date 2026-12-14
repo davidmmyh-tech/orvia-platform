@@ -131,5 +131,5 @@ stateDiagram-v2
 ## Links
 
 - Swagger operations: `content_*`
-- Code: `apps/api/src/modules/admin/content/`, `apps/api/src/modules/public/published-content/`, `apps/admin/src/modules/cms/`, `packages/content/`
+- Code: `apps/api/src/modules/core/content/` (rules, jobs), `apps/api/src/modules/admin/content/` (routes), `apps/api/src/modules/public/published-content/`, `apps/admin/src/modules/cms/`, `packages/content/`
 - Log events: `content.saved`, `content.published`, `content.rolled_back`, `content.refresh_failed`; audit events `content.published`, `content.rolled_back`, `content.refresh_retried`

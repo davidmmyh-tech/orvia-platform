@@ -3,12 +3,12 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
-import { AppConfig } from "../config/app-config";
-import { ErrorResponse } from "../common/errors/error-response";
-import { createValidationPipe } from "../common/errors/validation";
-import { requestIdMiddleware } from "../common/responses/request-id.middleware";
-import { CSRF_HEADER, csrfCookieMiddleware } from "../common/security/csrf";
-import { isAdminPath } from "../common/security/route-groups";
+import { AppConfig } from "@/config/app-config";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { createValidationPipe } from "@/common/errors/validation";
+import { requestIdMiddleware } from "@/common/responses/request-id.middleware";
+import { CSRF_HEADER, csrfCookieMiddleware } from "@/common/security/csrf";
+import { isAdminPath } from "@/common/security/route-groups";
 
 /** Routes outside the /v1 prefix. */
 const UNVERSIONED = ["health", "health/ready"];

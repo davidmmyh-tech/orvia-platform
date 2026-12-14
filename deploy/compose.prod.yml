@@ -56,6 +56,8 @@ services:
   worker:
     <<: *app
     command: ["node", "dist/worker.js"]
+    # Its own pool and a longer statement limit than the API: retention and exports run here.
+    environment: { DATABASE_POOL_MAX: "5", DATABASE_STATEMENT_TIMEOUT_MS: "300000" }
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
@@ -97,7 +99,7 @@ services:
     logging: *logging
     image: redis:8-alpine
     restart: unless-stopped
-    # noeviction: BullMQ jobs must never be evicted under memory pressure.
+    # Queues, sessions, limits and counters. noeviction: BullMQ jobs must never be evicted under memory pressure.
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     volumes: [redis-data:/data]
     networks: [internal]
@@ -107,6 +109,21 @@ services:
       timeout: 3s
       retries: 10
     deploy: { resources: { limits: { memory: 384m } } }
+
+  # Cached reads and request rate-limit windows (docs/architecture.md, Redis). May drop any key and
+  # keeps nothing on disk; the API and worker go on without it, so nothing waits for it to be healthy.
+  redis-cache:
+    logging: *logging
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy: { resources: { limits: { memory: 192m } } }
 
   backup:
     logging: *logging

@@ -1,12 +1,10 @@
 import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataListResponse, ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AccountAccess, CurrentMember, DuringDeletion, type Membership, WhenSuspended } from "../../../accounts/accounts.module";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { PaymentDto, ReceiptDto, RefundRequestStateDto, RequestRefundDto } from "../../domain/billing.dto";
-import { BillingRecords } from "../../domain/billing-records";
-import { Refunds } from "../../domain/refunds";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataListResponse, ApiDataResponse } from "@/common/responses/api-data-response";
+import { AccountAccess, CurrentMember, DuringDeletion, type Membership, WhenSuspended } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { BillingRecords, PaymentDto, ReceiptDto, RefundRequestStateDto, Refunds, RequestRefundDto } from "@/modules/core/billing/billing.module";
 
 /** The owner's payments, receipts and refund requests (subscriptions-and-payments.md, Payments). */
 @ApiTags("billing")

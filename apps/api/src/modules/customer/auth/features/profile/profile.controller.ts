@@ -3,20 +3,14 @@ import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoConten
 import { Throttle } from "@nestjs/throttler";
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { PasswordHasher } from "../../../../../common/security/password";
-import { Locale } from "../../../../../generated/prisma/enums";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Notifications } from "../../../notifications/notifications.module";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import type { AuthenticatedUser } from "../../domain/authenticated-user";
-import { CurrentUser } from "../../domain/decorators";
-import { invalidCredentials } from "../../domain/errors";
-import { MeUserDto } from "../../domain/me.dto";
-import { CurrentPasswordField, NewPasswordField } from "../../domain/password-fields";
-import { UserSessionStore } from "../../domain/user-session.store";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { PasswordHasher } from "@/common/security/password";
+import { Locale } from "@/generated/prisma/enums";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { type AuthenticatedUser, CurrentPasswordField, CurrentUser, CustomerAuthEvent, invalidCredentials, MeUserDto, NewPasswordField, UserSessionStore } from "@/modules/core/auth/auth.module";
 
 export class UpdateMeDto {
   @ApiPropertyOptional({ example: "Test Owner", minLength: 1, maxLength: 80 })

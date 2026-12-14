@@ -1,8 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsIn } from "class-validator";
-import { AccountRole } from "../../../../../generated/prisma/enums";
-import { WorkspaceIdsField } from "../../domain/fields";
-import { WorkspaceRefDto } from "../../domain/workspace-ref.dto";
+import { AccountRole } from "@/generated/prisma/enums";
+import { WorkspaceIdsField, WorkspaceRefDto } from "@/modules/core/accounts/accounts.module";
 
 export class MemberDto {
   @ApiProperty({ format: "uuid", description: "The membership's id (not the user's).", example: "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f" })

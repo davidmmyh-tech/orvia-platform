@@ -66,4 +66,5 @@ export const flagsOn = {
   add_ons: true,
   ai_chat: true,
   ai_feedback: true,
+  workspace_brief: true,
 };

@@ -1,25 +1,14 @@
 import { Module } from "@nestjs/common";
-import { FlagsModule } from "../../admin/flags/flags.module";
-import { CustomerAuthModule } from "../auth/auth.module";
-import { NotificationsModule } from "../notifications/notifications.module";
-import { AccountRecoveries } from "./domain/account-recoveries";
+import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
+import { FlagsModule } from "@/modules/core/flags/flags.module";
+import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
+import { RecoveryModule } from "@/modules/core/recovery/recovery.module";
 import { CancelRecoveryController } from "./features/cancel-recovery/cancel-recovery.controller";
 import { RequestRecoveryController } from "./features/request-recovery/request-recovery.controller";
 
-export { recoveryRules } from "./retention";
-
-/** Public surface for other modules (they import only this file). */
-export { AccountRecoveries, approvableAt, RECOVERY_LINKS_PER_WEEK } from "./domain/account-recoveries";
-export { answersOf, RECOVERY_QUESTIONS, type RecoveryAnswers } from "./domain/recovery-answers";
-
-/**
- * Lost owner recovery (docs/features/customer-accounts/admin-views-bounces-and-recovery.md).
- * Customers ask and confirm here; staff link, approve and reject from the admin (modules/admin/users).
- */
+/** Public-facing routes to ask for an account back, and to cancel the request. */
 @Module({
-  imports: [CustomerAuthModule, FlagsModule, NotificationsModule],
+  imports: [RecoveryModule, CustomerAuthModule, FlagsModule, NotificationsModule],
   controllers: [RequestRecoveryController, CancelRecoveryController],
-  providers: [AccountRecoveries],
-  exports: [AccountRecoveries],
 })
-export class RecoveryModule {}
+export class CustomerRecoveryModule {}

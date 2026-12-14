@@ -1,11 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiOperation, ApiPaymentRequiredResponse, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AccountAccess, CurrentMember, DuringDeletion, type Membership, WhenSuspended } from "../../../accounts/accounts.module";
-import { type AuthenticatedUser, CurrentUser } from "../../../auth/auth.module";
-import { ScheduleChangeDto, StartSubscriptionDto, SubscriptionDto, SubscriptionStateDto } from "../../domain/billing.dto";
-import { Subscriptions } from "../../domain/subscriptions";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AccountAccess, CurrentMember, DuringDeletion, type Membership, WhenSuspended } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { ScheduleChangeDto, StartSubscriptionDto, SubscriptionDto, Subscriptions, SubscriptionStateDto } from "@/modules/core/billing/billing.module";
 
 const stateInvalid = "`subscription_state_invalid`: not allowed in the subscription's state.";
 

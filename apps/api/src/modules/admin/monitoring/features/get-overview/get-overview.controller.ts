@@ -1,8 +1,8 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { StaffOnly } from "../../../auth/auth.module";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { MonitoringOverviewDto } from "../../domain/monitoring.dto";
 import { MonitoringService } from "../../domain/monitoring.service";
 

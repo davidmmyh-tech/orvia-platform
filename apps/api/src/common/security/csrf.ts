@@ -8,8 +8,8 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { NextFunction, Request, Response } from "express";
-import { AppException } from "../errors/app-exception";
-import { ErrorCode } from "../errors/error-codes";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
 
 /**
  * CSRF protection for cookie auth: double-submit token (SETUP.md step 0.8).

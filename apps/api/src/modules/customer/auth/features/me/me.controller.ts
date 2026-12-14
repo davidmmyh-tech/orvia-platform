@@ -1,13 +1,11 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { Entitlements } from "../../../entitlements/entitlements.module";
-import type { AuthenticatedUser } from "../../domain/authenticated-user";
-import { CurrentUser } from "../../domain/decorators";
-import { loadMe, MeDto } from "../../domain/me.dto";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
+import { type AuthenticatedUser, CurrentUser, loadMe, MeDto } from "@/modules/core/auth/auth.module";
 
 @ApiTags("auth")
 @ApiCookieAuth("orvia_customer_session")

@@ -1,5 +1,5 @@
 import { localPackages, publicPackagesSchema } from "@orvia/content";
-import { Packages } from "../../src/modules/admin/packages/packages.module";
+import { Packages } from "@/modules/core/packages/packages.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;

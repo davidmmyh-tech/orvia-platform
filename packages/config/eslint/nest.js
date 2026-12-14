@@ -30,15 +30,17 @@ const vendorNames = [
 
 /** ESLint config for the NestJS API. */
 export default defineConfig([
-  globalIgnores(["dist/**", "dist-worker/**", "dist-e2e-*/**", "coverage/**", "src/generated/**"]),
+  globalIgnores(["dist/**", "dist-*/**", "coverage/**", "src/generated/**"]),
   js.configs.recommended,
   tseslint.configs.recommended,
   {
     languageOptions: { globals: globals.node },
     plugins: { orvia: moduleBoundaries({
         publicEntries: ["{module}.module", "{module}.jobs.module"],
-        // Modules are grouped by who calls them: modules/admin/<name>, modules/public/<name>.
-        groups: ["admin", "public", "customer"],
+        // modules/core/<name> holds the business rules; the other groups hold what one kind of
+        // caller reaches. Core imports no group; a caller group imports only core (docs/architecture.md).
+        groups: ["core", "admin", "public", "customer"],
+        allowedGroups: { core: [], admin: ["core"], customer: ["core"], public: ["core"] },
       }) },
     rules: {
       "orvia/module-boundaries": "error",
@@ -55,6 +57,13 @@ export default defineConfig([
     files: ["src/**/*.ts"],
     ignores: ["src/infra/providers/**", "src/**/*.spec.ts"],
     rules: { "no-restricted-syntax": ["error", ...vendorNames] },
+  },
+  {
+    // The worker runs core only: no controllers, no guards (docs/architecture.md).
+    files: ["src/worker.ts", "src/worker.module.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { ...vendorImports, patterns: [...vendorImports.patterns, { regex: "modules/(admin|customer|public)/", message: "The worker imports modules/core only." }] }],
+    },
   },
   {
     // Modules depend on a capability's port, never on its adapters, registry or wiring.

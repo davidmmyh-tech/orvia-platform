@@ -2,8 +2,8 @@ import { getQueueToken } from "@nestjs/bullmq";
 import { localContent } from "@orvia/content";
 import type { Job, Queue } from "bullmq";
 import type { PinoLogger } from "nestjs-pino";
-import { RefreshHookError, RefreshLandingProcessor, type LandingRefreshHook } from "../../src/modules/admin/content/content.jobs.module";
-import { type RefreshLandingJob, LANDING_REFRESH_QUEUE, SeedContentService } from "../../src/modules/admin/content/content.module";
+import { RefreshHookError, RefreshLandingProcessor, type LandingRefreshHook } from "@/modules/core/content/content.jobs.module";
+import { type RefreshLandingJob, LANDING_REFRESH_QUEUE, SeedContentService } from "@/modules/core/content/content.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 const ENTRY = "/v1/admin/content/entries/landing";

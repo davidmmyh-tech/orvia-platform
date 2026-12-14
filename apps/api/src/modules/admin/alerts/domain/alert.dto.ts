@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import type { StaffAlert } from "../../../../generated/prisma/client";
-import { STAFF_ALERT_KINDS, type StaffAlertKindName } from "../../../../infra/alerts/alerts.module";
+import type { StaffAlert } from "@/generated/prisma/client";
+import { STAFF_ALERT_KINDS, type StaffAlertKindName } from "@/infra/alerts/alerts.module";
 
 export class StaffAlertDto {
   @ApiProperty({ format: "uuid" }) id: string;

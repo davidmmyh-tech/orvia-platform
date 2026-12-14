@@ -1,12 +1,11 @@
 import { Body, Controller, HttpCode, Post, Res } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { Public } from "../../../../../common/security/public";
-import { AppConfig } from "../../../../../config/app-config";
-import { setCustomerSessionCookie } from "../../domain/session-cookie";
-import { SignupGate } from "../../domain/signup-gate";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { Public } from "@/common/security/public";
+import { AppConfig } from "@/config/app-config";
+import { setCustomerSessionCookie, SignupGate } from "@/modules/core/auth/auth.module";
 import { TokenDto, VerifiedDto } from "./verify-email.dto";
 import { VerifyEmailService } from "./verify-email.service";
 

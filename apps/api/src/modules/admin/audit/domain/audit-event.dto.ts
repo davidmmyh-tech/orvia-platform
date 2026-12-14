@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from "class-validator";
-import { CursorPageDto } from "../../../../common/responses/cursor-page";
-import type { AuditEvent } from "../../../../generated/prisma/client";
-import { AuditActorType } from "../../../../generated/prisma/enums";
+import { CursorPageDto } from "@/common/responses/cursor-page";
+import type { AuditEvent } from "@/generated/prisma/client";
+import { AuditActorType } from "@/generated/prisma/enums";
 
 export class AuditEventDto {
   @ApiProperty({ format: "uuid", example: "8d0f7c3e-1a2b-4c5d-9e8f-0a1b2c3d4e5f" }) id: string;

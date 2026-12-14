@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
-import { PaymentKind, PaymentStatus, PriceRegion } from "../../../../generated/prisma/enums";
+import { PaymentKind, PaymentStatus, PriceRegion } from "@/generated/prisma/enums";
 
 export class PaymentsQueryDto {
   @ApiPropertyOptional({ description: "Only this provider's payments.", example: "simulated" })

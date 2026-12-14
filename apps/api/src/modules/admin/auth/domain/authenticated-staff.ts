@@ -1,4 +1,4 @@
-import type { StaffRole } from "../../../../generated/prisma/enums";
+import type { StaffRole } from "@/generated/prisma/enums";
 
 /** The signed-in staff member, set on the request by StaffAuthGuard. */
 export type AuthenticatedStaff = {

@@ -1,8 +1,8 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describeEmailProviderContract } from "../../contract/email-provider.contract";
-import { describeEmailWebhookContract, TEST_WEBHOOK_SECRET, WEBHOOK_TEST_NOW } from "../../contract/email-webhook.contract";
+import { describeEmailProviderContract } from "../contract/email-provider.contract";
+import { describeEmailWebhookContract, TEST_WEBHOOK_SECRET, WEBHOOK_TEST_NOW } from "../contract/email-webhook.contract";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderRejected } from "../../provider-error";
 import { SimulatedEmailProvider, type SimulatedWebhookBody } from "./simulated-email.adapter";

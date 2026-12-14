@@ -1,6 +1,6 @@
 import type { ProviderLog } from "../../call-provider";
 import { recordingLog } from "../../contract/recording-log";
-import { describeTextModelContract } from "../../contract/text-model.contract";
+import { describeTextModelContract } from "../contract/text-model.contract";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { TextModelErrorCode, type TextPiece, type TextRequest } from "../text-model.port";
 import { RUNWARE_CATALOG_URL, RUNWARE_DEFAULT_TEXT_MODEL, RUNWARE_TEXT_API_URL, RunwareTextModel } from "./runware-text.adapter";

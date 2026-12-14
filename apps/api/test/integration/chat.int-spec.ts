@@ -1,4 +1,4 @@
-import { Chats } from "../../src/modules/customer/ai/ai.module";
+import { Chats } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

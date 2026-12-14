@@ -1,6 +1,6 @@
 # Setup (one time)
 
-Run these steps once. Step 0 scaffolds the apps; steps 1 to 8 prepare tests and logging, before the first test is written. Day-to-day rules and commands are in the skills (`.claude/skills/`).
+Run these steps once. Step 0 scaffolds the apps; steps 1 to 8 prepare tests and logging, before the first test is written. Day-to-day rules and commands are in the skills (`.claude/skills/`). How the system is shaped to grow (layers, stores, telemetry) is in [architecture.md](architecture.md), which wins where the two differ.
 
 **Status (2026-12-10):** done, except what waits on a decision in section 9: the per-worker test database (step 6), and everything that needs CI (scanning in 0.8, the spec check in 6c, building images in 0.10). The server steps in `deploy/README.md` are done on the server itself.
 
@@ -11,7 +11,8 @@ Run these steps once. Step 0 scaffolds the apps; steps 1 to 8 prepare tests and 
 | Part | Choice |
 | --- | --- |
 | `apps/api` | NestJS, Postgres, Prisma, `/v1` prefix from the start; a worker process from the same code |
-| Queue and cache | Redis, BullMQ, `@nestjs/cache-manager` |
+| Queue and cache | Two Redis instances (queues and sessions; cache), BullMQ, `@nestjs/cache-manager` |
+| Telemetry | OpenTelemetry over OTLP, off unless an endpoint is set |
 | `apps/dashboard`, `apps/admin` | Vite, React, TanStack Router, TanStack Query; static SPAs |
 | Auth | Session cookie issued by the API; roles `customer` and `staff`; admin on its own subdomain |
 | App i18n | `packages/i18n`; English and Arabic, `<html lang/dir>` switched at runtime (no reload) |
@@ -29,16 +30,23 @@ API (`apps/api/src/`):
 main.ts, app.module.ts
 config/                  # env schema and validation
 common/                  # ErrorResponse, pagination, filters, guards, interceptors
-infra/                   # database, queue, cache, logger; outside services under providers/<capability>/ (port, adapters, simulator)
+infra/                   # database, queue, cache, logger, telemetry; outside services under providers/<capability>/ (port, adapters, simulator)
+modules/core/<module>/   # business rules more than one group uses, or the worker runs; no controllers
+  <module>.module.ts     # exports the module's public services
+  <module>.jobs.module.ts # its processors; only the worker imports it
+  domain/                # entities, rules, data access
+  jobs/
 modules/<group>/<module>/ # groups: admin (staff, served under /v1/admin/*), public (no session), customer
-  <module>.module.ts     # wires the module's features; exports its public services
-  domain/                # entities, rules, repository; shared inside the module only
+  <module>.module.ts     # wires the module's features
+  domain/                # only what this group alone uses; shared rules are in core
   features/<feature>/
     <feature>.controller.ts
     <feature>.service.ts
     <feature>.dto.ts
     <feature>.spec.ts
 ```
+
+Imports inside a module are relative; anything outside it is imported from `@/` (= `src/`).
 
 Dashboard and admin (`apps/<app>/src/`):
 
@@ -55,7 +63,7 @@ modules/<module>/
 Components used by two or more apps live in `packages/ui` (`@orvia/ui/app`), not in an app (`frontend` skill).
 
 
-- API: three groups, `admin/` (staff, served under `/v1/admin/*`), `public/` (no session) and `customer/`. The modules in each are the folders under `apps/api/src/modules/<group>/`; what each does is in `docs/features/`.
+- API: `core/` for the business rules, and three groups by who calls: `admin/` (staff, served under `/v1/admin/*`), `public/` (no session) and `customer/`. The modules in each are the folders under `apps/api/src/modules/<group>/`; what each does is in `docs/features/`. Why and the import direction: [architecture.md](architecture.md).
 - API groups are isolated: each has its own session cookie, guard and allowed origins (`ADMIN_ORIGINS` for `admin/`), and its own Swagger UI (`/docs/admin`, `/docs`).
 - Dashboard and admin: the modules are the folders under `apps/<app>/src/modules/`.
 
@@ -65,12 +73,13 @@ Scaffold each module empty, plus one example feature per app (`approvals/submit-
 
 1. A feature never imports from another feature. Shared code goes in the module's `domain/` (API) or `shared/` (React).
 2. A module is used by others only through its public surface: exported services in `<module>.module.ts`, or `index.ts` in React.
-3. One feature, one doc in `docs/features/`.
-4. Feature flags gate a feature folder, not a whole module.
+3. API: `core` never imports a group, and the groups never import each other. The worker imports `core` only.
+4. One feature, one doc in `docs/features/`.
+5. Feature flags gate a feature folder, not a whole module.
 
 ### 0.4 Packages to add
 
-- `packages/config` (`@orvia/config`): shared tsconfig presets and ESLint config. It enforces rules 1 and 2 with `eslint-plugin-boundaries` (or `no-restricted-imports`), so a cross-feature import fails lint.
+- `packages/config` (`@orvia/config`): shared tsconfig presets and ESLint config. It enforces rules 1 to 3 with its own `module-boundaries` rule, so a cross-feature or cross-group import fails lint.
 - `packages/i18n` (`@orvia/i18n`): UI strings for dashboard and admin in `en` and `ar`, plus `dir` helpers. Landing copy stays in `@orvia/content`.
 - `packages/api-client` and `packages/testing`: see steps 6b and 6c.
 
@@ -92,20 +101,20 @@ Covers the API in production. The logger is set up in step 8.
 
 1. **Health checks.** `modules/public/health` with `@nestjs/terminus`: `GET /health` (liveness, no dependencies) and `GET /health/ready` (database and other required services). Both are excluded from request logs (step 8.3).
 2. **Uptime.** An external uptime check calls `/health/ready` and the landing root every minute and alerts on failure. The tool is not decided (see section 9).
-3. **Errors.** The global exception filter logs every 5xx with its `requestId`. The error tracker is not decided (see section 9).
+3. **Errors and traces.** The global exception filter logs every 5xx with its `requestId` and records it on the request's trace. Traces leave as OTLP (decided 2026-12-14, [architecture.md](architecture.md)); which service receives them is not decided (see `later-decisions.md`).
 4. **Metrics.** Request count, latency and error rate per route, plus process memory and event-loop lag. Start with the admin `monitoring` module reading from the database and logs. A metrics store is only added if that becomes too slow (see section 9).
 5. **Admin view.** The admin `monitoring` module shows API health, recent errors, deploy status of the landing (last publish and hook result) and usage per workspace.
 6. **Alerts.** Start with alerts on: `/health/ready` failing, 5xx rate above a threshold, and a failed landing refresh hook. The thresholds and the alert channel are not decided (see section 9).
 
 ### 0.7 Queue and cache
 
-One Redis serves both. Locally it runs in Docker (step 0.9).
+Two Redis instances (decided 2026-12-14): one for queues and sessions, which never drops a key, and one for the cache and rate-limit windows, which may drop any key. What goes where: [architecture.md](architecture.md). Locally both run in Docker (step 0.9).
 
 1. **Queue.** BullMQ through `@nestjs/bullmq`. Anything slow or retryable runs as a job, not in the request: the team's work, emails, the landing refresh hook, payment webhooks.
 2. **Worker process.** Same codebase as the API, separate entry point (`apps/api/src/worker.ts`) and separate process, so jobs never slow down requests and each scales on its own. The API only adds jobs; the worker only runs them.
 3. **Job rules.** Every job has a retry limit with backoff, is safe to run twice (idempotent), and carries the `requestId` that created it, for logs. Jobs that fail after the last retry are kept, not dropped.
-4. **Where queues live.** Each module declares its own queues and processors in its folder (`modules/<module>/jobs/`). Queue names are `<module>.<job>`, for example `content.refresh-landing`.
-5. **Cache.** `@nestjs/cache-manager` on the same Redis. Cache reads only, always with a TTL, and keys prefixed by module (`<module>:<key>`). The database stays the source of truth: losing the cache must never lose data.
+4. **Where queues live.** Each module declares its own queues and processors in its core folder (`modules/core/<module>/jobs/`). Queue names are `<module>.<job>`, for example `content.refresh-landing`.
+5. **Cache.** `@nestjs/cache-manager` on the cache Redis. Cache reads only, always with a TTL, and keys prefixed by module (`<module>:<key>`). The database stays the source of truth: losing the cache must never lose data.
 6. **Monitoring.** Queue depth, failed jobs and worker liveness go into `/health/ready` and the admin `monitoring` module (step 0.6). The admin can re-run a failed job.
 
 ### 0.8 Security basics
@@ -116,7 +125,7 @@ Set these up with the scaffold, before the first feature.
 2. **CORS.** Allow only the dashboard and admin origins of the current environment, from an env var. Never `*` with credentials.
 3. **Sessions.** Cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, scoped to the API domain. Sessions are stored server side (Redis) so they can be revoked.
 4. **CSRF.** Required because auth uses cookies. Every state-changing request must carry a CSRF token (double-submit cookie, sent as a header by `@orvia/api-client`). The API rejects requests without it.
-5. **Rate limiting.** `@nestjs/throttler` with Redis storage, so limits hold across API instances. A global default per IP, and stricter limits on login, sign-up, password reset and public CMS reads.
+5. **Rate limiting.** `@nestjs/throttler` with Redis storage (the cache instance), so limits hold across API instances. A global default per IP, and stricter limits on login, sign-up, password reset and public CMS reads.
 6. **Input.** A global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted`, so unknown fields are rejected.
 7. **Secrets.** Locally: `.env` files, git-ignored, with a committed `.env.example`. Staging and production: root-only env files on the server, never in the repo (step 0.10). The config module (step 0.9) refuses to start if a required secret is missing.
 8. **CI scanning.** Dependency audit (`pnpm audit` or Dependabot/Renovate), secret scanning (gitleaks or GitHub secret scanning), and a lockfile check. Block merges on high-severity findings.
@@ -158,7 +167,7 @@ On the VPS, everything runs with Docker Compose (`deploy/compose.prod.yml`):
 - `proxy`: Caddy, the only service with open ports. Routes `api.<domain>` to the API and `<domain>` to the landing.
 - `api` and `worker`: the same image, two commands (step 0.7).
 - `landing`: the Next server (`apps/landing/Dockerfile`).
-- `postgres` and `redis`: private network only, never exposed to the internet.
+- `postgres`, `redis` and `redis-cache`: private network only, never exposed to the internet.
 
 Server rules:
 
@@ -413,6 +422,4 @@ Not decided. Ask before setting up any of these, because each one changes the se
 - **API mocking tool for dashboard and admin tests:** MSW is the usual choice. Not chosen yet.
 - **Coverage thresholds:** none set. Review the must-have areas in the testing skill first.
 - **Log shipping and retention** (step 8): where logs go, and how long they are kept.
-- **Error tracker:** whether Sentry or a similar tool runs alongside the logs.
-- **OpenTelemetry:** whether tracing is added later. If it is, `requestId` is the correlation point.
 - **IP addresses in security logs:** whether they are kept, and for how long.

@@ -1,4 +1,4 @@
-import { SESSION_MAX_MS } from "../../src/modules/admin/auth/auth.module";
+import { SESSION_MAX_MS } from "@/modules/admin/auth/auth.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 describe("Staff login (integration)", () => {

@@ -18,6 +18,8 @@ const resend = {
   EMAIL_PROVIDER_API_KEY: "re_test_key",
   EMAIL_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==",
 };
+/** Outside local the cache has its own Redis. */
+const stores = { CACHE_REDIS_URL: "redis://redis-cache:6379" };
 /** Outside local the dashboard address must be https. */
 const dashboard = { DASHBOARD_URL: "https://app.example.com" };
 const origins = {
@@ -29,7 +31,7 @@ describe("validateEnv", () => {
   it("requires the webhook secret with resend outside local, in Resend's shape", () => {
     const prod = {
       ...base,
-      ...resend,
+      ...resend, ...stores,
       ...noSimulations,
       ...dashboard,
       ...origins,
@@ -61,7 +63,7 @@ describe("validateEnv", () => {
     ).toThrow(/CORS_ORIGINS: must be https/);
     const prod = {
       ...base,
-      ...resend,
+      ...resend, ...stores,
       ...noSimulations,
       ...dashboard,
       ...origins,
@@ -73,7 +75,7 @@ describe("validateEnv", () => {
   it("requires ADMIN_ORIGINS outside local, each also in CORS_ORIGINS", () => {
     const prod = {
       ...base,
-      ...resend,
+      ...resend, ...stores,
       ...noSimulations,
       ...dashboard,
       APP_ENV: "production",
@@ -116,7 +118,7 @@ describe("validateEnv", () => {
     );
     // Off is the default: a config that never mentions the switch simulates nothing.
     expect(() =>
-      validateEnv({ ...base, ...noSimulations, ...resend, PAYMENTS_GLOBAL_PROVIDER: "simulated" }),
+      validateEnv({ ...base, ...noSimulations, ...resend, ...stores, PAYMENTS_GLOBAL_PROVIDER: "simulated" }),
     ).toThrow(/PAYMENTS_GLOBAL_PROVIDER: simulated needs/);
   });
 
@@ -142,7 +144,7 @@ describe("validateEnv", () => {
   });
 
   it("refuses simulations in production, and so every simulator", () => {
-    const prod = { ...base, ...resend, ...dashboard, ...origins, APP_ENV: "production" };
+    const prod = { ...base, ...resend, ...stores, ...dashboard, ...origins, APP_ENV: "production" };
     expect(() => validateEnv(prod)).toThrow(/SIMULATIONS_ENABLED: must be off in production/);
     expect(() =>
       validateEnv({ ...prod, ...noSimulations, PAYMENTS_EGYPT_PROVIDER: "simulated" }),
@@ -191,10 +193,40 @@ describe("DASHBOARD_URL", () => {
   });
 
   it("must be https outside local", () => {
-    const prod = { ...base, ...resend, ...noSimulations, ...origins, APP_ENV: "production" };
+    const prod = { ...base, ...resend, ...stores, ...noSimulations, ...origins, APP_ENV: "production" };
     expect(() => validateEnv({ ...prod, DASHBOARD_URL: "http://app.example.com" })).toThrow(
       /DASHBOARD_URL: must be https/,
     );
     expect(validateEnv({ ...prod, ...dashboard }).DASHBOARD_URL).toBe("https://app.example.com");
+  });
+});
+
+describe("CACHE_REDIS_URL", () => {
+  const prod = { ...base, ...resend, ...stores, ...noSimulations, ...dashboard, ...origins, APP_ENV: "production" };
+
+  it("falls back to REDIS_URL locally", () => {
+    expect(validateEnv(base).CACHE_REDIS_URL).toBe(base.REDIS_URL);
+    expect(validateEnv({ ...base, CACHE_REDIS_URL: "" }).CACHE_REDIS_URL).toBe(base.REDIS_URL);
+  });
+
+  it("is required outside local, and must be another Redis", () => {
+    expect(() => validateEnv({ ...prod, CACHE_REDIS_URL: "" })).toThrow(/CACHE_REDIS_URL: required outside local/);
+    expect(() => validateEnv({ ...prod, CACHE_REDIS_URL: base.REDIS_URL })).toThrow(/CACHE_REDIS_URL: must be a different Redis/);
+    expect(validateEnv({ ...prod, CACHE_REDIS_URL: "redis://redis-cache:6379" }).CACHE_REDIS_URL).toBe("redis://redis-cache:6379");
+  });
+});
+
+describe("database pool and telemetry", () => {
+  it("has defaults, and telemetry is off unless an endpoint is set", () => {
+    const env = validateEnv({ ...base, TELEMETRY_OTLP_ENDPOINT: "" });
+    expect(env.DATABASE_POOL_MAX).toBe(10);
+    expect(env.DATABASE_STATEMENT_TIMEOUT_MS).toBe(30_000);
+    expect(env.TELEMETRY_OTLP_ENDPOINT).toBeUndefined();
+    expect(env.TELEMETRY_SAMPLE_RATIO).toBe(1);
+  });
+
+  it("refuses a pool of 0 and a sample ratio above 1", () => {
+    expect(() => validateEnv({ ...base, DATABASE_POOL_MAX: "0" })).toThrow(/DATABASE_POOL_MAX/);
+    expect(() => validateEnv({ ...base, TELEMETRY_SAMPLE_RATIO: "2" })).toThrow(/TELEMETRY_SAMPLE_RATIO/);
   });
 });

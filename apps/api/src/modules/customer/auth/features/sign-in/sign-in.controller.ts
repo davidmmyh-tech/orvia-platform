@@ -12,14 +12,10 @@ import {
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { PinoLogger } from "nestjs-pino";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { Public } from "../../../../../common/security/public";
-import { AppConfig } from "../../../../../config/app-config";
-import { CustomerAuthEvent } from "../../domain/auth.events";
-import type { AuthenticatedUser } from "../../domain/authenticated-user";
-import { CurrentUser } from "../../domain/decorators";
-import { clearCustomerSessionCookie, CUSTOMER_SESSION_COOKIE, setCustomerSessionCookie } from "../../domain/session-cookie";
-import { UserSessionStore } from "../../domain/user-session.store";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { Public } from "@/common/security/public";
+import { AppConfig } from "@/config/app-config";
+import { type AuthenticatedUser, clearCustomerSessionCookie, CurrentUser, CUSTOMER_SESSION_COOKIE, CustomerAuthEvent, setCustomerSessionCookie, UserSessionStore } from "@/modules/core/auth/auth.module";
 import { SignInDto } from "./sign-in.dto";
 import { SignInService } from "./sign-in.service";
 

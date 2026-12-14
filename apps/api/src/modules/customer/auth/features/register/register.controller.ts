@@ -1,8 +1,8 @@
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { Public } from "../../../../../common/security/public";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { Public } from "@/common/security/public";
 import { EmailOnlyDto, RegisterDto } from "./register.dto";
 import { RegisterService } from "./register.service";
 

@@ -1,10 +1,10 @@
-import { AI_ACCOUNT } from "../../src/infra/providers/ai-account/ai-account.port";
-import { SIMULATED_BALANCE_MICRO_USD, type SimulatedAiAccount } from "../../src/infra/providers/ai-account/adapters/simulated-ai-account.adapter";
-import { EMAIL_PROVIDER } from "../../src/infra/providers/email/email-provider.port";
-import type { SimulatedEmailProvider } from "../../src/infra/providers/email/adapters/simulated-email.adapter";
-import { ProviderErrorCode, ProviderRejected } from "../../src/infra/providers/provider-error";
-import { StaffAlerts } from "../../src/infra/alerts/alerts.module";
-import { AiBalance } from "../../src/modules/customer/ai/ai.module";
+import { AI_ACCOUNT } from "@/infra/providers/ai-account/ai-account.port";
+import { SIMULATED_BALANCE_MICRO_USD, type SimulatedAiAccount } from "@/infra/providers/ai-account/adapters/simulated-ai-account.adapter";
+import { EMAIL_PROVIDER } from "@/infra/providers/email/email-provider.port";
+import type { SimulatedEmailProvider } from "@/infra/providers/email/adapters/simulated-email.adapter";
+import { ProviderErrorCode, ProviderRejected } from "@/infra/providers/provider-error";
+import { StaffAlerts } from "@/infra/alerts/alerts.module";
+import { AiBalance } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

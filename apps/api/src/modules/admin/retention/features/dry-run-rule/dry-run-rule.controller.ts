@@ -1,10 +1,9 @@
 import { Controller, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
 import { ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
-import { Retention } from "../../domain/retention";
-import { RetentionRunDto, toRun } from "../../domain/retention.dto";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
+import { Retention, RetentionRunDto, toRun } from "@/modules/core/retention/retention.module";
 
 @ApiTags("retention", "admin")
 @ApiCookieAuth("orvia_staff_session")

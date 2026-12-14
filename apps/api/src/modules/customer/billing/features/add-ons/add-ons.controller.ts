@@ -1,10 +1,9 @@
 import { Body, Controller, Get, HttpStatus, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiPaymentRequiredResponse, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { AccountAccess, CurrentMember, DuringDeletion, type Membership } from "../../../accounts/accounts.module";
-import { AddOnPurchaseDto, AddOnsDto, BuyAddOnDto } from "../../domain/billing.dto";
-import { AddOns } from "../../domain/add-ons";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { AccountAccess, CurrentMember, DuringDeletion, type Membership } from "@/modules/core/accounts/accounts.module";
+import { AddOnPurchaseDto, AddOns, AddOnsDto, BuyAddOnDto } from "@/modules/core/billing/billing.module";
 
 /** Add-ons (add-ons-and-credits.md): more people, workspaces or AI credits, on top of the plan, for good. */
 @ApiTags("billing")

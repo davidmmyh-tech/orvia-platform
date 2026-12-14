@@ -1,15 +1,15 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../common/errors/error-codes";
-import type { AiModelRate, AiSetting } from "../../../../generated/prisma/client";
-import { AuditAction, AuditLog, AuditTarget, staffActor } from "../../../../infra/audit/audit.module";
-import { Clock } from "../../../../infra/clock/clock";
-import { PrismaService } from "../../../../infra/database/prisma.service";
-import { TEXT_MODEL, type TextModelSlot } from "../../../../infra/providers/ai/text-model.port";
-import { AI_ACCOUNT, type AiAccountSlot } from "../../../../infra/providers/ai-account/ai-account.port";
-import { ProviderError, ProviderRejected } from "../../../../infra/providers/provider-error";
-import { AI_SETTING_ID, AiBalance, AiGate, AiRates, utcDay } from "../../../customer/ai/ai.module";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import type { AiModelRate, AiSetting } from "@/generated/prisma/client";
+import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { TEXT_MODEL, type TextModelSlot } from "@/infra/providers/ai/text-model.port";
+import { AI_ACCOUNT, type AiAccountSlot } from "@/infra/providers/ai-account/ai-account.port";
+import { ProviderError, ProviderRejected } from "@/infra/providers/provider-error";
+import { AI_SETTING_ID, AiBalance, AiGate, AiRates, utcDay } from "@/modules/core/ai/ai.module";
 import type { AiBalanceCheckDto, AiModelOptionsDto, AiModelRatesDto, AiRatesRefreshDto, AiSettingDto, AiSettingsStateDto, SetAiSettingsDto } from "./ai-settings.dto";
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;

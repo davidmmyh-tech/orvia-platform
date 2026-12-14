@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsEmail, MaxLength } from "class-validator";
-import type { PendingSignup } from "../../../../generated/prisma/client";
-import { Locale } from "../../../../generated/prisma/enums";
+import type { PendingSignup } from "@/generated/prisma/client";
+import { Locale } from "@/generated/prisma/enums";
 
 /** A sign-up waiting for its email link, as staff see it. Never its password or token. */
 export class PendingSignupDto {

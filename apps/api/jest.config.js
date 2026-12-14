@@ -13,7 +13,8 @@ const shared = {
   testEnvironmentOptions: { customExportConditions: ["orvia-source", "node", "node-addons"] },
   moduleFileExtensions: ["ts", "js", "json"],
   // Relative ".js" imports (the generated Prisma client) point at .ts sources in tests.
-  moduleNameMapper: { "^(\\.{1,2}/.*)\\.js$": "$1" },
+  // "@/" is src/ (tsconfig paths).
+  moduleNameMapper: { "^(\\.{1,2}/.*)\\.js$": "$1", "^@/(.*)$": "<rootDir>/src/$1" },
   transform: { "^.+\\.ts$": ["ts-jest", { tsconfig: "tsconfig.spec.json" }] },
   setupFiles: ["<rootDir>/test/setup-env.ts"],
 };

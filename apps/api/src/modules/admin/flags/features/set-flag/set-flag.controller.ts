@@ -9,14 +9,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "../../../auth/auth.module";
-import { FeatureFlags } from "../../domain/feature-flags";
-import { FlagDto, SetFlagDto, toFlag } from "../../domain/flag.dto";
-import { FLAG_KEYS, isFlagKey } from "../../domain/flag-registry";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
+import { FeatureFlags, FLAG_KEYS, FlagDto, isFlagKey, SetFlagDto, toFlag } from "@/modules/core/flags/flags.module";
 
 @ApiTags("flags", "admin")
 @ApiCookieAuth("orvia_staff_session")

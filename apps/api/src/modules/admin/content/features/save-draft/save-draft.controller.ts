@@ -13,19 +13,15 @@ import {
 import type { ContentKey } from "@orvia/content/schemas";
 import { IsInt, IsObject, Min } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
-import { AppException } from "../../../../../common/errors/app-exception";
-import { ErrorCode } from "../../../../../common/errors/error-codes";
-import { ErrorResponse } from "../../../../../common/errors/error-response";
-import { ApiDataResponse } from "../../../../../common/responses/api-data-response";
-import type { Prisma } from "../../../../../generated/prisma/client";
-import { Clock } from "../../../../../infra/clock/clock";
-import { PrismaService } from "../../../../../infra/database/prisma.service";
-import { type AuthenticatedStaff, CurrentStaff } from "../../../auth/auth.module";
-import { ContentEntryDto, entryInclude, toEntry } from "../../domain/content-entry.dto";
-import { ApiContentKeyParam, ContentKeyPipe } from "../../domain/content-key";
-import { draftConflict } from "../../domain/content-publisher";
-import { parseContent } from "../../domain/content-validation";
-import { ContentEvent } from "../../domain/content.events";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import type { Prisma } from "@/generated/prisma/client";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { type AuthenticatedStaff, CurrentStaff } from "@/modules/admin/auth/auth.module";
+import { ApiContentKeyParam, ContentEntryDto, ContentEvent, ContentKeyPipe, draftConflict, entryInclude, parseContent, toEntry } from "@/modules/core/content/content.module";
 
 export class SaveDraftDto {
   @ApiProperty({ description: "The draftVersion the editor loaded. Refused with content_draft_conflict if someone saved since.", example: 3, minimum: 1 })
