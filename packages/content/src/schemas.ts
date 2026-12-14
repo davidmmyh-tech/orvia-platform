@@ -186,7 +186,7 @@ export const publicPackageSchema = z.strictObject({
   key: packageKeySchema,
   name: localizedTextSchema(40),
   description: localizedTextSchema(200),
-  limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema }),
+  limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema, storageMb: limitSchema }),
   rollover: z.strictObject({ enabled: z.boolean(), cap: z.number().int().nullable() }),
   prices: z.array(priceSchema),
   card: packageCardSchema,
@@ -209,7 +209,7 @@ export type TrialCard = z.infer<typeof trialCardSchema>;
 /** The trial as the landing shows it: only while the trial is on and its card is shown. */
 export const publicTrialSchema = z.strictObject({
   days: z.number().int().min(1),
-  limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema }),
+  limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema, storageMb: limitSchema }),
   card: trialCardSchema,
 });
 export type PublicTrial = z.infer<typeof publicTrialSchema>;

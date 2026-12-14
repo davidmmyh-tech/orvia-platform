@@ -24,7 +24,7 @@ export function accountsFixtures(t: () => TestApp, options: { trial?: boolean } 
     const ownerMember = await t().prisma.accountMember.create({ data: { accountId: created.id, userId: owner.id, role: "owner", createdAt: t().clock.now() } });
     if (options.trial) {
       const now = t().clock.now();
-      const unlimited = { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: true } };
+      const unlimited = { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: { unlimited: true } };
       await t().prisma.accountTrial.create({ data: { accountId: created.id, startsAt: now, endsAt: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000), days: 365, limits: unlimited } });
     }
     const workspaces = [];

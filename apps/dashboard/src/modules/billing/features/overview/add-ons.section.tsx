@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import { useT } from "@/lib/i18n";
-import type { AddOnOffer, LimitFeature } from "../../shared/billing.service";
+import type { AddOnOffer, AddOnFeature } from "../../shared/billing.service";
 import { useAddOnText } from "../../shared/use-add-on-text";
 import { useBillingFormat } from "../../shared/use-billing-format";
 import { BuyAddOnDialog } from "./buy-add-on.dialog";
@@ -22,7 +22,7 @@ export function AddOnsSection({
 }: {
   accountId: string;
   isOwner: boolean;
-  buy?: LimitFeature | null;
+  buy?: AddOnFeature | null;
   onBuyClosed?: () => void;
 }) {
   const { t } = useT();

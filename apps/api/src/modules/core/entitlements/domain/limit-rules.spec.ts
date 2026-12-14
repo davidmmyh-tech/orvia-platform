@@ -1,4 +1,4 @@
-import { allows, parseLimits, planSource, trialRunning, withAddOns, withOverrides } from "./limit-rules";
+import { allows, BYTES_PER_MB, parseLimits, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides } from "./limit-rules";
 
 const now = new Date("2026-06-10T12:00:00Z");
 const later = new Date("2026-06-11T12:00:00Z");
@@ -44,6 +44,7 @@ describe("limit rules", () => {
       users: { unlimited: false, max: 2 },
       workspaces: { unlimited: false, max: 0 },
       aiCredits: { unlimited: false, max: 0 },
+      storageMb: { unlimited: false, max: 0 },
     });
   });
 
@@ -54,6 +55,31 @@ describe("limit rules", () => {
 
   it("add-ons add to a limited feature and leave unlimited ones as they are", () => {
     const base = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 } });
-    expect(withAddOns(base, { users: 2, workspaces: 4 })).toEqual({ users: { unlimited: false, max: 5 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 } });
+    expect(withAddOns(base, { users: 2, workspaces: 4 })).toEqual({ users: { unlimited: false, max: 5 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 0 } });
+  });
+
+  describe("storage", () => {
+    const oneGb = { unlimited: false as const, max: 1024 };
+
+    it("allows up to the limit to the byte, and refuses one byte more", () => {
+      const limit = 1024 * BYTES_PER_MB;
+      expect(storageLimitBytes(oneGb)).toBe(limit);
+      expect(storageAllows(oneGb, limit - 10, 10)).toBe(true);
+      expect(storageAllows(oneGb, limit - 10, 11)).toBe(false);
+      expect(storageAllows(oneGb, limit, 1)).toBe(false);
+    });
+
+    it("a limit of 0 refuses every file, and unlimited refuses none", () => {
+      expect(storageAllows({ unlimited: false, max: 0 }, 0, 1)).toBe(false);
+      expect(storageAllows({ unlimited: true }, 10 ** 12, 10 ** 9)).toBe(true);
+      expect(storageLimitBytes({ unlimited: true })).toBeNull();
+    });
+
+    it("shows whole MB in use, rounded up", () => {
+      expect(usedMb(0)).toBe(0);
+      expect(usedMb(1)).toBe(1);
+      expect(usedMb(BYTES_PER_MB)).toBe(1);
+      expect(usedMb(BYTES_PER_MB + 1)).toBe(2);
+    });
   });
 });

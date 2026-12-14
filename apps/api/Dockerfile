@@ -23,6 +23,8 @@ FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
+# Where the files volume is mounted: a new volume takes this folder's owner, so the app can write to it.
+RUN mkdir -p /data/storage && chown node:node /data/storage
 USER node
 EXPOSE 4000
 # API by default. The worker runs: node dist/worker.js. Migrations: npx prisma migrate deploy.

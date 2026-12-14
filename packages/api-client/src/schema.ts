@@ -2736,6 +2736,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's files
+         * @description Newest first, 50 a page, with what the workspace takes in storage. Thumbnails are not listed: ask a file's content with `variant=thumbnail`. Works with `brand_assets` off.
+         */
+        get: operations["files_list"];
+        put?: never;
+        /**
+         * Upload a file
+         * @description One image as `multipart/form-data`, at most 10 MB. Its type is read from its content: a logo is PNG or WebP, a photo JPEG, PNG or WebP. It is stored re-encoded, without the camera's metadata, with a thumbnail. Counts against the account's storage, thumbnail included.
+         */
+        post: operations["files_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/files/{fileId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A file's bytes
+         * @description The image itself, or its thumbnail with `variant=thumbnail`. Sent through the API after the access check; there is no public link. With `download=1` it is sent as a download.
+         */
+        get: operations["files_content"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a file
+         * @description The file and its thumbnail go, and their space is given back at once. It cannot be undone.
+         */
+        delete: operations["files_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/flags": {
         parameters: {
             query?: never;
@@ -3470,7 +3534,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -3915,6 +3979,8 @@ export interface components {
             workspaces: components["schemas"]["LimitDto"] | null;
             /** @description AI credits each month. Null: not set yet (drafts only). */
             aiCredits: components["schemas"]["LimitDto"] | null;
+            /** @description Storage for the account's files, in MB. Null: not set yet (drafts only). */
+            storageMb: components["schemas"]["LimitDto"] | null;
         };
         RolloverDto: {
             /**
@@ -4118,6 +4184,8 @@ export interface components {
             workspaces: components["schemas"]["LimitValueDto"];
             /** @description Monthly AI credits during the trial (add-ons-and-credits.md). */
             aiCredits: components["schemas"]["LimitValueDto"];
+            /** @description Storage for the account's files during the trial, in MB (files-and-storage.md). */
+            storageMb: components["schemas"]["LimitValueDto"];
         };
         TrialSettingDto: {
             enabled: boolean;
@@ -4208,9 +4276,9 @@ export interface components {
             updatedBy: string | null;
         };
         /** @enum {string} */
-        LimitFeature: "users" | "workspaces" | "aiCredits";
+        AddOnFeature: "users" | "workspaces" | "aiCredits";
         AddOnSalesDto: {
-            feature: components["schemas"]["LimitFeature"];
+            feature: components["schemas"]["AddOnFeature"];
             region: components["schemas"]["PriceRegion"];
             /**
              * @description Purchases confirmed.
@@ -4280,7 +4348,7 @@ export interface components {
             ar: string;
         };
         PaymentAddOnDto: {
-            feature: components["schemas"]["LimitFeature"];
+            feature: components["schemas"]["AddOnFeature"];
             /** @example 2 */
             quantity: number;
             /** @description Credit packs: the credits in all. */
@@ -4626,13 +4694,15 @@ export interface components {
          * @enum {string}
          */
         PlanSource: "subscription" | "trial" | "none";
+        /** @enum {string} */
+        LimitFeature: "users" | "workspaces" | "aiCredits" | "storageMb";
         UsageRowDto: {
             /** @example workspaces */
             feature: components["schemas"]["LimitFeature"];
             /** @description Null when the account has no plan. */
             limit: components["schemas"]["LimitValueDto"] | null;
             /**
-             * @description In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.
+             * @description In use now: members plus invites still waiting, workspaces, or whole MB of storage (rounded up; `storage` has the bytes). Null for AI credits: see `credits`.
              * @example 2
              */
             used: number | null;
@@ -4668,6 +4738,20 @@ export interface components {
              */
             nextResetAt: string | null;
         };
+        StorageUsageDto: {
+            /**
+             * @description Bytes its workspaces' files take, variants and uploads in progress included.
+             * @example 52428800
+             */
+            usedBytes: number;
+            /**
+             * @description The plan's storage in bytes. Null: unlimited, or no plan (see `unlimited`).
+             * @example 1073741824
+             */
+            limitBytes: number | null;
+            /** @description Storage is unlimited: nothing is refused for space. */
+            unlimited: boolean;
+        };
         UsageDto: {
             /**
              * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
@@ -4681,6 +4765,7 @@ export interface components {
             trialEndsAt: string | null;
             features: components["schemas"]["UsageRowDto"][];
             credits: components["schemas"]["CreditsDto"];
+            storage: components["schemas"]["StorageUsageDto"];
         };
         LimitOverrideDto: {
             feature: components["schemas"]["LimitFeature"];
@@ -4695,7 +4780,7 @@ export interface components {
         AccountAddOnDto: {
             /** Format: uuid */
             id: string;
-            feature: components["schemas"]["LimitFeature"];
+            feature: components["schemas"]["AddOnFeature"];
             /**
              * @description How many: people, workspaces or packs.
              * @example 2
@@ -6218,7 +6303,7 @@ export interface components {
          */
         AddOnUnavailableReason: "no_plan" | "unlimited" | "not_sold";
         AddOnOfferDto: {
-            feature: components["schemas"]["LimitFeature"];
+            feature: components["schemas"]["AddOnFeature"];
             /**
              * @description One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.
              * @example 9900
@@ -6257,7 +6342,7 @@ export interface components {
         };
         BuyAddOnDto: {
             /** @description users and workspaces add to the limit; aiCredits buys credit packs. */
-            feature: components["schemas"]["LimitFeature"];
+            feature: components["schemas"]["AddOnFeature"];
             /**
              * @description How many people, workspaces or packs.
              * @example 2
@@ -6679,6 +6764,71 @@ export interface components {
             /** @description A key product goes first in what the team reads. */
             isKey: boolean;
         };
+        /** @enum {string} */
+        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model";
+        WorkspaceFileDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["WorkspaceFileKind"];
+            /**
+             * @description The name it was uploaded with, for people to recognise it. Null for files the team made.
+             * @example classic-tote.jpg
+             */
+            name: string | null;
+            /** @example image/jpeg */
+            mimeType: string;
+            /**
+             * @description What it takes in storage, in bytes: the file and its variants.
+             * @example 1482113
+             */
+            sizeBytes: number;
+            /** @example 2400 */
+            width: number | null;
+            /** @example 1600 */
+            height: number | null;
+            /** @description A thumbnail can be asked for (`variant=thumbnail`). */
+            hasThumbnail: boolean;
+            /**
+             * @description Who uploaded it. Null once that person is deleted, and for files the team made.
+             * @example Test Owner
+             */
+            uploadedByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        WorkspaceFilesPageDto: {
+            /** @description Newest first. */
+            items: components["schemas"]["WorkspaceFileDto"][];
+            /** @example 42 */
+            total: number;
+            /** @example 1 */
+            page: number;
+            /** @example 50 */
+            pageSize: number;
+            /**
+             * @description What this workspace's files take in storage, in bytes.
+             * @example 52428800
+             */
+            workspaceBytes: number;
+            /** @description The caller may upload and delete (the account's owner and admins). */
+            canManage: boolean;
+        };
+        /**
+         * @description `logo`: PNG or WebP. `photo`: JPEG, PNG or WebP.
+         * @enum {string}
+         */
+        UploadKind: "logo" | "photo";
+        UploadFileBodyDto: {
+            /** @description `logo`: PNG or WebP. `photo`: JPEG, PNG or WebP. */
+            kind: components["schemas"]["UploadKind"];
+            /**
+             * Format: binary
+             * @description One image, at most 10 MB. Its type is read from its content, not its name.
+             */
+            file: string;
+        };
+        /** @enum {string} */
+        FileVariant: "thumbnail";
         FlagStatesDto: {
             /**
              * @description Sign-up is open. Off: the sign-up page says it is closed.
@@ -6720,6 +6870,11 @@ export interface components {
              * @example true
              */
             workspace_brief: boolean;
+            /**
+             * @description A workspace's files can be added and deleted. Off: the upload and delete controls are hidden; files stay visible.
+             * @example true
+             */
+            brand_assets: boolean;
         };
         LivenessDto: {
             /**
@@ -6765,6 +6920,8 @@ export interface components {
             workspaces: components["schemas"]["PublicLimitDto"];
             /** @description Per month. */
             aiCredits: components["schemas"]["PublicLimitDto"];
+            /** @description Storage, in MB. */
+            storageMb: components["schemas"]["PublicLimitDto"];
         };
         PublicPriceDto: {
             region: components["schemas"]["PriceRegion"];
@@ -6794,7 +6951,7 @@ export interface components {
         PublicTrialDto: {
             /** @example 14 */
             days: number;
-            /** @description { users, workspaces, aiCredits }, each `{ unlimited: true }` or `{ unlimited: false, max }`. */
+            /** @description { users, workspaces, aiCredits, storageMb }, each `{ unlimited: true }` or `{ unlimited: false, max }`. */
             limits: {
                 [key: string]: unknown;
             };
@@ -15395,6 +15552,317 @@ export interface operations {
             };
             /**
              * @description `not_found`: no such product in this workspace's brief.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    files_list: {
+        parameters: {
+            query?: {
+                /** @description Only this kind. */
+                kind?: "logo" | "photo" | "generated_design" | "generated_model";
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceFilesPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description One of the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    files_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadFileBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceFileDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: no file, or an unknown `kind`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_type_unsupported`: the content is not a type this kind takes. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `file_unreadable`: the image is damaged or too large in pixels. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable`: nothing was stored; try again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    files_content: {
+        parameters: {
+            query?: {
+                /** @description A smaller version in place of the file itself. */
+                variant?: components["schemas"]["FileVariant"];
+                /** @description `1`: sent as a download, with the file's name. */
+                download?: "1";
+            };
+            header?: never;
+            path: {
+                fileId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description One of the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such file in this workspace, or it has no such variant.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    files_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
              *
              *     `not_found`: no such workspace, or the caller cannot open it.
              */

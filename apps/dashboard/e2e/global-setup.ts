@@ -20,7 +20,7 @@ INSERT INTO packages (id, key, status, sort_order, current_version, created_at, 
 INSERT INTO package_versions (id, package_id, version, name, description, limits, created_at)
   VALUES ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000e1', 1,
   '{"en":"Test Starter","ar":"باقة الاختبار"}', '{"en":"A test package.","ar":"باقة اختبار."}',
-  '{"users":{"unlimited":false,"max":3},"workspaces":{"unlimited":false,"max":1},"aiCredits":{"unlimited":false,"max":500}}', now());
+  '{"users":{"unlimited":false,"max":3},"workspaces":{"unlimited":false,"max":1},"aiCredits":{"unlimited":false,"max":500},"storageMb":{"unlimited":false,"max":1024}}', now());
 INSERT INTO package_prices (version_id, region, period, amount, currency) VALUES
   ('00000000-0000-4000-8000-0000000000e2', 'egypt', 'month_1', 34900, 'EGP'),
   ('00000000-0000-4000-8000-0000000000e2', 'global', 'month_1', 4900, 'USD');
@@ -35,7 +35,7 @@ const TEST_AI = `INSERT INTO ai_settings (id, credit_micro_usd, daily_cap_micro_
 
 /** The trial (billing/trial-and-limits.md): 14 days, 10 people, 10 workspaces; its landing card hidden. */
 const TEST_TRIAL = `INSERT INTO trial_settings (id, enabled, days, limits, card, show_on_landing, updated_at) VALUES ('product', true, 14,
-  '{"users":{"unlimited":false,"max":10},"workspaces":{"unlimited":false,"max":10},"aiCredits":{"unlimited":true}}',
+  '{"users":{"unlimited":false,"max":10},"workspaces":{"unlimited":false,"max":10},"aiCredits":{"unlimited":true},"storageMb":{"unlimited":false,"max":1024}}',
   '{"name":{"en":"","ar":""},"description":{"en":"","ar":""},"headline":{"en":"","ar":""},"features":[],"cta":{"en":"","ar":""}}', false, now());`;
 
 export default async function globalSetup(): Promise<void> {
@@ -43,7 +43,7 @@ export default async function globalSetup(): Promise<void> {
   await resetE2eStores(stores);
   runSql(
     stores,
-    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('ai_feedback', true, now()), ('workspace_brief', true, now());`,
+    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('ai_feedback', true, now()), ('workspace_brief', true, now()), ('brand_assets', true, now());`,
   );
   runSql(stores, TEST_PACKAGE);
   runSql(stores, TEST_TRIAL);

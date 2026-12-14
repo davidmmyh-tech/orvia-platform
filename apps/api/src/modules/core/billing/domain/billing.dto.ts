@@ -1,8 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsIn, IsInt, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
-import { BillingPeriod, Currency, LimitFeature, PaymentKind, PaymentPurpose, PaymentStatus, PriceRegion, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
+import { BillingPeriod, Currency, PaymentKind, PaymentPurpose, PaymentStatus, PriceRegion, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
 import { AccountAddOnDto } from "@/modules/core/entitlements/entitlements.module";
-import { MAX_ADD_ON_QUANTITY } from "./add-ons/add-on-rules";
+import { ADD_ON_FEATURES, type AddOnFeature, MAX_ADD_ON_QUANTITY } from "./add-ons/add-on-rules";
 
 const PERIODS = Object.values(BillingPeriod);
 
@@ -28,9 +28,9 @@ export class StartSubscriptionDto {
 }
 
 export class BuyAddOnDto {
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature", description: "users and workspaces add to the limit; aiCredits buys credit packs." })
-  @IsIn(Object.values(LimitFeature))
-  feature: LimitFeature;
+  @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature", description: "users and workspaces add to the limit; aiCredits buys credit packs." })
+  @IsIn(ADD_ON_FEATURES)
+  feature: AddOnFeature;
 
   @ApiProperty({ description: "How many people, workspaces or packs.", minimum: 1, maximum: MAX_ADD_ON_QUANTITY, example: 2 })
   @IsInt()
@@ -142,7 +142,7 @@ export class SubscriptionStateDto {
 
 /** One add-on as this account can buy it now. */
 export class AddOnOfferDto {
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature" }) feature: AddOnFeature;
   @ApiProperty({ type: Number, nullable: true, description: "One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.", example: 9900 }) unitPrice: number | null;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ type: Number, nullable: true, description: "aiCredits: credits in one pack.", example: 500 }) packSize: number | null;
@@ -173,7 +173,7 @@ export class AddOnPurchaseDto {
 }
 
 export class PaymentAddOnDto {
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature" }) feature: AddOnFeature;
   @ApiProperty({ example: 2 }) quantity: number;
   @ApiProperty({ type: Number, nullable: true, description: "Credit packs: the credits in all." }) credits: number | null;
 }

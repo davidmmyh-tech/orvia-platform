@@ -37,6 +37,8 @@ desktop.ini
 
 # simulated email (EMAIL_OUTBOX_DIR)
 .outbox/
+.storage/
+.storage-e2e-*/
 
 # logs
 npm-debug.log*

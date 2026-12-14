@@ -1,25 +1,34 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsInt, IsObject, Max, Min, ValidateNested } from "class-validator";
+import { IsBoolean, IsDefined, IsInt, IsObject, Max, Min, ValidateNested } from "class-validator";
 import { LimitValueDto } from "@/modules/core/entitlements/entitlements.module";
 
 export const MAX_TRIAL_DAYS = 365;
 
 export class TrialLimitsDto {
   @ApiProperty({ type: LimitValueDto, description: "Members plus pending invites." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => LimitValueDto)
   users: LimitValueDto;
 
   @ApiProperty({ type: LimitValueDto })
+  @IsDefined()
   @ValidateNested()
   @Type(() => LimitValueDto)
   workspaces: LimitValueDto;
 
   @ApiProperty({ type: LimitValueDto, description: "Monthly AI credits during the trial (add-ons-and-credits.md)." })
+  @IsDefined()
   @ValidateNested()
   @Type(() => LimitValueDto)
   aiCredits: LimitValueDto;
+
+  @ApiProperty({ type: LimitValueDto, description: "Storage for the account's files during the trial, in MB (files-and-storage.md)." })
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => LimitValueDto)
+  storageMb: LimitValueDto;
 }
 
 export class SetTrialSettingDto {
@@ -90,6 +99,6 @@ export class TrialSettingStateDto {
 
 export class PublicTrialDto {
   @ApiProperty({ example: 14 }) days: number;
-  @ApiProperty({ type: "object", additionalProperties: true, description: "{ users, workspaces, aiCredits }, each `{ unlimited: true }` or `{ unlimited: false, max }`." }) limits: Record<string, unknown>;
+  @ApiProperty({ type: "object", additionalProperties: true, description: "{ users, workspaces, aiCredits, storageMb }, each `{ unlimited: true }` or `{ unlimited: false, max }`." }) limits: Record<string, unknown>;
   @ApiProperty({ type: "object", additionalProperties: true, description: "TrialCard." }) card: Record<string, unknown>;
 }

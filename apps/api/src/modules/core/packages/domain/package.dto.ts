@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { MAX_PRICE_MINOR } from "@orvia/content";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
+import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
 import { BillingPeriod, Currency, PackageStatus, PriceRegion } from "@/generated/prisma/enums";
 import { KEY_PATTERN, MAX_LIMIT } from "./package-rules";
 import { PublicTrialDto } from "./trial-setting.dto";
@@ -91,21 +91,31 @@ export class LimitDto {
 export class LimitsDto {
   @ApiProperty({ type: LimitDto, nullable: true, description: "Members plus pending invites. Null: not set yet (drafts only)." })
   @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @IsDefined()
   @ValidateNested()
   @Type(() => LimitDto)
   users: LimitDto | null;
 
   @ApiProperty({ type: LimitDto, nullable: true, description: "Workspaces. Null: not set yet (drafts only)." })
   @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @IsDefined()
   @ValidateNested()
   @Type(() => LimitDto)
   workspaces: LimitDto | null;
 
   @ApiProperty({ type: LimitDto, nullable: true, description: "AI credits each month. Null: not set yet (drafts only)." })
   @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @IsDefined()
   @ValidateNested()
   @Type(() => LimitDto)
   aiCredits: LimitDto | null;
+
+  @ApiProperty({ type: LimitDto, nullable: true, description: "Storage for the account's files, in MB. Null: not set yet (drafts only)." })
+  @ValidateIf((_: unknown, value: unknown) => value !== null)
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => LimitDto)
+  storageMb: LimitDto | null;
 }
 
 export class RolloverDto {
@@ -362,6 +372,9 @@ export class PublicLimitsDto {
 
   @ApiProperty({ type: PublicLimitDto, description: "Per month." })
   aiCredits: PublicLimitDto;
+
+  @ApiProperty({ type: PublicLimitDto, description: "Storage, in MB." })
+  storageMb: PublicLimitDto;
 }
 
 export class PublicPackageDto {

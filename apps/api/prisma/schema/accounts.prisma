@@ -45,6 +45,7 @@ model User {
   chatsStarted   ChatConversation[] @relation("ChatStartedBy")
   outputFeedback OutputFeedback[]
   briefsUpdated  WorkspaceBrief[]
+  filesUploaded  WorkspaceFile[]
 
   @@map("users")
 }
@@ -98,10 +99,12 @@ model AccountMember {
 }
 
 model Workspace {
-  id        String   @id @default(uuid()) @db.Uuid
-  accountId String   @map("account_id") @db.Uuid
-  name      String
-  createdAt DateTime @map("created_at")
+  id           String   @id @default(uuid()) @db.Uuid
+  accountId    String   @map("account_id") @db.Uuid
+  name         String
+  createdAt    DateTime @map("created_at")
+  /// What its files take in storage, variants and uploads in progress included: a running total, changed with the file rows.
+  storageBytes BigInt   @default(0) @map("storage_bytes")
 
   account        Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
   access         WorkspaceAccess[]
@@ -111,6 +114,7 @@ model Workspace {
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
   briefProducts  BriefProduct[]
+  files          WorkspaceFile[]
 
   @@index([accountId])
   @@map("workspaces")

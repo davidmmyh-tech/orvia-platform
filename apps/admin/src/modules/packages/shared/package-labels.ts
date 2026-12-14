@@ -8,7 +8,7 @@ export const REGION_LABELS: Record<PriceRegion, string> = { egypt: "Egypt (EGP)"
 
 export const PERIOD_LABELS: Record<BillingPeriod, string> = { month_1: "1 month", month_3: "3 months", month_6: "6 months", month_12: "12 months" };
 
-export const LIMIT_LABELS = { users: "Users", workspaces: "Workspaces", aiCredits: "AI credits a month" } as const;
+export const LIMIT_LABELS = { users: "Users", workspaces: "Workspaces", aiCredits: "AI credits a month", storageMb: "Storage (MB)" } as const;
 
 /** What publishing still needs, by the API's field path. */
 export function missingLabel(path: string): string {
@@ -20,6 +20,7 @@ export function missingLabel(path: string): string {
     "limits.users": "Users limit",
     "limits.workspaces": "Workspaces limit",
     "limits.aiCredits": "AI credits limit",
+    "limits.storageMb": "Storage limit",
     "prices.egypt": "A price for Egypt",
     "prices.global": "A price for other countries",
     "card.features": "A feature on the landing card",

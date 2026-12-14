@@ -2,7 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsBoolean, IsDateString, IsInt, IsString, Length, Max, Min, ValidateIf, ValidateNested } from "class-validator";
 import { CreditEntryKind, LimitFeature } from "@/generated/prisma/enums";
-import { PLAN_SOURCES, type PlanSource } from "./limit-rules";
+import { ADD_ON_FEATURES, type AddOnFeature, PLAN_SOURCES, type PlanSource } from "./limit-rules";
 
 /** The largest number a limit can hold, as on packages. */
 export const MAX_LIMIT = 1_000_000;
@@ -27,7 +27,7 @@ export class UsageRowDto {
   @ApiProperty({ type: LimitValueDto, nullable: true, description: "Null when the account has no plan." })
   limit: LimitValueDto | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: "In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.", example: 2 })
+  @ApiProperty({ type: Number, nullable: true, description: "In use now: members plus invites still waiting, workspaces, or whole MB of storage (rounded up; `storage` has the bytes). Null for AI credits: see `credits`.", example: 2 })
   used: number | null;
 
   @ApiProperty({ description: "Staff set this limit for the account; it replaces the plan's." })
@@ -56,6 +56,18 @@ export class CreditsDto {
 
 }
 
+/** The account's file storage, in bytes (files-and-storage.md, Storage limit). */
+export class StorageUsageDto {
+  @ApiProperty({ description: "Bytes its workspaces' files take, variants and uploads in progress included.", example: 52_428_800 })
+  usedBytes: number;
+
+  @ApiProperty({ type: Number, nullable: true, description: "The plan's storage in bytes. Null: unlimited, or no plan (see `unlimited`).", example: 1_073_741_824 })
+  limitBytes: number | null;
+
+  @ApiProperty({ description: "Storage is unlimited: nothing is refused for space." })
+  unlimited: boolean;
+}
+
 /** What an account may add, and what it uses (trial-and-limits.md). */
 export class UsageDto {
   @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).", example: "trial" })
@@ -69,6 +81,9 @@ export class UsageDto {
 
   @ApiProperty({ type: CreditsDto })
   credits: CreditsDto;
+
+  @ApiProperty({ type: StorageUsageDto })
+  storage: StorageUsageDto;
 }
 
 /** One change to an account's credits, with the balances after it. */
@@ -108,7 +123,7 @@ export class LimitOverrideDto {
 /** An add-on an account bought (add-ons-and-credits.md). */
 export class AccountAddOnDto {
   @ApiProperty({ format: "uuid" }) id: string;
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature" }) feature: AddOnFeature;
   @ApiProperty({ description: "How many: people, workspaces or packs.", example: 2 }) quantity: number;
   @ApiProperty({ type: Number, nullable: true, description: "Credit packs: the credits bought." }) credits: number | null;
   @ApiProperty({ format: "uuid" }) paymentId: string;

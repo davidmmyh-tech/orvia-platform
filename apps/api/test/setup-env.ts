@@ -12,6 +12,10 @@ process.env.AI_PROVIDER_SIMULATION_ENABLED = "true";
 // AI replies come from the simulator, never a real model (ai-and-chat.md).
 process.env.AI_TEXT_PROVIDER = "simulated";
 process.env.AI_ACCOUNT_PROVIDER = "simulated";
+// Files stay in memory (forced): tests never write to a local .env's storage folder.
+process.env.STORAGE_PROVIDER_SIMULATION_ENABLED = "true";
+process.env.STORAGE_PROVIDER = "simulated";
+process.env.STORAGE_LOCAL_DIR = "";
 // Forced (not ??=): a real provider or key in the shell or a local .env never reaches the tests.
 process.env.AI_PROVIDER_API_KEY = "";
 process.env.EMAIL_PROVIDER_API_KEY = "";

@@ -16,7 +16,7 @@ describe("PackageDetailPage", () => {
     expect(
       await screen.findByText(/Description in English, Description in Arabic, Users limit/),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Not set")).toHaveLength(3);
+    expect(screen.getAllByText("Not set")).toHaveLength(4);
     expect(screen.getAllByText("Not sold")).toHaveLength(8);
   });
 
@@ -30,6 +30,9 @@ describe("PackageDetailPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit Limits and AI credits" }));
     expect(screen.getByRole("button", { name: "Edit Details" })).toBeDisabled();
     fireEvent.click(screen.getByRole("switch", { name: "Users: unlimited" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Storage (MB): most allowed" }), {
+      target: { value: "2048" },
+    });
     fireEvent.click(screen.getByRole("switch", { name: "Roll over unused credits" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Most credits rolled over" }), {
       target: { value: "250" },
@@ -43,6 +46,7 @@ describe("PackageDetailPage", () => {
         users: { unlimited: true, max: null },
         workspaces: { unlimited: true, max: null },
         aiCredits: { unlimited: false, max: 500 },
+        storageMb: { unlimited: false, max: 2048 },
       },
       rollover: { enabled: true, cap: 250 },
     });

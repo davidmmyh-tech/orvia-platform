@@ -21,7 +21,7 @@ const PACKAGES = "/v1/admin/packages";
 
 const details = {
   description: { en: "A test package.", ar: "باقة اختبار." },
-  limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true, max: null }, aiCredits: { unlimited: false, max: 500 } },
+  limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true, max: null }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } },
   rollover: { enabled: true, cap: 200 },
 };
 const card = { features: [{ en: "One agent", ar: "وكيل واحد" }], cta: { en: "Start", ar: "ابدأ" }, highlighted: true };
@@ -89,7 +89,7 @@ describe("Packages and prices (integration)", () => {
       await create("test-one");
       const pkg = await create("test-two");
       expect(pkg).toMatchObject({ status: "draft", currentVersion: 1, revision: 1, sortOrder: 1, prices: [] });
-      expect(pkg.missing).toEqual(["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "prices.egypt", "prices.global", "card.features", "card.cta.en", "card.cta.ar"]);
+      expect(pkg.missing).toEqual(["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices.egypt", "prices.global", "card.features", "card.cta.en", "card.cta.ar"]);
       expect(await auditOf("package.created")).toHaveLength(2);
     });
 
@@ -281,7 +281,7 @@ describe("Packages and prices (integration)", () => {
       expect(publicPackagesSchema.parse(res.body.data)).toBeTruthy();
       expect(res.body.data.packages.map((p: { key: string }) => p.key)).toEqual(["test-first", "test-second"]);
       expect(res.body.data.packages[0]).toMatchObject({
-        limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 } },
+        limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } },
         rollover: { enabled: true, cap: 200 },
         card,
       });

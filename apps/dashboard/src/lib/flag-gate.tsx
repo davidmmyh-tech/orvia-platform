@@ -14,6 +14,7 @@ const CLOSED = {
   ai_chat: "error.ai_chat_closed",
   ai_feedback: "error.ai_feedback_closed",
   workspace_brief: "error.brief_closed",
+  brand_assets: "error.files_closed",
 } as const satisfies Record<FlagName, string>;
 
 /**

@@ -68,6 +68,13 @@ export const ErrorCode = {
   plan_required: "plan_required",
   // Add-ons and AI credits (docs/features/billing/add-ons-and-credits.md)
   credits_exhausted: "credits_exhausted",
+  // Files and storage (docs/features/files-and-storage.md)
+  storage_full: "storage_full",
+  files_closed: "files_closed",
+  file_too_large: "file_too_large",
+  file_type_unsupported: "file_type_unsupported",
+  file_unreadable: "file_unreadable",
+  storage_unavailable: "storage_unavailable",
   add_ons_closed: "add_ons_closed",
   add_on_unavailable: "add_on_unavailable",
   // AI and chat (docs/features/ai-and-chat.md)

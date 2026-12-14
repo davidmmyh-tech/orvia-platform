@@ -16,8 +16,9 @@ export type AddOns = components["schemas"]["AddOnsDto"];
 export type AddOnOffer = components["schemas"]["AddOnOfferDto"];
 export type AddOnPurchase = components["schemas"]["AddOnPurchaseDto"];
 export type LimitFeature = components["schemas"]["LimitFeature"];
+export type AddOnFeature = components["schemas"]["AddOnFeature"];
 /** What an add-on adds: a bought one, or a payment for one. */
-export type AddOnAmount = { feature: LimitFeature; quantity: number; credits: number | null };
+export type AddOnAmount = { feature: AddOnFeature; quantity: number; credits: number | null };
 
 const account = (accountId: string) => ({ params: { path: { accountId } } });
 
@@ -38,7 +39,7 @@ export async function getUsage(accountId: string, signal?: AbortSignal): Promise
 /** `purchaseKey` names this attempt: sending it again never charges twice. */
 export async function buyAddOn(
   accountId: string,
-  body: { feature: LimitFeature; quantity: number; purchaseKey: string },
+  body: { feature: AddOnFeature; quantity: number; purchaseKey: string },
 ): Promise<AddOnPurchase> {
   return unwrap(
     await api.POST("/v1/accounts/{accountId}/add-ons", { ...account(accountId), body }),

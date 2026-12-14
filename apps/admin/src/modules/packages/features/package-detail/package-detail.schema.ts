@@ -14,7 +14,7 @@ import type {
  */
 
 const MAX = 1_000_000;
-const LIMIT_KEYS = ["users", "workspaces", "aiCredits"] as const;
+export const LIMIT_KEYS = ["users", "workspaces", "aiCredits", "storageMb"] as const;
 type LimitKey = (typeof LIMIT_KEYS)[number];
 
 const text = (max: number, required: boolean) => {
@@ -57,6 +57,7 @@ export const limitsSchema = (complete: boolean) =>
       users: limitField(complete),
       workspaces: limitField(complete),
       aiCredits: limitField(complete),
+      storageMb: limitField(complete),
       rollover: z.object({ enabled: z.boolean(), cap: z.string().trim() }),
     })
     .superRefine((value, ctx) => {
@@ -91,6 +92,7 @@ export const toLimitsValues = (pkg: Package): LimitsValues => ({
   users: limitValue(pkg.limits.users),
   workspaces: limitValue(pkg.limits.workspaces),
   aiCredits: limitValue(pkg.limits.aiCredits),
+  storageMb: limitValue(pkg.limits.storageMb),
   rollover: {
     enabled: pkg.rollover.enabled,
     cap: pkg.rollover.cap === null ? "" : String(pkg.rollover.cap),

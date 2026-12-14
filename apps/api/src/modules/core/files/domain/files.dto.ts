@@ -1,0 +1,91 @@
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { IsIn, IsInt, IsOptional, Max, Min } from "class-validator";
+import { WorkspaceFileKind } from "@/generated/prisma/enums";
+import { FILE_VARIANTS, type FileVariant, UPLOAD_KINDS, type UploadKind } from "./file-rules";
+
+export const FILES_PAGE_SIZE = 50;
+
+/** Every kind but `variant`: variants come with their file and are never listed. */
+export const LISTED_KINDS = Object.values(WorkspaceFileKind).filter((kind) => kind !== "variant");
+
+export class UploadFileDto {
+  @ApiProperty({ enum: UPLOAD_KINDS, enumName: "UploadKind", description: "`logo`: PNG or WebP. `photo`: JPEG, PNG or WebP." })
+  @IsIn(UPLOAD_KINDS)
+  kind: UploadKind;
+}
+
+/** The multipart body, for the API reference: `kind` and the file itself. */
+export class UploadFileBodyDto extends UploadFileDto {
+  @ApiProperty({ type: "string", format: "binary", description: "One image, at most 10 MB. Its type is read from its content, not its name." })
+  file: unknown;
+}
+
+export class ListFilesDto {
+  @ApiPropertyOptional({ enum: LISTED_KINDS, description: "Only this kind." })
+  @IsOptional()
+  @IsIn(LISTED_KINDS)
+  kind?: WorkspaceFileKind;
+
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10_000)
+  page?: number;
+}
+
+export class FileContentQueryDto {
+  @ApiPropertyOptional({ enum: FILE_VARIANTS, enumName: "FileVariant", description: "A smaller version in place of the file itself." })
+  @IsOptional()
+  @IsIn(FILE_VARIANTS)
+  variant?: FileVariant;
+
+  @ApiPropertyOptional({ enum: ["1"], description: "`1`: sent as a download, with the file's name." })
+  @IsOptional()
+  @IsIn(["1"])
+  download?: "1";
+}
+
+export class WorkspaceFileDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+
+  @ApiProperty({ enum: WorkspaceFileKind, enumName: "WorkspaceFileKind" }) kind: WorkspaceFileKind;
+
+  @ApiProperty({ type: String, nullable: true, description: "The name it was uploaded with, for people to recognise it. Null for files the team made.", example: "classic-tote.jpg" })
+  name: string | null;
+
+  @ApiProperty({ example: "image/jpeg" }) mimeType: string;
+
+  @ApiProperty({ description: "What it takes in storage, in bytes: the file and its variants.", example: 1_482_113 })
+  sizeBytes: number;
+
+  @ApiProperty({ type: Number, nullable: true, example: 2400 }) width: number | null;
+
+  @ApiProperty({ type: Number, nullable: true, example: 1600 }) height: number | null;
+
+  @ApiProperty({ description: "A thumbnail can be asked for (`variant=thumbnail`)." }) hasThumbnail: boolean;
+
+  @ApiProperty({ type: String, nullable: true, description: "Who uploaded it. Null once that person is deleted, and for files the team made.", example: "Test Owner" })
+  uploadedByName: string | null;
+
+  @ApiProperty({ type: String, format: "date-time" }) createdAt: Date;
+}
+
+export class WorkspaceFilesPageDto {
+  @ApiProperty({ type: [WorkspaceFileDto], description: "Newest first." })
+  items: WorkspaceFileDto[];
+
+  @ApiProperty({ example: 42 }) total: number;
+
+  @ApiProperty({ example: 1 }) page: number;
+
+  @ApiProperty({ example: FILES_PAGE_SIZE }) pageSize: number;
+
+  @ApiProperty({ description: "What this workspace's files take in storage, in bytes.", example: 52_428_800 })
+  workspaceBytes: number;
+
+  @ApiProperty({ description: "The caller may upload and delete (the account's owner and admins)." })
+  canManage: boolean;
+}

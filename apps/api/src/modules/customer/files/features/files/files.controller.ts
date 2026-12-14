@@ -1,0 +1,128 @@
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Res, StreamableFile, UploadedFile, UseInterceptors } from "@nestjs/common";
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiConsumes,
+  ApiCookieAuth,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiPayloadTooLargeResponse,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+  ApiUnsupportedMediaTypeResponse,
+} from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
+import type { Response } from "express";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
+import { FileContentQueryDto, Files, ListFilesDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
+import { type UploadedBytes, UploadInterceptor } from "./upload.interceptor";
+
+const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
+const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (no plan: the account is read-only), \`forbidden\` (a member: only the owner and admins add and delete files), or ${workspaceRefusals}.`;
+
+/**
+ * A workspace's files (docs/features/files-and-storage.md). Anyone who can open the workspace
+ * sees and reads them; the account's owner and admins upload and delete. Files are private: the
+ * bytes are only ever sent through these routes, after the access check.
+ */
+@ApiTags("files")
+@ApiCookieAuth("orvia_customer_session")
+@ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
+@Controller("workspaces/:workspaceId/files")
+export class FilesController {
+  constructor(
+    private readonly files: Files,
+    private readonly entitlements: Entitlements,
+  ) {}
+
+  @Get()
+  @WorkspaceAccess("member")
+  @ApiOperation({
+    operationId: "files_list",
+    summary: "The workspace's files",
+    description: "Newest first, 50 a page, with what the workspace takes in storage. Thumbnails are not listed: ask a file's content with `variant=thumbnail`. Works with `brand_assets` off.",
+  })
+  @ApiDataResponse(WorkspaceFilesPageDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: `One of ${workspaceRefusals}.` })
+  list(@CurrentMember() caller: Membership, @Query() query: ListFilesDto): Promise<WorkspaceFilesPageDto> {
+    return this.files.list(caller.workspaceId!, manages(caller.role), query);
+  }
+
+  @Post()
+  @WorkspaceAccess("admin")
+  // An upload is decoded and re-encoded: 60 an hour for one person is plenty for a real one.
+  @Throttle({ default: { limit: 60, ttl: 60 * 60 * 1000 } })
+  @UseInterceptors(UploadInterceptor)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({ type: UploadFileBodyDto })
+  @ApiOperation({
+    operationId: "files_upload",
+    summary: "Upload a file",
+    description:
+      "One image as `multipart/form-data`, at most 10 MB. Its type is read from its content: a logo is PNG or WebP, a photo JPEG, PNG or WebP. It is stored re-encoded, without the camera's metadata, with a thumbnail. Counts against the account's storage, thumbnail included.",
+  })
+  @ApiDataResponse(WorkspaceFileDto, { status: 201 })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: no file, or an unknown `kind`." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: `\`storage_full\` (details: \`limitBytes\`, \`usedBytes\`), or ${writeRefusals}` })
+  @ApiPayloadTooLargeResponse({ type: ErrorResponse, description: "`file_too_large`" })
+  @ApiUnsupportedMediaTypeResponse({ type: ErrorResponse, description: "`file_type_unsupported`: the content is not a type this kind takes." })
+  @ApiUnprocessableEntityResponse({ type: ErrorResponse, description: "`file_unreadable`: the image is damaged or too large in pixels." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`storage_unavailable`: nothing was stored; try again." })
+  async upload(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: UploadFileDto, @UploadedFile() file: UploadedBytes | undefined): Promise<WorkspaceFileDto> {
+    await this.assertCanWrite(caller);
+    return this.files.upload({ workspaceId: caller.workspaceId!, accountId: caller.accountId, userId: user.id, kind: body.kind, bytes: file?.buffer, originalName: file?.originalname });
+  }
+
+  @Get(":fileId/content")
+  @WorkspaceAccess("member")
+  @ApiOperation({
+    operationId: "files_content",
+    summary: "A file's bytes",
+    description: "The image itself, or its thumbnail with `variant=thumbnail`. Sent through the API after the access check; there is no public link. With `download=1` it is sent as a download.",
+  })
+  @ApiOkResponse({ description: "The image.", content: { "image/*": { schema: { type: "string", format: "binary" } } } })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: `One of ${workspaceRefusals}.` })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such file in this workspace, or it has no such variant." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`storage_unavailable`" })
+  async content(@CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string, @Query() query: FileContentQueryDto, @Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
+    const file = await this.files.open(caller.workspaceId!, fileId, query.variant);
+    // A file never changes once stored, so the browser may keep it; `private` keeps it out of shared caches.
+    res.setHeader("Cache-Control", "private, max-age=3600, immutable");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    // Shown in an <img> only: opened on its own, the response can run nothing.
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    return new StreamableFile(file.stream, {
+      type: file.mimeType,
+      length: file.sizeBytes,
+      disposition: `${query.download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.downloadName)}`,
+    });
+  }
+
+  @Delete(":fileId")
+  @WorkspaceAccess("admin")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ operationId: "files_delete", summary: "Delete a file", description: "The file and its thumbnail go, and their space is given back at once. It cannot be undone." })
+  @ApiNoContentResponse({ description: "Deleted." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  async remove(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string): Promise<void> {
+    await this.assertCanWrite(caller);
+    await this.files.remove(caller.workspaceId!, fileId, user.id);
+  }
+
+  private async assertCanWrite(caller: Membership): Promise<void> {
+    await this.files.assertOpen();
+    await this.entitlements.assertPlan(caller.accountId);
+  }
+}

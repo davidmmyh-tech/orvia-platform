@@ -1,0 +1,78 @@
+/**
+ * Rules for a workspace's files (docs/features/files-and-storage.md). Pure: no database, no disk.
+ */
+
+/** The largest upload: 10 MB, logos too. */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+/** The longest side of a thumbnail, in pixels. */
+export const THUMBNAIL_SIDE = 480;
+
+/** The most pixels an image may hold (about 50 megapixels): a small file can still decode to a huge picture. */
+export const MAX_IMAGE_PIXELS = 50_000_000;
+
+/** What a person uploads. The team's own files (designs, 3D models) are made, not uploaded. */
+export const UPLOAD_KINDS = ["logo", "photo"] as const;
+export type UploadKind = (typeof UPLOAD_KINDS)[number];
+
+export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export type ImageType = (typeof IMAGE_TYPES)[number];
+
+/** Logos keep their transparency: PNG or WebP, no JPEG and no SVG. */
+export const ACCEPTED_TYPES: Record<UploadKind, readonly ImageType[]> = {
+  logo: ["image/png", "image/webp"],
+  photo: ["image/jpeg", "image/png", "image/webp"],
+};
+
+export const FILE_EXTENSION: Record<ImageType, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** The variants a file can be asked for. */
+export const FILE_VARIANTS = ["thumbnail"] as const;
+export type FileVariant = (typeof FILE_VARIANTS)[number];
+
+const startsWith = (bytes: Uint8Array, signature: number[], offset = 0): boolean => bytes.length >= offset + signature.length && signature.every((byte, index) => bytes[offset + index] === byte);
+
+/**
+ * What an image is, read from its first bytes. Never from its name or from what the browser said:
+ * a renamed file is still what its content says. Null: not an image we take.
+ */
+export function sniffImageType(bytes: Uint8Array): ImageType | null {
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return "image/jpeg";
+  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
+  // RIFF....WEBP
+  if (startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)) return "image/webp";
+  return null;
+}
+
+/** Where a file's blob lives: built from ids only, so a person's file name never reaches the disk. */
+export const storageKeyOf = (workspaceId: string, fileId: string, type: ImageType): string => `workspaces/${workspaceId}/${fileId}.${FILE_EXTENSION[type]}`;
+
+/** Every blob of a workspace is under this. */
+export const workspacePrefix = (workspaceId: string): string => `workspaces/${workspaceId}/`;
+
+/**
+ * A file name safe to show and to put in a download header: the last path segment, control
+ * characters and quotes removed, at most 120 characters. Null when nothing is left.
+ */
+export function cleanFileName(name: string | undefined | null): string | null {
+  if (!name) return null;
+  const last = name.split(/[\\/]/).pop() ?? "";
+  // eslint-disable-next-line no-control-regex
+  const cleaned = last.replace(/[\u0000-\u001f\u007f"<>|:*?]/g, "").trim().slice(0, 120);
+  return cleaned === "" || cleaned === "." || cleaned === ".." ? null : cleaned;
+}
+
+/** The name a download gets: the original without its extension, with the stored type's extension; or the id. */
+export function downloadName(originalName: string | null, fileId: string, type: string): string {
+  const extension = FILE_EXTENSION[type as ImageType] ?? "bin";
+  const stem = originalName?.replace(/\.[^.]*$/, "").trim();
+  return `${stem || fileId}.${extension}`;
+}
+
+/** A thumbnail's size: the longest side brought down to THUMBNAIL_SIDE, never up. */
+export function thumbnailSize(width: number, height: number): { width: number; height: number } {
+  const longest = Math.max(width, height);
+  if (longest <= THUMBNAIL_SIDE) return { width, height };
+  const scale = THUMBNAIL_SIDE / longest;
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}

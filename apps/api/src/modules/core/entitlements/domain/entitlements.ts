@@ -7,10 +7,10 @@ import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/au
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
-import type { AccountLimitsDto, CreditsDto, LimitValueDto, UsageDto } from "./entitlements.dto";
+import type { AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
 import { EntitlementsEvent } from "./entitlements.events";
-import { accountNotFound, limitReached, planRequired } from "./errors";
-import { allows, type CountedFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, trialRunning, withAddOns, withOverrides } from "./limit-rules";
+import { accountNotFound, limitReached, planRequired, storageFull } from "./errors";
+import { allows, asBoughtAddOn, type CountedFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -35,6 +35,12 @@ export function toCreditsDto(balance: { monthly: number; packs: number; nextRese
     packs: balance?.packs ?? 0,
     nextResetAt: plan.limits ? (balance?.nextResetAt ?? null) : null,
   };
+}
+
+/** Storage in bytes: what is used, and the plan's limit (none without a plan: nothing can be stored). */
+export function toStorageUsage(plan: Plan, usedBytes: number): StorageUsageDto {
+  const limit = plan.limits?.storageMb ?? null;
+  return { usedBytes, limitBytes: limit ? storageLimitBytes(limit) : null, unlimited: limit?.unlimited ?? false };
 }
 
 export const toLimitValue = (limit: Limit): LimitValueDto => (limit.unlimited ? { unlimited: true, max: null } : { unlimited: false, max: limit.max });
@@ -69,7 +75,7 @@ export class Entitlements {
       db.accountAddOn.groupBy({ by: ["feature"], where: { accountId, removedAt: null, feature: { in: ["users", "workspaces"] } }, _sum: { quantity: true } }),
     ]);
     const addOns: Record<CountedFeature, number> = { users: 0, workspaces: 0 };
-    for (const row of bought) if (row.feature !== "aiCredits") addOns[row.feature] = row._sum.quantity ?? 0;
+    for (const row of bought) if (row.feature === "users" || row.feature === "workspaces") addOns[row.feature] = row._sum.quantity ?? 0;
     const source = planSource(subscription?.status ?? null, trial, now);
     const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : null;
     const replaced: Partial<Limits> = {};
@@ -128,14 +134,48 @@ export class Entitlements {
     }
   }
 
+  /** Bytes the account's files take: its workspaces' running totals added up. */
+  async storageBytes(accountId: string, db: Db = this.prisma): Promise<number> {
+    const { _sum } = await db.workspace.aggregate({ where: { accountId }, _sum: { storageBytes: true } });
+    return Number(_sum.storageBytes ?? 0n);
+  }
+
+  /** The account's storage as the apps show it. */
+  async storage(accountId: string, db: Db = this.prisma): Promise<StorageUsageDto> {
+    const [plan, usedBytes] = await Promise.all([this.plan(accountId, db), this.storageBytes(accountId, db)]);
+    return toStorageUsage(plan, usedBytes);
+  }
+
+  /**
+   * Refuses storing `bytes` more when they would pass the storage limit (`storage_full`), or when
+   * the account has no plan. Call it inside the transaction that adds the file's row and its bytes:
+   * it locks the account row, so two uploads at once cannot both take the last space.
+   */
+  async checkStorage(tx: Prisma.TransactionClient, accountId: string, bytes: number): Promise<void> {
+    await tx.$queryRaw`SELECT 1 FROM "accounts" WHERE "id" = ${accountId}::uuid FOR UPDATE`;
+    const plan = await this.plan(accountId, tx);
+    if (!plan.limits) {
+      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "storageMb", reason: "plan_required" }, "Refused: no plan");
+      await this.counters.add("plan_required_refused");
+      throw planRequired();
+    }
+    const usedBytes = await this.storageBytes(accountId, tx);
+    if (!storageAllows(plan.limits.storageMb, usedBytes, bytes)) {
+      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "storageMb", reason: "storage_full", usedBytes, bytes }, "Refused: storage full");
+      await this.counters.add("limit_refused_storage");
+      throw storageFull(storageLimitBytes(plan.limits.storageMb) ?? 0, usedBytes);
+    }
+  }
+
   async usage(accountId: string, db: Db = this.prisma): Promise<UsageDto> {
-    const [plan, users, workspaces, balance] = await Promise.all([
+    const [plan, users, workspaces, balance, storageBytes] = await Promise.all([
       this.plan(accountId, db),
       this.count(db, accountId, "users"),
       this.count(db, accountId, "workspaces"),
       db.creditBalance.findUnique({ where: { accountId }, select: { monthly: true, packs: true, nextResetAt: true } }),
+      this.storageBytes(accountId, db),
     ]);
-    const used: Record<LimitFeature, number | null> = { users, workspaces, aiCredits: null };
+    const used: Record<LimitFeature, number | null> = { users, workspaces, aiCredits: null, storageMb: usedMb(storageBytes) };
     return {
       plan: plan.source,
       trialEndsAt: plan.trialEndsAt,
@@ -144,9 +184,10 @@ export class Entitlements {
         limit: plan.limits ? toLimitValue(plan.limits[feature]) : null,
         used: used[feature],
         overridden: plan.overridden.has(feature),
-        addOns: feature === "aiCredits" ? 0 : plan.addOns[feature],
+        addOns: feature === "users" || feature === "workspaces" ? plan.addOns[feature] : 0,
       })),
       credits: toCreditsDto(balance, plan),
+      storage: toStorageUsage(plan, storageBytes),
     };
   }
 
@@ -172,7 +213,7 @@ export class Entitlements {
           return limit ? [{ feature: o.feature, limit: toLimitValue(limit), reason: o.reason, setAt: o.setAt, setByName: nameOf.get(o.setById) ?? null }] : [];
         })
         .sort((a, b) => order(a.feature) - order(b.feature)),
-      addOns,
+      addOns: addOns.map(asBoughtAddOn),
     };
   }
 

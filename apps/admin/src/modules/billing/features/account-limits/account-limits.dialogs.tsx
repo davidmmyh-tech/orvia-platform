@@ -23,6 +23,7 @@ export const FEATURE_LABELS: Record<LimitFeature, string> = {
   users: "Users",
   workspaces: "Workspaces",
   aiCredits: "AI credits a month",
+  storageMb: "Storage (MB)",
 };
 
 type Form = { pending: boolean; done: boolean; reset: () => void };

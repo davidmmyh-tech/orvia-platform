@@ -18,8 +18,8 @@ const resend = {
   EMAIL_PROVIDER_API_KEY: "re_test_key",
   EMAIL_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==",
 };
-/** Outside local the cache has its own Redis. */
-const stores = { CACHE_REDIS_URL: "redis://redis-cache:6379" };
+/** Outside local the cache has its own Redis, and files have their folder. */
+const stores = { CACHE_REDIS_URL: "redis://redis-cache:6379", STORAGE_LOCAL_DIR: "/data/storage" };
 /** Outside local the dashboard address must be https. */
 const dashboard = { DASHBOARD_URL: "https://app.example.com" };
 const origins = {
@@ -198,6 +198,27 @@ describe("DASHBOARD_URL", () => {
       /DASHBOARD_URL: must be https/,
     );
     expect(validateEnv({ ...prod, ...dashboard }).DASHBOARD_URL).toBe("https://app.example.com");
+  });
+});
+
+describe("file storage", () => {
+  const prod = { ...base, ...resend, ...stores, ...noSimulations, ...dashboard, ...origins, APP_ENV: "production" };
+
+  it("is a local folder by default, .storage on a developer's machine", () => {
+    expect(validateEnv(base)).toMatchObject({ STORAGE_PROVIDER: "local", STORAGE_LOCAL_DIR: ".storage" });
+    expect(validateEnv({ ...base, STORAGE_PROVIDER: "", STORAGE_LOCAL_DIR: "files" })).toMatchObject({ STORAGE_PROVIDER: "local", STORAGE_LOCAL_DIR: "files" });
+  });
+
+  it("needs its folder outside local", () => {
+    expect(() => validateEnv({ ...prod, STORAGE_LOCAL_DIR: "" })).toThrow(/STORAGE_LOCAL_DIR: required outside local/);
+    expect(validateEnv(prod)).toMatchObject({ STORAGE_PROVIDER: "local", STORAGE_LOCAL_DIR: "/data/storage" });
+  });
+
+  it("is simulated only with both switches, and never in production", () => {
+    expect(validateEnv({ ...base, STORAGE_PROVIDER: "simulated", STORAGE_PROVIDER_SIMULATION_ENABLED: "true" }).STORAGE_PROVIDER).toBe("simulated");
+    expect(() => validateEnv({ ...base, STORAGE_PROVIDER: "simulated" })).toThrow(/STORAGE_PROVIDER: simulated needs STORAGE_PROVIDER_SIMULATION_ENABLED=true/);
+    expect(() => validateEnv({ ...base, SIMULATIONS_ENABLED: "false", STORAGE_PROVIDER: "simulated", STORAGE_PROVIDER_SIMULATION_ENABLED: "true" })).toThrow(/STORAGE_PROVIDER: simulated needs SIMULATIONS_ENABLED=true/);
+    expect(() => validateEnv({ ...prod, STORAGE_PROVIDER: "simulated", STORAGE_PROVIDER_SIMULATION_ENABLED: "true" })).toThrow(/STORAGE_PROVIDER/);
   });
 });
 

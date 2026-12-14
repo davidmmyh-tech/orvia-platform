@@ -12,7 +12,8 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | Real package names, prices and limits, priced against the chosen provider's constraints | Placeholders entered by staff, never shipped as real | Once a provider is set and reviewed | 2026-12-11 |
 | VAT | A note per region, never calculated; prices typed by hand as the total | With the providers and an accountant | 2026-12-11 |
 | Receipt numbering and legal invoices (Egyptian e-invoicing) | A sequential number per year | Before real money, with an accountant | 2026-12-12 |
-| Features a package can limit | Users, workspaces, AI credits; storage in MB comes with brand assets (plan 08) | When new features need limits | 2026-12-11 |
+| Features a package can limit | Users, workspaces, AI credits, storage in MB | When new features need limits | 2026-12-11 |
+| Real storage limits per package | Placeholders in the seed content (1 GB, 5 GB, 20 GB); staff set the real ones | With the real packages and prices | 2026-12-14 |
 | Buying more storage as an add-on | The package sets the storage; staff can override it per account | When customers reach the limit | 2026-12-13 |
 | Account recovery questions tied to what the system knows | Plain questions and answers, read by staff; the system never judges an answer | Not set | 2026-12-12 |
 | How long an account with no plan keeps its data, and the warnings before it is deleted | Kept as long as it exists; read-only, never deleted for having no plan | Before launch, with the privacy policy | 2026-12-13 |
@@ -33,4 +34,6 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | Keyset pagination and monthly partitions for the tables that only grow (audit events, credit ledger, AI messages) | Plain tables | When one passes a few million rows | 2026-12-14 |
 | A read replica for admin lists and reports | One database | After Postgres moves off the app server | 2026-12-14 |
 | An outbox table where a database write must also enqueue a job | The job is enqueued after the write commits; a crash between the two loses it | Before real money | 2026-12-14 |
-| Object storage behind a port, with direct uploads | No file storage yet | With brand assets (plan 08) | 2026-12-14 |
+| Object storage, with direct uploads and signed links | Files in a folder on the server, behind the storage port; every file is sent through the API | When files outgrow one server's disk, or the API runs on more than one machine | 2026-12-14 |
+| Backing up customers' files | Not backed up: the nightly backup holds the database only; files sit on the `storage-data` volume | Before `brand_assets` is turned on for real customers | 2026-12-14 |
+| Scanning uploads for malware | Not done: only images are taken, read from their content and re-encoded | If other file types are ever taken | 2026-12-14 |

@@ -2,10 +2,28 @@ import { type Limit, limitSchema } from "@orvia/content";
 import type { LimitFeature, SubscriptionStatus } from "@/generated/prisma/enums";
 
 /** Every feature a plan limits, in the order the apps list them. */
-export const LIMIT_FEATURES = ["users", "workspaces", "aiCredits"] as const satisfies readonly LimitFeature[];
+export const LIMIT_FEATURES = ["users", "workspaces", "aiCredits", "storageMb"] as const satisfies readonly LimitFeature[];
 
-/** The features counted when something is added. AI credits are a balance instead (credit-rules.ts). */
-export type CountedFeature = Exclude<LimitFeature, "aiCredits">;
+/** The features counted when something is added. AI credits are a balance instead (credit-rules.ts), and storage is measured in bytes (storageAllows). */
+export type CountedFeature = "users" | "workspaces";
+
+/** What can be bought on top of a plan (add-ons-and-credits.md). Storage is not sold as an add-on: a bigger plan has more. */
+export const ADD_ON_FEATURES = ["users", "workspaces", "aiCredits"] as const satisfies readonly LimitFeature[];
+export type AddOnFeature = (typeof ADD_ON_FEATURES)[number];
+
+/** A bought add-on as read from the database: its feature is one that is sold (buying checks it), though the column could hold any limit. */
+export const asBoughtAddOn = <T extends { feature: LimitFeature }>(row: T): Omit<T, "feature"> & { feature: AddOnFeature } => row as Omit<T, "feature"> & { feature: AddOnFeature };
+
+export const BYTES_PER_MB = 1024 * 1024;
+
+/** A storage limit in bytes; null when unlimited. */
+export const storageLimitBytes = (limit: Limit): number | null => (limit.unlimited ? null : limit.max * BYTES_PER_MB);
+
+/** True while `usedBytes + addingBytes` stays within the storage limit (in MB). Unlimited never refuses. */
+export const storageAllows = (limit: Limit, usedBytes: number, addingBytes: number): boolean => limit.unlimited || usedBytes + addingBytes <= limit.max * BYTES_PER_MB;
+
+/** Whole MB in use, rounded up: a file of one byte uses 1 MB of the number shown. */
+export const usedMb = (bytes: number): number => Math.ceil(bytes / BYTES_PER_MB);
 
 export type Limits = Record<LimitFeature, Limit>;
 

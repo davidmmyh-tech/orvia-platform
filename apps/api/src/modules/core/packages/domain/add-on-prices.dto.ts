@@ -1,7 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsInt, Max, Min, ValidateIf, ValidateNested } from "class-validator";
-import { Currency, LimitFeature, PriceRegion } from "@/generated/prisma/enums";
+import { Currency, PriceRegion } from "@/generated/prisma/enums";
+import { ADD_ON_FEATURES, type AddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import { MAX_ADD_ON_PRICE, MAX_PACK_SIZE } from "@/modules/core/billing/billing.module";
 
 /** One add-on's unit price in each region, in the region's smallest unit. Null: not sold there. */
@@ -67,7 +68,7 @@ export class AddOnPriceSettingDto {
 
 /** Add-ons bought in the last 30 days, for one feature in one region. */
 export class AddOnSalesDto {
-  @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature" }) feature: LimitFeature;
+  @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature" }) feature: AddOnFeature;
   @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
   @ApiProperty({ description: "Purchases confirmed.", example: 4 }) purchases: number;
   @ApiProperty({ description: "People, workspaces or packs in them.", example: 7 }) quantity: number;

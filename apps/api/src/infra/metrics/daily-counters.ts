@@ -19,6 +19,7 @@ export const DAILY_COUNTERS = [
   // Trial and limits (billing/trial-and-limits.md): adding refused by a plan limit, or for having no plan.
   "limit_refused_users",
   "limit_refused_workspaces",
+  "limit_refused_storage",
   "plan_required_refused",
   // Add-ons and AI credits (billing/add-ons-and-credits.md): credits spent, and AI work refused at 0.
   "credits_spent",
@@ -26,6 +27,10 @@ export const DAILY_COUNTERS = [
   // The brief shortcut (workspace-brief.md): drafts that gave something to check, and drafts that gave nothing usable.
   "brief_drafts_used",
   "brief_drafts_failed",
+  // Files (files-and-storage.md): uploads stored, uploads that failed or never finished, and deleted files' blobs that could not be removed.
+  "uploads_done",
+  "uploads_failed",
+  "blob_deletes_failed",
 ] as const;
 
 export type DailyCounter = (typeof DAILY_COUNTERS)[number];

@@ -7,7 +7,7 @@ import { createTestApp, newBrowser, type TestApp } from "./helpers";
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const DAY = 24 * 60 * 60 * 1000;
 const limit = (max: number | null) => (max === null ? { unlimited: true } : { unlimited: false, max });
-const STARTER = { users: limit(3), workspaces: limit(1), aiCredits: limit(500) };
+const STARTER = { users: limit(3), workspaces: limit(1), aiCredits: limit(500), storageMb: limit(1024) };
 const PRICES = { users: { egypt: 9_900, global: 300 }, workspaces: { egypt: 19_900, global: 600 }, aiCredits: { egypt: 4_900, global: 200 } };
 const addOns = (accountId: string) => `/v1/accounts/${accountId}/add-ons`;
 let keys = 0;

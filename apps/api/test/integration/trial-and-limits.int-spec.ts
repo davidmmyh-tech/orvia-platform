@@ -6,7 +6,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const DAY = 24 * 60 * 60 * 1000;
 const PASSWORD = "test-password-123";
 const limit = (max: number | null) => (max === null ? { unlimited: true, max: null } : { unlimited: false, max });
-const TRIAL_LIMITS = { users: limit(2), workspaces: limit(2), aiCredits: limit(100) };
+const TRIAL_LIMITS = { users: limit(2), workspaces: limit(2), aiCredits: limit(100), storageMb: limit(500) };
 const tokenOf = (link: string) => link.split("#token=")[1]!;
 const text = (en: string, ar: string) => ({ en, ar });
 const CARD = {
@@ -66,7 +66,7 @@ describe("Trial and limits (integration)", () => {
       const trial = await t.prisma.accountTrial.findUniqueOrThrow({ where: { accountId: a.accountId } });
       expect(trial.days).toBe(14);
       expect(trial.endsAt.getTime() - trial.startsAt.getTime()).toBe(14 * DAY);
-      expect(trial.limits).toEqual({ users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 100 } });
+      expect(trial.limits).toEqual({ users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 500 } });
       expect(a.me.accounts[0]).toMatchObject({ plan: "trial", trialEndsAt: trial.endsAt.toISOString() });
       expect(await templates()).toContain("trial_started");
       // The trial's monthly AI credits (add-ons-and-credits.md), reset on its start day.
@@ -344,6 +344,14 @@ describe("Trial and limits (integration)", () => {
       expect(events[0]!.after).toMatchObject({ enabled: true, days: 14 });
     });
 
+    it("every limit must be named: a setting without one is refused, not saved as none", async () => {
+      const withoutStorage = { users: TRIAL_LIMITS.users, workspaces: TRIAL_LIMITS.workspaces, aiCredits: TRIAL_LIMITS.aiCredits };
+      const res = await saveTrial({ limits: withoutStorage }, 400);
+      expect(res.body.errorCode).toBe("validation_failed");
+      expect(res.body.details).toContainEqual(expect.objectContaining({ field: "limits.storageMb" }));
+      expect((await admin.get("/v1/admin/trial-settings").expect(200)).body.data.setting).toBeNull();
+    });
+
     it("a card shown on the landing must be complete; a hidden one may be empty", async () => {
       const res = await saveTrial({ card: EMPTY_CARD }, 400);
       expect(res.body.details).toContainEqual({ field: "card.name.en", rule: "required" });
@@ -356,7 +364,7 @@ describe("Trial and limits (integration)", () => {
       expect((await t.http().get("/v1/packages").expect(200)).body.data.trial).toBeNull();
       await saveTrial();
       const { trial } = (await t.http().get("/v1/packages").expect(200)).body.data;
-      expect(trial).toEqual({ days: 14, limits: { users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 100 } }, card: CARD });
+      expect(trial).toEqual({ days: 14, limits: { users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 500 } }, card: CARD });
       await saveTrial({ showOnLanding: false });
       expect((await t.http().get("/v1/packages").expect(200)).body.data.trial).toBeNull();
       await saveTrial({ showOnLanding: true, enabled: false });

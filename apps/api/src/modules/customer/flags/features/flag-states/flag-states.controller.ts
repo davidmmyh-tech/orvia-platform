@@ -31,6 +31,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
 
   @flag("Preparing a workspace: its brief. Off: the preparation screen is hidden.")
   workspace_brief: boolean;
+
+  @flag("A workspace's files can be added and deleted. Off: the upload and delete controls are hidden; files stay visible.")
+  brand_assets: boolean;
 }
 
 /** Public: the sign-up page reads it before anyone signs in. Flags hold no secrets. */

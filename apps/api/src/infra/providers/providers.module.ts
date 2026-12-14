@@ -8,6 +8,8 @@ import { createTextModel } from "./ai/text-model.registry";
 import { EMAIL_PROVIDER } from "./email/email-provider.port";
 import { createEmailProvider } from "./email/email-provider.registry";
 import { PAYMENT_SLOTS } from "./payments/payment-provider.port";
+import { FILE_STORAGE } from "./storage/file-storage.port";
+import { createFileStorage } from "./storage/file-storage.registry";
 import { createPaymentSlots } from "./payments/payment-provider.registry";
 
 /**
@@ -76,7 +78,24 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
         return createAiAccount({ SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), AI_PROVIDER_SIMULATION_ENABLED: config.get("AI_PROVIDER_SIMULATION_ENABLED"), AI_ACCOUNT_PROVIDER: config.get("AI_ACCOUNT_PROVIDER"), AI_PROVIDER_API_KEY: config.get("AI_PROVIDER_API_KEY") }, logger);
       },
     },
+    {
+      provide: FILE_STORAGE,
+      inject: [AppConfig, PinoLogger],
+      useFactory: (config: AppConfig, logger: PinoLogger) => {
+        logger.setContext("FileStorage");
+        return createFileStorage(
+          {
+            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"),
+            SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"),
+            STORAGE_PROVIDER_SIMULATION_ENABLED: config.get("STORAGE_PROVIDER_SIMULATION_ENABLED"),
+            STORAGE_PROVIDER: config.get("STORAGE_PROVIDER"),
+            STORAGE_LOCAL_DIR: config.get("STORAGE_LOCAL_DIR"),
+          },
+          logger,
+        );
+      },
+    },
   ],
-  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, TEXT_MODEL, AI_ACCOUNT],
+  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, TEXT_MODEL, AI_ACCOUNT, FILE_STORAGE],
 })
 export class ProvidersModule {}

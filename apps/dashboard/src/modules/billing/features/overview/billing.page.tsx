@@ -5,7 +5,7 @@ import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent } from "@orvia/ui/ui/card";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
-import type { LimitFeature, Subscription } from "../../shared/billing.service";
+import type { AddOnFeature, Subscription } from "../../shared/billing.service";
 import { SubscriptionStatusBadge } from "../../shared/status-badge";
 import { TestBadge } from "../../shared/test-badge";
 import { useBillingFormat } from "../../shared/use-billing-format";
@@ -24,7 +24,7 @@ export function BillingPage({
   accountId: string;
   isOwner: boolean;
   /** Opens that add-on's dialog (`?buy`, from "Buy more"). */
-  buy?: LimitFeature | null;
+  buy?: AddOnFeature | null;
   onBuyClosed?: () => void;
 }) {
   const { t } = useT();

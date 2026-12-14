@@ -4,7 +4,7 @@ import { changedPrices, contentProblems, emptyCard, emptyLimits, missingForPubli
 const ready = (): PackageContent => ({
   name: { en: "Test", ar: "اختبار" },
   description: { en: "A test package.", ar: "باقة اختبار." },
-  limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } },
+  limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 1_024 } },
   rollover: { enabled: false, cap: null },
   prices: [
     { region: "egypt", period: "month_1", amount: 100_000 },
@@ -20,7 +20,7 @@ describe("package rules", () => {
 
   it("lists what publishing still needs", () => {
     const content = { ...ready(), name: { en: "Test", ar: " " }, limits: emptyLimits(), prices: [{ region: "egypt" as const, period: "month_1" as const, amount: 1 }] };
-    expect(missingForPublish(content)).toEqual(["name.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "prices.global"]);
+    expect(missingForPublish(content)).toEqual(["name.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices.global"]);
   });
 
   it("needs the landing card: a feature, every feature and the button in both languages", () => {

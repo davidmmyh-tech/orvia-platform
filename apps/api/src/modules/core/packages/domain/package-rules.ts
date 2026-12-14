@@ -10,7 +10,7 @@ export type LocalizedText = { en: string; ar: string };
 
 /** Stored form: unlimited is an explicit flag, never a magic number. */
 export type StoredLimit = { unlimited: true } | { unlimited: false; max: number };
-export const LIMIT_KEYS = ["users", "workspaces", "aiCredits"] as const;
+export const LIMIT_KEYS = ["users", "workspaces", "aiCredits", "storageMb"] as const;
 export type LimitKey = (typeof LIMIT_KEYS)[number];
 /** null: not set yet (drafts only). */
 export type StoredLimits = Record<LimitKey, StoredLimit | null>;
@@ -31,7 +31,7 @@ export type PackageContent = {
 export const MAX_LIMIT = 1_000_000;
 export const KEY_PATTERN = /^[a-z0-9-]{1,40}$/;
 
-export const emptyLimits = (): StoredLimits => ({ users: null, workspaces: null, aiCredits: null });
+export const emptyLimits = (): StoredLimits => ({ users: null, workspaces: null, aiCredits: null, storageMb: null });
 
 export const emptyCard = (): PackageCard => ({ features: [], cta: { en: "", ar: "" }, highlighted: false });
 

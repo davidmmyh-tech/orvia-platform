@@ -1,4 +1,7 @@
-import type { LimitFeature, PriceRegion } from "@/generated/prisma/enums";
+import type { PriceRegion } from "@/generated/prisma/enums";
+import { ADD_ON_FEATURES, type AddOnFeature } from "@/modules/core/entitlements/entitlements.module";
+
+export { ADD_ON_FEATURES, type AddOnFeature };
 
 /** The one row of add-on prices (add-ons-and-credits.md). */
 export const ADD_ON_SETTING_ID = "product";
@@ -12,11 +15,9 @@ export const MAX_ADD_ON_PRICE = 100_000_000;
 /** The largest credit pack. */
 export const MAX_PACK_SIZE = 1_000_000;
 
-export const ADD_ON_FEATURES = ["users", "workspaces", "aiCredits"] as const satisfies readonly LimitFeature[];
-
 /** A unit price per region; null: not sold there. */
 export type RegionPrices = Record<PriceRegion, number | null>;
-export type AddOnPrices = Record<LimitFeature, RegionPrices>;
+export type AddOnPrices = Record<AddOnFeature, RegionPrices>;
 
 const NONE: RegionPrices = { egypt: null, global: null };
 const isPrice = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0 && (value as number) <= MAX_ADD_ON_PRICE;

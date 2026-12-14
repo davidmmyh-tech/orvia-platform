@@ -6,7 +6,7 @@ import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const DAY = 24 * 60 * 60 * 1000;
-const LIMITS = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 } };
+const LIMITS = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } };
 const sub = (accountId: string) => `/v1/accounts/${accountId}/subscription`;
 const pays = (accountId: string) => `/v1/accounts/${accountId}/payments`;
 let keys = 0;

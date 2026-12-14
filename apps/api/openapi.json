@@ -12376,6 +12376,438 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/files": {
+      "get": {
+        "description": "Newest first, 50 a page, with what the workspace takes in storage. Thumbnails are not listed: ask a file's content with `variant=thumbnail`. Works with `brand_assets` off.",
+        "operationId": "files_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "Only this kind.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "logo",
+                "photo",
+                "generated_design",
+                "generated_model"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkspaceFilesPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The workspace's files",
+        "tags": [
+          "files"
+        ]
+      },
+      "post": {
+        "description": "One image as `multipart/form-data`, at most 10 MB. Its type is read from its content: a logo is PNG or WebP, a photo JPEG, PNG or WebP. It is stored re-encoded, without the camera's metadata, with a thumbnail. Counts against the account's storage, thumbnail included.",
+        "operationId": "files_upload",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadFileBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkspaceFileDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: no file, or an unknown `kind`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`file_too_large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`file_type_unsupported`: the content is not a type this kind takes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`file_unreadable`: the image is damaged or too large in pixels.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`: nothing was stored; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Upload a file",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/files/{fileId}/content": {
+      "get": {
+        "description": "The image itself, or its thumbnail with `variant=thumbnail`. Sent through the API after the access check; there is no public link. With `download=1` it is sent as a download.",
+        "operationId": "files_content",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "description": "A smaller version in place of the file itself.",
+            "schema": {
+              "$ref": "#/components/schemas/FileVariant"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "description": "`1`: sent as a download, with the file's name.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such file in this workspace, or it has no such variant.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`storage_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "A file's bytes",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/files/{fileId}": {
+      "delete": {
+        "description": "The file and its thumbnail go, and their space is given back at once. It cannot be undone.",
+        "operationId": "files_delete",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Delete a file",
+        "tags": [
+          "files"
+        ]
+      }
+    },
     "/v1/flags": {
       "get": {
         "description": "The customer-facing feature flags, so the apps hide or disable what is off. A few seconds behind a switch (the flags cache); the API refuses on its own either way.",
@@ -13877,6 +14309,7 @@
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
+          "brand_assets",
           "retention_paused"
         ],
         "description": "The admin translates it to a name and description."
@@ -15009,12 +15442,23 @@
                 "$ref": "#/components/schemas/LimitDto"
               }
             ]
+          },
+          "storageMb": {
+            "nullable": true,
+            "description": "Storage for the account's files, in MB. Null: not set yet (drafts only).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitDto"
+              }
+            ]
           }
         },
         "required": [
           "users",
           "workspaces",
-          "aiCredits"
+          "aiCredits",
+          "storageMb"
         ]
       },
       "RolloverDto": {
@@ -15592,12 +16036,21 @@
                 "$ref": "#/components/schemas/LimitValueDto"
               }
             ]
+          },
+          "storageMb": {
+            "description": "Storage for the account's files during the trial, in MB (files-and-storage.md).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LimitValueDto"
+              }
+            ]
           }
         },
         "required": [
           "users",
           "workspaces",
-          "aiCredits"
+          "aiCredits",
+          "storageMb"
         ]
       },
       "TrialSettingDto": {
@@ -15833,7 +16286,7 @@
           "updatedBy"
         ]
       },
-      "LimitFeature": {
+      "AddOnFeature": {
         "type": "string",
         "enum": [
           "users",
@@ -15847,7 +16300,7 @@
           "feature": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LimitFeature"
+                "$ref": "#/components/schemas/AddOnFeature"
               }
             ]
           },
@@ -16038,7 +16491,7 @@
           "feature": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LimitFeature"
+                "$ref": "#/components/schemas/AddOnFeature"
               }
             ]
           },
@@ -17129,6 +17582,15 @@
         ],
         "description": "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused)."
       },
+      "LimitFeature": {
+        "type": "string",
+        "enum": [
+          "users",
+          "workspaces",
+          "aiCredits",
+          "storageMb"
+        ]
+      },
       "UsageRowDto": {
         "type": "object",
         "properties": {
@@ -17153,7 +17615,7 @@
           "used": {
             "type": "number",
             "nullable": true,
-            "description": "In use now: members plus invites still waiting, or workspaces. Null for AI credits: see `credits`.",
+            "description": "In use now: members plus invites still waiting, workspaces, or whole MB of storage (rounded up; `storage` has the bytes). Null for AI credits: see `credits`.",
             "example": 2
           },
           "overridden": {
@@ -17212,6 +17674,31 @@
           "nextResetAt"
         ]
       },
+      "StorageUsageDto": {
+        "type": "object",
+        "properties": {
+          "usedBytes": {
+            "type": "number",
+            "description": "Bytes its workspaces' files take, variants and uploads in progress included.",
+            "example": 52428800
+          },
+          "limitBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "The plan's storage in bytes. Null: unlimited, or no plan (see `unlimited`).",
+            "example": 1073741824
+          },
+          "unlimited": {
+            "type": "boolean",
+            "description": "Storage is unlimited: nothing is refused for space."
+          }
+        },
+        "required": [
+          "usedBytes",
+          "limitBytes",
+          "unlimited"
+        ]
+      },
       "UsageDto": {
         "type": "object",
         "properties": {
@@ -17238,13 +17725,17 @@
           },
           "credits": {
             "$ref": "#/components/schemas/CreditsDto"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageUsageDto"
           }
         },
         "required": [
           "plan",
           "trialEndsAt",
           "features",
-          "credits"
+          "credits",
+          "storage"
         ]
       },
       "LimitOverrideDto": {
@@ -17292,7 +17783,7 @@
           "feature": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LimitFeature"
+                "$ref": "#/components/schemas/AddOnFeature"
               }
             ]
           },
@@ -20556,7 +21047,7 @@
           "feature": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LimitFeature"
+                "$ref": "#/components/schemas/AddOnFeature"
               }
             ]
           },
@@ -20687,7 +21178,7 @@
             "description": "users and workspaces add to the limit; aiCredits buys credit packs.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/LimitFeature"
+                "$ref": "#/components/schemas/AddOnFeature"
               }
             ]
           },
@@ -21833,6 +22324,160 @@
           "isKey"
         ]
       },
+      "WorkspaceFileKind": {
+        "type": "string",
+        "enum": [
+          "logo",
+          "photo",
+          "variant",
+          "generated_design",
+          "generated_model"
+        ]
+      },
+      "WorkspaceFileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceFileKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name it was uploaded with, for people to recognise it. Null for files the team made.",
+            "example": "classic-tote.jpg"
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "image/jpeg"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "description": "What it takes in storage, in bytes: the file and its variants.",
+            "example": 1482113
+          },
+          "width": {
+            "type": "number",
+            "nullable": true,
+            "example": 2400
+          },
+          "height": {
+            "type": "number",
+            "nullable": true,
+            "example": 1600
+          },
+          "hasThumbnail": {
+            "type": "boolean",
+            "description": "A thumbnail can be asked for (`variant=thumbnail`)."
+          },
+          "uploadedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who uploaded it. Null once that person is deleted, and for files the team made.",
+            "example": "Test Owner"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "mimeType",
+          "sizeBytes",
+          "width",
+          "height",
+          "hasThumbnail",
+          "uploadedByName",
+          "createdAt"
+        ]
+      },
+      "WorkspaceFilesPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceFileDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 50
+          },
+          "workspaceBytes": {
+            "type": "number",
+            "description": "What this workspace's files take in storage, in bytes.",
+            "example": 52428800
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "The caller may upload and delete (the account's owner and admins)."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "workspaceBytes",
+          "canManage"
+        ]
+      },
+      "UploadKind": {
+        "type": "string",
+        "enum": [
+          "logo",
+          "photo"
+        ],
+        "description": "`logo`: PNG or WebP. `photo`: JPEG, PNG or WebP."
+      },
+      "UploadFileBodyDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`logo`: PNG or WebP. `photo`: JPEG, PNG or WebP.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UploadKind"
+              }
+            ]
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "One image, at most 10 MB. Its type is read from its content, not its name."
+          }
+        },
+        "required": [
+          "kind",
+          "file"
+        ]
+      },
+      "FileVariant": {
+        "type": "string",
+        "enum": [
+          "thumbnail"
+        ]
+      },
       "FlagStatesDto": {
         "type": "object",
         "properties": {
@@ -21875,6 +22520,11 @@
             "type": "boolean",
             "description": "Preparing a workspace: its brief. Off: the preparation screen is hidden.",
             "example": true
+          },
+          "brand_assets": {
+            "type": "boolean",
+            "description": "A workspace's files can be added and deleted. Off: the upload and delete controls are hidden; files stay visible.",
+            "example": true
           }
         },
         "required": [
@@ -21885,7 +22535,8 @@
           "add_ons",
           "ai_chat",
           "ai_feedback",
-          "workspace_brief"
+          "workspace_brief",
+          "brand_assets"
         ]
       },
       "LivenessDto": {
@@ -21996,12 +22647,21 @@
                 "$ref": "#/components/schemas/PublicLimitDto"
               }
             ]
+          },
+          "storageMb": {
+            "description": "Storage, in MB.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicLimitDto"
+              }
+            ]
           }
         },
         "required": [
           "users",
           "workspaces",
-          "aiCredits"
+          "aiCredits",
+          "storageMb"
         ]
       },
       "PublicPriceDto": {
@@ -22096,7 +22756,7 @@
           "limits": {
             "type": "object",
             "additionalProperties": true,
-            "description": "{ users, workspaces, aiCredits }, each `{ unlimited: true }` or `{ unlimited: false, max }`."
+            "description": "{ users, workspaces, aiCredits, storageMb }, each `{ unlimited: true }` or `{ unlimited: false, max }`."
           },
           "card": {
             "type": "object",

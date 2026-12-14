@@ -13,6 +13,16 @@ export const limitReached = (feature: CountedFeature, max: number) =>
     { field: "max", rule: String(max) },
   ]);
 
+/**
+ * The account's storage cannot take the file. `details`: the limit and what is used, in bytes
+ * (`{ field: "limitBytes", rule: "1073741824" }`, `{ field: "usedBytes", rule: "…" }`).
+ */
+export const storageFull = (limitBytes: number, usedBytes: number) =>
+  new AppException(ErrorCode.storage_full, HttpStatus.FORBIDDEN, "The account's storage is full", [
+    { field: "limitBytes", rule: String(limitBytes) },
+    { field: "usedBytes", rule: String(usedBytes) },
+  ]);
+
 /** No paying subscription and no running trial: adding is refused until the owner subscribes. */
 export const planRequired = () => new AppException(ErrorCode.plan_required, HttpStatus.FORBIDDEN, "The account has no plan");
 

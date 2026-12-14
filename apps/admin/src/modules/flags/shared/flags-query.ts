@@ -18,6 +18,7 @@ export const FLAG_LABELS: Record<FlagKey, { name: string; description: string }>
   ai_chat: { name: "Chat", description: "The workspace chat writes replies. Off: no new messages or replies (the AI kill switch); conversations stay readable." },
   ai_feedback: { name: "Output feedback", description: "People can rate and report what their team writes. Off: the rating buttons are hidden and new feedback is refused; what was given stays on the AI feedback page." },
   workspace_brief: { name: "Workspace preparation", description: "Owners and admins prepare a workspace: its brief, and the shortcut that drafts it. Off: the preparation screen is hidden and its changes are refused; briefs already saved stay and are still used." },
+  brand_assets: { name: "Brand assets and files", description: "Owners and admins add and delete a workspace's files: logos and photos. Off: uploads and deletes are refused; files already stored stay visible and are still used." },
   retention_paused: { name: "Pause data retention", description: "On: the daily retention run deletes and clears nothing, and each rule's run is recorded as paused. Dry runs still work. Turn off to resume; what waited is handled on the next daily run." },
   customer_subscriptions: { name: "New subscriptions", description: "Account owners can subscribe to a package and pay. Off: new subscriptions are refused; existing ones keep renewing, and owners can still cancel, resume and ask for refunds." },
 };

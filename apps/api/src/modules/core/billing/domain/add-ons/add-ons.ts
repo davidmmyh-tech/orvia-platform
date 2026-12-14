@@ -1,13 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
-import type { LimitFeature } from "@/generated/prisma/enums";
+import type { PriceRegion } from "@/generated/prisma/enums";
 import type { Payment } from "@/generated/prisma/client";
 import { PrismaService } from "@/infra/database/prisma.service";
 import type { PaymentOutcome } from "@/infra/providers/payments/payment-provider.port";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { Entitlements, LIMIT_FEATURES, type Plan } from "@/modules/core/entitlements/entitlements.module";
-import { ADD_ON_SETTING_ID, addOnTotal, type AddOnPrices, parseAddOnPrices } from "./add-on-rules";
+import { asBoughtAddOn, Entitlements, type Plan } from "@/modules/core/entitlements/entitlements.module";
+import { ADD_ON_FEATURES, ADD_ON_SETTING_ID, type AddOnFeature, addOnTotal, type AddOnPrices, parseAddOnPrices } from "./add-on-rules";
 import { AddOnsEvent } from "../billing.events";
 import type { AddOnOfferDto, AddOnPurchaseDto, AddOnsDto, BuyAddOnDto } from "../billing.dto";
 import { REGION_CURRENCY, regionOf } from "../billing-rules";
@@ -54,8 +54,8 @@ export class AddOns {
       open,
       paymentsOpen: slot != null,
       simulated: slot?.simulated ?? false,
-      offers: LIMIT_FEATURES.map((feature) => this.offer(feature, prices, packSize, plan, region)),
-      bought,
+      offers: ADD_ON_FEATURES.map((feature) => this.offer(feature, prices, packSize, plan, region)),
+      bought: bought.map(asBoughtAddOn),
     };
   }
 
@@ -119,7 +119,7 @@ export class AddOns {
    * Whether the account can buy one add-on now. Only while it has a plan, only for a limited
    * feature, and only with a price in its region (and, for credits, a pack size).
    */
-  private offer(feature: LimitFeature, prices: AddOnPrices, packSize: number | null, plan: Plan, region: keyof AddOnPrices[LimitFeature]): AddOnOfferDto {
+  private offer(feature: AddOnFeature, prices: AddOnPrices, packSize: number | null, plan: Plan, region: PriceRegion): AddOnOfferDto {
     const unitPrice = prices[feature][region];
     const base = { feature, unitPrice, currency: REGION_CURRENCY[region], packSize: feature === "aiCredits" ? packSize : null };
     const limit = plan.limits?.[feature];
@@ -129,6 +129,6 @@ export class AddOns {
 
   private async view(payment: Payment, checkoutUrl: string | null = null): Promise<AddOnPurchaseDto> {
     const addOn = await this.prisma.accountAddOn.findUnique({ where: { paymentId: payment.id }, select: ADD_ON_VIEW });
-    return { status: payment.status, paymentId: payment.id, addOn, checkoutUrl };
+    return { status: payment.status, paymentId: payment.id, addOn: addOn && asBoughtAddOn(addOn), checkoutUrl };
   }
 }

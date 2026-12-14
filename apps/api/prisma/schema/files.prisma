@@ -1,0 +1,68 @@
+// ---- Files and storage (docs/features/files-and-storage.md) ----
+
+/// What a workspace's file is. A `variant` is made from another file (its thumbnail).
+enum WorkspaceFileKind {
+  logo
+  photo
+  variant
+  generated_design
+  generated_model
+
+  @@map("workspace_file_kind")
+}
+
+/// `uploading`: its row and its space exist, its bytes are being written. `failed`: the write did not finish.
+enum WorkspaceFileStatus {
+  uploading
+  ready
+  failed
+
+  @@map("workspace_file_status")
+}
+
+/// One stored file of a workspace: an upload, a file the team made, or a variant of one.
+/// Deleting the row queues its blob for removal (a trigger writes storage_deletions), whatever deleted it.
+model WorkspaceFile {
+  id           String              @id @default(uuid()) @db.Uuid
+  workspaceId  String              @map("workspace_id") @db.Uuid
+  kind         WorkspaceFileKind
+  /// A variant: the file it was made from. Deleted with it.
+  parentId     String?             @map("parent_id") @db.Uuid
+  /// Relative to the storage root, built from the ids; never from a person's file name.
+  storageKey   String              @unique @map("storage_key")
+  /// For the download header only.
+  originalName String?             @map("original_name")
+  /// Read from the content, never from what the browser said.
+  mimeType     String              @map("mime_type")
+  sizeBytes    Int                 @map("size_bytes")
+  sha256       String
+  width        Int?
+  height       Int?
+  uploadedById String?             @map("uploaded_by_id") @db.Uuid
+  status       WorkspaceFileStatus
+  createdAt    DateTime            @map("created_at")
+
+  workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent     WorkspaceFile?  @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)
+  variants   WorkspaceFile[] @relation("FileVariants")
+  uploadedBy User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([parentId])
+  @@index([status, createdAt])
+  @@map("workspace_files")
+}
+
+/// Blobs waiting to be removed from storage: one row per deleted file, written by the database.
+/// A job removes the blob, then the row; a blob that cannot be removed stays here and is retried.
+model StorageDeletion {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storageKey String   @map("storage_key")
+  queuedAt   DateTime @default(now()) @map("queued_at")
+  attempts   Int      @default(0)
+  /// The last failure's code, for staff. Never a path outside the storage root.
+  lastError  String?  @map("last_error")
+
+  @@index([queuedAt])
+  @@map("storage_deletions")
+}

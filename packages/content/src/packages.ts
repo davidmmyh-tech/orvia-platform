@@ -33,7 +33,7 @@ export const localPackages: PublicPackages = {
       key: "starter",
       name: { en: "Starter", ar: "البداية" },
       description: { en: "One specialist for a focused job.", ar: "متخصص واحد لمهمة محددة." },
-      limits: { users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 } },
+      limits: { users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1_024 } },
       rollover: { enabled: false, cap: null },
       prices: [
         { region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" },
@@ -56,7 +56,7 @@ export const localPackages: PublicPackages = {
       key: "team",
       name: { en: "Team", ar: "الفريق" },
       description: { en: "A small team that plans and ships together.", ar: "فريق صغير يخطط وينفذ معًا." },
-      limits: { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 3 }, aiCredits: { unlimited: false, max: 2_000 } },
+      limits: { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 3 }, aiCredits: { unlimited: false, max: 2_000 }, storageMb: { unlimited: false, max: 5_120 } },
       rollover: { enabled: true, cap: 1_000 },
       prices: [
         { region: "egypt", period: "month_1", amount: 450_000, currency: "EGP" },
@@ -81,7 +81,7 @@ export const localPackages: PublicPackages = {
       key: "studio",
       name: { en: "Studio", ar: "الاستوديو" },
       description: { en: "The whole team, for growing brands.", ar: "الفريق كاملًا للعلامات النامية." },
-      limits: { users: { unlimited: true }, workspaces: { unlimited: false, max: 10 }, aiCredits: { unlimited: false, max: 6_000 } },
+      limits: { users: { unlimited: true }, workspaces: { unlimited: false, max: 10 }, aiCredits: { unlimited: false, max: 6_000 }, storageMb: { unlimited: false, max: 20_480 } },
       rollover: { enabled: true, cap: 3_000 },
       prices: [
         { region: "egypt", period: "month_1", amount: 1_050_000, currency: "EGP" },

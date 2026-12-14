@@ -5,6 +5,8 @@ enum LimitFeature {
   users
   workspaces
   aiCredits
+  /// Storage for the account's files, in MB.
+  storageMb
 
   @@map("limit_feature")
 }

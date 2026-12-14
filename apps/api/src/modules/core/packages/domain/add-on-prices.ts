@@ -8,6 +8,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { ADD_ON_FEATURES, ADD_ON_SETTING_ID, parseAddOnPrices } from "@/modules/core/billing/billing.module";
+import type { AddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import type { AddOnPriceSettingDto, AddOnPricesStateDto, SetAddOnPricesDto } from "./add-on-prices.dto";
 import { invalidFields } from "./errors";
 import { flatten } from "./package-rules";
@@ -48,7 +49,7 @@ export class AddOnPrices {
     ]);
     return {
       setting: row ? await this.toDto(row) : null,
-      sales: sales.flatMap((s) => (s.addOnFeature ? [{ feature: s.addOnFeature, region: s.slot, purchases: s._count._all, quantity: s._sum.addOnQuantity ?? 0 }] : [])),
+      sales: sales.flatMap((s) => (s.addOnFeature ? [{ feature: s.addOnFeature as AddOnFeature, region: s.slot, purchases: s._count._all, quantity: s._sum.addOnQuantity ?? 0 }] : [])),
       totals: totals.map((t) => ({ currency: t.currency, amount: t._sum.amount ?? 0 })),
       days: counts.days,
       credits: { credits_spent: counts.series.credits_spent, credits_refused: counts.series.credits_refused },

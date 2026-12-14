@@ -21,7 +21,7 @@ import {
 } from "../../shared/package-labels";
 import type { Package } from "../../shared/packages.service";
 import { PriceTable } from "../../shared/price-table";
-import { limitText, MAX_FEATURES } from "./package-detail.schema";
+import { LIMIT_KEYS, limitText, MAX_FEATURES } from "./package-detail.schema";
 import { type SectionId, usePackageDetail } from "./use-package-detail";
 
 type Props = {
@@ -175,7 +175,7 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
         summary={
           <Summary
             rows={[
-              ...(["users", "workspaces", "aiCredits"] as const).map((key): [string, ReactNode] => [
+              ...LIMIT_KEYS.map((key): [string, ReactNode] => [
                 LIMIT_LABELS[key],
                 limitText(data.limits[key]),
               ]),
@@ -192,10 +192,10 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
         <form className="space-y-5" onSubmit={limits.submit} noValidate>
           <FormError error={limitErrors.root} />
           <p className="text-sm text-muted-foreground">
-            Users counts members and pending invites. Limits are always enforced; add-ons and staff
-            overrides apply on top.
+            Users counts members and pending invites. Storage is for the whole account, across its
+            workspaces. Limits are always enforced; add-ons and staff overrides apply on top.
           </p>
-          {(["users", "workspaces", "aiCredits"] as const).map((key) => {
+          {LIMIT_KEYS.map((key) => {
             const id = `limit-${key}`;
             const error = limitErrors[key]?.max as FieldError | undefined;
             return (

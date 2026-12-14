@@ -14,7 +14,7 @@ export const activePackage: Package = {
   replacement: null,
   name: { en: "Test starter", ar: "بداية اختبار" },
   description: { en: "A test package.", ar: "باقة اختبار." },
-  limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true, max: null }, aiCredits: { unlimited: false, max: 500 } },
+  limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true, max: null }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } },
   rollover: { enabled: false, cap: null },
   prices: [
     { region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" },
@@ -39,10 +39,10 @@ export const draftPackage: Package = {
   currentVersion: 1,
   publishedAt: null,
   description: { en: "", ar: "" },
-  limits: { users: null, workspaces: null, aiCredits: null },
+  limits: { users: null, workspaces: null, aiCredits: null, storageMb: null },
   prices: [],
   card: { features: [], cta: { en: "", ar: "" }, highlighted: false },
-  missing: ["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "prices.egypt", "prices.global", "card.features", "card.cta.en", "card.cta.ar"],
+  missing: ["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices.egypt", "prices.global", "card.features", "card.cta.en", "card.cta.ar"],
   versions: [{ version: 1, savedAt: "2026-01-05T09:00:00.000Z", savedBy: "Test Admin" }],
 };
 

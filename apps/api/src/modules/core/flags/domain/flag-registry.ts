@@ -22,6 +22,8 @@ export const FLAG_KEYS = [
   "ai_feedback",
   /** Preparing a workspace (docs/features/workspace-brief.md). Off: the preparation screen and its routes are closed; briefs stay saved and are still used. */
   "workspace_brief",
+  /** Adding and deleting a workspace's files (docs/features/files-and-storage.md). Off: no upload and no delete; files already stored are still listed and served. */
+  "brand_assets",
   /** Pauses every retention rule (docs/features/data-retention.md). On: the daily run deletes and clears nothing; dry runs still work. */
   "retention_paused",
 ] as const;
@@ -34,5 +36,5 @@ export const isFlagKey = (value: string): value is FlagKey => (FLAG_KEYS as read
  * The flags the customer apps read (`flags_get`), to hide or disable what is off before anyone
  * asks. Staff-only switches (`account_purge_paused`, `retention_paused`) are left out. The API still refuses on its own.
  */
-export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "ai_chat", "ai_feedback", "workspace_brief"] as const satisfies readonly FlagKey[];
+export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets"] as const satisfies readonly FlagKey[];
 export type CustomerFlagKey = (typeof CUSTOMER_FLAG_KEYS)[number];

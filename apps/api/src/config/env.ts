@@ -3,6 +3,7 @@ import { EMAIL_PROVIDER_NAMES } from "@/infra/providers/email/email-provider.por
 import { TEXT_MODEL_ADAPTER_NAMES, TEXT_MODEL_DEFAULT_PROVIDER } from "@/infra/providers/ai/text-model.port";
 import { AI_ACCOUNT_ADAPTER_NAMES, AI_ACCOUNT_DEFAULT_PROVIDER } from "@/infra/providers/ai-account/ai-account.port";
 import { PAYMENT_ADAPTER_NAMES } from "@/infra/providers/payments/payment-provider.port";
+import { STORAGE_ADAPTER_NAMES } from "@/infra/providers/storage/file-storage.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
@@ -31,6 +32,7 @@ const SIMULATION_SWITCHES = [
   ["PAYMENTS_GLOBAL_PROVIDER", "PAYMENTS_PROVIDER_SIMULATION_ENABLED"],
   ["AI_TEXT_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
   ["AI_ACCOUNT_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
+  ["STORAGE_PROVIDER", "STORAGE_PROVIDER_SIMULATION_ENABLED"],
 ] as const;
 
 export const envSchema = z
@@ -105,6 +107,7 @@ export const envSchema = z
     EMAIL_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     PAYMENTS_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     AI_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
+    STORAGE_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     /**
      * Who sends email: `simulated` (sends nothing; needs SIMULATIONS_ENABLED) or a real provider
      * (EMAIL_PROVIDER_NAMES). Unset: `simulated` with simulations on, else required. Production requires a real one.
@@ -148,6 +151,16 @@ export const envSchema = z
     AI_ACCOUNT_PROVIDER: optional(z.enum(AI_ACCOUNT_ADAPTER_NAMES)),
     /** The AI provider's API key, for text and for the account. Required with a real AI provider. Never logged, never sent to a browser. */
     AI_PROVIDER_API_KEY: optional(z.string().min(20)),
+    /**
+     * Where files are kept (docs/features/files-and-storage.md): `local` (a folder, STORAGE_LOCAL_DIR) or
+     * `simulated` (in memory, tests only; needs SIMULATIONS_ENABLED). Unset: `local`.
+     */
+    STORAGE_PROVIDER: optional(z.enum(STORAGE_ADAPTER_NAMES)),
+    /**
+     * The folder `local` storage keeps files in: a volume that is backed up, and the same one for
+     * every copy of the API and the worker. Unset on a developer's machine: `.storage`.
+     */
+    STORAGE_LOCAL_DIR: optional(z.string()),
     /** Where staff alerts are emailed (the daily AI cap, the provider balance). Unset: the admin banner only. */
     ALERT_EMAIL: optional(z.email()),
   })
@@ -179,6 +192,9 @@ export const envSchema = z
       ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "must be a real provider in production" });
     }
     if (env.APP_ENV === "local") return;
+    if (env.STORAGE_PROVIDER !== "simulated" && !env.STORAGE_LOCAL_DIR) {
+      ctx.addIssue({ code: "custom", path: ["STORAGE_LOCAL_DIR"], message: "required outside local" });
+    }
     if (!env.CACHE_REDIS_URL) {
       ctx.addIssue({ code: "custom", path: ["CACHE_REDIS_URL"], message: "required outside local" });
     } else if (env.CACHE_REDIS_URL === env.REDIS_URL) {
@@ -219,6 +235,8 @@ export const envSchema = z
       PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? payments,
       AI_TEXT_PROVIDER: env.AI_TEXT_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? TEXT_MODEL_DEFAULT_PROVIDER : fallback),
       AI_ACCOUNT_PROVIDER: env.AI_ACCOUNT_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? AI_ACCOUNT_DEFAULT_PROVIDER : fallback),
+      STORAGE_PROVIDER: env.STORAGE_PROVIDER ?? ("local" as const),
+      STORAGE_LOCAL_DIR: env.STORAGE_LOCAL_DIR ?? ".storage",
     };
   });
 

@@ -14,7 +14,9 @@ export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
     { feature: "users", limit: limit(3), used: 2, overridden: false, addOns: 0 },
     { feature: "workspaces", limit: limit(2), used: 1, overridden: false, addOns: 0 },
     { feature: "aiCredits", limit: limit(500), used: null, overridden: false, addOns: 0 },
+    { feature: "storageMb", limit: limit(1024), used: 12, overridden: false, addOns: 0 },
   ],
+  storage: { usedBytes: 12 * 1024 * 1024, limitBytes: 1024 * 1024 * 1024, unlimited: false },
   credits: {
     unlimited: false,
     allowance: 500,
@@ -67,4 +69,5 @@ export const flagsOn = {
   ai_chat: true,
   ai_feedback: true,
   workspace_brief: true,
+  brand_assets: true,
 };

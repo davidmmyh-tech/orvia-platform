@@ -14,6 +14,8 @@ x-app: &app
   env_file: /etc/orvia/production/api.env
   restart: unless-stopped
   networks: [internal]
+  # Customers' files (STORAGE_LOCAL_DIR): one volume for the API and the worker.
+  volumes: [storage-data:/data/storage]
 
 services:
   # The only service with open ports. Also routes staging (compose.staging.yml).
@@ -141,6 +143,7 @@ networks:
   edge: { external: true, name: orvia-edge }
 
 volumes:
+  storage-data:
   postgres-data:
   redis-data:
   caddy-data:

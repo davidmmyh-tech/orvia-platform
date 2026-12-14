@@ -15,6 +15,7 @@ const limits = {
   users: { unlimited: false, max: 2 },
   workspaces: { unlimited: false, max: 1 },
   aiCredits: { unlimited: true, max: null },
+  storageMb: { unlimited: false, max: 500 },
 };
 const setting = {
   enabled: true,
@@ -91,6 +92,7 @@ describe("TrialSettingsPage", () => {
     fireEvent.change(screen.getByLabelText("Users: most allowed"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("Workspaces: most allowed"), { target: { value: "1" } });
     fireEvent.click(screen.getByLabelText("AI credits a month: unlimited"));
+    fireEvent.change(screen.getByLabelText("Storage (MB): most allowed"), { target: { value: "500" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(requests.some((r) => r.method === "PUT")).toBe(true));
     expect(await requests.find((r) => r.method === "PUT")!.json()).toMatchObject({

@@ -54,7 +54,7 @@ export async function createTestApp() {
     /** Each test owns its data: empty tables and Redis (sessions, rate limits). */
     reset: async () => {
       await prisma.$executeRawUnsafe(
-        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_refreshes, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions, account_suspensions, account_recovery_requests, email_suppressions, packages, package_versions, package_prices, vat_notes, pricing_texts, subscriptions, subscription_periods, payments, saved_cards, payment_events, refund_requests, receipt_counters, trial_settings, account_trials, trial_claims, account_limit_overrides, add_on_settings, account_add_ons, credit_balances, credit_entries, ai_settings, chat_conversations, chat_messages, retention_runs, ai_daily_spend, ai_account_balances, ai_model_rates, ai_calls, output_feedback, staff_alerts CASCADE",
+        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_refreshes, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions, account_suspensions, account_recovery_requests, email_suppressions, packages, package_versions, package_prices, vat_notes, pricing_texts, subscriptions, subscription_periods, payments, saved_cards, payment_events, refund_requests, receipt_counters, trial_settings, account_trials, trial_claims, account_limit_overrides, add_on_settings, account_add_ons, credit_balances, credit_entries, ai_settings, chat_conversations, chat_messages, retention_runs, ai_daily_spend, ai_account_balances, ai_model_rates, ai_calls, output_feedback, staff_alerts, workspace_briefs, brief_products, workspace_files, storage_deletions CASCADE",
       );
       await redis.flushdb();
     },
@@ -107,6 +107,13 @@ export async function newBrowser(testApp: TestApp) {
     patch: (path: string, body?: object) => testApp.http().patch(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
     put: (path: string, body?: object) => testApp.http().put(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
     delete: (path: string, body?: object) => testApp.http().delete(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken).send(body),
+    /** A multipart upload: the fields, then one file under `file`. */
+    upload: (path: string, fields: Record<string, string>, file?: { bytes: Buffer; name: string; type?: string }) => {
+      const req = testApp.http().post(path).set("Cookie", cookies()).set("x-csrf-token", csrfToken);
+      for (const [name, value] of Object.entries(fields)) void req.field(name, value);
+      if (file) void req.attach("file", file.bytes, { filename: file.name, contentType: file.type ?? "application/octet-stream" });
+      return req;
+    },
     signIn: async (username: string, password = "test-password-123") => {
       const res = await testApp.http().post("/v1/admin/auth/staff/login").set("Cookie", cookies()).set("x-csrf-token", csrfToken).send({ username, password });
       sessionCookie = cookieValue(res.headers["set-cookie"], "orvia_staff_session") ?? sessionCookie;

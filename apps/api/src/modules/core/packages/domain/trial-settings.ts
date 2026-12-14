@@ -102,7 +102,7 @@ export class TrialSettings {
     return {
       enabled: row.enabled,
       days: row.days,
-      limits: { users: toLimitValue(limits.users), workspaces: toLimitValue(limits.workspaces), aiCredits: toLimitValue(limits.aiCredits) },
+      limits: { users: toLimitValue(limits.users), workspaces: toLimitValue(limits.workspaces), aiCredits: toLimitValue(limits.aiCredits), storageMb: toLimitValue(limits.storageMb) },
       card: row.card as Record<string, unknown>,
       showOnLanding: row.showOnLanding,
       revision: row.revision,
