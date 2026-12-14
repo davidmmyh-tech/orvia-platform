@@ -2120,47 +2120,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/retention": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Every retention rule, with its last runs
-         * @description Admin role only. The rules are declared in code, in a fixed order; each carries its last live run and its last dry run.
-         */
-        get: operations["retention_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/retention/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Retention runs, newest first
-         * @description Admin role only. Live and dry runs of every rule, or of one rule. Counts and times only. Pass nextCursor as cursor for older runs.
-         */
-        get: operations["retention_listRuns"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/retention/rules/{ruleId}/dry-run": {
+    "/v1/admin/ai-settings/balance-check": {
         parameters: {
             query?: never;
             header?: never;
@@ -2170,10 +2130,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Count what a rule would delete or clear now
-         * @description Admin role only. Runs the rule's own query as a count and changes nothing, so it also works while `retention_paused` is on. Answers when the count is done. Writes the audit event `retention.dry_run_requested` with the counts. A run that failed is returned with status `failed` and its `errorCode`.
+         * Read the AI provider's balance now
+         * @description Staff admins. The worker reads the balance every hour; this reads it at once, for after funds were added (an empty balance refuses AI actions until it is read again). Answers 200 also when the provider could not be read: `status` says so. A low, empty or unreadable balance raises a staff alert, each at most once a day.
          */
-        post: operations["retention_dryRun"];
+        post: operations["aiSettings_checkBalance"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2262,6 +2222,106 @@ export interface paths {
          * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every retention rule, with its last runs
+         * @description Admin role only. The rules are declared in code, in a fixed order; each carries its last live run and its last dry run.
+         */
+        get: operations["retention_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention runs, newest first
+         * @description Admin role only. Live and dry runs of every rule, or of one rule. Counts and times only. Pass nextCursor as cursor for older runs.
+         */
+        get: operations["retention_listRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/retention/rules/{ruleId}/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count what a rule would delete or clear now
+         * @description Admin role only. Runs the rule's own query as a count and changes nothing, so it also works while `retention_paused` is on. Answers when the count is done. Writes the audit event `retention.dry_run_requested` with the counts. A run that failed is returned with status `failed` and its `errorCode`.
+         */
+        post: operations["retention_dryRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open staff alerts
+         * @description Staff admins. Things staff must know about (the daily AI cap reached, the AI provider's balance low, empty or unreadable), until dismissed. Newest first, at most 50. Each was also emailed once to `ALERT_EMAIL` when that is set.
+         */
+        get: operations["alerts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/alerts/{alertId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a staff alert
+         * @description Staff admins. Hides the alert for every admin; it changes nothing else (a reached cap still refuses AI actions). Recorded as `alert.dismissed`. Dismissing one already dismissed answers 204 and records nothing.
+         */
+        post: operations["alerts_dismiss"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5109,6 +5169,16 @@ export interface components {
              * @example 1000
              */
             creditMicroUsd: number | null;
+            /**
+             * @description The most AI may cost Orvia in one UTC day, all accounts together, in millionths of a US dollar. Null: AI actions are refused.
+             * @example 20000000
+             */
+            dailyCapMicroUsd: number | null;
+            /**
+             * @description Staff are alerted when the provider's balance is below this, in millionths of a US dollar. Null: only an empty balance alerts.
+             * @example 10000000
+             */
+            balanceAlertMicroUsd: number | null;
             /** @example 2 */
             revision: number;
             /** Format: date-time */
@@ -5154,12 +5224,58 @@ export interface components {
              */
             costMicroUsd: number;
         };
+        /**
+         * @description Why new AI actions are refused now (`ai_unavailable`); null when they are not, as far as the cap and the balance go.
+         * @enum {string}
+         */
+        AiGateClosed: "cap_unset" | "cap_reached" | "balance_empty";
+        AiTodayDto: {
+            /**
+             * Format: date
+             * @description The UTC day counted.
+             * @example 2026-12-13
+             */
+            day: string;
+            /**
+             * @description What AI cost today so far, all accounts together, in millionths of a US dollar.
+             * @example 1250000
+             */
+            spentMicroUsd: number;
+            /**
+             * @description The daily cap, in millionths of a US dollar. Null until set.
+             * @example 20000000
+             */
+            capMicroUsd: number | null;
+            /** @description Why new AI actions are refused now (`ai_unavailable`); null when they are not, as far as the cap and the balance go. */
+            closed: components["schemas"]["AiGateClosed"] | null;
+        };
+        AiAccountBalanceDto: {
+            /**
+             * @description Whose balance is watched (`AI_ACCOUNT_PROVIDER`).
+             * @example runware
+             */
+            provider: string;
+            /**
+             * @description The balance last read, in millionths of a US dollar. Null until the first reading.
+             * @example 48500000
+             */
+            balanceMicroUsd: number | null;
+            /**
+             * Format: date-time
+             * @description When it was last read: hourly by the worker, or on request.
+             */
+            checkedAt: string | null;
+        };
         AiSettingsStateDto: {
             /** @description Null until first saved. Until every price is set, AI actions are refused (`ai_unavailable`). */
             setting: components["schemas"]["AiSettingDto"] | null;
             provider: components["schemas"]["AiProviderDto"];
             /** @description Chat replies in the last 30 days, by provider. */
             usage: components["schemas"]["AiProviderUsageDto"][];
+            /** @description Today's cost against the daily cap. */
+            today: components["schemas"]["AiTodayDto"];
+            /** @description The AI provider's prepaid balance. Null when none is watched (`AI_ACCOUNT_PROVIDER=disabled`). */
+            balance: components["schemas"]["AiAccountBalanceDto"] | null;
         };
         SetAiSettingsDto: {
             /**
@@ -5182,6 +5298,102 @@ export interface components {
              * @example 1000
              */
             creditMicroUsd: number | null;
+            /**
+             * @description The most AI may cost Orvia in one UTC day, all accounts together; at least 1. Unset: AI actions are refused. In millionths of a US dollar; null leaves it unset.
+             * @example 20000000
+             */
+            dailyCapMicroUsd: number | null;
+            /**
+             * @description Staff are alerted when the provider's balance is below this. In millionths of a US dollar; null leaves it unset.
+             * @example 10000000
+             */
+            balanceAlertMicroUsd: number | null;
+        };
+        /**
+         * @description `skipped`: no provider balance is watched.
+         * @enum {string}
+         */
+        AiBalanceCheckStatus: "read" | "failed" | "skipped";
+        AiBalanceCheckDto: {
+            /** @description `skipped`: no provider balance is watched. */
+            status: components["schemas"]["AiBalanceCheckStatus"];
+            /**
+             * @description `failed`: a stable code, never the provider's message.
+             * @example null
+             */
+            errorCode: string | null;
+            state: components["schemas"]["AiSettingsStateDto"];
+        };
+        ChatTextEventDto: {
+            /** @example Three ideas */
+            text: string;
+        };
+        /** @enum {string} */
+        ChatRole: "user" | "assistant";
+        /**
+         * @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).
+         * @enum {string}
+         */
+        ChatMessageStatus: "complete" | "stopped" | "failed";
+        ChatMessageDto: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["ChatRole"];
+            /**
+             * @description What was written; a stopped reply keeps what was written so far.
+             * @example Three ideas for your spring campaign: …
+             */
+            content: string;
+            /** @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged). */
+            status: components["schemas"]["ChatMessageStatus"];
+            /**
+             * @description Who wrote it: a person's name; null for replies, and once they are deleted.
+             * @example Test Owner
+             */
+            authorName: string | null;
+            /**
+             * @description Replies: the AI credits it used (its real cost, ai-and-chat.md).
+             * @example 3
+             */
+            credits: number | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /**
+         * @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.
+         * @enum {string}
+         */
+        ChatReplies: "open" | "closed" | "unavailable";
+        ChatConversationDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description From the first message, cut short.
+             * @example Ideas for the spring campaign
+             */
+            title: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description The last message's time; the list is newest first.
+             */
+            updatedAt: string;
+        };
+        ChatListDto: {
+            /** @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way. */
+            replies: components["schemas"]["ChatReplies"];
+            /** @description The workspace's conversations, newest first, up to 100. */
+            conversations: components["schemas"]["ChatConversationDto"][];
+        };
+        SendChatMessageDto: {
+            /** @example Give me three ideas for our spring campaign. */
+            content: string;
+        };
+        ChatConversationDetailDto: {
+            conversation: components["schemas"]["ChatConversationDto"];
+            /** @description Oldest first. */
+            messages: components["schemas"]["ChatMessageDto"][];
         };
         /** @enum {string} */
         RetentionRuleKind: "expire" | "age" | "withParent" | "anonymise" | "keep" | "custom" | "external";
@@ -5360,76 +5572,41 @@ export interface components {
              */
             nextCursor: string | null;
         };
-        ChatTextEventDto: {
-            /** @example Three ideas */
-            text: string;
-        };
-        /** @enum {string} */
-        ChatRole: "user" | "assistant";
         /**
-         * @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).
+         * @description What happened. The admin has the text for each kind.
          * @enum {string}
          */
-        ChatMessageStatus: "complete" | "stopped" | "failed";
-        ChatMessageDto: {
-            /** Format: uuid */
-            id: string;
-            role: components["schemas"]["ChatRole"];
-            /**
-             * @description What was written; a stopped reply keeps what was written so far.
-             * @example Three ideas for your spring campaign: …
-             */
-            content: string;
-            /** @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged). */
-            status: components["schemas"]["ChatMessageStatus"];
-            /**
-             * @description Who wrote it: a person's name; null for replies, and once they are deleted.
-             * @example Test Owner
-             */
-            authorName: string | null;
-            /**
-             * @description Replies: the AI credits it used (its real cost, ai-and-chat.md).
-             * @example 3
-             */
-            credits: number | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        /**
-         * @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.
-         * @enum {string}
-         */
-        ChatReplies: "open" | "closed" | "unavailable";
-        ChatConversationDto: {
+        StaffAlertKind: "ai_daily_cap_reached" | "ai_balance_low" | "ai_balance_empty" | "ai_balance_check_failed";
+        StaffAlertDto: {
             /** Format: uuid */
             id: string;
             /**
-             * @description From the first message, cut short.
-             * @example Ideas for the spring campaign
+             * @description What happened. The admin has the text for each kind.
+             * @example ai_daily_cap_reached
              */
-            title: string;
-            /** Format: date-time */
-            createdAt: string;
+            kind: components["schemas"]["StaffAlertKind"];
             /**
-             * Format: date-time
-             * @description The last message's time; the list is newest first.
+             * @description The alert's numbers and codes, by kind: amounts in millionths of a US dollar (`spentMicroUsd`, `capMicroUsd`, `balanceMicroUsd`, `thresholdMicroUsd`), `day`, `provider`, `errorCode`. Never text a person wrote.
+             * @example {
+             *       "day": "2026-12-13",
+             *       "spentMicroUsd": 20400000,
+             *       "capMicroUsd": 20000000
+             *     }
              */
-            updatedAt: string;
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            raisedAt: string;
+            /**
+             * @description Whether the email to `ALERT_EMAIL` went out. False also when no address is set.
+             * @example true
+             */
+            emailed: boolean;
         };
-        ChatListDto: {
-            /** @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way. */
-            replies: components["schemas"]["ChatReplies"];
-            /** @description The workspace's conversations, newest first, up to 100. */
-            conversations: components["schemas"]["ChatConversationDto"][];
-        };
-        SendChatMessageDto: {
-            /** @example Give me three ideas for our spring campaign. */
-            content: string;
-        };
-        ChatConversationDetailDto: {
-            conversation: components["schemas"]["ChatConversationDto"];
-            /** @description Oldest first. */
-            messages: components["schemas"]["ChatMessageDto"][];
+        StaffAlertListDto: {
+            /** @description Alerts not dismissed yet, newest first; at most 50. */
+            alerts: components["schemas"]["StaffAlertDto"][];
         };
         FlagStatesDto: {
             /**
@@ -12214,7 +12391,7 @@ export interface operations {
             };
         };
     };
-    retention_get: {
+    aiSettings_checkBalance: {
         parameters: {
             query?: never;
             header?: never;
@@ -12229,7 +12406,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["RetentionOverviewDto"];
+                        data: components["schemas"]["AiBalanceCheckDto"];
                     };
                 };
             };
@@ -12242,122 +12419,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden`: not an admin. */
+            /** @description `forbidden` (editors) or `csrf_invalid` */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    retention_listRuns: {
-        parameters: {
-            query?: {
-                /** @description Only runs of this rule. */
-                ruleId?: string;
-                /** @description nextCursor from the previous page. */
-                cursor?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["RetentionRunPageDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` (bad filter or limit) or `bad_request` (invalid cursor). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden`: not an admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    retention_dryRun: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The rule's id, from `retention_get`. */
-                ruleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["RetentionRunDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (not an admin) or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such rule. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `conflict`: the rule is running now, or it is not one the daily run applies (`scheduled` false). */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12690,6 +12753,245 @@ export interface operations {
             };
             /** @description `ai_unavailable`: no AI provider is configured, or staff have not set the AI prices. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionOverviewDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_listRuns: {
+        parameters: {
+            query?: {
+                /** @description Only runs of this rule. */
+                ruleId?: string;
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionRunPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (bad filter or limit) or `bad_request` (invalid cursor). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_dryRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The rule's id, from `retention_get`. */
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetentionRunDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not an admin) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such rule. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: the rule is running now, or it is not one the daily run applies (`scheduled` false). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alerts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffAlertListDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alerts_dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alertId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

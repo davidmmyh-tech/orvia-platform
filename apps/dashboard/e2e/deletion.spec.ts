@@ -55,7 +55,7 @@ test.describe("deleting accounts and users (docs/features/customer-accounts/dele
     await page.goto("/settings/profile");
     await page.getByRole("button", { name: "حذف مستخدمي" }).click();
     await expect(page.getByText("يُحذف مستخدمك وتسجيل دخولك في أورفيا الآن، ويُسجَّل خروجك من كل الأجهزة.")).toBeVisible();
-    await page.getByRole("dialog").getByLabel("كلمة المرور").fill(PASSWORD);
+    await page.getByRole("dialog").getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
     await page.getByRole("dialog").getByRole("button", { name: "حذف مستخدمي" }).click();
 
     await expect(page).toHaveURL(/\/sign-in\?/);

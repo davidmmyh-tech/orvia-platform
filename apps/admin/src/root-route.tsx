@@ -32,6 +32,7 @@ import {
 } from "@tanstack/react-router";
 import { queryClient } from "./lib/api";
 import { sessionQuery, signOut } from "./lib/session";
+import { AlertBanner } from "./modules/alerts";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute, sign-in under the root. */
 export const rootRoute = createRootRoute({ component: Outlet });
@@ -155,6 +156,7 @@ function AppShell() {
         </>
       }
     >
+      {staff.role === "admin" && <AlertBanner />}
       <Outlet />
     </Shell>
   );

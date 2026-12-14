@@ -65,8 +65,10 @@ Codes are from `reference/models-api.md`.
 ## Controls
 
 - Flag `ai_media`, off by default. Off: no new designs or 3D models; running ones finish.
-- Before any paid model is switched on, text included: the global daily AI cap with an alert to staff,
-  and a balance alert at Runware (plan 08, step 0).
+- The gate, built 2026-12-13 (`docs/features/ai-and-chat.md`, The gate): the global daily AI cap with an alert
+  to staff, and the Runware balance read every hour (`accountManagement`, `getDetails`) with an alert when it is
+  low, empty or unreadable. It needs `RUNWARE_API_KEY` on the server and the cap set in the admin before any
+  paid model is switched on.
 - Admin: media actions per day, cost by model, failed and refused generations, the price table.
 - Logs: `media.generated` and `media.failed` with account, action, model, cost and credits. Prompts are never logged.
 

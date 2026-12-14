@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { RETENTION_RULES, type ModelName, type RegisteredRule } from "./infra/retention/retention-rule";
+import { alertsRules } from "./modules/admin/alerts/alerts.module";
 import { auditRules } from "./modules/admin/audit/audit.module";
 import { retentionRules } from "./modules/admin/retention/retention.module";
 import { recoveryRules } from "./modules/customer/recovery/recovery.module";
@@ -12,6 +13,7 @@ import { contentRules } from "./modules/admin/content/content.module";
 import { entitlementsRules } from "./modules/customer/entitlements/entitlements.module";
 import { billingRules } from "./modules/customer/billing/billing.module";
 import { accountsRules } from "./modules/customer/accounts/accounts.module";
+import { aiRules } from "./modules/customer/ai/ai.module";
 import { customerAuthRules } from "./modules/customer/auth/auth.module";
 
 /**
@@ -33,6 +35,8 @@ export const RETENTION_RULE_LIST: readonly RegisteredRule[] = [
   ...flagsRules,
   ...staffRules,
   ...auditRules,
+  ...alertsRules,
+  ...aiRules,
   ...retentionRules,
 ];
 

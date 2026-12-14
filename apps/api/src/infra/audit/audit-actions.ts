@@ -55,6 +55,7 @@ export const AuditAction = {
   accountLimitOverrideCleared: "account.limit_override_cleared",
   /** A retention rule ran live: by the daily job (system) or from the admin (staff). Counts only. */
   retentionRan: "retention.ran",
+  alertDismissed: "alert.dismissed",
   retentionDryRunRequested: "retention.dry_run_requested",
 } as const;
 
@@ -87,6 +88,7 @@ export const AuditTarget = {
   aiSettings: "ai_settings",
   /** A retention rule (target id: the rule's id, for example `retention.runs`). */
   retentionRule: "retention_rule",
+  staffAlert: "staff_alert",
 } as const;
 
 export type AuditTarget = (typeof AuditTarget)[keyof typeof AuditTarget];

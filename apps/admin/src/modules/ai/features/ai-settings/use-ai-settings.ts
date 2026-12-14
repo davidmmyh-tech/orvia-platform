@@ -3,7 +3,8 @@ import { useAppForm } from "@orvia/api-client/form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryClient } from "@/lib/api";
-import { aiSettingsQuery, updateAiSettings } from "../../shared/ai.service";
+import { alertsQuery } from "@/modules/alerts";
+import { aiSettingsQuery, checkAiBalance, updateAiSettings } from "../../shared/ai.service";
 import {
   aiSettingsSchema,
   type AiSettingsValues,
@@ -31,7 +32,19 @@ export function useAiSettings() {
     },
     onError: (error) => form.setServerErrors(error),
   });
+  // Waits for the provider: the reading is the answer. It may raise or settle an alert.
+  const check = useMutation({
+    mutationFn: checkAiBalance,
+    onSuccess: (result) => queryClient.setQueryData(aiSettingsQuery.queryKey, result.state),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: alertsQuery.queryKey }),
+  });
   return {
+    balanceCheck: {
+      run: () => check.mutate(),
+      running: check.isPending,
+      failedWith: check.data?.status === "failed" ? check.data.errorCode : null,
+      error: check.error,
+    },
     state,
     saved,
     editing: editing || !saved,

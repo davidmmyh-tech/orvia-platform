@@ -5,7 +5,7 @@ import { createTestApp, newBrowser, type TestApp } from "./helpers";
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 /** $1 per million tokens both ways; one credit covers $0.0001. A reply holds at most ~11 credits (1,024 tokens it may write, and its input). */
-const SETTINGS = { inputMicroUsdPerMTok: 1_000_000, outputMicroUsdPerMTok: 1_000_000, creditMicroUsd: 100 };
+const SETTINGS = { inputMicroUsdPerMTok: 1_000_000, outputMicroUsdPerMTok: 1_000_000, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
 
 interface StreamEvent {
   event: string;

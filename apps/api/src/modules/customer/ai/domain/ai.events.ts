@@ -2,6 +2,10 @@
 export const AiEvent = {
   ran: "ai.ran",
   failed: "ai.failed",
+  capReached: "ai.cap_reached",
+  spendNotRecorded: "ai.spend_not_recorded",
+  balanceChecked: "ai.balance_checked",
+  balanceCheckFailed: "ai.balance_check_failed",
 } as const;
 
 export const ChatEvent = {

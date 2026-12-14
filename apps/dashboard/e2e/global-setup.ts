@@ -29,8 +29,8 @@ COMMIT;`;
 const TEST_ADD_ONS = `INSERT INTO add_on_settings (id, prices, credit_pack_size, updated_at) VALUES ('product',
   '{"users":{"egypt":9900,"global":300},"workspaces":{"egypt":19900,"global":600},"aiCredits":{"egypt":4900,"global":200}}', 100, now());`;
 
-/** AI prices (ai-and-chat.md, Cost): $1 per million tokens both ways, one credit covers $0.0001. */
-const TEST_AI = `INSERT INTO ai_settings (id, input_micro_usd_per_mtok, output_micro_usd_per_mtok, credit_micro_usd, updated_at) VALUES ('product', 1000000, 1000000, 100, now());`;
+/** AI prices (ai-and-chat.md, Cost): $1 per million tokens both ways, one credit covers $0.0001; a daily cap of $50, so the gate is open. */
+const TEST_AI = `INSERT INTO ai_settings (id, input_micro_usd_per_mtok, output_micro_usd_per_mtok, credit_micro_usd, daily_cap_micro_usd, updated_at) VALUES ('product', 1000000, 1000000, 100, 50000000, now());`;
 
 /** The trial (billing/trial-and-limits.md): 14 days, 10 people, 10 workspaces; its landing card hidden. */
 const TEST_TRIAL = `INSERT INTO trial_settings (id, enabled, days, limits, card, show_on_landing, updated_at) VALUES ('product', true, 14,

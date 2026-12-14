@@ -9497,10 +9497,10 @@
         ]
       }
     },
-    "/v1/admin/retention": {
-      "get": {
-        "description": "Admin role only. The rules are declared in code, in a fixed order; each carries its last live run and its last dry run.",
-        "operationId": "retention_get",
+    "/v1/admin/ai-settings/balance-check": {
+      "post": {
+        "description": "Staff admins. The worker reads the balance every hour; this reads it at once, for after funds were added (an empty balance refuses AI actions until it is read again). Answers 200 also when the provider could not be read: `status` says so. A low, empty or unreadable balance raises a staff alert, each at most once a day.",
+        "operationId": "aiSettings_checkBalance",
         "parameters": [],
         "responses": {
           "200": {
@@ -9514,7 +9514,7 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/RetentionOverviewDto"
+                      "$ref": "#/components/schemas/AiBalanceCheckDto"
                     }
                   }
                 }
@@ -9532,7 +9532,7 @@
             }
           },
           "403": {
-            "description": "`forbidden`: not an admin.",
+            "description": "`forbidden` (editors) or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9547,195 +9547,9 @@
             "orvia_staff_session": []
           }
         ],
-        "summary": "Every retention rule, with its last runs",
+        "summary": "Read the AI provider's balance now",
         "tags": [
-          "retention",
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/retention/runs": {
-      "get": {
-        "description": "Admin role only. Live and dry runs of every rule, or of one rule. Counts and times only. Pass nextCursor as cursor for older runs.",
-        "operationId": "retention_listRuns",
-        "parameters": [
-          {
-            "name": "ruleId",
-            "required": false,
-            "in": "query",
-            "description": "Only runs of this rule.",
-            "schema": {
-              "example": "retention.runs",
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 50,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/RetentionRunPageDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`validation_failed` (bad filter or limit) or `bad_request` (invalid cursor).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`forbidden`: not an admin.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvia_staff_session": []
-          }
-        ],
-        "summary": "Retention runs, newest first",
-        "tags": [
-          "retention",
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/retention/rules/{ruleId}/dry-run": {
-      "post": {
-        "description": "Admin role only. Runs the rule's own query as a count and changes nothing, so it also works while `retention_paused` is on. Answers when the count is done. Writes the audit event `retention.dry_run_requested` with the counts. A run that failed is returned with status `failed` and its `errorCode`.",
-        "operationId": "retention_dryRun",
-        "parameters": [
-          {
-            "name": "ruleId",
-            "required": true,
-            "in": "path",
-            "description": "The rule's id, from `retention_get`.",
-            "schema": {
-              "example": "retention.runs",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/RetentionRunDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`forbidden` (not an admin) or `csrf_invalid`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: no such rule.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "`conflict`: the rule is running now, or it is not one the daily run applies (`scheduled` false).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvia_staff_session": []
-          }
-        ],
-        "summary": "Count what a rule would delete or clear now",
-        "tags": [
-          "retention",
+          "ai",
           "admin"
         ]
       }
@@ -10245,6 +10059,368 @@
         "summary": "Stream the reply to the last message",
         "tags": [
           "chat"
+        ]
+      }
+    },
+    "/v1/admin/retention": {
+      "get": {
+        "description": "Admin role only. The rules are declared in code, in a fixed order; each carries its last live run and its last dry run.",
+        "operationId": "retention_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionOverviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Every retention rule, with its last runs",
+        "tags": [
+          "retention",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/retention/runs": {
+      "get": {
+        "description": "Admin role only. Live and dry runs of every rule, or of one rule. Counts and times only. Pass nextCursor as cursor for older runs.",
+        "operationId": "retention_listRuns",
+        "parameters": [
+          {
+            "name": "ruleId",
+            "required": false,
+            "in": "query",
+            "description": "Only runs of this rule.",
+            "schema": {
+              "example": "retention.runs",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRunPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (bad filter or limit) or `bad_request` (invalid cursor).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Retention runs, newest first",
+        "tags": [
+          "retention",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/retention/rules/{ruleId}/dry-run": {
+      "post": {
+        "description": "Admin role only. Runs the rule's own query as a count and changes nothing, so it also works while `retention_paused` is on. Answers when the count is done. Writes the audit event `retention.dry_run_requested` with the counts. A run that failed is returned with status `failed` and its `errorCode`.",
+        "operationId": "retention_dryRun",
+        "parameters": [
+          {
+            "name": "ruleId",
+            "required": true,
+            "in": "path",
+            "description": "The rule's id, from `retention_get`.",
+            "schema": {
+              "example": "retention.runs",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RetentionRunDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not an admin) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such rule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: the rule is running now, or it is not one the daily run applies (`scheduled` false).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Count what a rule would delete or clear now",
+        "tags": [
+          "retention",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/alerts": {
+      "get": {
+        "description": "Staff admins. Things staff must know about (the daily AI cap reached, the AI provider's balance low, empty or unreadable), until dismissed. Newest first, at most 50. Each was also emailed once to `ALERT_EMAIL` when that is set.",
+        "operationId": "alerts_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffAlertListDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Open staff alerts",
+        "tags": [
+          "alerts",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/alerts/{alertId}/dismiss": {
+      "post": {
+        "description": "Staff admins. Hides the alert for every admin; it changes nothing else (a reached cap still refuses AI actions). Recorded as `alert.dismissed`. Dismissing one already dismissed answers 204 and records nothing.",
+        "operationId": "alerts_dismiss",
+        "parameters": [
+          {
+            "name": "alertId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Dismissed."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Dismiss a staff alert",
+        "tags": [
+          "alerts",
+          "admin"
         ]
       }
     },
@@ -17169,6 +17345,18 @@
             "description": "The cost one credit covers, in millionths of a US dollar.",
             "example": 1000
           },
+          "dailyCapMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "The most AI may cost Orvia in one UTC day, all accounts together, in millionths of a US dollar. Null: AI actions are refused.",
+            "example": 20000000
+          },
+          "balanceAlertMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "Staff are alerted when the provider's balance is below this, in millionths of a US dollar. Null: only an empty balance alerts.",
+            "example": 10000000
+          },
           "revision": {
             "type": "number",
             "example": 2
@@ -17187,6 +17375,8 @@
           "inputMicroUsdPerMTok",
           "outputMicroUsdPerMTok",
           "creditMicroUsd",
+          "dailyCapMicroUsd",
+          "balanceAlertMicroUsd",
           "revision",
           "updatedAt",
           "updatedBy"
@@ -17254,6 +17444,79 @@
           "costMicroUsd"
         ]
       },
+      "AiGateClosed": {
+        "type": "string",
+        "enum": [
+          "cap_unset",
+          "cap_reached",
+          "balance_empty"
+        ],
+        "description": "Why new AI actions are refused now (`ai_unavailable`); null when they are not, as far as the cap and the balance go."
+      },
+      "AiTodayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "The UTC day counted.",
+            "example": "2026-12-13"
+          },
+          "spentMicroUsd": {
+            "type": "number",
+            "description": "What AI cost today so far, all accounts together, in millionths of a US dollar.",
+            "example": 1250000
+          },
+          "capMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "The daily cap, in millionths of a US dollar. Null until set.",
+            "example": 20000000
+          },
+          "closed": {
+            "nullable": true,
+            "description": "Why new AI actions are refused now (`ai_unavailable`); null when they are not, as far as the cap and the balance go.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiGateClosed"
+              }
+            ]
+          }
+        },
+        "required": [
+          "day",
+          "spentMicroUsd",
+          "capMicroUsd",
+          "closed"
+        ]
+      },
+      "AiAccountBalanceDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "Whose balance is watched (`AI_ACCOUNT_PROVIDER`).",
+            "example": "runware"
+          },
+          "balanceMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "description": "The balance last read, in millionths of a US dollar. Null until the first reading.",
+            "example": 48500000
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When it was last read: hourly by the worker, or on request."
+          }
+        },
+        "required": [
+          "provider",
+          "balanceMicroUsd",
+          "checkedAt"
+        ]
+      },
       "AiSettingsStateDto": {
         "type": "object",
         "properties": {
@@ -17276,12 +17539,32 @@
             "items": {
               "$ref": "#/components/schemas/AiProviderUsageDto"
             }
+          },
+          "today": {
+            "description": "Today's cost against the daily cap.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiTodayDto"
+              }
+            ]
+          },
+          "balance": {
+            "nullable": true,
+            "description": "The AI provider's prepaid balance. Null when none is watched (`AI_ACCOUNT_PROVIDER=disabled`).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiAccountBalanceDto"
+              }
+            ]
           }
         },
         "required": [
           "setting",
           "provider",
-          "usage"
+          "usage",
+          "today",
+          "balance"
         ]
       },
       "SetAiSettingsDto": {
@@ -17316,13 +17599,244 @@
             "maximum": 1000000000000,
             "description": "The cost one credit covers; at least 1. In millionths of a US dollar; null leaves it unset.",
             "example": 1000
+          },
+          "dailyCapMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "description": "The most AI may cost Orvia in one UTC day, all accounts together; at least 1. Unset: AI actions are refused. In millionths of a US dollar; null leaves it unset.",
+            "example": 20000000
+          },
+          "balanceAlertMicroUsd": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "description": "Staff are alerted when the provider's balance is below this. In millionths of a US dollar; null leaves it unset.",
+            "example": 10000000
           }
         },
         "required": [
           "revision",
           "inputMicroUsdPerMTok",
           "outputMicroUsdPerMTok",
-          "creditMicroUsd"
+          "creditMicroUsd",
+          "dailyCapMicroUsd",
+          "balanceAlertMicroUsd"
+        ]
+      },
+      "AiBalanceCheckStatus": {
+        "type": "string",
+        "enum": [
+          "read",
+          "failed",
+          "skipped"
+        ],
+        "description": "`skipped`: no provider balance is watched."
+      },
+      "AiBalanceCheckDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`skipped`: no provider balance is watched.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiBalanceCheckStatus"
+              }
+            ]
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "`failed`: a stable code, never the provider's message.",
+            "example": null
+          },
+          "state": {
+            "$ref": "#/components/schemas/AiSettingsStateDto"
+          }
+        },
+        "required": [
+          "status",
+          "errorCode",
+          "state"
+        ]
+      },
+      "ChatTextEventDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "Three ideas"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ChatRole": {
+        "type": "string",
+        "enum": [
+          "user",
+          "assistant"
+        ]
+      },
+      "ChatMessageStatus": {
+        "type": "string",
+        "enum": [
+          "complete",
+          "stopped",
+          "failed"
+        ],
+        "description": "`stopped`: stopped while it was written; `failed`: the provider failed (nothing charged)."
+      },
+      "ChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatRole"
+              }
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "What was written; a stopped reply keeps what was written so far.",
+            "example": "Three ideas for your spring campaign: …"
+          },
+          "status": {
+            "description": "`stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatMessageStatus"
+              }
+            ]
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who wrote it: a person's name; null for replies, and once they are deleted.",
+            "example": "Test Owner"
+          },
+          "credits": {
+            "type": "number",
+            "nullable": true,
+            "description": "Replies: the AI credits it used (its real cost, ai-and-chat.md).",
+            "example": 3
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "content",
+          "status",
+          "authorName",
+          "credits",
+          "createdAt"
+        ]
+      },
+      "ChatReplies": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed",
+          "unavailable"
+        ],
+        "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way."
+      },
+      "ChatConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "From the first message, cut short.",
+            "example": "Ideas for the spring campaign"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last message's time; the list is newest first."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ChatListDto": {
+        "type": "object",
+        "properties": {
+          "replies": {
+            "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatReplies"
+              }
+            ]
+          },
+          "conversations": {
+            "description": "The workspace's conversations, newest first, up to 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatConversationDto"
+            }
+          }
+        },
+        "required": [
+          "replies",
+          "conversations"
+        ]
+      },
+      "SendChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000,
+            "example": "Give me three ideas for our spring campaign."
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "ChatConversationDetailDto": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/ChatConversationDto"
+          },
+          "messages": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageDto"
+            }
+          }
+        },
+        "required": [
+          "conversation",
+          "messages"
         ]
       },
       "RetentionRuleKind": {
@@ -17646,181 +18160,73 @@
           "nextCursor"
         ]
       },
-      "ChatTextEventDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "example": "Three ideas"
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "ChatRole": {
+      "StaffAlertKind": {
         "type": "string",
         "enum": [
-          "user",
-          "assistant"
-        ]
-      },
-      "ChatMessageStatus": {
-        "type": "string",
-        "enum": [
-          "complete",
-          "stopped",
-          "failed"
+          "ai_daily_cap_reached",
+          "ai_balance_low",
+          "ai_balance_empty",
+          "ai_balance_check_failed"
         ],
-        "description": "`stopped`: stopped while it was written; `failed`: the provider failed (nothing charged)."
+        "description": "What happened. The admin has the text for each kind."
       },
-      "ChatMessageDto": {
+      "StaffAlertDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "role": {
+          "kind": {
+            "description": "What happened. The admin has the text for each kind.",
+            "example": "ai_daily_cap_reached",
             "allOf": [
               {
-                "$ref": "#/components/schemas/ChatRole"
+                "$ref": "#/components/schemas/StaffAlertKind"
               }
             ]
           },
-          "content": {
-            "type": "string",
-            "description": "What was written; a stopped reply keeps what was written so far.",
-            "example": "Three ideas for your spring campaign: …"
+          "detail": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The alert's numbers and codes, by kind: amounts in millionths of a US dollar (`spentMicroUsd`, `capMicroUsd`, `balanceMicroUsd`, `thresholdMicroUsd`), `day`, `provider`, `errorCode`. Never text a person wrote.",
+            "example": {
+              "day": "2026-12-13",
+              "spentMicroUsd": 20400000,
+              "capMicroUsd": 20000000
+            }
           },
-          "status": {
-            "description": "`stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ChatMessageStatus"
-              }
-            ]
-          },
-          "authorName": {
-            "type": "string",
-            "nullable": true,
-            "description": "Who wrote it: a person's name; null for replies, and once they are deleted.",
-            "example": "Test Owner"
-          },
-          "credits": {
-            "type": "number",
-            "nullable": true,
-            "description": "Replies: the AI credits it used (its real cost, ai-and-chat.md).",
-            "example": 3
-          },
-          "createdAt": {
+          "raisedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "emailed": {
+            "type": "boolean",
+            "description": "Whether the email to `ALERT_EMAIL` went out. False also when no address is set.",
+            "example": true
           }
         },
         "required": [
           "id",
-          "role",
-          "content",
-          "status",
-          "authorName",
-          "credits",
-          "createdAt"
+          "kind",
+          "detail",
+          "raisedAt",
+          "emailed"
         ]
       },
-      "ChatReplies": {
-        "type": "string",
-        "enum": [
-          "open",
-          "closed",
-          "unavailable"
-        ],
-        "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way."
-      },
-      "ChatConversationDto": {
+      "StaffAlertListDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string",
-            "description": "From the first message, cut short.",
-            "example": "Ideas for the spring campaign"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The last message's time; the list is newest first."
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "ChatListDto": {
-        "type": "object",
-        "properties": {
-          "replies": {
-            "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ChatReplies"
-              }
-            ]
-          },
-          "conversations": {
-            "description": "The workspace's conversations, newest first, up to 100.",
+          "alerts": {
+            "description": "Alerts not dismissed yet, newest first; at most 50.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ChatConversationDto"
+              "$ref": "#/components/schemas/StaffAlertDto"
             }
           }
         },
         "required": [
-          "replies",
-          "conversations"
-        ]
-      },
-      "SendChatMessageDto": {
-        "type": "object",
-        "properties": {
-          "content": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 8000,
-            "example": "Give me three ideas for our spring campaign."
-          }
-        },
-        "required": [
-          "content"
-        ]
-      },
-      "ChatConversationDetailDto": {
-        "type": "object",
-        "properties": {
-          "conversation": {
-            "$ref": "#/components/schemas/ChatConversationDto"
-          },
-          "messages": {
-            "description": "Oldest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChatMessageDto"
-            }
-          }
-        },
-        "required": [
-          "conversation",
-          "messages"
+          "alerts"
         ]
       },
       "FlagStatesDto": {

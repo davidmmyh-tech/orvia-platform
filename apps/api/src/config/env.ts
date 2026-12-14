@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EMAIL_PROVIDER_NAMES } from "../infra/providers/email/email-provider.port";
 import { TEXT_MODEL_ADAPTER_NAMES } from "../infra/providers/ai/text-model.port";
+import { AI_ACCOUNT_ADAPTER_NAMES } from "../infra/providers/ai-account/ai-account.port";
 import { PAYMENT_ADAPTER_NAMES } from "../infra/providers/payments/payment-provider.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
@@ -99,6 +100,16 @@ export const envSchema = z
     OLLAMA_MODEL: z.string().min(1).default("qwen3:4b"),
     /** The simulated model only: wait between pieces, so a stream can be watched and stopped. */
     AI_SIMULATOR_DELAY_MS: z.coerce.number().int().min(0).max(1000).default(0),
+    /**
+     * Whose prepaid balance is watched (docs/features/ai-and-chat.md, The gate): `runware`,
+     * `simulated` (needs SIMULATIONS_ENABLED) or `disabled` (no paid provider in use).
+     * Unset: `runware` when RUNWARE_API_KEY is set, else `simulated` with simulations on, else `disabled`.
+     */
+    AI_ACCOUNT_PROVIDER: optional(z.enum(AI_ACCOUNT_ADAPTER_NAMES)),
+    /** Runware's API key. Required with AI_ACCOUNT_PROVIDER=runware. Never logged, never sent to a browser. */
+    RUNWARE_API_KEY: optional(z.string().min(20)),
+    /** Where staff alerts are emailed (the daily AI cap, the provider balance). Unset: the admin banner only. */
+    ALERT_EMAIL: optional(z.email()),
   })
   .superRefine((env, ctx) => {
     if (env.LANDING_REVALIDATE_URL && !env.LANDING_REVALIDATE_SECRET) {
@@ -113,7 +124,10 @@ export const envSchema = z
     if (env.APP_ENV === "production" && env.SIMULATIONS_ENABLED) {
       ctx.addIssue({ code: "custom", path: ["SIMULATIONS_ENABLED"], message: "must be off in production" });
     }
-    for (const key of ["EMAIL_PROVIDER", "PAYMENTS_EGYPT_PROVIDER", "PAYMENTS_GLOBAL_PROVIDER", "AI_TEXT_PROVIDER"] as const) {
+    if (env.AI_ACCOUNT_PROVIDER === "runware" && !env.RUNWARE_API_KEY) {
+      ctx.addIssue({ code: "custom", path: ["RUNWARE_API_KEY"], message: "required with AI_ACCOUNT_PROVIDER=runware" });
+    }
+    for (const key of ["EMAIL_PROVIDER", "PAYMENTS_EGYPT_PROVIDER", "PAYMENTS_GLOBAL_PROVIDER", "AI_TEXT_PROVIDER", "AI_ACCOUNT_PROVIDER"] as const) {
       if (env[key] === "simulated" && !env.SIMULATIONS_ENABLED) ctx.addIssue({ code: "custom", path: [key], message: "simulated needs SIMULATIONS_ENABLED=true" });
     }
     if (!env.EMAIL_PROVIDER && !env.SIMULATIONS_ENABLED) {
@@ -155,6 +169,7 @@ export const envSchema = z
       PAYMENTS_EGYPT_PROVIDER: env.PAYMENTS_EGYPT_PROVIDER ?? fallback,
       PAYMENTS_GLOBAL_PROVIDER: env.PAYMENTS_GLOBAL_PROVIDER ?? fallback,
       AI_TEXT_PROVIDER: env.AI_TEXT_PROVIDER ?? fallback,
+      AI_ACCOUNT_PROVIDER: env.AI_ACCOUNT_PROVIDER ?? (env.RUNWARE_API_KEY ? "runware" : fallback),
     };
   });
 

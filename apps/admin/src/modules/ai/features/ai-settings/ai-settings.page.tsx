@@ -24,8 +24,8 @@ const n = (value: number) => value.toLocaleString("en");
 const usd = (micro: number | null) => (micro === null ? "Not set" : `$${usdText(micro)}`);
 
 /**
- * The AI settings (ai-and-chat.md, Cost): what tokens cost, the cost one credit covers, the
- * provider in use, and the numbers to watch. The kill switch is the flag ai_chat. Staff admins only.
+ * The AI settings (ai-and-chat.md, Cost and The gate): what tokens cost, the cost one credit covers,
+ * the daily cap and the provider balance, the provider in use, and the numbers to watch. The kill switch is the flag ai_chat. Staff admins only.
  */
 export function AiSettingsPage() {
   const page = useAiSettings();
@@ -66,15 +66,17 @@ export function AiSettingsPage() {
       <Alert>
         <AlertDescription>
           Every AI action uses credits for what it really cost: the provider&apos;s own cost when it
-          gives one, otherwise its tokens at these prices. Until all three are set, AI actions are
-          refused. Changes apply to actions from now. Chat is open while the flag ai_chat is on.
+          gives one, otherwise its tokens at these prices. Until the three prices and the daily cap
+          are set, AI actions are refused. Changes apply to actions from now. Chat is open while the
+          flag ai_chat is on.
         </AlertDescription>
       </Alert>
+      <Today data={state.data} check={page.balanceCheck} />
       <Numbers data={state.data} />
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>Prices</CardTitle>
+          <CardTitle>Prices and limits</CardTitle>
           {!page.editing && (
             <Button variant="outline" size="sm" onClick={page.edit}>
               Change
@@ -119,6 +121,26 @@ export function AiSettingsPage() {
                   {...page.form.register("credit")}
                 />
               </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <TextField
+                  id="ai-cap"
+                  label="Daily cap (USD)"
+                  hint="The most AI may cost in one day (UTC), all accounts together. New actions are refused once it is reached."
+                  inputMode="decimal"
+                  dir="ltr"
+                  error={errors.cap}
+                  {...page.form.register("cap")}
+                />
+                <TextField
+                  id="ai-balance-alert"
+                  label="Balance alert below (USD)"
+                  hint="Optional: staff are alerted when the provider balance is below this. An empty balance always alerts, and refuses AI actions."
+                  inputMode="decimal"
+                  dir="ltr"
+                  error={errors.balanceAlert}
+                  {...page.form.register("balanceAlert")}
+                />
+              </div>
               {preview && (
                 <p className="text-sm text-muted-foreground">
                   {`A reply reading ${n(preview.inputTokens)} tokens and writing ${n(preview.outputTokens)} costs $${usdText(preview.cost)}, and uses ${n(preview.credits)} credit${preview.credits === 1 ? "" : "s"}.`}
@@ -143,6 +165,8 @@ export function AiSettingsPage() {
                     ["A million tokens in", usd(saved.inputMicroUsdPerMTok)],
                     ["A million tokens out", usd(saved.outputMicroUsdPerMTok)],
                     ["One credit covers", usd(saved.creditMicroUsd)],
+                    ["Daily cap", usd(saved.dailyCapMicroUsd)],
+                    ["Balance alert below", usd(saved.balanceAlertMicroUsd)],
                   ] as const
                 ).map(([label, value]) => (
                   <div key={label}>
@@ -156,6 +180,51 @@ export function AiSettingsPage() {
         </CardContent>
       </Card>
     </section>
+  );
+}
+
+const CLOSED: Record<NonNullable<AiSettingsState["today"]["closed"]>, string> = {
+  cap_unset: "AI actions are refused: the daily cap is not set.",
+  cap_reached: "AI actions are refused until tomorrow (UTC): today's cost reached the daily cap. Raise the cap to allow more today.",
+  balance_empty: "AI actions are refused: the provider balance is empty. Add funds at the provider, then read the balance again.",
+};
+
+/** Today's cost against the cap, and the provider's balance with a way to read it now. */
+function Today({ data, check }: { data: AiSettingsState; check: ReturnType<typeof useAiSettings>["balanceCheck"] }) {
+  const { today, balance } = data;
+  return (
+    <div className="space-y-3">
+      {today.closed && (
+        <Alert variant="warning">
+          <AlertDescription>{CLOSED[today.closed]}</AlertDescription>
+        </Alert>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard label="Cost today (UTC)" value={`$${usdText(today.spentMicroUsd)}`} />
+        <StatCard label="Daily cap" value={usd(today.capMicroUsd)} />
+        <StatCard label="Provider balance" value={!balance ? "Not watched" : balance.balanceMicroUsd === null ? "Not read yet" : `$${usdText(balance.balanceMicroUsd)}`} />
+      </div>
+      {balance && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="sm" loading={check.running} onClick={check.run}>
+            Read balance now
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            {`${balance.provider}. ${balance.checkedAt ? `Last read ${dateTime.format(new Date(balance.checkedAt))}` : "Never read"}; read every hour.`}
+          </p>
+          {check.failedWith && !check.running && (
+            <span role="alert" className="text-sm font-semibold text-error">
+              {`The provider could not be read (${check.failedWith}).`}
+            </span>
+          )}
+          {check.error != null && !check.running && (
+            <span role="alert" className="text-sm font-semibold text-error">
+              {errorText(check.error)}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

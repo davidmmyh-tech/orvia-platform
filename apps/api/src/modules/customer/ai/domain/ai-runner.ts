@@ -7,9 +7,8 @@ import { ProviderError } from "../../../../infra/providers/provider-error";
 import { TEXT_MODEL, type TextModelSlot, type TextTurn, type TextUsage } from "../../../../infra/providers/ai/text-model.port";
 import { Credits } from "../../entitlements/entitlements.module";
 import { type AiPrices, costOf, creditsFor, estimateTokens, maxCostOf, pricesFrom } from "./ai-cost-rules";
+import { AI_SETTING_ID, AiGate, type AiGateClosed } from "./ai-gate";
 import { AiEvent } from "./ai.events";
-
-export const AI_SETTING_ID = "product";
 
 /** How an action ended: written in full, stopped by the person (or the connection), or failed. */
 export type AiStatus = "complete" | "stopped" | "failed";
@@ -37,8 +36,16 @@ export interface AiRun {
 
 export const aiUnavailable = (why: string) => new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, why);
 
+/** For the server's logs and Swagger; the customer sees one text for `ai_unavailable`. */
+const GATE_CLOSED: Record<Exclude<AiGateClosed, null>, string> = {
+  cap_unset: "The daily AI cap is not set",
+  cap_reached: "The daily AI cap is reached",
+  balance_empty: "The AI provider balance is empty",
+};
+
 /**
- * Runs AI actions (docs/features/ai-and-chat.md): checks a provider and the prices are set, holds
+ * Runs AI actions (docs/features/ai-and-chat.md): checks a provider and the prices are set and the
+ * gate is open (the daily cap, the provider balance), holds
  * the most the action may cost, streams the reply, then settles what it really cost and gives the
  * rest back. Every AI action goes through here, whatever the provider.
  */
@@ -48,18 +55,19 @@ export class AiRunner {
     @Inject(TEXT_MODEL) private readonly model: TextModelSlot,
     private readonly prisma: PrismaService,
     private readonly credits: Credits,
+    private readonly gate: AiGate,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(AiRunner.name);
   }
 
-  /** Whether AI actions can run now: a provider is configured and staff have set the prices. */
+  /** Whether AI actions can run now: a provider is configured, staff have set the prices, and the gate is open. */
   async available(): Promise<boolean> {
-    return this.model !== null && (await this.prices()) !== null;
+    return this.model !== null && (await this.prices()) !== null && (await this.gate.state()).closed === null;
   }
 
   /**
-   * Starts an action: refused with `ai_unavailable` (no provider, or prices not set),
+   * Starts an action: refused with `ai_unavailable` (no provider, prices not set, or the gate closed),
    * `plan_required` or `credits_exhausted`, before anything is sent to the provider.
    */
   async start(input: { accountId: string; action: string; turns: TextTurn[]; maxOutputTokens: number }): Promise<AiRun> {
@@ -67,6 +75,8 @@ export class AiRunner {
     if (!model) throw aiUnavailable("No AI provider is configured (AI_TEXT_PROVIDER=disabled)");
     const prices = await this.prices();
     if (!prices) throw aiUnavailable("AI prices are not set");
+    const closed = await this.gate.closed();
+    if (closed) throw aiUnavailable(GATE_CLOSED[closed]);
     const hold = await this.credits.hold(input.accountId, creditsFor(maxCostOf(input.turns, input.maxOutputTokens, prices), prices), input.action);
 
     return {
@@ -100,6 +110,7 @@ export class AiRunner {
           credits: outcome.credits,
           detail: { status, costMicroUsd: outcome.costMicroUsd, inputTokens: outcome.inputTokens, outputTokens: outcome.outputTokens, provider: model.name, model: model.model },
         });
+        await this.gate.spent(outcome.costMicroUsd);
         this.logger.info(
           { event: status === "failed" ? AiEvent.failed : AiEvent.ran, accountId: input.accountId, action: input.action, status, credits: outcome.credits, costMicroUsd: outcome.costMicroUsd, provider: model.name, errorCode },
           "AI action ended",

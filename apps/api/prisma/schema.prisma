@@ -1039,6 +1039,10 @@ model AiSetting {
   outputMicroUsdPerMTok Int?     @map("output_micro_usd_per_mtok")
   /// The cost one credit covers.
   creditMicroUsd        Int?     @map("credit_micro_usd")
+  /// The most AI may cost Orvia in one UTC day, all accounts together. Null: AI actions are refused.
+  dailyCapMicroUsd      BigInt?  @map("daily_cap_micro_usd")
+  /// Staff are alerted when the provider's balance is below this. Null: only an empty balance alerts.
+  balanceAlertMicroUsd  BigInt?  @map("balance_alert_micro_usd")
   /// Goes up by one on every save; a save must name the one it read.
   revision              Int      @default(1)
   updatedAt             DateTime @map("updated_at")
@@ -1153,4 +1157,40 @@ model RetentionRun {
   @@index([ruleId, startedAt(sort: Desc)])
   @@index([startedAt(sort: Desc), id(sort: Desc)])
   @@map("retention_runs")
+}
+
+/// What AI cost Orvia on one UTC day, all accounts together (ai-and-chat.md, The gate). No text, no account.
+model AiDailySpend {
+  day          DateTime @id @db.Date
+  costMicroUsd BigInt   @default(0) @map("cost_micro_usd")
+  updatedAt    DateTime @map("updated_at")
+
+  @@map("ai_daily_spend")
+}
+
+/// The last balance read from the AI provider's account, one row per provider.
+model AiAccountBalance {
+  provider        String   @id
+  balanceMicroUsd BigInt   @map("balance_micro_usd")
+  checkedAt       DateTime @map("checked_at")
+
+  @@map("ai_account_balances")
+}
+
+/// Something staff must know about (docs/features/staff-alerts.md): shown in the admin until
+/// dismissed, and emailed once to ALERT_EMAIL. `key` names the one event, so it is raised once.
+model StaffAlert {
+  id            String    @id @default(uuid()) @db.Uuid
+  /// For example `ai_daily_cap_reached` (infra/alerts/staff-alerts.ts).
+  kind          String
+  key           String    @unique
+  /// Numbers and codes only, never text a person wrote.
+  detail        Json?
+  raisedAt      DateTime  @map("raised_at")
+  emailedAt     DateTime? @map("emailed_at")
+  dismissedAt   DateTime? @map("dismissed_at")
+  dismissedById String?   @map("dismissed_by_id") @db.Uuid
+
+  @@index([dismissedAt, raisedAt(sort: Desc)])
+  @@map("staff_alerts")
 }
