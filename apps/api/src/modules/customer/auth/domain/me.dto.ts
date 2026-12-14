@@ -1,6 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { regionForCountry } from "@orvia/content";
-import { AccountRole, AccountSuspensionReason, Currency, Locale, PriceRegion, SubscriptionStatus } from "../../../../generated/prisma/enums";
+import { AccountRole, AccountSuspensionReason, Locale, SubscriptionStatus } from "../../../../generated/prisma/enums";
 import type { PrismaService } from "../../../../infra/database/prisma.service";
 import { PLAN_SOURCES, type PlanSource, planSource, UsageDto } from "../../entitlements/entitlements.module";
 import { emailHash } from "../../notifications/notifications.module";
@@ -58,11 +57,8 @@ export class MeAccountDto {
   @ApiProperty({ description: "The caller's role in this account.", enum: AccountRole, enumName: "AccountRole", example: "owner" })
   role: AccountRole;
 
-  @ApiProperty({ description: "ISO 3166-1 alpha-2.", example: "EG" })
-  billingCountry: string;
-
-  @ApiProperty({ enum: Currency, enumName: "Currency", example: "EGP" })
-  currency: Currency;
+  @ApiProperty({ type: String, nullable: true, example: "Test Owner", description: "The owner's name, to tell a shared account from another: accounts have no name of their own. Null for the caller's own account." })
+  ownerName: string | null;
 
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "Set while the account is scheduled for deletion: the date it is deleted. Its workspaces are left out of `workspaces`." })
   deletionScheduledFor: Date | null;
@@ -72,9 +68,6 @@ export class MeAccountDto {
 
   @ApiProperty({ type: MeSuspensionDto, nullable: true, description: "Set while staff have suspended the account: its workspaces stay listed, but only export, deletion, leave and billing work." })
   suspension: MeSuspensionDto | null;
-
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", description: "From the billing country: which prices the account pays (subscriptions-and-payments.md)." })
-  region: PriceRegion;
 
   @ApiProperty({ type: MeSubscriptionDto, nullable: true, description: "The live subscription (pending_payment, active or past_due); null when there is none." })
   subscription: MeSubscriptionDto | null;
@@ -128,7 +121,7 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
         orderBy: { createdAt: "asc" },
         select: {
           role: true,
-          account: { select: { id: true, billingCountry: true, currency: true, workspaces: { orderBy: { createdAt: "asc" }, select: { id: true, accountId: true, name: true } } } },
+          account: { select: { id: true, members: { where: { role: "owner" }, select: { user: { select: { name: true } } } }, workspaces: { orderBy: { createdAt: "asc" }, select: { id: true, accountId: true, name: true } } } },
           workspaces: { select: { workspace: { select: { id: true, accountId: true, name: true, createdAt: true } } } },
         },
       },
@@ -168,12 +161,10 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
     accounts: memberships.map((m) => ({
       id: m.account.id,
       role: m.role,
-      billingCountry: m.account.billingCountry,
-      currency: m.account.currency,
+      ownerName: m.role === "owner" ? null : (m.account.members[0]?.user.name ?? null),
       deletionScheduledFor: dueAt.get(m.account.id) ?? null,
       workspaceNames: opens(m).map((w) => w.name),
       suspension: suspended.get(m.account.id) ?? null,
-      region: regionForCountry(m.account.billingCountry),
       subscription: live.get(m.account.id) ?? null,
       ...planOf(live.get(m.account.id)?.status ?? null, trialOf.get(m.account.id) ?? null, now),
       usage: usage.get(m.account.id)!,

@@ -75,17 +75,21 @@ describe("Customer sign-up and sign-in (integration)", () => {
       const { browser, workspaceId } = await verifiedUser();
       const me = (await browser.get("/v1/auth/me").expect(200)).body.data;
       expect(me.user).toMatchObject({ email: "owner-1@example.test", name: "Test Owner", locale: "en" });
-      expect(me.accounts).toEqual([expect.objectContaining({ role: "owner", billingCountry: "EG", currency: "EGP" })]);
+      expect(me.accounts).toEqual([expect.objectContaining({ role: "owner", ownerName: null })]);
+      // Billing facts stay out of the session data: members of the account read it too.
+      expect(me.accounts[0]).not.toHaveProperty("billingCountry");
+      expect(me.accounts[0]).not.toHaveProperty("currency");
       expect(me.workspaces).toEqual([{ id: workspaceId, accountId: me.accounts[0].id, name: "Test Business 1" }]);
 
       const account = await t.prisma.account.findFirstOrThrow();
+      expect(account).toMatchObject({ billingCountry: "EG", currency: "EGP" });
       expect(account.activatedAt?.toISOString()).toBe(t.clock.now().toISOString());
       expect(await t.prisma.pendingSignup.count()).toBe(0);
     });
 
     it("bills every country but Egypt in USD", async () => {
-      const { browser } = await verifiedUser({ country: "AE" });
-      expect((await browser.get("/v1/auth/me").expect(200)).body.data.accounts[0].currency).toBe("USD");
+      await verifiedUser({ country: "AE" });
+      expect((await t.prisma.account.findFirstOrThrow()).currency).toBe("USD");
     });
 
     it("refuses a used, expired or unknown link the same way", async () => {

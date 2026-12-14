@@ -151,7 +151,7 @@ stateDiagram-v2
 | `POST /v1/admin/refund-requests/{requestId}/refuse` | `refundRequests_refuse` | staff, `admin` |
 | `PUT /v1/admin/customer-accounts/{accountId}/billing-country` | `customerAccounts_setBillingCountry` | staff, `admin` |
 
-The account's billing is its own call (`customerAccounts_getBilling`), so the part D account page loads without it. `auth_me` adds, on each account, its region and its subscription's state and package key, so the dashboard knows what to show without another call. `subscriptions_get` also says whether new subscriptions are open, whether the region can take payments, and whether its slot is the simulator (the plan page labels the payment "test" before it is made).
+The account's billing is its own call (`customerAccounts_getBilling`), so the part D account page loads without it. `auth_me` adds, on each account, its subscription's state and package key, so the dashboard knows what to show without another call. `subscriptions_get` also says whether new subscriptions are open, whether the region can take payments, and whether its slot is the simulator (the plan page labels the payment "test" before it is made).
 
 ## Actions
 

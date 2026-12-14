@@ -3534,6 +3534,92 @@
         ]
       }
     },
+    "/v1/me/account": {
+      "post": {
+        "description": "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up.",
+        "operationId": "users_startAccount",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new account and its first workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StartedAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`signup_closed` (flag `customer_signup` off) or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`account_already_owned`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Start your own account",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/v1/me": {
       "patch": {
         "operationId": "users_updateMe",
@@ -13899,14 +13985,6 @@
           "since"
         ]
       },
-      "PriceRegion": {
-        "type": "string",
-        "enum": [
-          "egypt",
-          "global"
-        ],
-        "description": "From the billing country: which prices the account pays (subscriptions-and-payments.md)."
-      },
       "SubscriptionStatus": {
         "type": "string",
         "enum": [
@@ -14117,18 +14195,11 @@
               }
             ]
           },
-          "billingCountry": {
+          "ownerName": {
             "type": "string",
-            "description": "ISO 3166-1 alpha-2.",
-            "example": "EG"
-          },
-          "currency": {
-            "example": "EGP",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Currency"
-              }
-            ]
+            "nullable": true,
+            "example": "Test Owner",
+            "description": "The owner's name, to tell a shared account from another: accounts have no name of their own. Null for the caller's own account."
           },
           "deletionScheduledFor": {
             "type": "string",
@@ -14153,14 +14224,6 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/MeSuspensionDto"
-              }
-            ]
-          },
-          "region": {
-            "description": "From the billing country: which prices the account pays (subscriptions-and-payments.md).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
               }
             ]
           },
@@ -14209,12 +14272,10 @@
         "required": [
           "id",
           "role",
-          "billingCountry",
-          "currency",
+          "ownerName",
           "deletionScheduledFor",
           "workspaceNames",
           "suspension",
-          "region",
           "subscription",
           "plan",
           "trialEndsAt",
@@ -14359,6 +14420,47 @@
         },
         "required": [
           "token"
+        ]
+      },
+      "StartedAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+            "description": "The account's first workspace."
+          }
+        },
+        "required": [
+          "accountId",
+          "workspaceId"
+        ]
+      },
+      "StartAccountDto": {
+        "type": "object",
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "description": "The business name: the account's first workspace.",
+            "example": "Test Business 1",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "country": {
+            "type": "string",
+            "description": "Billing country, ISO 3166-1 alpha-2. Fixed afterwards; EG pays in EGP, others in USD.",
+            "example": "EG"
+          }
+        },
+        "required": [
+          "businessName",
+          "country"
         ]
       },
       "MeUserDto": {
@@ -14838,6 +14940,13 @@
         "required": [
           "enabled",
           "cap"
+        ]
+      },
+      "PriceRegion": {
+        "type": "string",
+        "enum": [
+          "egypt",
+          "global"
         ]
       },
       "BillingPeriod": {

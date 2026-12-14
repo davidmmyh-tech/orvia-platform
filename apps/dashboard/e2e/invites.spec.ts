@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./test";
-import { goFromMenu, MENU_LABELS, openUserMenu, openWorkspaceMenu, PASSWORD, signIn, signOut, signUpAndVerify, useArabic } from "./journeys";
+import { goFromMenu, LABELS, MENU_LABELS, openUserMenu, openWorkspaceMenu, PASSWORD, signIn, signOut, signUpAndVerify, useArabic } from "./journeys";
 import { emailTo, linkIn, uniqueEmail } from "./outbox";
 
 const COPY = {
@@ -79,7 +79,65 @@ async function joinAsNewPerson(page: Page, locale: "en" | "ar", memberEmail: str
   await page.keyboard.press("Escape");
 }
 
+const START = {
+  en: { card: "Start your own account", open: "Start your account", submit: "Start account" },
+  ar: { card: "ابدأ حسابك الخاص", open: "ابدأ حسابك", submit: "بدء الحساب" },
+} as const;
+
+/** From the profile, someone who owns no account starts their own and lands in its first workspace. */
+async function startOwnAccount(page: Page, locale: "en" | "ar", business: string) {
+  const s = START[locale];
+  const l = LABELS[locale];
+  await page.goto("/settings/profile");
+  await expect(page.getByRole("heading", { level: 2, name: s.card })).toBeVisible();
+  await page.getByRole("button", { name: s.open }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(l.business).fill(business);
+  await dialog.getByRole("combobox", { name: l.country }).click();
+  await page.getByRole("option", { name: l.egypt }).click();
+  await dialog.getByRole("button", { name: s.submit }).click();
+  await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1, name: business })).toBeVisible();
+}
+
 test.describe("members and workspaces (docs/features/customer-accounts/members-and-workspaces.md)", () => {
+  test("someone who joined by invite starts their own account, and moves between the two", async ({ page }, testInfo) => {
+    const member = uniqueEmail(testInfo, "member");
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 50");
+    await inviteToSecondWorkspace(page, "en", "Test Business 51", member);
+    await joinAsNewPerson(page, "en", member, "Test Business 51");
+
+    await startOwnAccount(page, "en", "Test Business 52");
+
+    // The workspace menu moves between the two accounts; the shared one is named by its owner.
+    await openWorkspaceMenu(page);
+    await expect(page.getByRole("menu").getByText("Your account")).toBeVisible();
+    await expect(page.getByRole("menu").getByText("Shared by Test Owner")).toBeVisible();
+    await page.getByRole("menuitem", { name: "Test Business 51" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Test Business 51" })).toBeVisible();
+    // Only what they were given in the shared account.
+    await openWorkspaceMenu(page);
+    await expect(page.getByRole("menuitem", { name: "Test Business 50" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    // The profile lists both, opens either, and no longer offers to start one.
+    await page.goto("/settings/profile");
+    await expect(page.getByRole("heading", { level: 2, name: START.en.card })).toHaveCount(0);
+    await expect(page.getByText("Shared by Test Owner")).toBeVisible();
+    await page.getByRole("link", { name: "Open Test Business 52" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Test Business 52" })).toBeVisible();
+  });
+
+  test("in Arabic: starting your own account after joining another", async ({ page }, testInfo) => {
+    await useArabic(page);
+    const member = uniqueEmail(testInfo, "member");
+    await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 53", "ar");
+    await inviteToSecondWorkspace(page, "ar", "Test Business 54", member);
+    await joinAsNewPerson(page, "ar", member, "Test Business 54");
+    await startOwnAccount(page, "ar", "Test Business 55");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  });
+
   test("an owner invites someone to one workspace; they join and see only that one", async ({ page }, testInfo) => {
     const owner = uniqueEmail(testInfo, "owner");
     const member = uniqueEmail(testInfo, "member");

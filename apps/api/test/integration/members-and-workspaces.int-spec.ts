@@ -151,6 +151,35 @@ describe("Members and workspaces (integration)", () => {
       expect((await guest.get("/v1/auth/me").expect(200)).body.data.accounts).toEqual([expect.objectContaining({ id: a.accountId, role: "member" })]);
     });
 
+    it("someone who only joined another account starts their own, once: owner there, still a member here", async () => {
+      const a = await account();
+      await user("person-1@example.test");
+      await a.browser.post(`/v1/accounts/${a.accountId}/invites`, { email: "person-1@example.test", workspaceIds: [a.workspaces[0]!.id] }).expect(201);
+      const guest = await newBrowser(t);
+      guest.keepCustomerSession(await guest.post("/v1/invites/accept", { token: await inviteToken("person-1@example.test"), password: PASSWORD }).expect(200));
+      // A shared account is told apart by its owner's name.
+      expect((await guest.get("/v1/auth/me").expect(200)).body.data.accounts).toEqual([expect.objectContaining({ role: "member", ownerName: "Test Owner" })]);
+
+      await (await newBrowser(t)).post("/v1/me/account", { businessName: "Test Business 7", country: "AE" }).expect(401);
+      await t.setFlag("customer_signup", false);
+      expect((await guest.post("/v1/me/account", { businessName: "Test Business 7", country: "AE" }).expect(403)).body.errorCode).toBe("signup_closed");
+      await t.setFlag("customer_signup", true);
+      expect((await guest.post("/v1/me/account", { businessName: "   ", country: "AE" }).expect(400)).body.errorCode).toBe("validation_failed");
+
+      const started = (await guest.post("/v1/me/account", { businessName: " Test Business 7 ", country: "ae" }).expect(201)).body.data;
+      expect(await t.prisma.account.findUniqueOrThrow({ where: { id: started.accountId } })).toMatchObject({ billingCountry: "AE", currency: "USD" });
+      const me = (await guest.get("/v1/auth/me").expect(200)).body.data;
+      expect(me.accounts.map((acc: { role: string }) => acc.role).sort()).toEqual(["member", "owner"]);
+      expect(me.workspaces).toContainEqual({ id: started.workspaceId, accountId: started.accountId, name: "Test Business 7" });
+      expect(await t.prisma.auditEvent.count({ where: { action: "account.started", targetId: started.accountId } })).toBe(1);
+
+      // One account per owner: a second is refused, as it is for someone who signed up.
+      expect((await guest.post("/v1/me/account", { businessName: "Test Business 8", country: "AE" }).expect(409)).body.errorCode).toBe("account_already_owned");
+      expect((await a.browser.post("/v1/me/account", { businessName: "Test Business 8", country: "EG" }).expect(409)).body.errorCode).toBe("account_already_owned");
+      // What they own stays out of the other account's reach.
+      await a.browser.get(`/v1/accounts/${started.accountId}/members`).expect(404);
+    });
+
     it("signed in as the invited user joins in one step; signed in as anyone else is refused", async () => {
       const a = await account();
       const other = await account("owner-2@example.test", ["Test Business 9"]);

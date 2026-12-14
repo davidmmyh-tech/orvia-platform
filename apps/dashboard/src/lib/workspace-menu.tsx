@@ -89,7 +89,11 @@ export function WorkspaceMenu({ me, currentId }: { me: Me; currentId: string | n
             {index > 0 && <DropdownMenuSeparator />}
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                {t(account.role === "owner" ? "nav.yourAccount" : "nav.sharedAccount")}
+                {account.role === "owner"
+                  ? t("nav.yourAccount")
+                  : account.ownerName
+                    ? t("nav.sharedBy", { name: account.ownerName })
+                    : t("nav.sharedAccount")}
               </DropdownMenuLabel>
               {me.workspaces
                 .filter((w) => w.accountId === account.id)

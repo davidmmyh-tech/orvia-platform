@@ -57,6 +57,7 @@ Agreed 2026-12-12. Each account has three roles; a higher one can do everything 
 
 - **Ownership never moves.** There is no transfer. The owner cannot leave, be removed or change role (`owner_cannot_leave`); to end it, they delete the account.
 - **A user owns at most one account.** They can be an admin or a member in any number of others.
+- **Someone who owns none can start their own** (agreed 2026-12-14): a person who joined by invite, left or was removed has no other way to one, since sign-up refuses an email that already has a user. It asks what sign-up asks about the business (its name and billing country) and does the same: the account, its first workspace, the owner, the trial. They keep their place in the accounts shared with them. With `customer_signup` off it answers `signup_closed`.
 - **Admins never act on the owner or another admin**: changing a role, removing an admin, or setting the workspaces of the owner or an admin answers `forbidden`.
 - **Made an admin**, a person opens every workspace, and their `workspace_access` rows are dropped. **Made a member**, they keep every workspace as rows, so nothing disappears until it is changed. Either way they get a "your role changed" email.
 
@@ -83,9 +84,9 @@ erDiagram
 | `/invite#token=…` | anyone | token refused: "this invite doesn't work anymore, ask for a new one"; signed in as another email: asked to sign out first |
 | `/accounts/{accountId}/members` | the account's owner and admins | a member of the account: `/`; anyone else: `/`; signed out: `/sign-in?redirect=…`; account being deleted: its deletion page for the owner, `/` for an admin |
 | `/accounts/{accountId}/workspaces` | the account's owner and admins | as above |
-| `/settings/profile` (adds "Your accounts") | signed in | part A |
+| `/settings/profile` (adds "Your accounts", and "Start your own account" for someone who owns none; `?start=true` opens its dialog) | signed in | part A |
 
-The dashboard's layout (design/UserDashboard.dc.html) is a top bar, a side bar and the page. The top bar holds the workspace menu: the workspace being worked in, with the user's role in its account; it lists every workspace, grouped into "Your account" and "Shared with you", and ends with "Add workspace" for the owner and admins (it opens the add dialog on the account's workspaces page, `?add=true`; into the current account when they manage it, else the one they own). The side bar holds the work (Home, Approvals). At its foot, the user menu: their name and email, Your profile, Language (saved on the profile, optimistic), Members and Workspaces for the owner and admins of the current workspace's account, Account settings for its owner, and Sign out. `/` with no workspace to open says so ("No workspace yet") instead of redirecting.
+The dashboard's layout (design/UserDashboard.dc.html) is a top bar, a side bar and the page. The top bar holds the workspace menu: the workspace being worked in, with the user's role in its account; it lists every workspace, grouped into "Your account" and "Shared by {the owner's name}" (accounts have no name of their own), and ends with "Add workspace" for the owner and admins (it opens the add dialog on the account's workspaces page, `?add=true`; into the current account when they manage it, else the one they own). The side bar holds the work (Home, Approvals). At its foot, the user menu: their name and email, Your profile, Language (saved on the profile, optimistic), Members and Workspaces for the owner and admins of the current workspace's account, Account settings for its owner, and Sign out. `/` with no workspace to open says so ("No workspace yet") instead of redirecting.
 
 **API**
 
@@ -96,6 +97,7 @@ The dashboard's layout (design/UserDashboard.dc.html) is a top bar, a side bar a
 | `PUT /v1/accounts/{accountId}/members/{memberId}/role` | `members_setRole` | the owner |
 | `DELETE /v1/accounts/{accountId}/members/{memberId}` | `members_remove` | the owner (anyone but themselves); an admin (members only) |
 | `POST /v1/accounts/{accountId}/leave` | `members_leave` | an admin or member of the account |
+| `POST /v1/me/account` | `users_startAccount` | a signed-in user who owns no account, rate limited |
 | `GET /v1/accounts/{accountId}/invites` | `invites_list` | the owner and admins |
 | `POST /v1/accounts/{accountId}/invites` | `invites_create` | the owner and admins, rate limited |
 | `POST /v1/accounts/{accountId}/invites/{inviteId}/resend` | `invites_resend` | the owner and admins, rate limited |
@@ -138,6 +140,8 @@ flowchart LR
 | Rename workspace | workspace row, dialog; owner or admin | `workspaces_rename` | waits | new name everywhere; `not_found`, `validation_failed` |
 | Delete workspace | workspace row, dialog with password; owner or admin; not shown for the last workspace | `auth_confirmPassword`, then `workspaces_delete` | waits | row gone, members who had it emailed; wrong password under its field; `last_workspace`, `not_found` |
 | Switch workspace | top bar workspace menu; anyone | none (`auth_me` data) | instant | `/w/{workspaceId}` |
+| Open an account | `/settings/profile` "Your accounts", **Open**; anyone | none (`auth_me` data) | instant | the first workspace they can open in it |
+| Start your own account | `/settings/profile`, or "No workspace yet", **Start your account**, a dialog: business name, country; someone who owns no account | `users_startAccount` | **Start account** disabled; dialog cannot close | its first workspace opens; audited `account.started`; errors in the dialog. `account_already_owned`, `signup_closed`, `validation_failed` |
 
 ## Rules and edge cases
 
@@ -147,11 +151,13 @@ flowchart LR
 - **Inviting an existing member** answers `already_member`. Inviting someone who belongs to other accounts is fine: a user can be in many accounts.
 - **Invite emails** go in the invitee's language when the email has a user, else in the inviter's. Per email and account: 3 invite emails an hour (the part A quota).
 - **Changing a role** is one transaction with its audit event. It needs no password: it gives no more than the owner already has, and is undone the same way.
-- **Removing or leaving** keeps the user: they may be in other accounts. A user left in no account still signs in, and the dashboard tells them they have no workspace yet.
+- **Removing or leaving** keeps the user: they may be in other accounts. A user left in no account still signs in, and the dashboard tells them they have no workspace yet and offers to start their own.
+- **Moving between accounts is switching workspace.** There is no "current account" to choose: the account pages, the credits and the plan notices follow the workspace being worked in.
+- **What a member learns of a shared account** from `auth_me`: their role, the owner's name, the workspaces they can open, and its plan state and usage (for the notices). Not its billing country or currency.
 - **Deleting a workspace** is immediate, with no grace period or export (those are for deleting the account, part C). It needs the password entered in the last 10 minutes; the dialog always asks for it. The last workspace cannot be deleted (`last_workspace`): an account keeps at least one, and removing everything is deleting the account. The account row is locked while checking, so two deletes at once cannot remove the last two. Members who could open it lose it at once and get a "workspace deleted" email; one left with none sees "No workspace yet". Invites that gave only this workspace are deleted with it; other invites lose it from their list. Each later feature that stores work in a workspace adds its own clean-up to this step. Billing does not change.
 - **No limits on members or workspaces in part B.** Seats and workspaces per plan come with packages and subscriptions (plan 05).
 - **Kill switch:** flag `customer_invites`, off by default. Off: `invites_create` and `invites_resend` answer `invites_closed`; invites already sent can still be accepted, and everything else keeps working.
-- **Audit events** (actor type `user`): `invite.created`, `invite.revoked`, `member.joined`, `member.access_changed`, `member.removed`, `member.left`, `member.role_changed`, `workspace.created`, `workspace.renamed`, `workspace.deleted`. Each in the same transaction as the change.
+- **Audit events** (actor type `user`): `invite.created`, `invite.revoked`, `member.joined`, `account.started`, `member.access_changed`, `member.removed`, `member.left`, `member.role_changed`, `workspace.created`, `workspace.renamed`, `workspace.deleted`. Each in the same transaction as the change.
 - **Arabic:** every page, error and email in English and Arabic. Emails, names and workspace names keep their own direction (`bdi`).
 - **Logs:** account, member, invite and workspace ids only; never an email address or token.
 
@@ -165,6 +171,8 @@ Agreed 2026-12-12 (5 and 6 replace the single admin and transfer admin, the same
 4. Deleting a workspace moves here from part C: immediate, the last one stays, its members are emailed.
 5. Three roles: one owner per account, a user owns at most one, admins and members any number. Only the owner deletes the account or changes roles; admins invite members only.
 6. No ownership transfer at all.
+
+Agreed 2026-12-14: a user stays able to work in several accounts; someone who owns none can start their own.
 
 ## Links
 

@@ -29,12 +29,10 @@ export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
 export const meAccount = (extra: Partial<Account> = {}): Account => ({
   id: "a1",
   role: "owner",
-  billingCountry: "EG",
-  currency: "EGP",
+  ownerName: null,
   deletionScheduledFor: null,
   workspaceNames: [],
   suspension: null,
-  region: "egypt",
   subscription: null,
   plan: "subscription",
   trialEndsAt: null,

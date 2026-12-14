@@ -34,7 +34,7 @@ sequenceDiagram
 - **Deleting the account keeps the owner's user while they work in another account**, as an admin or a member there. Otherwise their user goes with it.
 - **The user is decided at the purge, not at the request.** The purge deletes the owner's user if they are in no other account by then. So leaving their last other account during the 14 days means the user goes; joining one means it stays.
 - **The account stops at once, not in 14 days.** From the request on, nobody can open its workspaces or change it. The owner can still export and cancel; admins and members can still leave.
-- **Members' users stay.** A member may be in other accounts. After the purge, a member left in no account still signs in, sees "No workspace yet", and can delete their user.
+- **Members' users stay.** A member may be in other accounts. After the purge, a member left in no account still signs in, sees "No workspace yet", and can start their own account or delete their user.
 - **"Delete my user" without an account of one's own is immediate.** Their sign-in and their place in other accounts are all that goes.
 - **"Delete my user" for an owner** schedules their account the same way, and their user goes with it at the purge even if they work in other accounts: they asked for their user to go (`with_user`). If the account is already scheduled, its deletion now takes the user too.
 - **Each purge is one transaction.** The database deletes workspaces, members, access rows and invites with the account (`ON DELETE CASCADE`), then the user if it goes, with their sessions and tokens. Each later feature that stores work or files adds its own step to the purge, with a test.

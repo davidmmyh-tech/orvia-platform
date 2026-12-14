@@ -36,6 +36,7 @@ export const ErrorCode = {
   // Members and workspaces (docs/features/customer-accounts/members-and-workspaces.md)
   already_member: "already_member",
   owner_cannot_leave: "owner_cannot_leave",
+  account_already_owned: "account_already_owned",
   invite_for_other_user: "invite_for_other_user",
   invites_closed: "invites_closed",
   last_workspace: "last_workspace",

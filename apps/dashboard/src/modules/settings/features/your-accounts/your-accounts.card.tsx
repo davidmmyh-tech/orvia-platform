@@ -67,7 +67,10 @@ function LeaveDialog({ account, workspaces }: { account: Account; workspaces: st
 
 const roleBadge = { owner: "chip", admin: "info", member: "outline" } as const;
 
-/** Each account the user is in: their role, its workspaces, Manage (the owner and admins) and Leave (all but the owner). */
+/**
+ * Each account the user is in: their role, its workspaces, Open (its first workspace: how to move
+ * to it from here), Manage (the owner and admins) and Leave (all but the owner).
+ */
 export function YourAccountsCard({ me }: { me: Me }) {
   const { t, locale } = useT();
   if (me.accounts.length === 0) return null;
@@ -88,6 +91,7 @@ export function YourAccountsCard({ me }: { me: Me }) {
         {me.accounts.map((account) => {
           const workspaces = join(account.workspaceNames);
           const deleting = account.deletionScheduledFor;
+          const first = me.workspaces.find((w) => w.accountId === account.id);
           return (
             <div
               key={account.id}
@@ -95,6 +99,11 @@ export function YourAccountsCard({ me }: { me: Me }) {
             >
               <div className="space-y-1">
                 <p className="font-medium">{workspaces}</p>
+                {account.ownerName && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("settings.accounts.sharedBy", { name: account.ownerName })}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Badge variant={roleBadge[account.role]}>
                     {t(`settings.accounts.${account.role}`)}
@@ -108,6 +117,17 @@ export function YourAccountsCard({ me }: { me: Me }) {
               </div>
               <div className="flex flex-col items-end gap-1">
                 <div className="flex flex-wrap justify-end gap-2">
+                  {first && (
+                    <Button asChild size="sm">
+                      <Link
+                        to="/w/$workspaceId"
+                        params={{ workspaceId: first.id }}
+                        aria-label={t("settings.accounts.openLabel", { workspace: first.name })}
+                      >
+                        {t("settings.accounts.open")}
+                      </Link>
+                    </Button>
+                  )}
                   {account.role === "owner" && deleting && (
                     <Button asChild variant="outline" size="sm">
                       <Link to="/accounts/$accountId/deletion" params={{ accountId: account.id }}>

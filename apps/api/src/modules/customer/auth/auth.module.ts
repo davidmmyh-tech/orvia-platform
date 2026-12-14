@@ -18,6 +18,7 @@ import { MeController } from "./features/me/me.controller";
 import { PasswordResetController } from "./features/password-reset/password-reset.controller";
 import { PasswordResetService } from "./features/password-reset/password-reset.service";
 import { ProfileController } from "./features/profile/profile.controller";
+import { StartAccountController } from "./features/start-account/start-account.controller";
 import { RegisterController } from "./features/register/register.controller";
 import { RegisterService } from "./features/register/register.service";
 import { SignInController } from "./features/sign-in/sign-in.controller";
@@ -60,6 +61,7 @@ export { customerAuthRules } from "./retention";
     ConfirmPasswordController,
     // Static paths (`me/email`) before `me`.
     EmailChangeController,
+    StartAccountController,
     ProfileController,
   ],
   providers: [

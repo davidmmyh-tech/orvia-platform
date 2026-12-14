@@ -126,7 +126,7 @@ describe("Subscriptions and payments (integration)", () => {
       expect(await templates()).toContain("subscription_started");
 
       const me = (await a.browser.get("/v1/auth/me").expect(200)).body.data;
-      expect(me.accounts[0]).toMatchObject({ region: "egypt", subscription: { status: "active", packageKey: "starter", simulated: true } });
+      expect(me.accounts[0]).toMatchObject({ subscription: { status: "active", packageKey: "starter", simulated: true } });
     });
 
     it("charges a global account in USD through the global slot; the browser cannot choose the region", async () => {

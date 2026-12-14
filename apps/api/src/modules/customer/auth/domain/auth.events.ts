@@ -2,6 +2,7 @@
 export const CustomerAuthEvent = {
   signupRequested: "auth.signup_requested",
   emailVerified: "auth.email_verified",
+  accountStarted: "auth.account_started",
   emailVerifiedByStaff: "auth.email_verified_by_staff",
   loginSucceeded: "auth.login_succeeded",
   loginFailed: "auth.login_failed",

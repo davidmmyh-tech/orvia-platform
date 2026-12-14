@@ -33,12 +33,25 @@ export class SignupCompleter {
     const user = await tx.user.create({
       data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash, locale: pending.locale, createdAt: now, lastLoginAt: activate ? now : null },
     });
+    return this.openAccount(tx, user.id, { businessName: pending.businessName, billingCountry: pending.billingCountry, activate });
+  }
+
+  /**
+   * The account, its first workspace and the owner membership for a user who owns none: at
+   * sign-up, and when a user who only ever joined others starts their own (users_startAccount).
+   */
+  async openAccount(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    { businessName, billingCountry, activate }: { businessName: string; billingCountry: string; activate: boolean },
+  ): Promise<CompletedSignup> {
+    const now = this.clock.now();
     const account = await tx.account.create({
-      data: { billingCountry: pending.billingCountry, currency: currencyFor(pending.billingCountry), activatedAt: activate ? now : null, createdAt: now },
+      data: { billingCountry, currency: currencyFor(billingCountry), activatedAt: activate ? now : null, createdAt: now },
     });
-    await tx.accountMember.create({ data: { accountId: account.id, userId: user.id, role: "owner", createdAt: now } });
-    const workspace = await tx.workspace.create({ data: { accountId: account.id, name: pending.businessName, createdAt: now } });
+    await tx.accountMember.create({ data: { accountId: account.id, userId, role: "owner", createdAt: now } });
+    const workspace = await tx.workspace.create({ data: { accountId: account.id, name: businessName, createdAt: now } });
     const trialStarted = activate ? await this.trials.decide(tx, account.id) : false;
-    return { userId: user.id, accountId: account.id, workspaceId: workspace.id, trialStarted };
+    return { userId, accountId: account.id, workspaceId: workspace.id, trialStarted };
   }
 }

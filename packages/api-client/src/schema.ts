@@ -918,6 +918,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start your own account
+         * @description Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up.
+         */
+        post: operations["users_startAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -3744,11 +3764,6 @@ export interface components {
              */
             since: string;
         };
-        /**
-         * @description From the billing country: which prices the account pays (subscriptions-and-payments.md).
-         * @enum {string}
-         */
-        PriceRegion: "egypt" | "global";
         /** @enum {string} */
         SubscriptionStatus: "pending_payment" | "active" | "past_due" | "canceled";
         MeSubscriptionDto: {
@@ -3849,12 +3864,10 @@ export interface components {
              */
             role: components["schemas"]["AccountRole"];
             /**
-             * @description ISO 3166-1 alpha-2.
-             * @example EG
+             * @description The owner's name, to tell a shared account from another: accounts have no name of their own. Null for the caller's own account.
+             * @example Test Owner
              */
-            billingCountry: string;
-            /** @example EGP */
-            currency: components["schemas"]["Currency"];
+            ownerName: string | null;
             /**
              * Format: date-time
              * @description Set while the account is scheduled for deletion: the date it is deleted. Its workspaces are left out of `workspaces`.
@@ -3869,8 +3882,6 @@ export interface components {
             workspaceNames: string[];
             /** @description Set while staff have suspended the account: its workspaces stay listed, but only export, deletion, leave and billing work. */
             suspension: components["schemas"]["MeSuspensionDto"] | null;
-            /** @description From the billing country: which prices the account pays (subscriptions-and-payments.md). */
-            region: components["schemas"]["PriceRegion"];
             /** @description The live subscription (pending_payment, active or past_due); null when there is none. */
             subscription: components["schemas"]["MeSubscriptionDto"] | null;
             /** @description Where the account's limits come from (trial-and-limits.md). `none`: adding people or workspaces is refused. */
@@ -3952,6 +3963,31 @@ export interface components {
              * @example not-a-real-token
              */
             token: string;
+        };
+        StartedAccountDto: {
+            /**
+             * Format: uuid
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            accountId: string;
+            /**
+             * Format: uuid
+             * @description The account's first workspace.
+             * @example 8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d
+             */
+            workspaceId: string;
+        };
+        StartAccountDto: {
+            /**
+             * @description The business name: the account's first workspace.
+             * @example Test Business 1
+             */
+            businessName: string;
+            /**
+             * @description Billing country, ISO 3166-1 alpha-2. Fixed afterwards; EG pays in EGP, others in USD.
+             * @example EG
+             */
+            country: string;
         };
         MeUserDto: {
             /**
@@ -4182,6 +4218,8 @@ export interface components {
              */
             cap: number | null;
         };
+        /** @enum {string} */
+        PriceRegion: "egypt" | "global";
         /** @enum {string} */
         BillingPeriod: "month_1" | "month_3" | "month_6" | "month_12";
         PriceDto: {
@@ -8671,6 +8709,68 @@ export interface operations {
                 };
             };
             /** @description `email_taken`: the address became another user's. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_startAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartAccountDto"];
+            };
+        };
+        responses: {
+            /** @description The new account and its first workspace. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StartedAccountDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `signup_closed` (flag `customer_signup` off) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_already_owned` */
             409: {
                 headers: {
                     [name: string]: unknown;

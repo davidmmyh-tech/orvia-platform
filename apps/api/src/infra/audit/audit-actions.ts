@@ -21,6 +21,7 @@ export const AuditAction = {
   workspaceCreated: "workspace.created",
   workspaceRenamed: "workspace.renamed",
   workspaceDeleted: "workspace.deleted",
+  accountStarted: "account.started",
   accountDeletionRequested: "account.deletion_requested",
   accountDeletionCanceled: "account.deletion_canceled",
   accountDeleted: "account.deleted",

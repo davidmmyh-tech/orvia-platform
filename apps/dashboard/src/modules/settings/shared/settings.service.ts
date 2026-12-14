@@ -24,6 +24,14 @@ export async function logoutAll(): Promise<void> {
   unwrap(await api.POST("/v1/auth/logout-all"));
 }
 
+/** Starts the caller's own account, with its first workspace (only while they own none). */
+export async function startAccount(body: {
+  businessName: string;
+  country: string;
+}): Promise<{ accountId: string; workspaceId: string }> {
+  return unwrap(await api.POST("/v1/me/account", { body }));
+}
+
 export async function leaveAccount(accountId: string): Promise<void> {
   unwrap(await api.POST("/v1/accounts/{accountId}/leave", { params: { path: { accountId } } }));
 }

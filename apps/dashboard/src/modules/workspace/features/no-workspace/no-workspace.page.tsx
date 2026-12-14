@@ -49,6 +49,13 @@ export function NoWorkspacePage({ me }: { me: Me }) {
     <section className="max-w-prose space-y-3">
       <h1 className="font-display text-2xl font-semibold">{t("workspace.none.title")}</h1>
       <p className="text-muted-foreground">{t("workspace.none.body")}</p>
+      {!me.accounts.some((account) => account.role === "owner") && (
+        <Button asChild>
+          <Link to="/settings/profile" search={{ start: true }}>
+            {t("workspace.none.start")}
+          </Link>
+        </Button>
+      )}
     </section>
   );
 }
