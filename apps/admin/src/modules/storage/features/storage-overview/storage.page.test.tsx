@@ -25,6 +25,8 @@ const numbers = (extra: object = {}) => ({
   files: 812,
   workspaces: 31,
   uploading: 1,
+  unsavedFiles: 12,
+  unsavedBytes: 30 * MB,
   failedUploads: 2,
   deletionsQueued: 5,
   deletionsStuck: 3,

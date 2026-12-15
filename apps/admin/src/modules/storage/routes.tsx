@@ -1,6 +1,7 @@
 import { createRoute, Link, redirect } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { StoragePage } from "./features/storage-overview/storage.page";
+import { StorageSettingsCard } from "./features/storage-settings/storage-settings.card";
 
 /** File storage for staff admins (files-and-storage.md, Admin). */
 const storageRoute = createRoute({
@@ -11,6 +12,7 @@ const storageRoute = createRoute({
   },
   component: () => (
     <StoragePage
+      settings={<StorageSettingsCard />}
       accountLink={(accountId) => (
         <Link to="/accounts/$accountId" params={{ accountId }} className="font-semibold text-brand-text underline underline-offset-4">
           Open account

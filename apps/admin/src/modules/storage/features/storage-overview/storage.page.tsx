@@ -19,7 +19,7 @@ const when = (iso: string) => new Intl.DateTimeFormat("en", { dateStyle: "medium
  * stuck, the last check of storage against the database, and the workspaces that take the most.
  * Counts and ids only: a file's name or picture is never shown here. UI only; see useStorage.
  */
-export function StoragePage({ accountLink }: { accountLink: (accountId: string) => ReactNode }) {
+export function StoragePage({ accountLink, settings }: { accountLink: (accountId: string) => ReactNode; /** The settings card, a feature of its own. */ settings?: ReactNode }) {
   const { page, setPage, numbers, workspaces, refresh, check, retry } = useStorage();
   const [forcing, setForcing] = useState(false);
   const data = numbers.data;
@@ -58,8 +58,11 @@ export function StoragePage({ accountLink }: { accountLink: (accountId: string) 
               <StatCard label="Files stored" value={n(data.files)} />
               <StatCard label="Workspaces with files" value={n(data.workspaces)} />
               <StatCard label="Uploads being written" value={n(data.uploading)} />
+              <StatCard label="Made files not saved yet" value={n(data.unsavedFiles)} hint={`${size(data.unsavedBytes)}, not counted in use`} />
             </div>
           </section>
+
+          {settings}
 
           <section aria-labelledby="storage-activity" className="space-y-3">
             <h2 id="storage-activity" className="text-lg font-semibold">

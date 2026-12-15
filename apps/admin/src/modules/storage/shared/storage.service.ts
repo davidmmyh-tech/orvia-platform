@@ -37,3 +37,20 @@ export const storageWorkspacesQuery = (page: number) =>
     queryFn: ({ signal }) => listStorageWorkspaces(page, signal),
     placeholderData: keepPreviousData,
   });
+
+export type StorageSettings = components["schemas"]["StorageSettingsDto"];
+export type SetStorageSettingsBody = components["schemas"]["SetStorageSettingsDto"];
+
+export async function getStorageSettings(signal?: AbortSignal): Promise<StorageSettings> {
+  return unwrap(await api.GET("/v1/admin/storage/settings", { signal }));
+}
+
+/** Saves both settings. `revision` is the one read: another save in between answers `conflict`. */
+export async function saveStorageSettings(body: SetStorageSettingsBody): Promise<StorageSettings> {
+  return unwrap(await api.PUT("/v1/admin/storage/settings", { body }));
+}
+
+export const storageSettingsQuery = queryOptions({
+  queryKey: ["storage", "settings"],
+  queryFn: ({ signal }) => getStorageSettings(signal),
+});
