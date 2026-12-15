@@ -69,6 +69,8 @@ stateDiagram-v2
 
 ### Landing text
 
+- **A card's storage line** (decided 2026-12-15) is its first line and is written from the package's own storage limit, in MB, with the section's storage text (`{mb}`, or the unlimited text). It is never typed into the card's features, so the card cannot say a different number from the limit.
+- **No card sells a number of roles** (decided 2026-12-13): every package includes every role (team-roles.md).
 - The section's own words, around the cards: title, subtitle, badge, region and period names, the text after a price, the switches' names for screen readers, and the saving line (`{percent}` and `{amount}` are filled in). One row, edited at `/packages/landing-text`, one section at a time.
 - **Live once saved,** so every field is filled in both languages (`validation_failed`, `required`). Not versioned; the audit record keeps each change's before and after.
 - **Seeded** from the repo's copy in `@orvia/content` by `content:seed`, once, like the CMS entries. With no text, the landing shows no pricing section.
