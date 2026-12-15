@@ -3,23 +3,13 @@ import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Textarea } from "@orvia/ui/ui/textarea";
-import { Pencil, Trash2 } from "lucide-react";
+import { formatNumber } from "@orvia/content";
+import { FileText, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import type { Plan, PlanTask, TaskStatus } from "../../shared/plan.service";
+import type { Plan, PlanTask } from "../../shared/plan.service";
+import { TASK_TONE } from "../../shared/task-work";
 import { TASK_WHAT_MAX } from "./plan-task.schema";
 import { usePlanTaskForm } from "./use-plan";
-
-/** One tone per meaning (design skill, Status tones). */
-const TONE: Record<TaskStatus, "info" | "ok" | "warn" | "bad" | "off"> = {
-  queued: "info",
-  waiting: "off",
-  working: "info",
-  in_review: "warn",
-  approved: "ok",
-  changes_requested: "warn",
-  failed: "bad",
-  cancelled: "off",
-};
 
 type RowProps = {
   workspaceId: string;
@@ -35,6 +25,11 @@ type RowProps = {
   /** Another task is open or being removed, or the plan is busy. */
   locked: boolean;
   removing: boolean;
+  /** This failed task is being queued again. */
+  retrying: boolean;
+  onRetry: () => void;
+  /** Opens the task's draft, to read it and decide. */
+  onReview: () => void;
   onEdit: () => void;
   onClose: () => void;
   onSaved: (plan: Plan) => void;
@@ -43,11 +38,12 @@ type RowProps = {
 
 /**
  * A task of a plan as a summary row: who makes it, what, for which products and after which
- * task. In a draft plan it opens to change its text, one row at a time. UI only.
+ * task. In a draft plan it opens to change its text, one row at a time. Once it ran: the credits
+ * it used, why it is paused or failed, a way to run a failed one again, and its draft to review. UI only.
  */
 export function PlanTaskRow(props: RowProps) {
-  const { task, number, after, editable, editing, locked, removing, onEdit, onRemove } = props;
-  const { t } = useT();
+  const { task, number, after, editable, editing, locked, removing, retrying, onRetry, onReview, onEdit, onRemove } = props;
+  const { t, locale } = useT();
   const role = t(`roles.${task.role}.name`);
   const name = `${String(number)}. ${role}`;
   return (
@@ -56,7 +52,7 @@ export function PlanTaskRow(props: RowProps) {
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{name}</h3>
-          {task.status && <Badge variant={TONE[task.status]}>{t(`team.task.status.${task.status}`)}</Badge>}
+          {task.status && <Badge variant={TASK_TONE[task.status]}>{t(`team.task.status.${task.status}`)}</Badge>}
         </div>
         {editing ? (
           <EditForm {...props} />
@@ -72,6 +68,28 @@ export function PlanTaskRow(props: RowProps) {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+            )}
+            {task.credits > 0 && <p className="text-[13px] text-muted-foreground">{t("team.task.credits", { count: formatNumber(task.credits, locale) })}</p>}
+            {task.error && (
+              <p role="status" className={task.status === "failed" ? "text-[13px] font-semibold text-error" : "text-[13px] text-muted-foreground"}>
+                {t(`team.task.error.${task.error}`)}
+              </p>
+            )}
+            {(task.status === "in_review" || task.status === "approved" || task.status === "changes_requested") && (
+              <div className="pt-1">
+                <Button variant={task.status === "in_review" ? "default" : "outline"} size="sm" aria-label={t(task.status === "in_review" ? "team.review.open.named" : "team.review.see.named", { task: name })} onClick={onReview}>
+                  <FileText aria-hidden />
+                  {t(task.status === "in_review" ? "team.review.open" : "team.review.see")}
+                </Button>
+              </div>
+            )}
+            {task.status === "failed" && (
+              <div className="pt-1">
+                <Button variant="outline" size="sm" loading={retrying} disabled={locked && !retrying} aria-label={t("team.task.retry.named", { task: name })} onClick={onRetry}>
+                  <RotateCw aria-hidden />
+                  {t("team.task.retry")}
+                </Button>
+              </div>
             )}
             {editable && (
               <div className="flex flex-wrap gap-2 pt-1">

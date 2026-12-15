@@ -53,6 +53,7 @@ export const businessSchema = z.object({
   category: oneOf(CATEGORIES),
   sellsVia: someOf(SELLS_VIA).min(1, { error: "validation.pickOne" }),
   customersIn: requiredText(CAPS.customersIn),
+  sendTo: optionalText(CAPS.sendTo),
 });
 export type BusinessValues = z.infer<typeof businessSchema>;
 
@@ -156,6 +157,7 @@ export function businessValues(saved: Brief["business"], brandName: string, draf
     category: from.category ?? "",
     sellsVia: from.sellsVia ?? [],
     customersIn: from.customersIn ?? "",
+    sendTo: from.sendTo ?? "",
   };
 }
 
@@ -208,6 +210,7 @@ export const toBody = {
     category: values.category as BriefCategory,
     sellsVia: values.sellsVia as BriefSellsVia[],
     customersIn: values.customersIn,
+    sendTo: blankIsNull(values.sendTo),
   }),
   audience: (values: AudienceValues): SectionBodies["audience"] => ({
     who: values.who,

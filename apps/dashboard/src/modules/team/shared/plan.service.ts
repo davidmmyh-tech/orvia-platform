@@ -6,6 +6,7 @@ import { api, unwrap } from "@/lib/api";
 export type Plan = components["schemas"]["PlanDto"];
 export type PlanTask = components["schemas"]["PlanTaskDto"];
 export type TaskStatus = components["schemas"]["TaskStatus"];
+export type TaskError = components["schemas"]["TaskError"];
 
 const at = (workspaceId: string, campaignId: string) => ({ params: { path: { workspaceId, campaignId } } });
 const task = (workspaceId: string, campaignId: string, taskId: string) => ({
@@ -41,6 +42,16 @@ export async function removePlanTask(workspaceId: string, campaignId: string, ta
   return unwrap(
     await api.DELETE(
       "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}",
+      task(workspaceId, campaignId, taskId),
+    ),
+  );
+}
+
+/** Puts a failed task back in the queue: its role tries again. */
+export async function retryPlanTask(workspaceId: string, campaignId: string, taskId: string): Promise<Plan> {
+  return unwrap(
+    await api.POST(
+      "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}/retry",
       task(workspaceId, campaignId, taskId),
     ),
   );

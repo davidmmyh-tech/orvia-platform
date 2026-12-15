@@ -34,6 +34,7 @@ export function BusinessSummary({ value, brandName }: { value: NonNullable<Brief
         [t("brief.business.category"), t(`brief.category.${value.category}`)],
         [t("brief.business.sellsVia"), value.sellsVia.map((via) => t(`brief.sellsVia.${via}`)).join(", ")],
         [t("brief.business.customersIn"), value.customersIn],
+        [t("brief.business.sendTo"), value.sendTo || t("brief.business.sendTo.none")],
       ]}
     />
   );

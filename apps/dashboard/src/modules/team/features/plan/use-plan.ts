@@ -3,14 +3,14 @@ import { useAppForm } from "@orvia/api-client/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { planQuery } from "../../shared/plan-queries";
-import { approvePlan, draftPlan, editPlanTask, type Plan, type PlanTask, removePlanTask } from "../../shared/plan.service";
+import { approvePlan, draftPlan, editPlanTask, type Plan, type PlanTask, removePlanTask, retryPlanTask } from "../../shared/plan.service";
 import { planTaskSchema, type PlanTaskValues } from "./plan-task.schema";
 
 const codeOf = (error: unknown) => (error ? (error instanceof ApiError ? error.errorCode : "unknown") : null);
 
 /**
- * A campaign's plan (plan-and-tasks.md): reading it, asking the Strategist, removing a task and
- * approving. Every change answers the whole plan, which is shown as saved. No markup.
+ * A campaign's plan (plan-and-tasks.md): reading it, asking the Strategist, removing a task,
+ * approving, and running a failed task again. Every change answers the whole plan, which is shown as saved. No markup.
  */
 export function usePlan(workspaceId: string, campaignId: string) {
   const queryClient = useQueryClient();
@@ -23,10 +23,12 @@ export function usePlan(workspaceId: string, campaignId: string) {
   const draft = useMutation({ mutationFn: () => draftPlan(workspaceId, campaignId), onSuccess: show });
   const remove = useMutation({ mutationFn: (taskId: string) => removePlanTask(workspaceId, campaignId, taskId), onSuccess: show });
   const approve = useMutation({ mutationFn: () => approvePlan(workspaceId, campaignId), onSuccess: show });
+  const retry = useMutation({ mutationFn: (taskId: string) => retryPlanTask(workspaceId, campaignId, taskId), onSuccess: show });
   const reset = () => {
     draft.reset();
     remove.reset();
     approve.reset();
+    retry.reset();
   };
   return {
     plan,
@@ -48,8 +50,14 @@ export function usePlan(workspaceId: string, campaignId: string) {
       reset();
       approve.mutate();
     },
+    /** The failed task being queued again now. */
+    retrying: retry.isPending ? retry.variables : null,
+    retry: (taskId: string) => {
+      reset();
+      retry.mutate(taskId);
+    },
     /** An errorCode to show, when the last action failed. */
-    error: codeOf(draft.error) ?? codeOf(remove.error) ?? codeOf(approve.error),
+    error: codeOf(draft.error) ?? codeOf(remove.error) ?? codeOf(approve.error) ?? codeOf(retry.error),
     /** The plan as an edit saved it. */
     show,
   };

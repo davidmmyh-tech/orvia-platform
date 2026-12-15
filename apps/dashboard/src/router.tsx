@@ -10,6 +10,7 @@ import { brandRoutes } from "./modules/brand";
 import { briefRoutes } from "./modules/brief";
 import { campaignsRoutes } from "./modules/campaigns";
 import { settingsRoutes } from "./modules/settings";
+import { calendarRoutes } from "./modules/calendar";
 import { teamRoutes } from "./modules/team";
 import { workspaceRoutes } from "./modules/workspace";
 import { rootRoute, signedInRoute } from "./root-route";
@@ -20,6 +21,7 @@ const routeTree = rootRoute.addChildren([
     ...workspaceRoutes,
     ...accountRoutes,
     ...teamRoutes,
+    ...calendarRoutes,
     ...approvalsRoutes,
     ...campaignsRoutes,
     ...briefRoutes,

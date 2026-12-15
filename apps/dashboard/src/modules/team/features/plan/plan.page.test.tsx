@@ -1,12 +1,14 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
+import { planRefreshMs } from "../../shared/plan-queries";
+import type { Plan } from "../../shared/plan.service";
 import { PlanPage } from "./plan.page";
 
 const base = "/v1/workspaces/w1/campaigns/k1/plan";
 const none = { status: "none", planning: "open", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
-const task = (id: string, role: string, what: string, extra: object = {}) => ({ id, role, what, products: [], waitsForId: null, status: null, ...extra });
+const task = (id: string, role: string, what: string, extra: object = {}) => ({ id, role, what, products: [], waitsForId: null, status: null, error: null, credits: 0, ...extra });
 const tasks = [
   task("t1", "copywriter", "A landing page for the gift sets", { products: [{ id: "p1", name: "Classic tote" }] }),
   task("t2", "designer", "A banner for the page", { waitsForId: "t1" }),
@@ -49,7 +51,7 @@ describe("PlanPage", () => {
   it("says who must be hired first, with the way to the team", async () => {
     mockApi({ [`GET ${base}`]: () => ok({ ...none, planning: "needs_team" }) });
     await page();
-    expect(await screen.findByText("Hire your Strategist first")).toBeInTheDocument();
+    expect(await screen.findByText("Hire your Strategist back first")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open your team" })).toHaveAttribute("href", "/w/w1/team");
     expect(screen.queryByRole("button", { name: "Ask for a plan" })).not.toBeInTheDocument();
   });
@@ -104,7 +106,7 @@ describe("PlanPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Ask again" }));
     expect(await screen.findByText("Your Strategist didn't return a plan this time. Try again.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    expect(await screen.findByText(/Hire the Strategist and at least one more role first/)).toBeInTheDocument();
+    expect(await screen.findByText(/A plan needs the Strategist and at least one more role on your team/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "1. Copywriter" })).toBeInTheDocument();
   });
 
@@ -125,6 +127,76 @@ describe("PlanPage", () => {
     expect(screen.getByRole("link", { name: "Open campaigns" })).toHaveAttribute("href", "/w/w1/campaigns");
   });
 
+  it("opens a task's draft from its row, and approves it there", async () => {
+    let status = "in_review";
+    const plan = () => ({ ...approved, tasks: [{ ...tasks[0], status }, { ...tasks[1], status: "waiting" }] });
+    const work = () => ({ taskId: "t1", role: "copywriter", campaignId: "k1", campaignTitle: "Winter launch", what: tasks[0]!.what, status, error: null, changeNote: null, draft: { version: 1, text: "Give warmth this winter.", fileId: null, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" }, updatedAt: "2026-01-12T09:00:00.000Z" });
+    mockApi({
+      [`GET ${base}`]: () => ok(plan()),
+      "GET /v1/workspaces/w1/team/tasks/t1": () => ok(work()),
+      "POST /v1/workspaces/w1/team/tasks/t1/approve": () => {
+        status = "approved";
+        return ok(work());
+      },
+    });
+    await page();
+    await screen.findByRole("heading", { level: 3, name: "1. Copywriter" });
+    expect(within(row("2. Designer")).queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(within(row("1. Copywriter")).getByRole("button", { name: "Review the draft of task 1. Copywriter" }));
+    const dialog = await screen.findByRole("dialog", { name: "The Copywriter's draft" });
+    expect(await within(dialog).findByText("Give warmth this winter.")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Approve/ }));
+    expect(await within(dialog).findByText("Approved")).toBeInTheDocument();
+    // The plan behind it follows.
+    await waitFor(() => expect(screen.getByRole("button", { name: "See the draft of task 1. Copywriter", hidden: true })).toBeInTheDocument());
+  });
+
+  it("shows what a task used, why it is paused or failed, and runs a failed one again", async () => {
+    const ran = {
+      ...approved,
+      tasks: [
+        { ...tasks[0], status: "in_review", credits: 1240 },
+        { ...tasks[1], status: "queued", error: "credits_exhausted" },
+        { ...tasks[2], status: "failed", error: "failed", credits: 2 },
+      ],
+    };
+    const again = { ...ran, tasks: [ran.tasks[0], ran.tasks[1], { ...tasks[2], status: "in_review", credits: 5 }] };
+    const requests = mockApi({ [`GET ${base}`]: () => ok(ran), [`POST ${base}/tasks/t3/retry`]: () => ok(again) });
+    await page();
+    await screen.findByRole("heading", { level: 3, name: "1. Copywriter" });
+    expect(within(row("1. Copywriter")).getByText("Credits used: 1,240")).toBeInTheDocument();
+    expect(within(row("1. Copywriter")).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Review the draft of task 1. Copywriter"]);
+    expect(within(row("2. Designer")).getByText(/Paused: your AI credits ran out/)).toBeInTheDocument();
+    expect(within(row("2. Designer")).queryByText(/Credits used/)).not.toBeInTheDocument();
+    expect(within(row("3. Social manager")).getByText("This didn't work this time. Run it again.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Run task 3. Social manager again" }));
+    expect(await within(row("3. Social manager")).findByText("Needs review")).toBeInTheDocument();
+    expect(within(row("3. Social manager")).getByText("Credits used: 5")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Run task/ })).not.toBeInTheDocument();
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+  });
+
+  it("says when running a task again was refused, and leaves it as it was", async () => {
+    const failed = { ...approved, tasks: [{ ...tasks[0], status: "failed", error: "role_not_hired" }] };
+    mockApi({ [`GET ${base}`]: () => ok(failed), [`POST ${base}/tasks/t1/retry`]: () => apiError(409, "task_not_retryable") });
+    await page();
+    expect(await screen.findByText(/This role is no longer on your team/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Run task 1. Copywriter again" }));
+    expect(await screen.findByText("This task didn't fail, so there is nothing to run again.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run task 1. Copywriter again" })).toBeEnabled();
+  });
+
+  it("follows the tasks while one can move, slowly while one is paused, and then stops", () => {
+    const withTasks = (...each: object[]) => ({ ...approved, tasks: each.map((extra, index) => task(`t${String(index)}`, "social", "Posts", extra)) }) as unknown as Plan;
+    expect(planRefreshMs(undefined)).toBe(false);
+    expect(planRefreshMs(draft as unknown as Plan)).toBe(false);
+    expect(planRefreshMs(withTasks({ status: "in_review" }, { status: "working" }))).toBe(5_000);
+    expect(planRefreshMs(withTasks({ status: "queued" }, { status: "waiting" }))).toBe(5_000);
+    expect(planRefreshMs(withTasks({ status: "queued", error: "credits_exhausted" }, { status: "failed", error: "failed" }))).toBe(60_000);
+    expect(planRefreshMs(withTasks({ status: "in_review" }, { status: "waiting" }, { status: "failed", error: "failed" }, { status: "cancelled" }))).toBe(false);
+  });
+
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${base}`]: () => ok(approved) });
@@ -132,5 +204,11 @@ describe("PlanPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "الخطة" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "2. المصمم" })).toBeInTheDocument();
     expect(screen.getByText("تنتظر مهمة أخرى")).toBeInTheDocument();
+    cleanup();
+    mockApi({ [`GET ${base}`]: () => ok({ ...approved, tasks: [{ ...tasks[0], status: "failed", error: "failed", credits: 7 }] }) });
+    await page();
+    expect(await screen.findByText("لم ينجح ذلك هذه المرة. شغّلها من جديد.")).toBeInTheDocument();
+    expect(screen.getByText(/الرصيد المستخدم: /)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "شغّل المهمة 1. كاتب المحتوى من جديد" })).toBeInTheDocument();
   });
 });

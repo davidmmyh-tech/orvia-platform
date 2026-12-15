@@ -1,5 +1,5 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { meAccount, meUsage } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
@@ -19,6 +19,7 @@ const message = (extra: object) => ({
   status: "complete",
   authorName: "Test Owner",
   pictures: [],
+  choices: [],
   credits: null,
   createdAt: "2026-01-10T09:00:00.000Z",
   ...extra,
@@ -149,6 +150,45 @@ describe("ChatPage", () => {
     await page();
     expect(await screen.findByText("ideas")).toBeInTheDocument();
     expect(screen.getByText("Credits used: 3")).toBeInTheDocument();
+  });
+
+  it("a reply that asks for a choice offers its answers; picking one sends it, and what was being typed stays", async () => {
+    let sent: unknown;
+    const asked = { ...reply, content: "What should lead?", choices: ["Quality first", "The new brand"] };
+    const messages: object[] = [message({}), asked];
+    const picked = message({ id: "m3", content: "The new brand" });
+    mockApi({
+      [`GET ${base}/c1`]: () => ok({ conversation, messages }),
+      [`POST ${base}/c1/messages`]: async (request) => {
+        sent = await request.json();
+        messages.push(picked);
+        return ok(picked, 201);
+      },
+      [`POST ${base}/c1/reply`]: () => {
+        const answer = { ...reply, id: "m4", content: "Then we open with the story." };
+        messages.push(answer);
+        return { status: 200, raw: sse(["done", answer]) };
+      },
+      "GET /v1/me": () => apiError(401, "unauthorized"),
+    });
+    await page();
+    const answers = await screen.findByRole("list", { name: "Quick answers" });
+    expect(within(answers).getAllByRole("button").map((b) => b.textContent)).toEqual(["Quality first", "The new brand"]);
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "half a thought" } });
+    fireEvent.click(within(answers).getByRole("button", { name: "The new brand" }));
+    await waitFor(() => expect(sent).toEqual({ content: "The new brand" }));
+    expect(await screen.findByText("Then we open with the story.")).toBeInTheDocument();
+    // The answers belonged to the question that was answered.
+    expect(screen.queryByRole("list", { name: "Quick answers" })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("half a thought");
+  });
+
+  it("offers no answers under an older reply, or where the person cannot write", async () => {
+    const asked = { ...reply, content: "What should lead?", choices: ["Quality first", "The new brand"] };
+    mockApi({ [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({}), asked, message({ id: "m3", content: "Neither" })] }) });
+    await page();
+    expect(await screen.findByText("Neither")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Quick answers" })).not.toBeInTheDocument();
   });
 
   it("an empty chat offers ways to start, which fill the composer", async () => {

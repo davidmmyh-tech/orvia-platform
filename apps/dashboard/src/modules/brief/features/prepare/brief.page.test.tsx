@@ -90,7 +90,7 @@ describe("PreparePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("1 of 4"));
-    expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({ name: "Test Brand 1", ...business });
+    expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({ name: "Test Brand 1", ...business, sendTo: null });
     expect(within(card("The business")).getByText("Test Business 1")).toBeInTheDocument();
     // Back to its locked summary, and the others can open.
     expect(within(card("The business")).getByText("Handmade leather bags")).toBeInTheDocument();
@@ -336,6 +336,7 @@ describe("PreparePage", () => {
       name: "Test Business 1",
       ...business,
       sellsVia: ["online_store"],
+      sendTo: null,
     });
 
     // A drafted product opens filled in; dismissing one drops it. Discarding drops the rest.

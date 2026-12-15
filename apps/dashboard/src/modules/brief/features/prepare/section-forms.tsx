@@ -150,6 +150,15 @@ export function BusinessForm({ workspaceId, saved, brandName, draft, onSaved, on
         maxLength={CAPS.customersIn}
         {...form.register("customersIn")}
       />
+      <TextField
+        id="brief-send-to"
+        dir="auto"
+        label={t("brief.business.sendTo")}
+        hint={t("brief.business.sendTo.hint")}
+        error={errors.sendTo}
+        maxLength={CAPS.sendTo}
+        {...form.register("sendTo")}
+      />
     </Frame>
   );
 }

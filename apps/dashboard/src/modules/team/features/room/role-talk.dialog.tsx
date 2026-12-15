@@ -1,0 +1,168 @@
+import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
+import { Loader } from "@orvia/ui/app/loader";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { Button } from "@orvia/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
+import { Textarea } from "@orvia/ui/ui/textarea";
+import { SendHorizontal } from "lucide-react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
+import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
+import { ReplyChoices } from "@/lib/reply-choices";
+import type { RoleId } from "../../shared/team.service";
+import { useRoleTalk } from "./use-role-talk";
+
+/** Mirrors the API's limit on a message (TALK_MESSAGE_MAX); the API still checks. */
+const MESSAGE_MAX = 2000;
+const GENERAL = "general";
+
+/**
+ * Talking to one role (team-roles.md, Talking to a role): choose what it is about (a campaign, or
+ * nothing in particular), read the conversation and ask. UI only; see useRoleTalk.
+ */
+export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: string; roleId: RoleId; onClose: () => void }) {
+  const { t } = useT();
+  const { campaigns, campaignId, about, chat, ask, asking, error } = useRoleTalk(workspaceId, roleId);
+  const [text, setText] = useState("");
+  const role = t(`roles.${roleId}.name`);
+  const end = useRef<HTMLDivElement>(null);
+  const count = chat.data?.messages.length ?? 0;
+  // The newest message stays in view.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [count, asking]);
+
+  const content = text.trim();
+  const send = () => {
+    if (!content || asking !== null) return;
+    ask(content, () => setText(""));
+  };
+  /** The role's last answer ended by asking for a choice: its options, until the next question is asked. */
+  const last = chat.data?.messages.at(-1);
+  const choices = asking === null && last?.role === "assistant" ? last.choices : [];
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      send();
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-4 sm:max-w-2xl">
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            <AgentAvatar id={roleId} size={44} />
+            <div className="min-w-0 space-y-0.5 text-start">
+              <DialogTitle>{t("team.talk.title", { role })}</DialogTitle>
+              <DialogDescription>{t(`roles.${roleId}.summary`)}</DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span id="talk-about" className="text-sm font-medium">
+            {t("team.talk.about")}
+          </span>
+          <Select value={campaignId ?? GENERAL} onValueChange={(value) => about(value === GENERAL ? null : value)} disabled={asking !== null}>
+            <SelectTrigger aria-labelledby="talk-about" size="sm" className="max-w-full min-w-48 flex-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={GENERAL}>{t("team.talk.general")}</SelectItem>
+              {campaigns.map((campaign) => (
+                <SelectItem key={campaign.id} value={campaign.id}>
+                  {campaign.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div role="log" aria-label={t("team.talk.log")} className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border bg-background p-3">
+          {chat.isPending ? (
+            <div className="flex h-full items-center justify-center">
+              <Loader label={t("team.talk.loading")} />
+            </div>
+          ) : chat.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                {t("team.talk.loadFailed")}
+                <Button variant="outline" size="sm" onClick={() => void chat.refetch()}>
+                  {t("team.retry")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : count === 0 && asking === null ? (
+            <p className="flex h-full items-center justify-center px-6 text-center text-muted-foreground">{t(`team.talk.empty.${roleId}`)}</p>
+          ) : (
+            chat.data.messages.map((message) =>
+              message.role === "user" ? (
+                <Said key={message.id} text={message.content} />
+              ) : (
+                <div key={message.id} className="flex items-start gap-2.5">
+                  <AgentAvatar id={roleId} size={28} />
+                  <div dir="auto" className={`min-w-0 flex-1 ${RICH_TEXT_CLASS}`}>
+                    <RichText>{message.content}</RichText>
+                  </div>
+                </div>
+              ),
+            )
+          )}
+          {asking !== null && (
+            <>
+              <Said text={asking} />
+              <div className="flex items-center gap-2.5 text-muted-foreground">
+                <AgentAvatar id={roleId} size={28} />
+                <Loader label={t("team.talk.writing", { role })} />
+              </div>
+            </>
+          )}
+          <ReplyChoices choices={choices} label={t("team.talk.choices")} onPick={(choice) => ask(choice, () => undefined)} />
+          <div ref={end} />
+        </div>
+
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{t(`error.${error}` as never)}</AlertDescription>
+          </Alert>
+        )}
+
+        <form
+          className="flex items-end gap-2 rounded-2xl border border-input bg-card p-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            send();
+          }}
+        >
+          <Textarea
+            dir="auto"
+            aria-label={t("team.talk.message")}
+            placeholder={t("team.talk.placeholder", { role })}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={onKeyDown}
+            rows={1}
+            maxLength={MESSAGE_MAX}
+            className="max-h-40 min-h-11 resize-none border-0 bg-transparent py-2.5 shadow-none focus-visible:border-0 focus-visible:shadow-none"
+          />
+          <Button type="submit" size="icon" loading={asking !== null} disabled={!content} aria-label={t("team.talk.send")}>
+            <SendHorizontal aria-hidden className="rtl:rotate-180" />
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** What a person wrote. */
+function Said({ text }: { text: string }) {
+  return (
+    <div className="flex justify-end">
+      <p dir="auto" className="max-w-[85%] rounded-2xl border bg-card px-4 py-2.5 text-start whitespace-pre-wrap">
+        {text}
+      </p>
+    </div>
+  );
+}

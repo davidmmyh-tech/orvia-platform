@@ -17,13 +17,14 @@ import {
   useRef,
   useState,
 } from "react";
-import Markdown from "react-markdown";
+import { ReplyChoices } from "@/lib/reply-choices";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
 import type { WorkspaceFile } from "@/lib/files/files.service";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { ACCEPTED_TYPES } from "@/lib/files/upload-rules";
 import { useUploadPictures } from "@/lib/files/use-file-library";
 import { useT } from "@/lib/i18n";
+import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
 import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
 import type { ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
@@ -153,8 +154,11 @@ export function ChatPage({
               <Reply
                 footer={!chat.reply && <p className="text-muted-foreground">{t("chat.writing")}</p>}
               >
-                {chat.reply ? <Markdown>{chat.reply}</Markdown> : null}
+                {chat.reply ? <RichText>{chat.reply}</RichText> : null}
               </Reply>
+            )}
+            {canWrite && !chat.busy && !chat.draft && chat.reply === null && messages.at(-1)?.role === "assistant" && (
+              <ReplyChoices choices={messages.at(-1)!.choices} label={t("chat.choices")} onPick={(choice) => chat.send(choice)} />
             )}
             {failedLast && !chat.busy && canWrite && (
               <div>
@@ -278,7 +282,7 @@ function Message({
         </>
       }
     >
-      {message.content ? <Markdown>{message.content}</Markdown> : null}
+      {message.content ? <RichText>{message.content}</RichText> : null}
     </Reply>
   );
 }
@@ -337,7 +341,7 @@ function Reply({ children, footer }: { children: ReactNode; footer?: ReactNode }
       {children && (
         <div
           dir="auto"
-          className="chat-reply space-y-3 text-start leading-relaxed [&_li]:ms-5 [&_ol]:list-decimal [&_ul]:list-disc [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_a]:text-brand-text [&_a]:underline [&_code]:rounded-md [&_code]:bg-subtle [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-subtle [&_pre]:p-3 [&_pre]:[direction:ltr] [&_pre_code]:p-0"
+          className={`chat-reply ${RICH_TEXT_CLASS}`}
         >
           {children}
         </div>

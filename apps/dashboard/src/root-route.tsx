@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { Files, House, Inbox, Megaphone, Palette, Store, Users } from "lucide-react";
+import { CalendarDays, Files, House, Inbox, Megaphone, Palette, Store, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -59,7 +59,8 @@ function AppShell() {
   // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
   const brandOpen = useFlag("brand_assets");
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
-  const flush = /^\/w\/[^/]+\/campaigns\/[^/]+\/?$/.test(pathname) && !suspension;
+  // So is the team room.
+  const flush = /^\/w\/[^/]+\/(campaigns\/[^/]+|team)\/?$/.test(pathname) && !suspension;
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -124,6 +125,12 @@ function AppShell() {
             >
               <Users aria-hidden />
               {t("nav.team")}
+            </Link>
+          )}
+          {workspaceId && teamOpen && (
+            <Link to="/w/$workspaceId/calendar" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <CalendarDays aria-hidden />
+              {t("nav.calendar")}
             </Link>
           )}
           {workspaceId && briefOpen && (

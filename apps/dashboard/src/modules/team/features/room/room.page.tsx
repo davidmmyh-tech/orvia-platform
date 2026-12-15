@@ -1,0 +1,212 @@
+import { agents } from "@orvia/brand";
+import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
+import { Loader, PageLoader } from "@orvia/ui/app/loader";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { Badge } from "@orvia/ui/ui/badge";
+import { Button } from "@orvia/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
+import { FolderOpen, MessageCircle, UserMinus, UserPlus } from "lucide-react";
+import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { useT } from "@/lib/i18n";
+import { RoleTasks, useRoleTasksText } from "../../shared/role-tasks";
+import type { TeamRole } from "../../shared/team.service";
+import { useTeam } from "../../shared/use-team";
+import type { RoomColors } from "./room-scene";
+import { RoleTalkDialog } from "./role-talk.dialog";
+import { RoleWorkDialog } from "./role-work.dialog";
+
+/** Three.js is large: it is fetched only when the room is opened. */
+const RoomScene = lazy(() => import("./room-scene"));
+
+/** Whether this browser can draw the room. */
+const canDraw = () => typeof window !== "undefined" && typeof WebGL2RenderingContext !== "undefined";
+
+/** The theme's colours as the room uses them; read again when the theme is switched. */
+function useRoomColors(): RoomColors {
+  const read = (): RoomColors => {
+    const style = getComputedStyle(document.documentElement);
+    const of = (name: string) => style.getPropertyValue(name).trim();
+    return { floor: of("--muted"), wall: of("--background"), desk: of("--card"), legs: of("--border"), screen: of("--foreground") };
+  };
+  const [colors, setColors] = useState(read);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setColors(read()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    return () => observer.disconnect();
+  }, []);
+  return colors;
+}
+
+function useReducedMotion(): boolean {
+  const query = "(prefers-reduced-motion: reduce)";
+  // Not every environment that renders the page can ask (a test's has no media queries).
+  const ask = () => (typeof window.matchMedia === "function" ? window.matchMedia(query) : null);
+  const [reduced, setReduced] = useState(() => ask()?.matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return;
+    const change = () => setReduced(media.matches);
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  return reduced;
+}
+
+/** If drawing fails (a lost graphics context, a blocked driver), the plain room takes its place. */
+class DrawBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+type Doing = { roleId: TeamRole["id"]; what: "choose" | "talk" | "work" };
+
+/**
+ * Your team as a room (team-roles.md, The room): the page is the room, edge to edge, with the
+ * people on the team at their desks and walking. Choosing a person offers what can be done with
+ * them: talk to them, see and review their work, and for those who manage the team, let them go or hire
+ * them back. Every person and empty desk has a name tag that is a real button; where 3D cannot
+ * be drawn the same buttons stand as a plain list. UI only; see useTeam.
+ */
+export function RoomPage({ workspaceId }: { workspaceId: string }) {
+  const { t } = useT();
+  const { team, hire, letGo, changing, error } = useTeam(workspaceId);
+  const colors = useRoomColors();
+  const still = useReducedMotion();
+  const [doing, setDoing] = useState<Doing | null>(null);
+  const tasksText = useRoleTasksText();
+
+  if (team.isPending) return <PageLoader />;
+  if (team.isError) {
+    return (
+      <div className="px-6 pt-7 lg:px-8">
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            {t("team.loadFailed")}
+            <Button variant="outline" size="sm" onClick={() => void team.refetch()}>
+              {t("team.retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  const { canHire, roles } = team.data;
+  const chosen = doing ? (roles.find((role) => role.id === doing.roleId) ?? null) : null;
+  const choose = (roleId: string) => setDoing({ roleId: roleId as TeamRole["id"], what: "choose" });
+  const shown = roles.map((role) => {
+    const name = t(`roles.${role.id}.name`);
+    return {
+      id: role.id,
+      name,
+      // What a screen reader hears: the role, then where its tasks are.
+      label: [t(role.hired ? "team.room.open" : "team.room.open.away", { role: name }), tasksText(role.tasks)].filter(Boolean).join(": "),
+      tasks: role.tasks,
+      working: role.tasks.working > 0,
+      status: <RoleTasks tasks={role.tasks} />,
+      color: agents.find((agent) => agent.id === role.id)?.color ?? colors.screen,
+      hired: role.hired,
+      away: t("team.room.away"),
+    };
+  });
+  const plain = (
+    <ul className="grid content-start gap-3 overflow-y-auto p-6 pt-24 sm:grid-cols-2 lg:px-8">
+      {shown.map((role) => (
+        <li key={role.id}>
+          <Button variant="outline" size="lg" aria-label={role.label} onClick={() => choose(role.id)} className="h-auto w-full justify-start gap-3 py-3 text-start">
+            <AgentAvatar id={role.id} size={36} />
+            <span className="min-w-0 flex-1 space-y-1">
+              <span className="block">{role.name}</span>
+              <RoleTasks tasks={role.tasks} />
+            </span>
+            {!role.hired && <Badge variant="off">{t("team.notHired")}</Badge>}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <section aria-label={t("team.room.label")} className="relative flex min-h-0 flex-1 flex-col bg-background">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 space-y-1 px-6 pt-6 lg:px-8">
+        <h1 className="text-2xl font-semibold">{t("team.title")}</h1>
+        <p className="max-w-xl text-muted-foreground">{t("team.room.hint")}</p>
+      </header>
+
+      {canDraw() ? (
+        <DrawBoundary fallback={plain}>
+          {/* The scene is laid out left to right in every language: it is a picture, not text. */}
+          <div dir="ltr" className="relative min-h-0 flex-1 overflow-hidden">
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center">
+                  <Loader label={t("team.room.loading")} />
+                </div>
+              }
+            >
+              <RoomScene roles={shown} colors={colors} still={still} onOpen={choose} />
+            </Suspense>
+          </div>
+        </DrawBoundary>
+      ) : (
+        plain
+      )}
+
+      <Dialog open={doing?.what === "choose" && chosen !== null} onOpenChange={(open) => !open && changing === null && setDoing(null)}>
+        {chosen && (
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <div className="flex items-center gap-3">
+                <AgentAvatar id={chosen.id} size={44} />
+                <div className="min-w-0 space-y-1 text-start">
+                  <DialogTitle>{t(`roles.${chosen.id}.name`)}</DialogTitle>
+                  <Badge variant={chosen.hired ? "ok" : "off"}>{t(chosen.hired ? "team.hired" : "team.notHired")}</Badge>
+                </div>
+              </div>
+              <DialogDescription className="text-start">{t(`roles.${chosen.id}.summary`)}</DialogDescription>
+              <RoleTasks tasks={chosen.tasks} />
+            </DialogHeader>
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{t(`error.${error}` as never)}</AlertDescription>
+              </Alert>
+            )}
+            <div className="grid gap-2">
+              {chosen.hired && (
+                <Button size="lg" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
+                  <MessageCircle aria-hidden />
+                  {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
+                </Button>
+              )}
+              <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
+                <FolderOpen aria-hidden />
+                {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
+              </Button>
+              {canHire &&
+                (chosen.hired ? (
+                  <Button size="lg" variant="ghost" className="justify-start" loading={changing === chosen.id} onClick={() => letGo(chosen.id)}>
+                    <UserMinus aria-hidden />
+                    {t("team.letGo.role", { role: t(`roles.${chosen.id}.name`) })}
+                  </Button>
+                ) : (
+                  <Button size="lg" className="justify-start" loading={changing === chosen.id} onClick={() => hire(chosen.id)}>
+                    <UserPlus aria-hidden />
+                    {t("team.hire.role", { role: t(`roles.${chosen.id}.name`) })}
+                  </Button>
+                ))}
+            </div>
+            {!canHire && <p className="text-[13px] text-muted-foreground">{t("team.intro.member")}</p>}
+          </DialogContent>
+        )}
+      </Dialog>
+
+      {doing?.what === "talk" && <RoleTalkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
+      {doing?.what === "work" && <RoleWorkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
+    </section>
+  );
+}

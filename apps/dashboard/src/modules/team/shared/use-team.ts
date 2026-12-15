@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
-import { teamQuery } from "../../shared/team-queries";
-import { hireRole, letRoleGo, type RoleId } from "../../shared/team.service";
+import { teamQuery } from "./team-queries";
+import { hireRole, letRoleGo, type RoleId } from "./team.service";
 
 /**
  * A workspace's team (team-roles.md): its roles, and hiring or letting one go. The API answers
- * the whole team after each change, so the page shows what was saved. No markup.
+ * the whole team after each change, so the page shows what was saved. Used by the room and by
+ * the list that stands in for it. No markup.
  */
 export function useTeam(workspaceId: string) {
   const queryClient = useQueryClient();

@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, ListChecks, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import { TaskReviewDialog } from "../../shared/task-review.dialog";
 import { PlanTaskRow } from "./plan-task-row";
 import { usePlan } from "./use-plan";
 
@@ -15,8 +16,10 @@ import { usePlan } from "./use-plan";
  */
 export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; campaignId: string }) {
   const { t, locale } = useT();
-  const { plan, notFound, drafting, ask, removing, remove, approving, approve, error, show } = usePlan(workspaceId, campaignId);
+  const { plan, notFound, drafting, ask, removing, remove, approving, approve, retrying, retry, error, show } = usePlan(workspaceId, campaignId);
   const [open, setOpen] = useState<string | null>(null);
+  /** The task whose draft is open for review. */
+  const [reviewing, setReviewing] = useState<string | null>(null);
 
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ms-2">
@@ -50,7 +53,7 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
   }
 
   const { status, planning, tasks, credits, approvedAt, approvedByName } = plan.data;
-  const busy = drafting || approving || removing !== null;
+  const busy = drafting || approving || removing !== null || retrying !== null;
   const nameOf = (id: string | null) => {
     const at = tasks.findIndex((task) => task.id === id);
     return at === -1 ? null : `${String(at + 1)}. ${t(`roles.${tasks[at]!.role}.name`)}`;
@@ -114,6 +117,9 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
                 editing={open === task.id}
                 locked={busy || open !== null}
                 removing={removing === task.id}
+                retrying={retrying === task.id}
+                onRetry={() => retry(task.id)}
+                onReview={() => setReviewing(task.id)}
                 onEdit={() => setOpen(task.id)}
                 onClose={() => setOpen(null)}
                 onSaved={(saved) => {
@@ -124,6 +130,9 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
               />
             ))}
           </ol>
+          {reviewing && tasks.some((task) => task.id === reviewing) && (
+            <TaskReviewDialog workspaceId={workspaceId} taskId={reviewing} roleId={tasks.find((task) => task.id === reviewing)!.role} onClose={() => setReviewing(null)} />
+          )}
 
           <p className="text-[13px] text-muted-foreground">
             {[

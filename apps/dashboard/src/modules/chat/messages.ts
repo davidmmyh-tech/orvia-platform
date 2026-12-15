@@ -7,6 +7,7 @@ export const chatMessages = defineMessages("chat", {
     "empty.body":
       "Ask for ideas, plans or copy for this campaign. Your team replies here, and you decide what to use.",
     starters: "Ways to start",
+    choices: "Quick answers",
     "starter.posts": "Ideas for this week's posts",
     "starter.caption": "A caption for a new product",
     "starter.offer": "A plan for a seasonal offer",
@@ -58,6 +59,7 @@ export const chatMessages = defineMessages("chat", {
     "empty.body":
       "اطلب أفكارًا أو خططًا أو نصوصًا لهذه الحملة. يرد فريقك هنا، وأنت تقرر ما تستخدمه.",
     starters: "طرق للبدء",
+    choices: "إجابات سريعة",
     "starter.posts": "أفكار لمنشورات هذا الأسبوع",
     "starter.caption": "تعليق لمنتج جديد",
     "starter.offer": "خطة لعرض موسمي",
