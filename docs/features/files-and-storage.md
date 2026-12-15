@@ -37,6 +37,36 @@ sequenceDiagram
 - **Deleting.** Rows go and the space is given back at once. A database trigger queues the storage key of every deleted file row, whatever deleted it: a person, the workspace, the account. The worker removes queued blobs every minute; one that cannot be removed stays queued and is tried again, up to 20 times, then stays for staff.
 - **Failures.** If storage does not take the file, the rows are marked failed, the space is given back and the upload answers `storage_unavailable`. An upload still unfinished after an hour is treated the same by an hourly sweep. Failed rows are deleted after 7 days.
 
+### Private
+
+Decided 2026-12-15: a file has no public address, and no link that works without signing in.
+
+- **The only way to a file's bytes is the API**, which checks on every request that the signed-in person can open the workspace. A copied address opens nothing for someone signed out or outside the workspace.
+- **The storage port has no link method**, signed or not, so no adapter can hand one out. A later object storage (S3-compatible) keeps its bucket private and is read by the API only.
+- **The storage folder is never served** by the web server; only the API and the worker mount it.
+- **Nothing of ours is given to a model by address.** A picture a model reads travels inside the request (ai-and-chat.md, Pictures).
+- A person can still download a file they can open and pass it on themselves.
+
+### Pictures in chat and the library
+
+Decided 2026-12-15. The picker and pictures in chat are built (2026-12-15; the chat side is in ai-and-chat.md, Pictures in chat); campaigns, the brief and the brand use the same picker when they are built or next changed.
+
+- **A picture attached in chat is saved as a workspace file**: stored and cleaned like any upload, counted in storage, listed on the Files page, kept for later use.
+- **A message points to its files by id.** It holds no copy. A file deleted later shows in the message as removed, and the model no longer reads it.
+- **Pick from library.** Wherever a picture is asked for (chat, a campaign, the brief, the brand), the person can choose a file the workspace already has instead of uploading it again.
+
+How the picker works, the same one everywhere (a shared component):
+
+- **One dialog for both ways** (`FileLibraryDialog`, `apps/dashboard/src/lib/files`): upload at the top, the workspace's files under it. Nobody leaves the page they are on. The place that opens it may also take a drop or a paste (the chat composer does).
+- **A grid of thumbnails**, newest first, with a filter by kind (all, photos, logos, designs) and a search by name (`files_list` with `q`). Files the team made have no name, so a search does not find them; the Designs filter does.
+- **Upload inside the dialog.** A picture dropped there is saved to the workspace's files, appears first and is already chosen. One uploaded over the limit of the place is still saved, and the dialog says so.
+- **Choosing is one click or tap**, with a tick. The dialog says how many are chosen of how many may be ("2 of 4"), and at the limit the rest dim, with the reason said once.
+- **What cannot be chosen is shown, not hidden**: a 3D model, or a file already added, is dimmed and says why.
+- **Confirm with one button** ("Add 2 pictures"); Escape or Cancel adds nothing. What was added shows as small thumbnails where it was added, each with a remove button. The dialog starts empty each time.
+- **Every state is shown**: the loader, a failed load with Try again, an empty library that says to upload the first picture (or, for a member, who can), and a search with no match that offers to show everything again. A long library says how many are shown of the total, with Show more.
+- **Keyboard and screen reader**: arrows, Home and End move through the grid, Space or Enter chooses, each thumbnail is named by its file name and says why it cannot be chosen.
+- A member, who may not upload, chooses from the files they can open and is not offered the upload.
+
 ### Base storage and made files
 
 Decided 2026-12-15:
@@ -54,7 +84,7 @@ Files are behind a port (`infra/providers/storage`), chosen by `STORAGE_PROVIDER
 - `local`: a folder (`STORAGE_LOCAL_DIR`). A write goes to `tmp/` and is renamed into place, so a reader never sees half a file. With several copies of the API, every copy and the worker mount the same folder (the `storage-data` volume in `deploy/`). It is not in the nightly backup yet (`docs/later-decisions.md`).
 - `simulated`: in memory, for tests. One process only, so the e2e suites (an API and a worker) use `local` on a folder of their own.
 
-The port has `signedUrl` for a storage that can serve files itself; `local` has none, and the API serves every file. `putStream` writes a blob from a stream, for one too large to hold in memory (an export's ZIP).
+The port gives no link to a blob: the API serves every file (Private, below). `putStream` writes a blob from a stream, for one too large to hold in memory (an export's ZIP).
 
 ### The nightly check
 
@@ -101,7 +131,7 @@ The screens are in brand-assets.md. What the routes answer:
 | Action | Calls | Result, errors |
 | --- | --- | --- |
 | Upload | `files_upload` | the file. `file_too_large`, `file_type_unsupported`, `file_unreadable`, `storage_full` (with the limit and what is used), `storage_unavailable`, `files_closed`, `plan_required`, `forbidden` |
-| List | `files_list` | newest first, 50 a page, by kind; what the workspace takes; whether the caller may add and delete |
+| List | `files_list` | newest first, 50 a page, by kind and by part of the name (`q`); what the workspace takes; whether the caller may add and delete |
 | Read | `files_content` | the image, its thumbnail (`variant=thumbnail`), or a download (`download=1`). `not_found`, `storage_unavailable` |
 | Save a made file | `files_keep`; on the Files page, **Save** on a file that shows "Deleted on {date} unless saved" | kept, and counted in storage. `storage_full`, `plan_required`, `not_found`, `files_closed`, `forbidden` |
 | Delete | `files_delete` | gone, with its thumbnail. `not_found`, `files_closed`, `forbidden` |
@@ -148,6 +178,7 @@ files:
   apps/api/src/modules/customer/accounts/features/export/**
   apps/api/src/modules/admin/files/**
   apps/admin/src/modules/storage/**
+  apps/dashboard/src/lib/files/**
   apps/dashboard/src/modules/account/shared/export-button.tsx
   apps/dashboard/src/modules/account/shared/use-export-account.ts
   apps/api/test/integration/files-and-storage.int-spec.ts
@@ -300,6 +331,19 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `files/files.controller.ts` | A workspace's files (docs/features/files-and-storage.md). Anyone who can open the workspace sees and reads them; the account's owner and admins upload and delete. |
 | `files/upload.interceptor.ts` | Reads the `file` part of an upload into memory, and stops reading at the cap: a huge body is never held whole. A file over the cap is refused as `file_too_large`, like one the service refuses. |
 
+**`apps/dashboard/src/lib/files/`**
+
+| File | What it is for |
+| --- | --- |
+| `file-library.dialog.tsx` | The library picker (files-and-storage.md, Pictures in chat and the library): choose pictures the workspace already has, or upload new ones without leaving the page. The same dialog wherever a picture is asked for. |
+| `files-queries.ts` | The reads of a workspace's files with their cache keys, and what is read again after a file is added, changed or removed. Shared by the brand pages and the library picker. |
+| `files.service.ts` | API calls for a workspace's files (files-and-storage.md), used by the brand pages and by the library picker any module opens. Hooks and queries call these, never `api` directly. |
+| `library-messages.ts` | The library picker's strings (`library.*`). Arabic copy needs native review before launch. |
+| `library-rules.ts` | The rules of the library picker (files-and-storage.md, Pictures in chat and the library): which files are pictures, how many may be chosen, and why one cannot be. Pure. |
+| `picture-tile.tsx` | A small picture of a workspace file, where one was added or sent: it opens the full picture, and `onRemove` adds a remove button. |
+| `upload-rules.ts` | What may be uploaded, checked before any byte is sent: the types, the size of one file, how many at once, and whether they fit in the storage left. Mirrors the API's file rules. |
+| `use-file-library.ts` | The library picker's state: the list (by kind and by name, a page more at a time), what is chosen, and uploading from inside it. At most `max` are chosen. |
+
 **`apps/dashboard/src/modules/account/shared/`**
 
 | File | What it is for |
@@ -332,4 +376,6 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 - `apps/api/src/modules/core/files/domain/storage-checks.spec.ts`
 - `apps/api/test/integration/exports-and-storage-checks.int-spec.ts`
 - `apps/api/test/integration/files-and-storage.int-spec.ts`
+- `apps/dashboard/src/lib/files/file-library.dialog.test.tsx`
+- `apps/dashboard/src/lib/files/library-rules.test.ts`
 <!-- /code-map -->

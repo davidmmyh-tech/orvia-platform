@@ -51,7 +51,7 @@ Credits follow the real cost of each call, never a flat price per request.
 
 ## Pictures
 
-An action can send up to 4 pictures for the model to read with its turns (a product photo for the brief). Nothing in the product sends one yet: the roles and the brief shortcut that do come with plan 08 steps 6 and 7.
+An action can send up to 4 pictures for the model to read with its turns. The chat sends them (Pictures in chat, below); the roles and the brief shortcut come with plan 08 steps 6 and 7.
 
 - **Only a model that reads pictures.** The provider says so with the model's prices (`images`). An action with pictures for a model that reads none is refused with `ai_unavailable` before anything is held or sent.
 - **A smaller copy is sent, never the stored file.** A picture is billed by its pixels, so the size is the cost. The copy's longest side is 1,024 px (`standard`, the default), or 1,568 px (`high`) when the action says small text or fine detail must be read: more than twice the tokens. A picture is never made larger.
@@ -59,6 +59,17 @@ An action can send up to 4 pictures for the model to read with its turns (a prod
 - **The same picture twice is sent once.**
 - **The hold covers it.** Each copy is held for as input at one token per 750 pixels, on the high side (700 tokens for 1,024 × 512). The charge is what the call really cost; the rest goes back.
 - **The record** (`AiCall`) keeps how many pictures a call sent; their tokens are part of its input estimate. Pictures are never logged.
+
+### Pictures in chat
+
+Built 2026-12-15 (plan 08, step 6, first part; decided in files-and-storage.md, Pictures in chat and the library).
+
+- **A message carries up to 4 pictures, as the ids of workspace files** (`fileIds`): a photo, a logo or a design. The message points to them; nothing is copied. A message still needs text.
+- **Where they come from.** The composer's **Add pictures** button opens the library picker (files-and-storage.md): choose from the workspace's files, or upload there. The account's owner and admins can also paste or drop pictures on the composer: each is saved to the workspace's files first, then added. A member chooses from the files; uploading is the owner's and admins', as everywhere.
+- **Which pictures the model reads.** Those of the latest message that has any, so a follow-up question without pictures can still be about them; a newer message with pictures replaces them. That message is marked for the model, so it knows which one they came with.
+- **A file deleted later** stays in the message as "Picture removed", and the model no longer reads it.
+- **Only while the model reads pictures.** `chat_list` says so (`pictures`), and the button shows only then. A message with pictures for a model that reads none is refused with `chat_pictures_unsupported` and not saved, so a conversation never holds a picture that would refuse every reply.
+- **A refused message comes back to the composer** with its text and pictures.
 
 ## The gate
 
@@ -148,6 +159,7 @@ flowchart LR
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
 | Send a message | composer (Enter sends, Shift+Enter a new line); members | `chat_start` (new chat) or `chat_send`, then `chat_reply` | the message shows at once; the reply shows as it is written | reply saved with its credits; top bar credits refresh. `ai_chat_closed`, `plan_required`, `credits_exhausted`, `ai_unavailable`, `chat_reply_running` |
+| Add pictures | composer, **Add pictures** → the library dialog; or paste or drop on the composer (owner, admins); members who can write, while the model reads pictures | `files_list`, `files_upload` | the dialog's loader; "Uploading…" in the composer | thumbnails in the composer, each with a remove button; sent with the message as `fileIds`. `validation_failed` (not a picture of this workspace), `chat_pictures_unsupported`, and the upload's refusals (files-and-storage.md) |
 | Stop | composer button while a reply streams | closes the stream | — | reply saved as `stopped`, charged what it wrote |
 | Start from a suggestion | a new chat's three starters; members who can write | none | — | the text fills the composer; nothing is sent until the person sends it |
 | Open another conversation | the list beside the chat; on a phone the Conversations menu in the chat's header | `chat_get` | — | that conversation opens |
@@ -165,6 +177,8 @@ erDiagram
     Workspace ||--o{ ChatConversation : has
     ChatConversation ||--o{ ChatMessage : holds
     User ||--o{ ChatMessage : wrote
+    ChatMessage ||--o{ ChatMessageFile : "sent with"
+    WorkspaceFile ||--o{ ChatMessageFile : "pointed to, cleared when the file is deleted"
     AiSetting ||--|| AiSetting : "one row: product"
     AiDailySpend ||--|| AiDailySpend : "one row a UTC day"
     AiAccountBalance ||--|| AiAccountBalance : "one row a provider"
@@ -173,7 +187,7 @@ erDiagram
     Workspace ||--o{ AiCall : made
 ```
 
-A reply's row keeps its status, credits, cost, tokens, provider and model. Each call's full record is its `AiCall` row, kept 2 years. Both feed the admin numbers. Deleting an account removes its conversations with its workspaces.
+`ChatMessageFile` is one picture of a message: the file's id and its place in the order (rule `ai.chat_message_files`, with the message). A reply's row keeps its status, credits, cost, tokens, provider and model. Each call's full record is its `AiCall` row, kept 2 years. Both feed the admin numbers. Deleting an account removes its conversations with its workspaces.
 
 ## Admin monitoring and controls
 
@@ -233,6 +247,7 @@ uses:
   core/flags: `ai_chat` turns chat on, for everyone or per account
   core/accounts: who is a member of the workspace a conversation belongs to
   core/auth: the signed-in person a message is written by
+  core/files: a message's pictures are workspace files: checked and read there
   providers/media: the settings page also sets the picture and 3D models (ai-media.md)
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
@@ -398,6 +413,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/accounts` | who is a member of the workspace a conversation belongs to | `CurrentMember`, `Membership`, `WorkspaceAccess` |
 | `core/auth` | the signed-in person a message is written by | `AuthenticatedUser`, `CurrentUser` |
 | `core/entitlements` | credits are held before a call and settled after it; the plan decides who has any | `Credits` |
+| `core/files` | a message's pictures are workspace files: checked and read there | `Files` |
 | `core/flags` | `ai_chat` turns chat on, for everyone or per account | `FeatureFlags` |
 | `providers/media` | the settings page also sets the picture and 3D models (ai-media.md) | `MEDIA_MODEL`, `MediaPrice`, `MediaSlot` |
 
