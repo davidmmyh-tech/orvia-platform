@@ -122,8 +122,8 @@ export class AddOns {
   private offer(feature: AddOnFeature, prices: AddOnPrices, packSize: number | null, plan: Plan, region: PriceRegion): AddOnOfferDto {
     const unitPrice = prices[feature][region];
     const base = { feature, unitPrice, currency: REGION_CURRENCY[region], packSize: feature === "aiCredits" ? packSize : null };
-    const limit = plan.limits?.[feature];
-    const unavailable = !limit || plan.source === "none" ? ("no_plan" as const) : limit.unlimited ? ("unlimited" as const) : unitPrice === null || (feature === "aiCredits" && !packSize) ? ("not_sold" as const) : null;
+    const limit = plan.limits[feature];
+    const unavailable = plan.source === "none" ? ("no_plan" as const) : limit.unlimited ? ("unlimited" as const) : unitPrice === null || (feature === "aiCredits" && !packSize) ? ("not_sold" as const) : null;
     return { ...base, unavailable };
   }
 

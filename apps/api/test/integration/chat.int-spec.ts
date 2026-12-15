@@ -171,12 +171,14 @@ describe("AI and chat (integration)", () => {
       expect(await t.prisma.chatMessage.count({ where: { role: "assistant" } })).toBe(0);
     });
 
-    it("an account with no plan is read-only", async () => {
+    it("an account with no plan and no credits bought or given still writes, and gets no reply", async () => {
       await saveSettings();
       const a = await account();
       const { id } = (await a.browser.post(a.chat, { content: "Hello" }).expect(201)).body.data;
       await t.prisma.accountTrial.deleteMany();
-      expect((await a.browser.post(`${a.chat}/${id}/messages`, { content: "More" }).expect(403)).body.errorCode).toBe("plan_required");
+      await a.browser.post(`${a.chat}/${id}/messages`, { content: "More" }).expect(201);
+      expect((await refused(a.browser, `${a.chat}/${id}`, 403)).errorCode).toBe("plan_required");
+      expect(await t.prisma.chatMessage.count({ where: { role: "assistant" } })).toBe(0);
       await a.browser.get(`${a.chat}/${id}`).expect(200);
     });
 

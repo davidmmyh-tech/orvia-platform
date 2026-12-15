@@ -22,6 +22,11 @@ export const asBoughtAddOn = <T extends { feature: LimitFeature }>(row: T): Omit
 
 export const BYTES_PER_MB = 1024 * 1024;
 
+/** The one row of storage settings (files-and-storage.md, Settings). */
+export const STORAGE_SETTING_ID = "storage";
+/** MB every account has, with or without a plan, until staff set another number (decided 2026-12-15). */
+export const DEFAULT_BASE_STORAGE_MB = 100;
+
 /** A storage limit in bytes; null when unlimited. */
 export const storageLimitBytes = (limit: Limit): number | null => (limit.unlimited ? null : limit.max * BYTES_PER_MB);
 
@@ -71,6 +76,13 @@ export function parseLimits(value: unknown): Limits {
     }),
   ) as Limits;
 }
+
+/**
+ * The limits of an account whose plan ended (trial-and-limits.md, With no plan, decided 2026-12-15):
+ * people and workspaces stay as the last plan stated them; what a plan gives month by month
+ * (AI credits, storage) is gone. The base storage every account has is added after.
+ */
+export const withoutPlan = (stated: Limits): Limits => ({ ...stated, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
 
 /** One stored override, or null when it does not parse. */
 export function parseLimit(value: unknown): Limit | null {

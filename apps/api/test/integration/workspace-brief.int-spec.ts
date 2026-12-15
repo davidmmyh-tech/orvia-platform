@@ -167,12 +167,12 @@ describe("Workspace brief (integration)", () => {
       expect(await t.prisma.workspaceBrief.count()).toBe(1);
     });
 
-    it("an account with no plan reads its brief and cannot change it", async () => {
+    it("an account with no plan still reads and edits its brief", async () => {
       const a = await setUp();
       await a.browser.put(`${a.brief}/business`, BUSINESS).expect(200);
       await t.prisma.accountTrial.deleteMany();
       await a.browser.get(a.brief).expect(200);
-      expect((await a.browser.put(`${a.brief}/audience`, AUDIENCE).expect(403)).body.errorCode).toBe("plan_required");
+      await a.browser.put(`${a.brief}/audience`, AUDIENCE).expect(200);
     });
   });
 

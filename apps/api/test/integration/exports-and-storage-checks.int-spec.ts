@@ -385,6 +385,22 @@ describe("Exports, the purge of files and the storage check (integration)", () =
       await a.browser.get("/v1/admin/storage").expect(401);
     });
 
+    it("an admin reads and changes the storage settings, with an audit event; an editor does not", async () => {
+      const path = "/v1/admin/storage/settings";
+      expect((await admin.get(path).expect(200)).body.data).toEqual({ baseStorageMb: 100, madeFileKeepDays: 4, revision: 0, updatedAt: null });
+      expect((await admin.put(path, { baseStorageMb: 250, madeFileKeepDays: 7, revision: 0 }).expect(200)).body.data).toMatchObject({ baseStorageMb: 250, madeFileKeepDays: 7, revision: 1 });
+      expect((await admin.put(path, { baseStorageMb: 300, madeFileKeepDays: 7, revision: 0 }).expect(409)).body.errorCode).toBe("conflict");
+      expect((await admin.put(path, { baseStorageMb: -1, madeFileKeepDays: 0, revision: 1 }).expect(400)).body.details).toEqual(expect.arrayContaining([expect.objectContaining({ field: "baseStorageMb" }), expect.objectContaining({ field: "madeFileKeepDays" })]));
+      const [event] = await t.prisma.auditEvent.findMany({ where: { action: "storage.settings_updated" } });
+      expect(event).toMatchObject({ before: { baseStorageMb: 100, madeFileKeepDays: 4 }, after: { baseStorageMb: 250, madeFileKeepDays: 7 } });
+
+      await t.createStaff({ username: "test-editor-2", role: "editor" });
+      const editor = await newBrowser(t);
+      await editor.signIn("test-editor-2");
+      await editor.get(path).expect(403);
+      await editor.put(path, { baseStorageMb: 1, madeFileKeepDays: 1, revision: 1 }).expect(403);
+    });
+
     it("an admin puts stuck removals back in line and starts a check, each with an audit event", async () => {
       await t.prisma.storageDeletion.createMany({ data: [{ storageKey: "workspaces/x/stuck.jpg", attempts: 20, lastError: "storage_eio" }, { storageKey: "workspaces/x/trying.jpg", attempts: 3 }] });
       storage.blobs.set("workspaces/x/stuck.jpg", Buffer.from("x"));

@@ -16,7 +16,7 @@ import { AI_SETTING_ID, AiGate, type AiGateClosed, utcDay } from "./ai-gate";
 import { AiMediaModels, factsOf } from "./ai-media-models";
 import { aiUnavailable } from "./ai-runner";
 import { AiEvent } from "./ai.events";
-import { expectedBytes, mediaAskProblem, mediaHoldOf, megapixelsOf } from "./media-cost-rules";
+import { mediaAskProblem, mediaHoldOf, megapixelsOf } from "./media-cost-rules";
 
 interface MediaActionBase {
   accountId: string;
@@ -75,8 +75,7 @@ const STORE_FAILED = "media_not_stored";
 
 /**
  * Makes pictures and 3D models (docs/features/ai-media.md): checks the switch, that a provider is
- * set, the model's prices are known, staff set what a credit covers, the gate is open and the
- * account has room; holds the most the file may cost; makes it; keeps it in the workspace's files;
+ * set, the model's prices are known, staff set what a credit covers and the gate is open; holds the most the file may cost; makes it; stores it in the workspace's files, temporary until someone saves it;
  * then charges what it really cost and gives the rest back. One action makes one file.
  */
 @Injectable()
@@ -106,7 +105,7 @@ export class MediaRunner {
   /**
    * Starts an action. Refused before anything is sent or held: `ai_media_closed` (the switch),
    * `ai_unavailable` (no provider, no prices, the gate), `validation_failed` (a request the model
-   * cannot make), `storage_full`, `plan_required` or `credits_exhausted`.
+   * cannot make), `plan_required` or `credits_exhausted`.
    */
   async start(input: MediaAction): Promise<MediaRun> {
     if (!(await this.flags.isEnabled("ai_media"))) throw closed();
@@ -120,8 +119,8 @@ export class MediaRunner {
     const inputs = input.inputs?.length ?? 0;
     const problem = mediaAskProblem(facts, input.kind === "image" ? { width: input.width, height: input.height, quality: input.quality, inputs, prompt: input.prompt.trim() !== "" } : { inputs, prompt: (input.prompt ?? "").trim() !== "" });
     if (problem) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "The model cannot make this request", [problem]);
+    // No check of storage: a made file is temporary and counts only once it is saved (files-and-storage.md).
     const megapixels = input.kind === "image" ? megapixelsOf(input.width, input.height) : null;
-    await this.files.assertSpace(input.accountId, expectedBytes(megapixels));
 
     const holdMicroUsd = mediaHoldOf(facts.prices, { megapixels, inputs, quality: input.kind === "image" ? (input.quality ?? null) : null });
     const hold = await this.credits.hold(input.accountId, creditsFor(holdMicroUsd, creditMicroUsd), input.action);

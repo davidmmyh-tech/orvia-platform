@@ -24,8 +24,8 @@ export class UsageRowDto {
   @ApiProperty({ enum: LimitFeature, enumName: "LimitFeature", example: "workspaces" })
   feature: LimitFeature;
 
-  @ApiProperty({ type: LimitValueDto, nullable: true, description: "Null when the account has no plan." })
-  limit: LimitValueDto | null;
+  @ApiProperty({ type: LimitValueDto, description: "With no plan: people and workspaces as the last plan stated them, 0 monthly credits, and the base storage with what was given." })
+  limit: LimitValueDto;
 
   @ApiProperty({ type: Number, nullable: true, description: "In use now: members plus invites still waiting, workspaces, or whole MB of storage (rounded up; `storage` has the bytes). Null for AI credits: see `credits`.", example: 2 })
   used: number | null;
@@ -73,16 +73,19 @@ export class StorageUsageDto {
   @ApiProperty({ description: "Bytes its workspaces' files take, variants and uploads in progress included.", example: 52_428_800 })
   usedBytes: number;
 
-  @ApiProperty({ type: Number, nullable: true, description: "The plan's storage in bytes. Null: unlimited, or no plan (see `unlimited`).", example: 1_073_741_824 })
+  @ApiProperty({ type: Number, nullable: true, description: "The storage limit in bytes; with no plan, the base storage and what was given. Null: unlimited.", example: 1_073_741_824 })
   limitBytes: number | null;
 
   @ApiProperty({ description: "Storage is unlimited: nothing is refused for space." })
   unlimited: boolean;
+
+  @ApiProperty({ description: "Bytes every account has, with or without a plan, included in `limitBytes`.", example: 104_857_600 })
+  baseBytes: number;
 }
 
 /** What an account may add, and what it uses (trial-and-limits.md). */
 export class UsageDto {
-  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).", example: "trial" })
+  @ApiProperty({ enum: PLAN_SOURCES, enumName: "PlanSource", description: "Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone).", example: "trial" })
   plan: PlanSource;
 
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "While the trial counts: when it ends." })

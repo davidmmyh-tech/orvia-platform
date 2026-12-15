@@ -99,8 +99,8 @@ export class Credits {
     const balance = await this.locked(tx, accountId);
     if (!balance.nextResetAt) return;
     const plan = await this.entitlements.plan(accountId, tx);
-    const credits = plan.limits?.aiCredits ?? null;
-    const allowance = credits ? (credits.unlimited ? null : credits.max) : 0;
+    const credits = plan.limits.aiCredits;
+    const allowance = credits.unlimited ? null : credits.max;
     if (allowance === balance.allowance) return;
     const monthly = allowance === null ? balance.monthly : balance.allowance === null ? allowance : Math.max(0, balance.monthly + allowance - balance.allowance);
     await this.write(tx, accountId, "allowance_changed", balance, { monthly, packs: balance.packs }, { detail: { before: balance.allowance, after: allowance }, allowance });
@@ -140,7 +140,8 @@ export class Credits {
 
   /**
    * Holds the most one AI action may use, before it runs: from the monthly balance first, then
-   * packs. Refused with `plan_required` (no plan) or `credits_exhausted` (not enough left).
+   * packs. Refused with `credits_exhausted` (not enough left), or `plan_required` when the account
+   * has no plan: then there are no monthly credits, and only packs and given credits are spent.
    * Unlimited holds nothing. A plan whose monthly credits never started (before the hourly job
    * reached the account) starts them first. Checked and recorded in one transaction on the locked
    * balance: two actions at once cannot both take the last credits.
@@ -149,14 +150,13 @@ export class Credits {
     const result = await this.prisma.$transaction(async (tx) => {
       let balance = await this.locked(tx, accountId);
       const plan = await this.entitlements.plan(accountId, tx);
-      if (!plan.limits) return "plan_required" as const;
-      // With no plan (gifts only) what is left of the old plan's month is not spendable: it goes first.
-      if (!balance.nextResetAt || (plan.source === "none" && balance.monthly > 0)) {
+      // With no plan what is left of the old plan's month is not spendable: it goes first.
+      if (plan.source === "none" ? balance.monthly > 0 : !balance.nextResetAt) {
         await this.reset(tx, accountId, balance, plan, this.clock.now(), null, "started");
         balance = await tx.creditBalance.findUniqueOrThrow({ where: { accountId } });
       }
       const taken = spend(balance, amount, plan.limits.aiCredits.unlimited);
-      if (!taken) return "credits_exhausted" as const;
+      if (!taken) return plan.source === "none" ? ("plan_required" as const) : ("credits_exhausted" as const);
       const entryId = await this.write(tx, accountId, "held", balance, taken, { detail: { action, amount } });
       return { entryId, accountId, action, amount: taken.fromMonthly + taken.fromPacks, fromPacks: taken.fromPacks, unlimited: plan.limits.aiCredits.unlimited };
     });
@@ -266,10 +266,11 @@ export class Credits {
 
   private async reset(tx: Tx, accountId: string, balance: Balances, plan: Plan, anchorAt: Date, rollover: Rollover | null, why: "started" | "monthly"): Promise<void> {
     const now = this.clock.now();
-    const credits = plan.limits?.aiCredits ?? null;
-    const allowance = credits ? (credits.unlimited ? null : credits.max) : 0;
-    const { monthly, carried } = plan.limits ? monthlyAfterReset(allowance, balance.monthly, rollover) : { monthly: 0, carried: 0 };
-    const nextResetAt = plan.limits ? nextResetAfter(anchorAt, now) : null;
+    const active = plan.source !== "none";
+    const credits = plan.limits.aiCredits;
+    const allowance = credits.unlimited ? null : credits.max;
+    const { monthly, carried } = active ? monthlyAfterReset(allowance, balance.monthly, rollover) : { monthly: 0, carried: 0 };
+    const nextResetAt = active ? nextResetAfter(anchorAt, now) : null;
     await this.write(tx, accountId, "monthly_reset", balance, { monthly, packs: balance.packs }, { detail: { why, plan: plan.source, allowance, carried }, allowance, anchorAt, nextResetAt });
     this.logger.info({ event: CreditsEvent.reset, accountId, why, plan: plan.source, allowance, carried }, "Monthly credits reset");
   }

@@ -4,7 +4,9 @@ import { SIMULATED_MEDIA_COST, SIMULATED_MEDIA_MODELS, SIMULATED_TIERED_IMAGE_MO
 import { ProviderUnavailable } from "@/infra/providers/provider-error";
 import { FILE_STORAGE } from "@/infra/providers/storage/file-storage.port";
 import type { SimulatedStorage } from "@/infra/providers/storage/adapters/simulated-storage.adapter";
+import { RetentionRunner } from "@/infra/retention/retention-runner";
 import { AppException } from "@/common/errors/app-exception";
+import { filesRules } from "@/modules/core/files/files.module";
 import { AiMediaModels, type ImageAction, type MediaAction, MediaRunner } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -40,6 +42,7 @@ describe("AI media: pictures and 3D models (integration)", () => {
 
   beforeEach(async () => {
     await t.reset();
+    await t.setBaseStorage(0);
     await t.setFlag("ai_media", true);
     await t.createStaff({ username: "test-admin-1", role: "admin" });
     admin = await newBrowser(t);
@@ -88,10 +91,11 @@ describe("AI media: pictures and 3D models (integration)", () => {
       expect(outcome.file).toMatchObject({ kind: "generated_design", mimeType: "image/png", width: 512, height: 512, hasThumbnail: true, uploadedByName: a.owner.name });
       expect(await a.balance()).toBe(990);
 
-      // The person finds it with the workspace's other files, and it counts against storage.
+      // The person finds it with the workspace's other files; it counts against storage only once saved.
       const listed = (await a.browser.get(`/v1/workspaces/${a.workspaceId}/files`).expect(200)).body.data;
       expect(listed.items.map((item: { id: string }) => item.id)).toEqual([outcome.file!.id]);
-      expect(listed.workspaceBytes).toBe(outcome.file!.sizeBytes);
+      expect(listed.workspaceBytes).toBe(0);
+      expect(listed.items[0].expiresAt).toEqual(expect.any(String));
       const bytes = (await a.browser.get(`/v1/workspaces/${a.workspaceId}/files/${outcome.file!.id}/content`).buffer(true).expect(200)).body as Buffer;
       expect(await sharp(bytes).metadata()).toMatchObject({ width: 512, height: 512, format: "png" });
 
@@ -191,11 +195,8 @@ describe("AI media: pictures and 3D models (integration)", () => {
       expect(media().requests).toHaveLength(0);
     });
 
-    it("an account with no room, or not enough credits", async () => {
-      const full = await account({ storageMb: { unlimited: false, max: 1 } });
-      // A 1024×1024 picture is expected to take about 2 MB.
-      expect(await refusal(full.picture({ width: 1024, height: 1024 }))).toMatchObject({ errorCode: "storage_full" });
-      expect(await full.balance()).toBe(1_000);
+    it("an account with not enough credits", async () => {
+      const full = await account();
 
       const poor = await fx.account("owner-2@example.test");
       await t.prisma.accountTrial.update({ where: { accountId: poor.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 5 }, storageMb: { unlimited: true } } } });
@@ -203,6 +204,56 @@ describe("AI media: pictures and 3D models (integration)", () => {
       await t.prisma.creditBalance.create({ data: { accountId: poor.accountId, monthly: 5, packs: 0, allowance: 5, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
       expect(await refusal({ ...full.picture(), accountId: poor.accountId, workspaceId: poor.workspaces[0]!.id, userId: poor.owner.id })).toMatchObject({ errorCode: "credits_exhausted" });
       expect(media().requests).toHaveLength(0);
+    });
+  });
+
+  describe("a made file is temporary until it is saved", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const bytesOf = async (workspaceId: string) => Number((await t.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } })).storageBytes);
+    const expired = () => filesRules.find((rule) => rule.id === "files.made_unsaved")!;
+
+    it("is made even with no room, waits 4 days uncounted, and is deleted on its day unless saved", async () => {
+      await t.setFlag("brand_assets", true);
+      const a = await account({ storageMb: { unlimited: false, max: 1 } });
+      await t.prisma.workspace.update({ where: { id: a.workspaces[1]!.id }, data: { storageBytes: 1024 * 1024 } });
+      const made = t.clock.now().getTime();
+      const first = (await (await runner().start(a.picture())).run()).file!;
+      const second = (await (await runner().start(a.picture())).run()).file!;
+      expect(new Date(first.expiresAt!).getTime()).toBe(made + 4 * DAY);
+      expect(await bytesOf(a.workspaceId)).toBe(0);
+
+      // Full: it cannot be saved, and it stays until its day.
+      const keep = (id: string) => a.browser.post(`/v1/workspaces/${a.workspaceId}/files/${id}/keep`);
+      expect((await keep(first.id).expect(403)).body.errorCode).toBe("storage_full");
+      expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/files`).expect(200)).body.data.items.map((f: { id: string }) => f.id).sort()).toEqual([first.id, second.id].sort());
+
+      // With room it is saved: no date any more, counted from now, and saving again changes nothing.
+      await t.prisma.workspace.update({ where: { id: a.workspaces[1]!.id }, data: { storageBytes: 0 } });
+      expect((await keep(first.id).expect(200)).body.data).toMatchObject({ id: first.id, expiresAt: null, sizeBytes: first.sizeBytes });
+      await keep(first.id).expect(200);
+      expect(await bytesOf(a.workspaceId)).toBe(first.sizeBytes);
+      expect(await t.prisma.workspaceFile.count({ where: { expiresAt: null } })).toBe(2);
+
+      // Its day comes: the one nobody saved goes with its thumbnail, the saved one stays.
+      t.clock.advance(4 * DAY + 1000);
+      expect(await t.app.get(RetentionRunner, { strict: false }).run(expired(), { mode: "live" })).toMatchObject({ status: "ok", rowsDeleted: 2 });
+      expect((await t.prisma.workspaceFile.findMany({ where: { kind: { not: "variant" } }, select: { id: true } })).map((f) => f.id)).toEqual([first.id]);
+      expect(await bytesOf(a.workspaceId)).toBe(first.sizeBytes);
+    });
+
+    it("waits the days staff set, deleting an unsaved one frees nothing, and a member cannot save", async () => {
+      await t.setFlag("brand_assets", true);
+      const settings = (await admin.get("/v1/admin/storage/settings").expect(200)).body.data;
+      await admin.put("/v1/admin/storage/settings", { baseStorageMb: settings.baseStorageMb, madeFileKeepDays: 10, revision: settings.revision }).expect(200);
+      const a = await account();
+      const made = t.clock.now().getTime();
+      const file = (await (await runner().start(a.picture())).run()).file!;
+      expect(new Date(file.expiresAt!).getTime()).toBe(made + 10 * DAY);
+
+      const member = await fx.member(a.accountId, [a.workspaceId], "person-1@example.test");
+      expect((await member.browser.post(`/v1/workspaces/${a.workspaceId}/files/${file.id}/keep`).expect(403)).body.errorCode).toBe("forbidden");
+      await a.browser.delete(`/v1/workspaces/${a.workspaceId}/files/${file.id}`).expect(204);
+      expect(await bytesOf(a.workspaceId)).toBe(0);
     });
   });
 

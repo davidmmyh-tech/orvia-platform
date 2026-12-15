@@ -29,6 +29,7 @@ describe("Trial and limits (integration)", () => {
   });
   beforeEach(async () => {
     await t.reset();
+    await t.setBaseStorage(0);
     await t.setFlag("customer_signup", true);
     await t.setFlag("customer_invites", true);
     await t.createStaff({ username: "test-admin-1", role: "admin" });
@@ -185,19 +186,22 @@ describe("Trial and limits (integration)", () => {
   });
 
   describe("with no plan", () => {
-    it("the account stays readable, work is refused, and me says what ended", async () => {
+    it("people and workspaces keep the trial's limits, monthly credits and storage go, and me says what ended", async () => {
       await saveTrial({ days: 14 });
       const a = await signUp();
       expect(a.me.accounts[0]).toMatchObject({ plan: "trial", planEnded: null });
-      await t.app.get(Entitlements).assertPlan(a.accountId);
 
       t.clock.advance(15 * DAY);
       // The session ran out with the clock: sign in again.
       expect((await a.browser.signInCustomer("owner-1@example.test")).status).toBe(204);
       const me = (await a.browser.get("/v1/auth/me").expect(200)).body.data;
       expect(me.accounts[0]).toMatchObject({ plan: "none", planEnded: "trial" });
-      await a.browser.get(`/v1/accounts/${a.accountId}/usage`).expect(200);
-      await expect(t.app.get(Entitlements).assertPlan(a.accountId)).rejects.toThrow("The account has no plan");
+      const seen = await usage(a.browser, a.accountId);
+      const limitOf = (feature: string) => seen.features.find((f: { feature: string }) => f.feature === feature).limit;
+      expect([limitOf("users"), limitOf("workspaces"), limitOf("aiCredits"), limitOf("storageMb")]).toEqual([limit(2), limit(2), limit(0), limit(0)]);
+      expect(seen.credits).toMatchObject({ monthly: 0, allowance: 0, nextResetAt: null });
+      expect(seen.storage).toMatchObject({ limitBytes: 0, unlimited: false, baseBytes: 0 });
+      expect(await t.app.get(Entitlements).limitFor(a.accountId, "workspaces")).toEqual({ unlimited: false, max: 2 });
     });
 
     it("never had a plan: planEnded is null", async () => {
@@ -268,14 +272,15 @@ describe("Trial and limits (integration)", () => {
       for (const name of ["Two", "Three", "Four"]) await addWorkspace(a.browser, a.accountId, name).expect(201);
     });
 
-    it("no plan refuses adding with plan_required, while reading, export and accepting a sent invite still work", async () => {
+    it("no plan still adds up to the last plan's limit, then refuses with plan_required", async () => {
       const a = await signUp();
       const workspaceId = a.me.workspaces[0].id as string;
       await invite(a.browser, a.accountId, workspaceId, "person-1@example.test").expect(201);
       const sent = (await t.emails()).find((e) => e.template === "invite")!;
       t.clock.advance(15 * DAY);
       await a.browser.signInCustomer("owner-1@example.test");
-      expect((await addWorkspace(a.browser, a.accountId).expect(403)).body.errorCode).toBe("plan_required");
+      await addWorkspace(a.browser, a.accountId, "Two").expect(201);
+      expect((await addWorkspace(a.browser, a.accountId, "Three").expect(403)).body.errorCode).toBe("plan_required");
       await a.browser.get(`/v1/accounts/${a.accountId}/members`).expect(200);
       expect(sent).toBeDefined();
     });
@@ -305,7 +310,7 @@ describe("Trial and limits (integration)", () => {
       expect((await admin.put(`/v1/admin/customer-accounts/${old.accountId}/trial-end`, { endsAt: early, reason: "Test reason" }).expect(409)).body.errorCode).toBe("conflict");
     });
 
-    it("override one limit until cleared; it replaces the plan's, never makes a plan", async () => {
+    it("override one limit until cleared; for people and workspaces it stays when the plan ends", async () => {
       await saveTrial();
       const a = await signUp();
       await admin.put(`/v1/admin/customer-accounts/${a.accountId}/overrides/workspaces`, { limit: limit(null), reason: "Agency pilot" }).expect(200);
@@ -317,11 +322,11 @@ describe("Trial and limits (integration)", () => {
       const actions = (await t.prisma.auditEvent.findMany({ where: { targetId: a.accountId }, orderBy: { occurredAt: "asc" } })).map((e) => e.action);
       expect(actions).toEqual(expect.arrayContaining(["account.limit_override_set", "account.limit_override_cleared"]));
 
-      // Past the trial: the override stays, but there is no plan to apply it to.
+      // Past the trial: workspaces never expire, and neither does their override.
       await admin.put(`/v1/admin/customer-accounts/${a.accountId}/overrides/workspaces`, { limit: limit(null), reason: "Agency pilot" }).expect(200);
       t.clock.advance(15 * DAY);
       await a.browser.signInCustomer("owner-1@example.test");
-      expect((await addWorkspace(a.browser, a.accountId, "Five").expect(403)).body.errorCode).toBe("plan_required");
+      await addWorkspace(a.browser, a.accountId, "Five").expect(201);
     });
 
     it("an unknown feature is a validation error; editors and customers are refused", async () => {

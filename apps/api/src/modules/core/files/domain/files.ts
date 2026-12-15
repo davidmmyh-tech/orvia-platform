@@ -13,10 +13,11 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { ACCEPTED_TYPES, cleanFileName, downloadName, type FileVariant, GLB_TYPE, isImageType, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
+import { ACCEPTED_TYPES, cleanFileName, downloadName, type FileVariant, GLB_TYPE, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
 import { FILES_PAGE_SIZE, type WorkspaceFileDto, type WorkspaceFilesPageDto } from "./files.dto";
 import { FilesEvent } from "./files.events";
 import { describeImage, processImage, UnreadableImage } from "./image-processing";
+import { StorageSettings } from "./storage-settings";
 
 const closed = () => new AppException(ErrorCode.files_closed, HttpStatus.FORBIDDEN, "Files are off (flag brand_assets)");
 export const fileTooLarge = () => new AppException(ErrorCode.file_too_large, HttpStatus.PAYLOAD_TOO_LARGE, "The file is larger than 10 MB");
@@ -39,6 +40,7 @@ const fileSelect = {
   logoSlot: true,
   photoLabel: true,
   productId: true,
+  expiresAt: true,
   uploadedBy: { select: { name: true } },
   variants: { where: { status: "ready" }, select: { sizeBytes: true } },
 } as const satisfies Prisma.WorkspaceFileSelect;
@@ -58,6 +60,7 @@ const toDto = (row: FileRow): WorkspaceFileDto => ({
   logoSlot: row.logoSlot,
   photoLabel: row.photoLabel,
   productId: row.productId,
+  expiresAt: row.expiresAt,
 });
 
 type Tx = Prisma.TransactionClient;
@@ -95,6 +98,7 @@ export class Files {
     private readonly prisma: PrismaService,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     private readonly entitlements: Entitlements,
+    private readonly settings: StorageSettings,
     private readonly flags: FeatureFlags,
     private readonly counters: DailyCounters,
     private readonly clock: Clock,
@@ -198,18 +202,11 @@ export class Files {
   }
 
   /**
-   * Refuses (`storage_full`, `plan_required`) when the account has no room for this many bytes. For
-   * work that costs money before its size is known: asked before it starts, with the size expected.
-   */
-  async assertSpace(accountId: string, bytes: number): Promise<void> {
-    await this.prisma.$transaction((tx) => this.entitlements.checkStorage(tx, accountId, bytes));
-  }
-
-  /**
-   * Keeps a file the team made: a picture with its thumbnail, or a 3D model. Its space is counted
-   * at its real size and never refused here: it is already paid for, and `assertSpace` was asked
-   * before it was made. Throws `file_unreadable` for bytes that are not what the type says, and
-   * `storage_unavailable` when storage did not take it.
+   * Stores a file the team made: a picture with its thumbnail, or a 3D model. It is temporary
+   * (decided 2026-12-15): deleted after the days staff set unless someone saves it (`keep`), and
+   * not counted in the account's storage until then, so making is never refused for space. Throws
+   * `file_unreadable` for bytes that are not what the type says, and `storage_unavailable` when
+   * storage did not take it.
    */
   async storeMade(input: { workspaceId: string; userId: string | null; bytes: Buffer; type: MadeType }): Promise<WorkspaceFileDto> {
     const { workspaceId, bytes, type } = input;
@@ -225,7 +222,8 @@ export class Files {
     const keys = { file: madeKeyOf(workspaceId, fileId, type), thumbnail: madeKeyOf(workspaceId, thumbnailId, "image/webp") };
     const ids = picture ? [fileId, thumbnailId] : [fileId];
     const totalBytes = bytes.length + (picture?.thumbnail.bytes.length ?? 0);
-    const base = { workspaceId, uploadedById: input.userId, status: "uploading" as const, createdAt: this.clock.now() };
+    const now = this.clock.now();
+    const base = { workspaceId, uploadedById: input.userId, status: "uploading" as const, createdAt: now, expiresAt: madeFileExpiry(now, await this.settings.madeFileKeepDays()) };
 
     await this.prisma.$transaction(async (tx) => {
       await tx.workspaceFile.create({
@@ -235,19 +233,44 @@ export class Files {
         const small = picture.thumbnail;
         await tx.workspaceFile.create({ data: { ...base, id: thumbnailId, kind: "variant", parentId: fileId, storageKey: keys.thumbnail, mimeType: small.type, sizeBytes: small.bytes.length, sha256: small.sha256, width: small.width, height: small.height } });
       }
-      await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { increment: totalBytes } } });
     });
     try {
       await this.storage.put(keys.file, bytes);
       if (picture) await this.storage.put(keys.thumbnail, picture.thumbnail.bytes);
     } catch (error) {
-      await this.giveUp(workspaceId, ids, totalBytes);
+      // Not counted in storage yet, so there is no space to give back.
+      await this.giveUp(workspaceId, ids, 0);
       this.logger.error({ event: FilesEvent.uploadFailed, workspaceId, fileId, kind: "made", errorCode: error instanceof ProviderError ? error.errorCode : "unknown" }, "A made file was not stored");
       throw storageDown();
     }
     const { count } = await this.prisma.workspaceFile.updateMany({ where: { id: { in: ids }, status: "uploading" }, data: { status: "ready" } });
     if (count === 0) throw notFound();
     this.logger.info({ event: FilesEvent.made, workspaceId, fileId, mimeType: type, sizeBytes: totalBytes }, "Made file stored");
+    return toDto(await this.prisma.workspaceFile.findUniqueOrThrow({ where: { id: fileId }, select: fileSelect }));
+  }
+
+  /**
+   * Saves a file the team made: it stops being temporary and counts in the account's storage from
+   * now. Refused when it does not fit (`storage_full`, or `plan_required` with no plan); the file
+   * then stays until its day. Saving a file that is already kept changes nothing.
+   */
+  async keep(workspaceId: string, accountId: string, fileId: string, userId: string): Promise<WorkspaceFileDto> {
+    const saved = await this.prisma.$transaction(async (tx) => {
+      // checkStorage locks the account; the workspace row is locked so its total and its files change together.
+      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } }, select: { expiresAt: true, sizeBytes: true, variants: { where: { status: "ready" }, select: { sizeBytes: true } } } });
+      if (!file) throw notFound();
+      if (!file.expiresAt) return null;
+      const bytes = file.sizeBytes + file.variants.reduce((sum, variant) => sum + variant.sizeBytes, 0);
+      await this.entitlements.checkStorage(tx, accountId, bytes);
+      await tx.$queryRaw`SELECT 1 FROM "workspaces" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`;
+      // Two saves at once: only the one that clears the date counts the space.
+      const { count } = await tx.workspaceFile.updateMany({ where: { id: fileId, expiresAt: { not: null } }, data: { expiresAt: null } });
+      if (count === 0) return null;
+      await tx.workspaceFile.updateMany({ where: { parentId: fileId }, data: { expiresAt: null } });
+      await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { increment: bytes } } });
+      return bytes;
+    });
+    if (saved !== null) this.logger.info({ event: FilesEvent.kept, workspaceId, fileId, userId, sizeBytes: saved }, "Made file saved");
     return toDto(await this.prisma.workspaceFile.findUniqueOrThrow({ where: { id: fileId }, select: fileSelect }));
   }
 
@@ -336,11 +359,11 @@ export class Files {
   private async removeRow(tx: Tx, workspaceId: string, fileId: string): Promise<number | null> {
     const file = await tx.workspaceFile.findFirst({
       where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } },
-      select: { sizeBytes: true, variants: { select: { sizeBytes: true, status: true } } },
+      select: { sizeBytes: true, expiresAt: true, variants: { select: { sizeBytes: true, status: true } } },
     });
     if (!file) return null;
-    // A failed variant already gave its space back.
-    const bytes = file.sizeBytes + file.variants.filter((variant) => variant.status !== "failed").reduce((sum, variant) => sum + variant.sizeBytes, 0);
+    // A made file nobody saved was never counted. A failed variant already gave its space back.
+    const bytes = file.expiresAt ? 0 : file.sizeBytes + file.variants.filter((variant) => variant.status !== "failed").reduce((sum, variant) => sum + variant.sizeBytes, 0);
     await tx.workspaceFile.delete({ where: { id: fileId } });
     await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { decrement: bytes } } });
     return bytes;
@@ -357,7 +380,7 @@ export class Files {
     await this.prisma
       .$transaction(async (tx) => {
         const { count } = await tx.workspaceFile.updateMany({ where: { id: { in: ids }, status: "uploading" }, data: { status: "failed" } });
-        if (count === ids.length) await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { decrement: bytes } } });
+        if (count === ids.length && bytes > 0) await tx.workspace.update({ where: { id: workspaceId }, data: { storageBytes: { decrement: bytes } } });
       })
       // Left as `uploading`: the hourly sweep gives the space back.
       .catch(() => undefined);

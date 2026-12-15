@@ -19,7 +19,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 import { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, Chats, ChatTextEventDto, SendChatMessageDto } from "@/modules/core/ai/ai.module";
 
 const writeRefusals =
-  "`ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
+  "`ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 
 /** The workspace chat (docs/features/ai-and-chat.md). Everyone who can open the workspace. */
 @ApiTags("chat")

@@ -4,6 +4,8 @@ export const FilesEvent = {
   uploadFailed: "file.upload_failed",
   /** A file the team made was stored. */
   made: "file.made",
+  /** A made file was saved: it now counts in storage and is kept. */
+  kept: "file.kept",
   deleted: "file.deleted",
   blobsRemoved: "file.blobs_removed",
   blobRemoveFailed: "file.blob_remove_failed",
@@ -12,4 +14,5 @@ export const FilesEvent = {
   storageCheckFailed: "file.storage_check_failed",
   storageCheckRequested: "file.storage_check_requested",
   deletionsRetried: "file.deletions_retried",
+  settingsSaved: "file.storage_settings_saved",
 } as const;

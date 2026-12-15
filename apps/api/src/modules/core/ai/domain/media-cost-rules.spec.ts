@@ -1,5 +1,5 @@
 import type { MediaPrice } from "@/infra/providers/media/media.port";
-import { expectedBytes, mediaAskProblem, mediaHoldOf, megapixelsOf } from "./media-cost-rules";
+import { mediaAskProblem, mediaHoldOf, megapixelsOf } from "./media-cost-rules";
 
 const price = (microUsd: number, more: Partial<MediaPrice> = {}): MediaPrice => ({ microUsd, unit: "output", extra: false, measured: false, mode: null, quality: null, maxMegapixels: null, aboveMegapixels: null, megapixels: null, after: null, label: null, ...more });
 const ask = (more: Partial<Parameters<typeof mediaHoldOf>[1]> = {}) => ({ megapixels: megapixelsOf(1024, 1024), inputs: 0, quality: null, ...more });
@@ -93,12 +93,5 @@ describe("mediaAskProblem", () => {
     expect(mediaAskProblem(model3d, { inputs: 0, prompt: true })).toEqual({ field: "inputs", rule: "isNotEmpty" });
     expect(mediaAskProblem({ ...model3d, takesPrompt: true }, { inputs: 0, prompt: true })).toBeNull();
     expect(mediaAskProblem({ ...model3d, takesPrompt: true }, { inputs: 0, prompt: false })).toEqual({ field: "prompt", rule: "isNotEmpty" });
-  });
-});
-
-describe("expectedBytes", () => {
-  it("expects two bytes a pixel for a picture and 30 MB for a 3D model", () => {
-    expect(expectedBytes(megapixelsOf(1000, 1000))).toBe(2_100_000);
-    expect(expectedBytes(null)).toBe(30 * 1024 * 1024);
   });
 });

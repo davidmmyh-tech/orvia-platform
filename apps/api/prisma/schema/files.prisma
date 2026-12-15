@@ -65,6 +65,9 @@ model WorkspaceFile {
   photoLabel   PhotoLabel?         @map("photo_label")
   /// A photo: the product of the brief it shows. Cleared when the product is removed.
   productId    String?             @map("product_id") @db.Uuid
+  /// A file the team made and nobody saved yet: deleted after this, and not counted in storage
+  /// until it is saved. Null: kept. A thumbnail carries its file's date.
+  expiresAt    DateTime?           @map("expires_at")
 
   workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   parent     WorkspaceFile?  @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)
@@ -76,7 +79,23 @@ model WorkspaceFile {
   @@index([parentId])
   @@index([productId])
   @@index([status, createdAt])
+  @@index([expiresAt])
   @@map("workspace_files")
+}
+
+/// What staff set about storage, for every account: one row (id "storage"). No row: the defaults in code.
+model StorageSetting {
+  id               String   @id
+  /// MB every account has, with or without a plan, on top of what its plan, gifts and overrides give.
+  baseStorageMb    Int      @map("base_storage_mb")
+  /// Days a file the team made is kept before it is deleted, unless someone saves it.
+  madeFileKeepDays Int      @map("made_file_keep_days")
+  /// Goes up by one on every save; a save must name the one it read.
+  revision         Int      @default(1)
+  updatedAt        DateTime @map("updated_at")
+  updatedById      String?  @map("updated_by_id") @db.Uuid
+
+  @@map("storage_settings")
 }
 
 /// Blobs waiting to be removed from storage: one row per deleted file, written by the database.

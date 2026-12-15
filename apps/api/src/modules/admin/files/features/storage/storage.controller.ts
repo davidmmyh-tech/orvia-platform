@@ -1,11 +1,11 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from "@nestjs/common";
-import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put, Query } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsBoolean, IsInt, IsOptional, Max, Min } from "class-validator";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
-import { StorageChecks, StorageNumbers, StorageNumbersDto, WorkspaceStoragePageDto } from "@/modules/core/files/files.module";
+import { SetStorageSettingsDto, StorageChecks, StorageNumbers, StorageNumbersDto, StorageSettings, StorageSettingsDto, WorkspaceStoragePageDto } from "@/modules/core/files/files.module";
 
 export class StorageWorkspacesQueryDto {
   @ApiPropertyOptional({ minimum: 1, default: 1 })
@@ -43,7 +43,29 @@ export class StorageController {
   constructor(
     private readonly numbers: StorageNumbers,
     private readonly checks: StorageChecks,
+    private readonly settings: StorageSettings,
   ) {}
+
+  @Get("settings")
+  @ApiOperation({ operationId: "storage_getSettings", summary: "Storage settings", description: "Staff admins. The base storage every account has, and the days a file the team made waits to be saved. Never saved: the defaults, with revision 0." })
+  @ApiDataResponse(StorageSettingsDto)
+  getSettings(): Promise<StorageSettingsDto> {
+    return this.settings.get();
+  }
+
+  @Put("settings")
+  @ApiOperation({
+    operationId: "storage_saveSettings",
+    summary: "Change the storage settings",
+    description:
+      "Staff admins. The base storage applies to every account at once, with or without a plan. The days apply to files made after the change. Writes the audit event `storage.settings_updated` with both values before and after.",
+  })
+  @ApiDataResponse(StorageSettingsDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`conflict`: saved by someone else since it was read." })
+  saveSettings(@Body() body: SetStorageSettingsDto, @CurrentStaff() actor: AuthenticatedStaff): Promise<StorageSettingsDto> {
+    return this.settings.save(body, actor.id);
+  }
 
   @Get()
   @ApiOperation({ operationId: "storage_get", summary: "File storage numbers", description: "Staff admins. What is stored, what is waiting or stuck, 30 days of upload counts, and the last check of storage against the database." })

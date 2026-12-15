@@ -110,6 +110,9 @@ export class WorkspaceFileDto {
 
   @ApiProperty({ type: String, format: "date-time" }) createdAt: Date;
 
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "A file the team made and nobody saved yet: when it is deleted. It does not count in storage until it is saved (`files_keep`). Null: kept." })
+  expiresAt: Date | null;
+
   @ApiProperty({ enum: LogoSlot, enumName: "LogoSlot", nullable: true, description: "A logo: which one." }) logoSlot: LogoSlot | null;
 
   @ApiProperty({ enum: PhotoLabel, enumName: "PhotoLabel", nullable: true, description: "A photo: what it shows, when said." }) photoLabel: PhotoLabel | null;

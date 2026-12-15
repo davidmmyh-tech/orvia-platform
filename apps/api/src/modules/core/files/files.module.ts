@@ -6,6 +6,7 @@ import { Files } from "./domain/files";
 import { StorageChecks } from "./domain/storage-checks";
 import { FILES_CLEANUP_QUEUE, StorageCleanup } from "./domain/storage-cleanup";
 import { StorageNumbers } from "./domain/storage-numbers";
+import { StorageSettings } from "./domain/storage-settings";
 
 /** Public surface for other modules (they import only this file). */
 export { Files, fileTooLarge, type OpenedFile } from "./domain/files";
@@ -15,12 +16,13 @@ export { LOGO_SLOTS, MAX_UPLOAD_BYTES, PHOTO_LABELS } from "./domain/file-rules"
 export { StorageChecks } from "./domain/storage-checks";
 export { StorageCleanup } from "./domain/storage-cleanup";
 export { StorageNumbers, StorageNumbersDto, WorkspaceStoragePageDto } from "./domain/storage-numbers";
+export { SetStorageSettingsDto, StorageSettings, StorageSettingsDto } from "./domain/storage-settings";
 export { filesRules } from "./retention";
 
 /** A workspace's files and where they are kept (docs/features/files-and-storage.md). */
 @Module({
   imports: [BullModule.registerQueue({ name: FILES_CLEANUP_QUEUE }), EntitlementsModule, FlagsModule],
-  providers: [Files, StorageCleanup, StorageChecks, StorageNumbers],
-  exports: [Files, StorageCleanup, StorageChecks, StorageNumbers],
+  providers: [Files, StorageCleanup, StorageChecks, StorageNumbers, StorageSettings],
+  exports: [Files, StorageCleanup, StorageChecks, StorageNumbers, StorageSettings],
 })
 export class FilesModule {}

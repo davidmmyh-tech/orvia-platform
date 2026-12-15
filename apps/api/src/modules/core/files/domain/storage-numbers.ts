@@ -22,7 +22,9 @@ export class StorageCheckDto {
 }
 
 export class StorageNumbersDto {
-  @ApiProperty({ description: "Bytes every workspace's files take, thumbnails included.", example: 5368709120 }) totalBytes: number;
+  @ApiProperty({ description: "Bytes every workspace's kept files take, thumbnails included. Made files nobody saved yet are not in it.", example: 5368709120 }) totalBytes: number;
+  @ApiProperty({ description: "Files the team made that nobody saved yet: temporary, deleted on their day.", example: 12 }) unsavedFiles: number;
+  @ApiProperty({ description: "Bytes those take, thumbnails included.", example: 31457280 }) unsavedBytes: number;
   @ApiProperty({ description: "Stored files, not counting thumbnails.", example: 812 }) files: number;
   @ApiProperty({ description: "Workspaces that keep at least one file.", example: 31 }) workspaces: number;
   @ApiProperty({ description: "Uploads being written now.", example: 0 }) uploading: number;
@@ -64,7 +66,8 @@ export class StorageNumbers {
 
   async numbers(): Promise<StorageNumbersDto> {
     const files = { status: "ready", kind: { not: "variant" } } as const;
-    const [total, fileCount, workspaces, uploading, failedUploads, deletionsQueued, deletionsStuck, exportsInProgress, exportsFailed, counts, check] = await Promise.all([
+    const [unsaved, total, fileCount, workspaces, uploading, failedUploads, deletionsQueued, deletionsStuck, exportsInProgress, exportsFailed, counts, check] = await Promise.all([
+      this.prisma.workspaceFile.groupBy({ by: ["kind"], where: { status: "ready", expiresAt: { not: null } }, _count: true, _sum: { sizeBytes: true } }),
       this.prisma.workspace.aggregate({ _sum: { storageBytes: true } }),
       this.prisma.workspaceFile.count({ where: files }),
       this.prisma.workspace.count({ where: { files: { some: files } } }),
@@ -80,6 +83,8 @@ export class StorageNumbers {
     const sum = (series: number[]) => series.reduce((all, value) => all + value, 0);
     return {
       totalBytes: Number(total._sum.storageBytes ?? 0),
+      unsavedFiles: unsaved.filter((row) => row.kind !== "variant").reduce((all, row) => all + row._count, 0),
+      unsavedBytes: unsaved.reduce((all, row) => all + (row._sum.sizeBytes ?? 0), 0),
       files: fileCount,
       workspaces,
       uploading,

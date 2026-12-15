@@ -22,12 +22,11 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FileContentQueryDto, Files, ListFilesDto, UpdateFileDto, UploadFileBodyDto, UploadFileDto, WorkspaceFileDto, WorkspaceFilesPageDto } from "@/modules/core/files/files.module";
 import { type UploadedBytes, UploadInterceptor } from "./upload.interceptor";
 
 const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
-const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (no plan: the account is read-only), \`forbidden\` (a member: only the owner and admins add and delete files), or ${workspaceRefusals}.`;
+const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (adding or saving a file with no plan: it does not fit in the base storage and what was given), \`forbidden\` (a member: only the owner and admins add and delete files), or ${workspaceRefusals}.`;
 
 /**
  * A workspace's files (docs/features/files-and-storage.md). Anyone who can open the workspace
@@ -39,10 +38,7 @@ const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_requ
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/files")
 export class FilesController {
-  constructor(
-    private readonly files: Files,
-    private readonly entitlements: Entitlements,
-  ) {}
+  constructor(private readonly files: Files) {}
 
   @Get()
   @WorkspaceAccess("member")
@@ -79,7 +75,7 @@ export class FilesController {
   @ApiUnprocessableEntityResponse({ type: ErrorResponse, description: "`file_unreadable`: the image is damaged or too large in pixels." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`storage_unavailable`: nothing was stored; try again." })
   async upload(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: UploadFileDto, @UploadedFile() file: UploadedBytes | undefined): Promise<WorkspaceFileDto> {
-    await this.assertCanWrite(caller);
+    await this.files.assertOpen();
     return this.files.upload({ workspaceId: caller.workspaceId!, accountId: caller.accountId, userId: user.id, kind: body.kind, slot: body.slot, label: body.label, productId: body.productId, bytes: file?.buffer, originalName: file?.originalname });
   }
 
@@ -119,8 +115,24 @@ export class FilesController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
   async update(@CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string, @Body() body: UpdateFileDto): Promise<WorkspaceFileDto> {
-    await this.assertCanWrite(caller);
+    await this.files.assertOpen();
     return this.files.updatePhoto(caller.workspaceId!, fileId, { label: body.label, productId: body.productId });
+  }
+
+  @Post(":fileId/keep")
+  @WorkspaceAccess("admin")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: "files_keep",
+    summary: "Save a file the team made",
+    description: "A file the team made is temporary: it is deleted on its `expiresAt` unless it is saved. Saving keeps it and counts it against the account's storage from then. Refused when it does not fit; the file then stays until its day. Saving a kept file changes nothing.",
+  })
+  @ApiDataResponse(WorkspaceFileDto)
+  @ApiForbiddenResponse({ type: ErrorResponse, description: `\`storage_full\` (details: \`limitBytes\`, \`usedBytes\`), or ${writeRefusals}` })
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  async keep(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string): Promise<WorkspaceFileDto> {
+    await this.files.assertOpen();
+    return this.files.keep(caller.workspaceId!, caller.accountId, fileId, user.id);
   }
 
   @Delete(":fileId")
@@ -131,12 +143,7 @@ export class FilesController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
   async remove(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string): Promise<void> {
-    await this.assertCanWrite(caller);
-    await this.files.remove(caller.workspaceId!, fileId, user.id);
-  }
-
-  private async assertCanWrite(caller: Membership): Promise<void> {
     await this.files.assertOpen();
-    await this.entitlements.assertPlan(caller.accountId);
+    await this.files.remove(caller.workspaceId!, fileId, user.id);
   }
 }

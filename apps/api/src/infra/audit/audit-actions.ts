@@ -67,6 +67,7 @@ export const AuditAction = {
   /** Files and storage (docs/features/files-and-storage.md). Counts only. */
   storageCheckRequested: "storage.check_requested",
   storageDeletionsRetried: "storage.deletions_retried",
+  storageSettingsUpdated: "storage.settings_updated",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];

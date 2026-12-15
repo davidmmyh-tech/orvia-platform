@@ -1,4 +1,4 @@
-import { allows, BYTES_PER_MB, parseLimits, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides } from "./limit-rules";
+import { allows, BYTES_PER_MB, parseLimits, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
 
 const now = new Date("2026-06-10T12:00:00Z");
 const later = new Date("2026-06-11T12:00:00Z");
@@ -62,6 +62,12 @@ describe("limit rules", () => {
     const base = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } });
     expect(withAddOns(base, { users: 1, storageMb: 500 })).toMatchObject({ users: { unlimited: false, max: 4 }, workspaces: { unlimited: false, max: 1 }, storageMb: { unlimited: false, max: 1524 }, aiCredits: { unlimited: false, max: 500 } });
     expect(withAddOns({ ...base, storageMb: { unlimited: true } }, { storageMb: 500 }).storageMb).toEqual({ unlimited: true });
+  });
+
+  it("with no plan people and workspaces stay as stated; credits and storage go, even unlimited ones", () => {
+    const stated = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: { unlimited: false, max: 1024 } });
+    expect(withoutPlan(stated)).toEqual({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
+    expect(withoutPlan(parseLimits(null)).users).toEqual({ unlimited: false, max: 0 });
   });
 
   describe("storage", () => {

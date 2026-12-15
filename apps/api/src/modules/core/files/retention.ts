@@ -1,4 +1,4 @@
-import { age, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
+import { age, expire, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
 
 /** Files and storage (docs/features/files-and-storage.md). */
 export const filesRules = moduleRules("files", [
@@ -9,6 +9,22 @@ export const filesRules = moduleRules("files", [
     personalData: true,
     description:
       "A workspace's files (uploads, what the team made, and their thumbnails) are deleted with the workspace, or when a person deletes them. A file can show people, and keeps the name it was uploaded with. Its blob is removed from storage within minutes of its row. When the person who uploaded it is deleted, the file stays without them.",
+  }),
+  expire({
+    id: "files.made_unsaved",
+    model: "WorkspaceFile",
+    field: "expiresAt",
+    personalData: true,
+    description:
+      "A file the team made is temporary until someone saves it: it is deleted when its date passes, 4 days after it was made unless staff set another number (admin, Storage). A saved file has no date and is kept like an upload.",
+  }),
+  keep({
+    id: "files.storage_setting",
+    model: "StorageSetting",
+    personalData: false,
+    description: "The storage settings: one current row.",
+    reason: "A setting with a single current row. There is nothing to age out.",
+    reviewBy: "2027-12-01",
   }),
   keep({
     id: "files.storage_deletions",

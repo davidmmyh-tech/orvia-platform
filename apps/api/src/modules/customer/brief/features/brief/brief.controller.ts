@@ -6,11 +6,10 @@ import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modu
 import { AiRunner } from "@/modules/core/ai/ai.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { BriefAudienceDto, BriefBusinessDto, BriefChannelsDto, BriefDto, BriefGoalsDto, BriefProductDto, BriefProductInputDto, BriefRulesDto, Briefs, BriefVoiceDto } from "@/modules/core/brief/brief.module";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 
 const readRefusals = "`brief_closed` (flag `workspace_brief` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.";
 const writeRefusals =
-  "`brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
+  "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 
 /**
  * The workspace brief (docs/features/workspace-brief.md). Anyone who can open the workspace reads
@@ -23,7 +22,6 @@ const writeRefusals =
 export class BriefController {
   constructor(
     private readonly briefs: Briefs,
-    private readonly entitlements: Entitlements,
     private readonly runner: AiRunner,
   ) {}
 
@@ -45,7 +43,7 @@ export class BriefController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   async saveBusiness(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BriefBusinessDto): Promise<BriefDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     await this.briefs.saveBusiness(caller.workspaceId!, user.id, body);
     return this.get(caller);
   }
@@ -57,7 +55,7 @@ export class BriefController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name `dialect` (`needed_for_arabic`, `only_for_arabic`) among the usual field rules." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   async saveAudience(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BriefAudienceDto): Promise<BriefDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     await this.briefs.saveAudience(caller.workspaceId!, user.id, body);
     return this.get(caller);
   }
@@ -69,7 +67,7 @@ export class BriefController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   async saveVoice(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BriefVoiceDto): Promise<BriefDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     await this.briefs.saveVoice(caller.workspaceId!, user.id, body);
     return this.get(caller);
   }
@@ -81,7 +79,7 @@ export class BriefController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   async saveGoals(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BriefGoalsDto): Promise<BriefDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     await this.briefs.saveGoals(caller.workspaceId!, user.id, body);
     return this.get(caller);
   }
@@ -93,7 +91,7 @@ export class BriefController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name `items.<n>.channel` (`repeated`) among the usual field rules." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   async saveChannels(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BriefChannelsDto): Promise<BriefDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     await this.briefs.saveChannels(caller.workspaceId!, user.id, body);
     return this.get(caller);
   }
@@ -105,7 +103,7 @@ export class BriefController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   async saveRules(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BriefRulesDto): Promise<BriefDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     await this.briefs.saveRules(caller.workspaceId!, user.id, body);
     return this.get(caller);
   }
@@ -118,7 +116,7 @@ export class BriefController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiConflictResponse({ type: ErrorResponse, description: "`brief_products_full`" })
   async addProduct(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BriefProductInputDto): Promise<BriefProductDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     return this.briefs.addProduct(caller.workspaceId!, user.id, body);
   }
 
@@ -135,7 +133,7 @@ export class BriefController {
     @Param("productId", ParseUUIDPipe) productId: string,
     @Body() body: BriefProductInputDto,
   ): Promise<BriefProductDto> {
-    await this.assertCanWrite(caller);
+    await this.briefs.assertOpen();
     return this.briefs.updateProduct(caller.workspaceId!, user.id, productId, body);
   }
 
@@ -147,12 +145,7 @@ export class BriefController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such product in this workspace's brief." })
   async removeProduct(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("productId", ParseUUIDPipe) productId: string): Promise<void> {
-    await this.assertCanWrite(caller);
-    await this.briefs.removeProduct(caller.workspaceId!, user.id, productId);
-  }
-
-  private async assertCanWrite(caller: Membership): Promise<void> {
     await this.briefs.assertOpen();
-    await this.entitlements.assertPlan(caller.accountId);
+    await this.briefs.removeProduct(caller.workspaceId!, user.id, productId);
   }
 }

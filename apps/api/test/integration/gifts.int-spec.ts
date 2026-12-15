@@ -17,6 +17,7 @@ describe("Gifts from staff (integration)", () => {
   });
   beforeEach(async () => {
     await t.reset();
+    await t.setBaseStorage(0);
     await t.setFlag("customer_invites", true);
     await t.createStaff({ username: "test-admin-1", role: "admin" });
     admin = await newBrowser(t);
@@ -87,26 +88,28 @@ describe("Gifts from staff (integration)", () => {
     expect(row(await usage(a), "workspaces")).toMatchObject({ limit: limit(5), gifts: 3 });
   });
 
-  it("adds to an override too, and still works on an account with no plan", async () => {
+  it("adds to an override too, and stays on an account with no plan", async () => {
     const a = await account();
     await admin.put(`/v1/admin/customer-accounts/${a.accountId}/overrides/workspaces`, { limit: limit(4), reason: "Agency pilot" }).expect(200);
     await give(a.accountId, { feature: "workspaces", quantity: 1 });
-    expect(row(await usage(a), "workspaces")).toMatchObject({ limit: limit(5), gifts: 1 });
+    const during = await usage(a);
+    expect(row(during, "workspaces")).toMatchObject({ limit: limit(5), gifts: 1 });
 
-    // Past the trial there is no plan: gifts are the whole limit (the override waits for a plan).
+    // Past the trial there is no plan: people and workspaces stay as they were, override and gift included.
     t.clock.advance(400 * DAY);
     await a.browser.signInCustomer(a.owner.email);
     const seen = await usage(a);
     expect(seen.plan).toBe("none");
-    expect(row(seen, "workspaces")).toMatchObject({ limit: limit(1), gifts: 1, used: 2, overridden: false });
-    expect(row(seen, "users").limit).toEqual(limit(0));
+    expect(row(seen, "workspaces")).toMatchObject({ limit: limit(5), gifts: 1, used: 2, overridden: true });
+    expect(row(seen, "users").limit).toEqual(row(during, "users").limit);
+    expect(row(seen, "storageMb").limit).toEqual(limit(0));
     expect(seen.credits).toMatchObject({ monthly: 0, allowance: 0 });
     expect(seen.gifts).toHaveLength(1);
-    expect((await addWorkspace(a, "Three").expect(403)).body.errorCode).toBe("limit_reached");
-    // A gift to an account with no plan works at once: room for a third workspace, and credits to spend.
-    await admin.signIn("test-admin-1");
-    await give(a.accountId, { feature: "workspaces", quantity: 2 });
     await addWorkspace(a, "Three").expect(201);
+    // Gifts to an account with no plan work at once: storage to fill, and credits to spend.
+    await admin.signIn("test-admin-1");
+    await give(a.accountId, { feature: "storageMb", quantity: 10 });
+    expect((await usage(a)).storage).toMatchObject({ limitBytes: 10 * 1024 * 1024 });
     await give(a.accountId, { feature: "aiCredits", quantity: 50 });
     const hold = await t.app.get(Credits).hold(a.accountId, 30, "test");
     // The old trial's month is not spendable: all of it came from the gift.

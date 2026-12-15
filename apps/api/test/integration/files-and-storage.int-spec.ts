@@ -42,6 +42,7 @@ describe("Files and storage (integration)", () => {
 
   beforeEach(async () => {
     await t.reset();
+    await t.setBaseStorage(0);
     storage.blobs.clear();
     storage.failWith = null;
     logs.length = 0;
@@ -102,7 +103,7 @@ describe("Files and storage (integration)", () => {
       expect(page).toMatchObject({ total: 1, page: 1, pageSize: 50, workspaceBytes: file.sizeBytes, canManage: true });
       expect(page.items).toEqual([file]);
       const usage = (await a.browser.get(`/v1/accounts/${a.accountId}/usage`).expect(200)).body.data;
-      expect(usage.storage).toEqual({ usedBytes: file.sizeBytes, limitBytes: null, unlimited: true });
+      expect(usage.storage).toEqual({ usedBytes: file.sizeBytes, limitBytes: null, unlimited: true, baseBytes: 0 });
 
       // The log names ids and sizes, never the file.
       const logged = logs.join("");
@@ -223,18 +224,39 @@ describe("Files and storage (integration)", () => {
       await a.browser.get(`${a.files}/${file.id}/content`).expect(200);
     });
 
-    it("an account with no plan adds and deletes nothing, and still reads", async () => {
+    it("an account with no plan adds nothing, and still reads, renames and deletes", async () => {
       const a = await setUp();
       const file = (await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(201)).body.data;
       await t.prisma.accountTrial.deleteMany();
 
       expect((await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(403)).body.errorCode).toBe("plan_required");
-      expect((await a.browser.delete(`${a.files}/${file.id}`).expect(403)).body.errorCode).toBe("plan_required");
       await a.browser.get(`${a.files}/${file.id}/content`).expect(200);
+      await a.browser.patch(`${a.files}/${file.id}`, { label: "team" }).expect(200);
+      await a.browser.delete(`${a.files}/${file.id}`).expect(204);
     });
   });
 
   describe("the storage limit", () => {
+    it("every account has the base storage on top of its plan's, and keeps it with no plan", async () => {
+      const a = await setUp();
+      await t.prisma.storageSetting.deleteMany();
+      await setStorageLimit(a.accountId, { unlimited: false, max: 1 });
+      const usage = async () => (await a.browser.get(`/v1/accounts/${a.accountId}/usage`).expect(200)).body.data;
+      // 100 MB unless staff set another number.
+      expect((await usage()).storage).toEqual({ usedBytes: 0, limitBytes: 101 * MB, unlimited: false, baseBytes: 100 * MB });
+      await t.setBaseStorage(2);
+      expect((await usage()).storage).toMatchObject({ limitBytes: 3 * MB, baseBytes: 2 * MB });
+
+      // No plan: the plan's storage goes, the base stays, and a file that fits it is still stored.
+      await t.prisma.accountTrial.deleteMany();
+      expect((await usage()).storage).toMatchObject({ limitBytes: 2 * MB, baseBytes: 2 * MB });
+      const file = (await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(201)).body.data;
+      expect(await storageBytes(a.workspaceId)).toBe(file.sizeBytes);
+      // Past the base with no plan, the way out is a plan.
+      await t.prisma.workspace.update({ where: { id: a.workspaces[1]!.id }, data: { storageBytes: 2 * MB } });
+      expect((await a.browser.upload(a.files, { kind: "photo" }, photo()).expect(403)).body.errorCode).toBe("plan_required");
+    });
+
     it("refuses the file that would pass the limit, counting every workspace of the account, and stores nothing", async () => {
       const a = await setUp();
       await setStorageLimit(a.accountId, { unlimited: false, max: 1 });
@@ -251,7 +273,7 @@ describe("Files and storage (integration)", () => {
       expect(await t.prisma.workspaceFile.count()).toBe(0);
       expect(await storageBytes(a.workspaceId)).toBe(0);
       const usage = (await a.browser.get(`/v1/accounts/${a.accountId}/usage`).expect(200)).body.data;
-      expect(usage.storage).toEqual({ usedBytes: MB - 100, limitBytes: MB, unlimited: false });
+      expect(usage.storage).toEqual({ usedBytes: MB - 100, limitBytes: MB, unlimited: false, baseBytes: 0 });
 
       // With room again, the same file goes in.
       await t.prisma.workspace.update({ where: { id: a.workspaces[1]!.id }, data: { storageBytes: 0 } });

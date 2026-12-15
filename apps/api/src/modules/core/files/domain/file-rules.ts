@@ -56,6 +56,12 @@ export function sniffImageType(bytes: Uint8Array): ImageType | null {
 export const storageKeyOf = (workspaceId: string, fileId: string, type: ImageType): string => `workspaces/${workspaceId}/${fileId}.${FILE_EXTENSION[type]}`;
 
 /** What the team makes: a picture in one of the image types, or a 3D model as a GLB file. */
+/** Days a file the team made waits to be saved before it is deleted, until staff set another number (decided 2026-12-15). */
+export const DEFAULT_MADE_FILE_KEEP_DAYS = 4;
+export const MAX_MADE_FILE_KEEP_DAYS = 365;
+/** When a file made now is deleted unless it is saved. Pure. */
+export const madeFileExpiry = (now: Date, keepDays: number): Date => new Date(now.getTime() + keepDays * 24 * 60 * 60 * 1000);
+
 export const GLB_TYPE = "model/gltf-binary";
 export type MadeType = ImageType | typeof GLB_TYPE;
 const MADE_EXTENSION: Record<MadeType, string> = { ...FILE_EXTENSION, [GLB_TYPE]: "glb" };

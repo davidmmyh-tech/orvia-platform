@@ -26,6 +26,7 @@ describe("Add-ons and AI credits (integration)", () => {
   });
   beforeEach(async () => {
     await t.reset();
+    await t.setBaseStorage(0);
     egypt.reset();
     await t.setFlag("customer_subscriptions", true);
     await t.setFlag("add_ons", true);
@@ -229,15 +230,23 @@ describe("Add-ons and AI credits (integration)", () => {
       expect(await credits().runResets()).toMatchObject({ reset: 0 });
     });
 
-    it("with no plan the monthly balance goes to 0 and stops resetting; packs stay", async () => {
+    it("with no plan the monthly balance goes to 0 and stops resetting; packs stay and are still spent", async () => {
       await setPrices({ creditPackSize: 100 });
       const a = await subscribed();
       await buy(a.browser, a.accountId, "aiCredits", 1).expect(201);
+      const paid = await usage(a.browser, a.accountId);
       await t.prisma.subscription.updateMany({ data: { status: "canceled", canceledAt: t.clock.now(), endReason: "canceled_by_owner" } });
+      // People and workspaces keep what the last paid period stated; the plan's credits and storage go.
+      const ended = await usage(a.browser, a.accountId);
+      const limits = (seen: { features: { feature: string; limit: unknown }[] }) => Object.fromEntries(seen.features.map((f) => [f.feature, f.limit]));
+      expect(ended.plan).toBe("none");
+      expect(limits(ended)).toEqual({ ...limits(paid), aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
       t.clock.advance(31 * DAY);
       await credits().runResets();
       expect(await balance(a.accountId)).toMatchObject({ monthly: 0, packs: 100, nextResetAt: null });
-      await expect(credits().hold(a.accountId, 1, "test")).rejects.toMatchObject({ errorCode: "plan_required" });
+      expect(await credits().hold(a.accountId, 40, "test")).toMatchObject({ amount: 40, fromPacks: 40 });
+      await expect(credits().hold(a.accountId, 61, "test")).rejects.toMatchObject({ errorCode: "plan_required" });
+      expect(await balance(a.accountId)).toMatchObject({ monthly: 0, packs: 60, nextResetAt: null });
     });
 
     it("accounts from before part D get a balance from the job", async () => {

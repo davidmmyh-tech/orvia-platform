@@ -1438,6 +1438,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/storage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage settings
+         * @description Staff admins. The base storage every account has, and the days a file the team made waits to be saved. Never saved: the defaults, with revision 0.
+         */
+        get: operations["storage_getSettings"];
+        /**
+         * Change the storage settings
+         * @description Staff admins. The base storage applies to every account at once, with or without a plan. The days apply to files made after the change. Writes the audit event `storage.settings_updated` with both values before and after.
+         */
+        put: operations["storage_saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/storage": {
         parameters: {
             query?: never;
@@ -2639,7 +2663,7 @@ export interface paths {
         put?: never;
         /**
          * Start a conversation
-         * @description Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+         * @description Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
          */
         post: operations["chat_start"];
         delete?: never;
@@ -2683,7 +2707,7 @@ export interface paths {
         put?: never;
         /**
          * Send a message
-         * @description Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+         * @description Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
          */
         post: operations["chat_send"];
         delete?: never;
@@ -2703,7 +2727,7 @@ export interface paths {
         put?: never;
         /**
          * Stream the reply to the last message
-         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (no plan: the account is read-only), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
         delete?: never;
@@ -3002,6 +3026,26 @@ export interface paths {
          * @description What a photo shows, and the product of the brief it is linked to. A field left out stays; null clears it. Photos only.
          */
         patch: operations["files_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/files/{fileId}/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a file the team made
+         * @description A file the team made is temporary: it is deleted on its `expiresAt` unless it is saved. Saving keeps it and counts it against the account's storage from then. Refused when it does not fit; the file then stays until its day. Saving a kept file changes nothing.
+         */
+        post: operations["files_keep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspaceId}/brand": {
@@ -4945,7 +4989,7 @@ export interface components {
             replacedAt: string | null;
         };
         /**
-         * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
+         * @description Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone).
          * @enum {string}
          */
         PlanSource: "subscription" | "trial" | "none";
@@ -4954,8 +4998,8 @@ export interface components {
         UsageRowDto: {
             /** @example workspaces */
             feature: components["schemas"]["LimitFeature"];
-            /** @description Null when the account has no plan. */
-            limit: components["schemas"]["LimitValueDto"] | null;
+            /** @description With no plan: people and workspaces as the last plan stated them, 0 monthly credits, and the base storage with what was given. */
+            limit: components["schemas"]["LimitValueDto"];
             /**
              * @description In use now: members plus invites still waiting, workspaces, or whole MB of storage (rounded up; `storage` has the bytes). Null for AI credits: see `credits`.
              * @example 2
@@ -5005,12 +5049,17 @@ export interface components {
              */
             usedBytes: number;
             /**
-             * @description The plan's storage in bytes. Null: unlimited, or no plan (see `unlimited`).
+             * @description The storage limit in bytes; with no plan, the base storage and what was given. Null: unlimited.
              * @example 1073741824
              */
             limitBytes: number | null;
             /** @description Storage is unlimited: nothing is refused for space. */
             unlimited: boolean;
+            /**
+             * @description Bytes every account has, with or without a plan, included in `limitBytes`.
+             * @example 104857600
+             */
+            baseBytes: number;
         };
         GiftDto: {
             /** Format: uuid */
@@ -5028,7 +5077,7 @@ export interface components {
         };
         UsageDto: {
             /**
-             * @description Where the limits come from: a paying subscription, a running trial, or nothing (adding is refused).
+             * @description Where the limits come from: a paying subscription, a running trial, or nothing (people and workspaces keep the last plan's limits; monthly credits and the plan's storage are gone).
              * @example trial
              */
             plan: components["schemas"]["PlanSource"];
@@ -5771,6 +5820,36 @@ export interface components {
              */
             days: number;
         };
+        StorageSettingsDto: {
+            /**
+             * @description MB every account has, with or without a plan, on top of what its plan, gifts and overrides give.
+             * @example 100
+             */
+            baseStorageMb: number;
+            /**
+             * @description Days a file the team made is kept before it is deleted, unless someone saves it. A change applies to files made after it.
+             * @example 4
+             */
+            madeFileKeepDays: number;
+            /**
+             * @description 0 when never saved: the values are the defaults.
+             * @example 1
+             */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        SetStorageSettingsDto: {
+            /** @example 100 */
+            baseStorageMb: number;
+            /** @example 4 */
+            madeFileKeepDays: number;
+            /**
+             * @description The revision read; 0 when never saved. Another save in between: `conflict`.
+             * @example 1
+             */
+            revision: number;
+        };
         StorageCheckDto: {
             /** Format: date-time */
             startedAt: string;
@@ -5815,10 +5894,20 @@ export interface components {
         };
         StorageNumbersDto: {
             /**
-             * @description Bytes every workspace's files take, thumbnails included.
+             * @description Bytes every workspace's kept files take, thumbnails included. Made files nobody saved yet are not in it.
              * @example 5368709120
              */
             totalBytes: number;
+            /**
+             * @description Files the team made that nobody saved yet: temporary, deleted on their day.
+             * @example 12
+             */
+            unsavedFiles: number;
+            /**
+             * @description Bytes those take, thumbnails included.
+             * @example 31457280
+             */
+            unsavedBytes: number;
             /**
              * @description Stored files, not counting thumbnails.
              * @example 812
@@ -7471,6 +7560,11 @@ export interface components {
             uploadedByName: string | null;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description A file the team made and nobody saved yet: when it is deleted. It does not count in storage until it is saved (`files_keep`). Null: kept.
+             */
+            expiresAt: string | null;
             /** @description A logo: which one. */
             logoSlot: components["schemas"]["LogoSlot"] | null;
             /** @description A photo: what it shows, when said. */
@@ -12141,6 +12235,106 @@ export interface operations {
             };
         };
     };
+    storage_getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorageSettingsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storage_saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStorageSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StorageSettingsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `conflict`: saved by someone else since it was read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     storage_get: {
         parameters: {
             query?: never;
@@ -13690,7 +13884,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `invites_closed`, `limit_reached` (details: `users` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` or `csrf_invalid`
+             * @description `invites_closed`, `limit_reached` (details: `users` and `max`), `plan_required` (the limit is reached and the account has no plan), `forbidden` or `csrf_invalid`
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -13998,7 +14192,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `limit_reached` (details: `workspaces` and `max`; flag plan_limits on), `plan_required` (no subscription or running trial; flag plan_limits on), `forbidden` (a member) or `csrf_invalid`
+             * @description `limit_reached` (details: `workspaces` and `max`), `plan_required` (the limit is reached and the account has no plan), `forbidden` (a member) or `csrf_invalid`
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16254,7 +16448,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16322,7 +16516,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16390,7 +16584,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16458,7 +16652,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16526,7 +16720,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16594,7 +16788,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16662,7 +16856,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16740,7 +16934,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16797,7 +16991,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `brief_closed` (flag `workspace_brief` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -16941,7 +17135,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             * @description `storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -17112,7 +17306,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -17185,7 +17379,67 @@ export interface operations {
                 };
             };
             /**
-             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    files_keep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fileId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceFileDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -17312,7 +17566,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -17380,7 +17634,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -17458,7 +17712,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */
@@ -17515,7 +17769,7 @@ export interface operations {
                 };
             };
             /**
-             * @description `files_closed` (flag `brand_assets` off), `plan_required` (no plan: the account is read-only), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
              *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
              */

@@ -41,6 +41,7 @@ describe("Brand assets (integration)", () => {
 
   beforeEach(async () => {
     await t.reset();
+    await t.setBaseStorage(0);
     storage.blobs.clear();
     storage.failWith = null;
     logs.length = 0;
@@ -265,7 +266,7 @@ describe("Brand assets (integration)", () => {
       expect((await a.browser.get(a.brand).expect(200)).body.data.colors).toEqual([color]);
     });
 
-    it("with brand_assets off, or with no plan, nothing changes and the brand still reads", async () => {
+    it("with brand_assets off nothing changes and the brand still reads; with no plan the brand is still edited, and only new files wait", async () => {
       const a = await setUp();
       const color = (await a.browser.post(`${a.brand}/colors`, { hex: "#1A2B3C" }).expect(201)).body.data;
       const photo = (await a.browser.upload(a.files, { kind: "photo" }, { bytes: jpeg, name: "p.jpg" }).expect(201)).body.data;
@@ -283,8 +284,9 @@ describe("Brand assets (integration)", () => {
 
       await t.setFlag("brand_assets", true);
       await t.prisma.accountTrial.deleteMany();
-      for (const res of await writes()) expect([res.status, res.body.errorCode]).toEqual([403, "plan_required"]);
-      expect((await a.browser.get(a.brand).expect(200)).body.data.colors).toEqual([color]);
+      for (const res of await writes()) expect(res.status).toBeLessThan(300);
+      expect((await a.browser.upload(a.files, { kind: "photo" }, { bytes: jpeg, name: "q.jpg" }).expect(403)).body.errorCode).toBe("plan_required");
+      expect((await a.browser.get(a.brand).expect(200)).body.data).toMatchObject({ colors: [expect.objectContaining({ hex: "#000000" })] });
     });
 
     it("the account's export carries each workspace's colours and fonts", async () => {

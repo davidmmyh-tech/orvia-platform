@@ -10,39 +10,41 @@ import { DailyCounters } from "@/infra/metrics/daily-counters";
 import type { AccountGiftDto, AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
 import { EntitlementsEvent } from "./entitlements.events";
 import { accountNotFound, limitReached, planRequired, storageFull } from "./errors";
-import { allows, asBoughtAddOn, type CountedFeature, type ExtraFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides } from "./limit-rules";
+import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
 
 /** An account's plan: where its limits come from, and the limits with staff overrides in place. */
 export interface Plan {
   source: PlanSource;
-  /** Null when the account has no plan. */
-  limits: Limits | null;
+  /** With no plan: people and workspaces as the last plan stated them, no monthly credits, no storage but what was given. */
+  limits: Limits;
   trialEndsAt: Date | null;
   overridden: Set<LimitFeature>;
   /** People and workspaces bought as add-ons, already in `limits`. */
   addOns: Record<CountedFeature, number>;
   /** People, workspaces and MB of storage staff gave, already in `limits`. Given credits are in the balance. */
   gifts: Record<ExtraFeature, number>;
+  /** MB every account has, plan or not (a staff setting), already in `limits`. */
+  baseStorageMb: number;
 }
 
 /** The two credit balances as the apps show them. Monthly credits count only while there is a plan. */
 export function toCreditsDto(balance: { monthly: number; packs: number; nextResetAt: Date | null } | null, plan: Plan): CreditsDto {
-  const credits = plan.limits?.aiCredits ?? null;
+  const credits = plan.limits.aiCredits;
   return {
-    unlimited: credits?.unlimited ?? false,
-    allowance: credits && !credits.unlimited ? credits.max : null,
+    unlimited: credits.unlimited,
+    allowance: credits.unlimited ? null : credits.max,
     monthly: plan.source !== "none" ? (balance?.monthly ?? 0) : 0,
     packs: balance?.packs ?? 0,
     nextResetAt: plan.source !== "none" ? (balance?.nextResetAt ?? null) : null,
   };
 }
 
-/** Storage in bytes: what is used, and the plan's limit (none without a plan: nothing can be stored). */
+/** Storage in bytes: what is used, and the limit (with no plan: only what was given). */
 export function toStorageUsage(plan: Plan, usedBytes: number): StorageUsageDto {
-  const limit = plan.limits?.storageMb ?? null;
-  return { usedBytes, limitBytes: limit ? storageLimitBytes(limit) : null, unlimited: limit?.unlimited ?? false };
+  const limit = plan.limits.storageMb;
+  return { usedBytes, limitBytes: storageLimitBytes(limit), unlimited: limit.unlimited, baseBytes: plan.baseStorageMb * BYTES_PER_MB };
 }
 
 export const toLimitValue = (limit: Limit): LimitValueDto => (limit.unlimited ? { unlimited: true, max: null } : { unlimited: false, max: limit.max });
@@ -50,8 +52,8 @@ export const fromLimitValue = (value: LimitValueDto): Limit => (value.unlimited 
 
 /**
  * Answers what an account may add (trial-and-limits.md): a paying subscription's current period,
- * else the running trial, with staff overrides and add-ons in place. The one
- * place limits are checked. Always enforced.
+ * else the running trial, else what the last plan stated for people and workspaces, with staff
+ * overrides, add-ons and gifts in place. The one place limits are checked. Always enforced.
  */
 @Injectable()
 export class Entitlements {
@@ -67,7 +69,7 @@ export class Entitlements {
 
   async plan(accountId: string, db: Db = this.prisma): Promise<Plan> {
     const now = this.clock.now();
-    const [subscription, trial, overrides, bought, given] = await Promise.all([
+    const [subscription, trial, overrides, bought, given, storageSetting] = await Promise.all([
       db.subscription.findFirst({
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
         select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true } } },
@@ -76,66 +78,62 @@ export class Entitlements {
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
       db.accountAddOn.groupBy({ by: ["feature"], where: { accountId, removedAt: null, feature: { in: ["users", "workspaces"] } }, _sum: { quantity: true } }),
       db.accountGift.groupBy({ by: ["feature"], where: { accountId, revokedAt: null }, _sum: { quantity: true } }),
+      db.storageSetting.findUnique({ where: { id: STORAGE_SETTING_ID }, select: { baseStorageMb: true } }),
     ]);
+    const baseStorageMb = storageSetting?.baseStorageMb ?? DEFAULT_BASE_STORAGE_MB;
     const gifts: Record<ExtraFeature, number> = { users: 0, workspaces: 0, storageMb: 0 };
     for (const row of given) if (row.feature !== "aiCredits") gifts[row.feature] = row._sum.quantity ?? 0;
     const addOns: Record<CountedFeature, number> = { users: 0, workspaces: 0 };
     for (const row of bought) if (row.feature === "users" || row.feature === "workspaces") addOns[row.feature] = row._sum.quantity ?? 0;
     const source = planSource(subscription?.status ?? null, trial, now);
-    // With no plan, gifts still work (gifts.md, decided 2026-12-14): they are the account's whole
-    // limit, on a base of nothing. Add-ons and overrides wait for a plan.
-    const giftsOnly = source === "none" && given.length > 0;
-    const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : giftsOnly ? parseLimits(null) : null;
+    // With no plan, people and workspaces never expire (decided 2026-12-15): their limit stays what
+    // the last plan stated. Monthly credits and the plan's storage are gone, and their overrides wait.
+    const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : withoutPlan(parseLimits(await this.lastStated(accountId, trial?.limits, db)));
     const replaced: Partial<Limits> = {};
     for (const row of overrides) {
       const limit = parseLimit(row.limit);
-      if (limit) replaced[row.feature] = limit;
+      if (limit && (source !== "none" || row.feature === "users" || row.feature === "workspaces")) replaced[row.feature] = limit;
     }
     return {
       source,
-      // Overrides change a plan's limits; they never make a plan where there is none. Add-ons
-      // (paid, for good) and gifts add on top of whatever the limit is, the override included.
-      limits: !base ? null : giftsOnly ? withAddOns(base, gifts) : withAddOns(withOverrides(base, replaced), { users: addOns.users + gifts.users, workspaces: addOns.workspaces + gifts.workspaces, storageMb: gifts.storageMb }),
+      // Add-ons (paid, for good) and gifts add on top of whatever the limit is, the override included.
+      // So does the base storage every account has, plan or not.
+      limits: withAddOns(withOverrides(base, replaced), { users: addOns.users + gifts.users, workspaces: addOns.workspaces + gifts.workspaces, storageMb: gifts.storageMb + baseStorageMb }),
       trialEndsAt: source === "trial" && trial ? trial.endsAt : null,
-      overridden: new Set(giftsOnly ? [] : (Object.keys(replaced) as LimitFeature[])),
+      overridden: new Set(Object.keys(replaced) as LimitFeature[]),
       addOns,
       gifts,
+      baseStorageMb,
     };
   }
 
-  /** What one feature is limited to; null when the account has no plan. */
-  async limitFor(accountId: string, feature: LimitFeature, db: Db = this.prisma): Promise<Limit | null> {
-    return (await this.plan(accountId, db)).limits?.[feature] ?? null;
+  /** The limits of the last paid period, else the trial's: what people and workspaces keep when the plan ends. */
+  private async lastStated(accountId: string, trialLimits: unknown, db: Db): Promise<unknown> {
+    const period = await db.subscriptionPeriod.findFirst({ where: { subscription: { accountId } }, orderBy: { endsAt: "desc" }, select: { limits: true } });
+    return period?.limits ?? trialLimits ?? null;
+  }
+
+  /** What one feature is limited to. */
+  async limitFor(accountId: string, feature: LimitFeature, db: Db = this.prisma): Promise<Limit> {
+    return (await this.plan(accountId, db)).limits[feature];
   }
 
   /**
-   * Refuses adding one more of `feature` when it would pass the limit, or when the account has no
-   * plan. Call it inside the transaction that adds: it locks the account row, so two requests at
-   * once cannot both take the last place.
+   * Refuses adding one more of `feature` when it would pass the limit (`limit_reached`). With no
+   * plan the limit is still what the last plan stated, and passing it is `plan_required`: more
+   * cannot be bought without a plan. Call it inside the transaction that adds: it locks the account
+   * row, so two requests at once cannot both take the last place.
    */
-  /**
-   * Refuses work while the account has no plan (`plan_required`): the account stays read-only
-   * (trial-and-limits.md, With no plan). Every endpoint that does work calls it; AI work is refused
-   * by Credits.hold as well.
-   */
-  async assertPlan(accountId: string): Promise<void> {
-    const plan = await this.plan(accountId);
-    if (plan.limits) return;
-    this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "work", reason: "plan_required" }, "Refused: no plan");
-    await this.counters.add("plan_required_refused");
-    throw planRequired();
-  }
-
   async check(tx: Prisma.TransactionClient, accountId: string, feature: CountedFeature): Promise<void> {
     await tx.$queryRaw`SELECT 1 FROM "accounts" WHERE "id" = ${accountId}::uuid FOR UPDATE`;
     const plan = await this.plan(accountId, tx);
-    if (!plan.limits) {
-      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature, reason: "plan_required" }, "Refused: no plan");
+    const limit = plan.limits[feature];
+    const used = await this.count(tx, accountId, feature);
+    if (!allows(limit, used) && plan.source === "none") {
+      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature, reason: "plan_required", used }, "Refused: no plan");
       await this.counters.add("plan_required_refused");
       throw planRequired();
     }
-    const limit = plan.limits[feature];
-    const used = await this.count(tx, accountId, feature);
     if (!allows(limit, used)) {
       this.logger.info({ event: EntitlementsEvent.refused, accountId, feature, reason: "limit_reached", used }, "Refused: plan limit reached");
       await this.counters.add(feature === "users" ? "limit_refused_users" : "limit_refused_workspaces");
@@ -156,19 +154,19 @@ export class Entitlements {
   }
 
   /**
-   * Refuses storing `bytes` more when they would pass the storage limit (`storage_full`), or when
-   * the account has no plan. Call it inside the transaction that adds the file's row and its bytes:
+   * Refuses storing `bytes` more when they would pass the storage limit: `storage_full`, or
+   * `plan_required` with no plan, when the room left is only the base storage and what was given. Call it inside the transaction that adds the file's row and its bytes:
    * it locks the account row, so two uploads at once cannot both take the last space.
    */
   async checkStorage(tx: Prisma.TransactionClient, accountId: string, bytes: number): Promise<void> {
     await tx.$queryRaw`SELECT 1 FROM "accounts" WHERE "id" = ${accountId}::uuid FOR UPDATE`;
     const plan = await this.plan(accountId, tx);
-    if (!plan.limits) {
+    const usedBytes = await this.storageBytes(accountId, tx);
+    if (plan.source === "none" && !storageAllows(plan.limits.storageMb, usedBytes, bytes)) {
       this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "storageMb", reason: "plan_required" }, "Refused: no plan");
       await this.counters.add("plan_required_refused");
       throw planRequired();
     }
-    const usedBytes = await this.storageBytes(accountId, tx);
     if (!storageAllows(plan.limits.storageMb, usedBytes, bytes)) {
       this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "storageMb", reason: "storage_full", usedBytes, bytes }, "Refused: storage full");
       await this.counters.add("limit_refused_storage");
@@ -190,7 +188,7 @@ export class Entitlements {
       trialEndsAt: plan.trialEndsAt,
       features: LIMIT_FEATURES.map((feature) => ({
         feature,
-        limit: plan.limits ? toLimitValue(plan.limits[feature]) : null,
+        limit: toLimitValue(plan.limits[feature]),
         used: used[feature],
         overridden: plan.overridden.has(feature),
         addOns: feature === "users" || feature === "workspaces" ? plan.addOns[feature] : 0,

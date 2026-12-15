@@ -5,11 +5,10 @@ import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, manages, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { BrandColorDto, BrandColorInputDto, BrandFontsDto, BrandKitDto, BrandKits } from "@/modules/core/brand/brand.module";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { Files, WorkspaceFileDto } from "@/modules/core/files/files.module";
 
 const workspaceRefusals = "the workspace refusals: `account_pending_deletion`, `account_suspended`";
-const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (no plan: the account is read-only), \`forbidden\` (a member: only the owner and admins change the brand), or ${workspaceRefusals}.`;
+const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_required\` (adding or saving a file with no plan: it does not fit in the base storage and what was given), \`forbidden\` (a member: only the owner and admins change the brand), or ${workspaceRefusals}.`;
 
 export class BrandLogosDto {
   @ApiProperty({ type: WorkspaceFileDto, nullable: true, description: "The main logo." }) main: WorkspaceFileDto | null;
@@ -34,7 +33,6 @@ export class BrandController {
   constructor(
     private readonly kits: BrandKits,
     private readonly files: Files,
-    private readonly entitlements: Entitlements,
   ) {}
 
   @Get()
@@ -54,7 +52,7 @@ export class BrandController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   async saveFonts(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BrandFontsDto): Promise<BrandDto> {
-    await this.assertCanWrite(caller);
+    await this.files.assertOpen();
     await this.kits.saveFonts(caller.workspaceId!, user.id, body);
     return this.get(caller);
   }
@@ -67,7 +65,7 @@ export class BrandController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiConflictResponse({ type: ErrorResponse, description: "`brand_colors_full`" })
   async addColor(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: BrandColorInputDto): Promise<BrandColorDto> {
-    await this.assertCanWrite(caller);
+    await this.files.assertOpen();
     return this.kits.addColor(caller.workspaceId!, user.id, body);
   }
 
@@ -79,7 +77,7 @@ export class BrandController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
   async updateColor(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("colorId", ParseUUIDPipe) colorId: string, @Body() body: BrandColorInputDto): Promise<BrandColorDto> {
-    await this.assertCanWrite(caller);
+    await this.files.assertOpen();
     return this.kits.updateColor(caller.workspaceId!, user.id, colorId, body);
   }
 
@@ -91,12 +89,7 @@ export class BrandController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
   async removeColor(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("colorId", ParseUUIDPipe) colorId: string): Promise<void> {
-    await this.assertCanWrite(caller);
-    await this.kits.removeColor(caller.workspaceId!, user.id, colorId);
-  }
-
-  private async assertCanWrite(caller: Membership): Promise<void> {
     await this.files.assertOpen();
-    await this.entitlements.assertPlan(caller.accountId);
+    await this.kits.removeColor(caller.workspaceId!, user.id, colorId);
   }
 }

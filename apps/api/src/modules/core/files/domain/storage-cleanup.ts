@@ -72,8 +72,9 @@ export class StorageCleanup {
     const now = this.clock.now();
     const staleBefore = new Date(now.getTime() - STALE_UPLOAD_MS);
     const stale = await this.prisma.$transaction(async (tx) => {
+      // A made file nobody saved (expires_at set) was never counted, so it gives no space back.
       const rows = await tx.$queryRaw<Array<{ id: string; workspace_id: string; size_bytes: number }>>`
-        SELECT "id", "workspace_id", "size_bytes" FROM "workspace_files" WHERE "status" = 'uploading' AND "created_at" < ${staleBefore} FOR UPDATE SKIP LOCKED`;
+        SELECT "id", "workspace_id", CASE WHEN "expires_at" IS NULL THEN "size_bytes" ELSE 0 END AS "size_bytes" FROM "workspace_files" WHERE "status" = 'uploading' AND "created_at" < ${staleBefore} FOR UPDATE SKIP LOCKED`;
       if (rows.length === 0) return 0;
       await tx.workspaceFile.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { status: "failed" } });
       const byWorkspace = new Map<string, number>();

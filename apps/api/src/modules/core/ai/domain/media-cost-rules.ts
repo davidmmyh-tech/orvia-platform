@@ -84,9 +84,3 @@ export function mediaAskProblem(facts: Pick<MediaModelFacts, "kind" | "qualities
   return null;
 }
 
-/**
- * The space a file is expected to take, checked before the model runs so a full account is refused
- * before it pays: two bytes a pixel for a picture (with its thumbnail), 30 MB for a 3D model. The
- * real size is what is counted once the file is stored.
- */
-export const expectedBytes = (megapixels: number | null): number => (megapixels === null ? 30 * 1024 * 1024 : Math.ceil(megapixels * 2_000_000) + 100_000);

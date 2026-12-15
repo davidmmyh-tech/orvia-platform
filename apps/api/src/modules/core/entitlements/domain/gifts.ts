@@ -41,7 +41,7 @@ export class Gifts {
     const { feature, quantity } = body;
     // Nothing to add to what is unlimited: refused, so a gift never sits unseen and starts
     // counting later, when the plan changes.
-    if ((await this.entitlements.plan(accountId)).limits?.[feature].unlimited) throw invalidField("feature", "unlimited");
+    if ((await this.entitlements.plan(accountId)).limits[feature].unlimited) throw invalidField("feature", "unlimited");
     const gift = await this.prisma.$transaction(async (tx) => {
       const made = await tx.accountGift.create({ data: { accountId, feature, quantity, reason, message, givenById: actorId, givenAt: this.clock.now() }, select: { id: true } });
       if (feature === "aiCredits") await this.credits.addGift(tx, accountId, quantity, made.id);

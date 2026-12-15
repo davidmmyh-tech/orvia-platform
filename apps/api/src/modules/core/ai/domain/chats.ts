@@ -9,7 +9,6 @@ import { REDIS } from "@/infra/redis/redis.module";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
-import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
@@ -65,7 +64,6 @@ export class Chats {
     private readonly runner: AiRunner,
     private readonly feedback: OutputFeedbacks,
     private readonly flags: FeatureFlags,
-    private readonly entitlements: Entitlements,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly logger: PinoLogger,
@@ -93,7 +91,7 @@ export class Chats {
 
   /** A new conversation with its first message; the reply is asked for next. */
   async start(caller: Membership, userId: string, content: string): Promise<ChatConversationDto> {
-    await this.assertCanWrite(caller.accountId);
+    await this.assertCanWrite();
     const now = this.clock.now();
     const conversation = await this.prisma.chatConversation.create({
       data: { workspaceId: caller.workspaceId!, title: titleOf(content), createdById: userId, createdAt: now, updatedAt: now, messages: { create: { role: "user", content, authorId: userId, createdAt: now } } },
@@ -105,7 +103,7 @@ export class Chats {
 
   /** A message in a conversation; the reply is asked for next. */
   async send(caller: Membership, userId: string, conversationId: string, content: string): Promise<ChatMessageDto> {
-    await this.assertCanWrite(caller.accountId);
+    await this.assertCanWrite();
     await this.find(caller.workspaceId!, conversationId);
     const now = this.clock.now();
     const [message] = await this.prisma.$transaction([
@@ -130,7 +128,7 @@ export class Chats {
    */
   async reply(caller: Membership, conversationId: string): Promise<StartedReply> {
     const workspaceId = caller.workspaceId!;
-    await this.assertCanWrite(caller.accountId);
+    await this.assertCanWrite();
     await this.find(workspaceId, conversationId);
     const { name: workspaceName } = await this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true } });
     const lock = `chat-reply:${conversationId}`;
@@ -182,9 +180,8 @@ export class Chats {
     }
   }
 
-  private async assertCanWrite(accountId: string): Promise<void> {
+  private async assertCanWrite(): Promise<void> {
     if (!(await this.flags.isEnabled("ai_chat"))) throw closed();
-    await this.entitlements.assertPlan(accountId);
   }
 
   private async find(workspaceId: string, conversationId: string) {
