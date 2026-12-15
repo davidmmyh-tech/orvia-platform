@@ -78,13 +78,15 @@ export const workspacePrefix = (workspaceId: string): string => `workspaces/${wo
 
 /**
  * A file name safe to show and to put in a download header: the last path segment, control
- * characters and quotes removed, at most 120 characters. Null when nothing is left.
+ * characters and quotes removed, at most 120 characters. Its letters stay as they are in any
+ * script (Arabic included), in one composed form (NFC), and the cut never splits a character.
+ * Null when nothing is left.
  */
 export function cleanFileName(name: string | undefined | null): string | null {
   if (!name) return null;
-  const last = name.split(/[\\/]/).pop() ?? "";
+  const last = name.normalize("NFC").split(/[\\/]/).pop() ?? "";
   // eslint-disable-next-line no-control-regex
-  const cleaned = last.replace(/[\u0000-\u001f\u007f"<>|:*?]/g, "").trim().slice(0, 120);
+  const cleaned = Array.from(last.replace(/[\u0000-\u001f\u007f-\u009f"<>|:*?]/g, "").trim()).slice(0, 120).join("").trim();
   return cleaned === "" || cleaned === "." || cleaned === ".." ? null : cleaned;
 }
 

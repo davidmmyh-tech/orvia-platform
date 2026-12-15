@@ -1,4 +1,6 @@
 // First: real log lines are written, so the spec can check them for leaks.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { savedEnv } from "./customer-auth.env";
 import sharp from "sharp";
 import { ProviderUnavailable } from "@/infra/providers/provider-error";
@@ -72,6 +74,36 @@ describe("Files and storage (integration)", () => {
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.on("end", () => done(null, Buffer.concat(chunks)));
     });
+
+  describe("a file's name", () => {
+    it("stays as the person wrote it in Arabic, in the list, in search and on download", async () => {
+      const a = await setUp();
+      const name = "شعار المتجر الجديد.JPG";
+      const file = (await a.browser.upload(a.files, { kind: "photo" }, photo(name)).expect(201)).body.data;
+      expect(file.name).toBe(name);
+      expect((await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: file.id } })).originalName).toBe(name);
+      expect((await a.browser.get(`${a.files}?q=${encodeURIComponent("المتجر")}`).expect(200)).body.data.items).toMatchObject([{ id: file.id, name }]);
+      const download = await a.browser.get(`${a.files}/${file.id}/content?download=1`).expect(200);
+      expect(download.headers["content-disposition"]).toBe(`attachment; filename*=UTF-8''${encodeURIComponent("شعار المتجر الجديد.jpg")}`);
+    });
+
+    it("the repair migration restores names stored broken, and leaves every other name alone", async () => {
+      const a = await setUp();
+      const broken = (text: string) => Buffer.from(text, "utf8").toString("latin1");
+      const names = ["حقيبة جلدية.png", "summer tote.JPG", "café.png", "شعار.png"];
+      const ids: string[] = [];
+      for (const name of names) ids.push((await a.browser.upload(a.files, { kind: "photo" }, photo(name)).expect(201)).body.data.id);
+      // As the old reader stored them: the first as noise, and one cut in the middle of a letter.
+      await t.prisma.workspaceFile.update({ where: { id: ids[0]! }, data: { originalName: broken(names[0]!) } });
+      await t.prisma.workspaceFile.update({ where: { id: ids[3]! }, data: { originalName: broken(names[3]!).slice(0, 3) } });
+
+      const sql = readFileSync(join(process.cwd(), "prisma/migrations/20270101120000_repair_file_names/migration.sql"), "utf8");
+      await t.prisma.$executeRawUnsafe(sql);
+      await t.prisma.$executeRawUnsafe(sql);
+      const stored = await Promise.all(ids.map(async (id) => (await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id } })).originalName));
+      expect(stored).toEqual(["حقيبة جلدية.png", "summer tote.JPG", "café.png", broken(names[3]!).slice(0, 3)]);
+    });
+  });
 
   describe("uploading and reading", () => {
     it("stores a photo without its metadata, with a thumbnail, and counts both against storage", async () => {

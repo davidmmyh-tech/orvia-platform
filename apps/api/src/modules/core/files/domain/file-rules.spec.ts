@@ -48,6 +48,17 @@ describe("file rules", () => {
       expect(cleanFileName("حقيبة.png")).toBe("حقيبة.png");
     });
 
+    it("keeps a name's letters in any script, in one composed form, and never cuts a character in two", () => {
+      expect(cleanFileName("شعار المتجر الجديد.png")).toBe("شعار المتجر الجديد.png");
+      expect(cleanFileName("صورة ١٢ – نهائي (٢).JPG")).toBe("صورة ١٢ – نهائي (٢).JPG");
+      // A name typed on a Mac arrives decomposed: "é" as "e" and a combining accent.
+      expect(cleanFileName("cafe\u0301.png")).toBe("caf\u00e9.png");
+      expect(cleanFileName("أ\u0085ب.png")).toBe("أب.png");
+      const long = cleanFileName(`${"ع".repeat(119)}😀😀.png`)!;
+      expect(Array.from(long)).toHaveLength(120);
+      expect(long.endsWith("😀")).toBe(true);
+    });
+
     it("cuts a long name and gives null when nothing is left", () => {
       expect(cleanFileName(`${"a".repeat(300)}.png`)).toHaveLength(120);
       expect(cleanFileName("")).toBeNull();
