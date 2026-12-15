@@ -45,6 +45,8 @@ async function campaignWithTeam(page: Page, goal: string, letGo: string[], local
 
 test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
   test("an owner asks the Strategist for a plan, changes it and approves it; its first task runs and the campaign is being prepared", async ({ page }, testInfo) => {
+    // One journey with three waits on the worker (a first draft, a draft written again, the next task): more than the usual minute.
+    test.setTimeout(180_000);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 70");
     await campaignWithTeam(page, "Winter launch for the gift sets", ["Strategist"]);
     await expect(page.getByText("Draft", { exact: true })).toBeVisible();
