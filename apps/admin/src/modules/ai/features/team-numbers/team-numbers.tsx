@@ -16,7 +16,7 @@ const ROLE_NAMES: Record<RoleId, string> = {
   designer: "Designer",
 };
 
-/** Hiring, for staff (team-roles.md): how many workspaces hired a team, and each role. Counts only. */
+/** The teams, for staff (team-roles.md): how many workspaces have anyone on the team, and each role. Counts only. */
 export function TeamNumbers() {
   const numbers = useQuery(teamNumbersQuery);
   const data = numbers.data;
@@ -27,8 +27,9 @@ export function TeamNumbers() {
           <h2 className="text-lg font-semibold">The team's roles</h2>
         </CardTitle>
         <CardDescription>
-          Owners and admins hire roles for a workspace. Hiring costs nothing and no package limits it. Open while the
-          flag agents is on; off, the team page is hidden and hired roles stay saved.
+          Every workspace starts with the whole team; owners and admins let a role go and hire it back. It costs
+          nothing and no package limits it. Open while the flag agents is on; off, the team page is hidden and each
+          workspace's choices stay saved.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -47,7 +48,7 @@ export function TeamNumbers() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <StatCard label={`Workspaces with a team, of ${n(data.workspaces)}`} value={n(data.withTeam)} />
             {data.byRole.map(({ role, workspaces }) => (
-              <StatCard key={role} label={`Hired the ${ROLE_NAMES[role]}`} value={n(workspaces)} />
+              <StatCard key={role} label={`With the ${ROLE_NAMES[role]}`} value={n(workspaces)} />
             ))}
           </div>
         )}

@@ -9,6 +9,7 @@ import { AiSettingsPage } from "./features/ai-settings/ai-settings.page";
 import { BriefNumbers } from "./features/brief-numbers/brief-numbers";
 import { FeedbackItemDialog } from "./features/feedback-item/feedback-item.dialog";
 import { TeamNumbers } from "./features/team-numbers/team-numbers";
+import { TeamTasks } from "./features/team-tasks/team-tasks";
 import type { FeedbackFilter } from "./shared/ai-feedback.service";
 
 const aiRoute = createRoute({
@@ -31,6 +32,13 @@ const aiRoute = createRoute({
       />
       <BriefNumbers />
       <TeamNumbers />
+      <TeamTasks
+        accountLink={(accountId) => (
+          <Link to="/accounts/$accountId" params={{ accountId }} className="text-[13px] font-semibold text-brand-text underline underline-offset-4">
+            Open account
+          </Link>
+        )}
+      />
     </div>
   ),
 });

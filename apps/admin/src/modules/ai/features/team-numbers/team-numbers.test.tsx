@@ -24,9 +24,9 @@ describe("TeamNumbers", () => {
     renderWithApp(<TeamNumbers />);
     expect(await screen.findByText("Workspaces with a team, of 40")).toBeInTheDocument();
     expect(within(stat("Workspaces with a team, of 40")).getByText("22")).toBeInTheDocument();
-    expect(within(stat("Hired the Strategist")).getByText("20")).toBeInTheDocument();
-    expect(within(stat("Hired the Social manager")).getByText("9")).toBeInTheDocument();
-    expect(within(stat("Hired the Designer")).getByText("17")).toBeInTheDocument();
+    expect(within(stat("With the Strategist")).getByText("20")).toBeInTheDocument();
+    expect(within(stat("With the Social manager")).getByText("9")).toBeInTheDocument();
+    expect(within(stat("With the Designer")).getByText("17")).toBeInTheDocument();
   });
 
   it("says when the numbers could not be read, and reads them again on request", async () => {
@@ -36,6 +36,6 @@ describe("TeamNumbers", () => {
     expect(await screen.findByText("The team numbers could not be read.")).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Hired the Copywriter")).toBeInTheDocument();
+    expect(await screen.findByText("With the Copywriter")).toBeInTheDocument();
   });
 });
