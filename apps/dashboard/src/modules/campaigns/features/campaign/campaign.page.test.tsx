@@ -12,6 +12,7 @@ const campaign = (extra: object = {}) => ({
   title: "Winter launch",
   goal: "Winter launch: push the gift sets",
   conversationId: "c1",
+  state: "draft",
   summary: "",
   creditsUsed: 12,
   startedByName: "Test Owner",

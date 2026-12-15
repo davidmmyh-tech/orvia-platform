@@ -29,6 +29,10 @@ export const campaignsMessages = defineMessages("campaigns", {
     "start.goal.hint": "For example: launch the winter gift sets to gift buyers before the holidays.",
     "start.submit": "Start campaign",
     credits: "Credits used: {count}",
+    "state.draft": "Draft",
+    "state.preparing": "Being prepared",
+    "state.created": "Created",
+    plan: "Plan",
     "summary.open": "Summary",
     "summary.title": "Working summary",
     "summary.description":
@@ -71,6 +75,10 @@ export const campaignsMessages = defineMessages("campaigns", {
     "start.goal.hint": "مثال: إطلاق أطقم هدايا الشتاء لمشتري الهدايا قبل الأعياد.",
     "start.submit": "ابدأ الحملة",
     credits: "الرصيد المستخدم: {count}",
+    "state.draft": "مسودة",
+    "state.preparing": "قيد التجهيز",
+    "state.created": "تم إنشاؤها",
+    plan: "الخطة",
     "summary.open": "الملخص",
     "summary.title": "ملخص العمل",
     "summary.description":

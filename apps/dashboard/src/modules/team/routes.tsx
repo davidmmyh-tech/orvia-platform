@@ -1,6 +1,7 @@
 import { createRoute, redirect } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
 import { signedInRoute } from "@/root-route";
+import { PlanPage } from "./features/plan/plan.page";
 import { TeamPage } from "./features/roster/team.page";
 
 /**
@@ -23,4 +24,21 @@ const teamRoute = createRoute({
   },
 });
 
-export const teamRoutes = [teamRoute] as const;
+/** A campaign's plan (plan-and-tasks.md, Routes), behind the same flag. */
+const planRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/campaigns/$campaignId/plan",
+  beforeLoad: ({ context, params }) => {
+    if (!context.me.workspaces.some((w) => w.id === params.workspaceId)) throw redirect({ to: "/" });
+  },
+  component: function PlanRoute() {
+    const { workspaceId, campaignId } = planRoute.useParams();
+    return (
+      <FlagClosed flag="agents">
+        <PlanPage key={campaignId} workspaceId={workspaceId} campaignId={campaignId} />
+      </FlagClosed>
+    );
+  },
+});
+
+export const teamRoutes = [teamRoute, planRoute] as const;

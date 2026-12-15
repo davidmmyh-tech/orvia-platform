@@ -1,0 +1,56 @@
+import type { components } from "@orvia/api-client";
+import { api, unwrap } from "@/lib/api";
+
+/** API calls for a campaign's plan (plan-and-tasks.md). Hooks and queries call these, never `api` directly. */
+
+export type Plan = components["schemas"]["PlanDto"];
+export type PlanTask = components["schemas"]["PlanTaskDto"];
+export type TaskStatus = components["schemas"]["TaskStatus"];
+
+const at = (workspaceId: string, campaignId: string) => ({ params: { path: { workspaceId, campaignId } } });
+const task = (workspaceId: string, campaignId: string, taskId: string) => ({
+  params: { path: { workspaceId, campaignId, taskId } },
+});
+
+export async function getPlan(workspaceId: string, campaignId: string, signal?: AbortSignal): Promise<Plan> {
+  return unwrap(
+    await api.GET("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan", {
+      ...at(workspaceId, campaignId),
+      signal,
+    }),
+  );
+}
+
+/** Asks the Strategist for a plan: one AI action, which can take a minute. */
+export async function draftPlan(workspaceId: string, campaignId: string): Promise<Plan> {
+  return unwrap(
+    await api.POST("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan", at(workspaceId, campaignId)),
+  );
+}
+
+export async function editPlanTask(workspaceId: string, campaignId: string, taskId: string, what: string): Promise<Plan> {
+  return unwrap(
+    await api.PUT("/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}", {
+      ...task(workspaceId, campaignId, taskId),
+      body: { what },
+    }),
+  );
+}
+
+export async function removePlanTask(workspaceId: string, campaignId: string, taskId: string): Promise<Plan> {
+  return unwrap(
+    await api.DELETE(
+      "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}",
+      task(workspaceId, campaignId, taskId),
+    ),
+  );
+}
+
+export async function approvePlan(workspaceId: string, campaignId: string): Promise<Plan> {
+  return unwrap(
+    await api.POST(
+      "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/approve",
+      at(workspaceId, campaignId),
+    ),
+  );
+}

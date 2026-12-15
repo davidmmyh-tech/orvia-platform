@@ -39,6 +39,7 @@ const campaignRoute = createRoute({
     const account = useMe().accounts.find((a) => a.id === workspace.accountId)!;
     // Rating and reporting replies (output-feedback.md), while the flag is on.
     const feedbackOpen = useFlag("ai_feedback");
+    const planOpen = useFlag("agents");
     return (
       <CampaignPage
         // A campaign's page keeps nothing of the one before it.
@@ -46,6 +47,7 @@ const campaignRoute = createRoute({
         workspaceId={workspaceId}
         campaignId={campaignId}
         account={account}
+        planOpen={planOpen}
         replyActions={
           feedbackOpen
             ? (message, conversationId) => (

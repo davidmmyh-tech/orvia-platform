@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { CampaignStateBadge } from "../../shared/campaign-state-badge";
 import type { Me } from "@/lib/session";
 import { campaignsQuery } from "../../shared/campaigns-queries";
 import { StartCampaignDialog } from "./start-campaign.dialog";
@@ -96,6 +97,7 @@ export function CampaignsPage({ workspaceId, account }: { workspaceId: string; a
                     })}
                   </span>
                 </span>
+                <CampaignStateBadge state={campaign.state} />
                 <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
               </Link>
             </li>

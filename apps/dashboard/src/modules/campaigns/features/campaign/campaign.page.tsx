@@ -3,11 +3,12 @@ import { PageLoader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ListChecks } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { Me } from "@/lib/session";
 import { type ChatAccess, ChatPage } from "@/modules/chat";
+import { CampaignStateBadge } from "../../shared/campaign-state-badge";
 import { DeleteCampaignDialog } from "./delete-campaign.dialog";
 import { SummaryDialog } from "./summary.dialog";
 import { useCampaign } from "./use-campaign";
@@ -24,12 +25,15 @@ export function CampaignPage({
   campaignId,
   account,
   replyActions,
+  planOpen = false,
 }: {
   workspaceId: string;
   campaignId: string;
   account: Account;
   /** What a person can do with a saved reply (rating it), handed on to the chat. */
   replyActions?: ReplyActions;
+  /** The campaign's plan can be opened (the team is on). */
+  planOpen?: boolean;
 }) {
   const { t, locale } = useT();
   const { campaign, notFound, access, refresh, remove } = useCampaign(workspaceId, campaignId);
@@ -72,14 +76,25 @@ export function CampaignPage({
       <header className="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-2 lg:px-8">
         {back}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-semibold" dir="auto" title={data.goal}>
-            {data.title}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="truncate text-base font-semibold" dir="auto" title={data.goal}>
+              {data.title}
+            </h1>
+            <CampaignStateBadge state={data.state} />
+          </div>
           <p className="text-[13px] text-muted-foreground">
             {t("campaigns.credits", { count: formatNumber(data.creditsUsed, locale) })}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {planOpen && (
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/w/$workspaceId/campaigns/$campaignId/plan" params={{ workspaceId, campaignId }}>
+                <ListChecks aria-hidden />
+                {t("campaigns.plan")}
+              </Link>
+            </Button>
+          )}
           <SummaryDialog workspaceId={workspaceId} campaign={data} />
           {data.canDelete && (
             <DeleteCampaignDialog
