@@ -1,3 +1,7 @@
+/**
+ * Feature flags (docs/features/feature-flags-and-audit.md): one switch per key feature, read by any
+ * module through FeatureFlags.
+ */
 import { Module } from "@nestjs/common";
 import { FeatureFlags } from "./domain/feature-flags";
 

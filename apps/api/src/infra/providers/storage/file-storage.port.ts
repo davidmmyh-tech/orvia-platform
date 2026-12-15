@@ -1,3 +1,8 @@
+/**
+ * The file storage capability (docs/features/files-and-storage.md): one port, adapters chosen by
+ * config (`STORAGE_PROVIDER`). Keys are relative paths built from ids, never from a person's file
+ * name.
+ */
 import type { Readable } from "node:stream";
 import { ProviderRejected } from "../provider-error";
 

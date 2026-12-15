@@ -1,3 +1,7 @@
+/**
+ * Checks an entry's content against its schema in `@orvia/content`: loosely for a draft, fully before
+ * a publish. Problems come back as rule keys the apps translate.
+ */
 import { HttpStatus } from "@nestjs/common";
 import { type ContentKey, type ContentOf, contentSchemas, emptyStringPaths } from "@orvia/content/schemas";
 import { AppException } from "@/common/errors/app-exception";

@@ -1,3 +1,7 @@
+/**
+ * The trial settings form's rules, a section at a time (trial-and-limits.md). Mirrors the API's trial
+ * setting body. Pure.
+ */
 import { z } from "zod";
 import {
   EMPTY_LIMITS,

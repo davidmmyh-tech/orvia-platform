@@ -1,3 +1,4 @@
+/** Staff admins turn a feature flag on or off; the change is an audit event (feature-flags-and-audit.md). */
 import { Body, Controller, HttpStatus, Param, Put } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

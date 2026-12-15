@@ -1,3 +1,7 @@
+/**
+ * The admin's packages pages: the list, one package, the pricing text, the trial settings and add-on
+ * prices (packages-and-prices.md). Admins only.
+ */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { Button } from "@orvia/ui/ui/button";
 import { ArrowLeft, Gift, PackagePlus, Type } from "lucide-react";

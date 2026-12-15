@@ -1,3 +1,7 @@
+/**
+ * Retention rules of trials, limits, gifts and credits (data-retention.md): most go with the account;
+ * the credit ledger is kept.
+ */
 import { keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
 
 export const entitlementsRules = moduleRules("entitlements", [

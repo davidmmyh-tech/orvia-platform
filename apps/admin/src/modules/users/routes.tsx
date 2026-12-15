@@ -1,3 +1,7 @@
+/**
+ * The admin's customer pages: pending sign-ups, accounts, recovery requests and email suppressions
+ * (admin-views-bounces-and-recovery.md). Admins only.
+ */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { AccountBillingSection, AccountLimitsSection } from "@/modules/billing";
 import { signedInRoute } from "@/root-route";

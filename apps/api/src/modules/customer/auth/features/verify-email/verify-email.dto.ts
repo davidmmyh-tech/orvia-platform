@@ -1,3 +1,7 @@
+/**
+ * The body of a route that takes a link's token, and what a verified sign-up answers
+ * (sign-up-and-sign-in.md).
+ */
 import { ApiProperty } from "@nestjs/swagger";
 import { TokenField } from "@/modules/core/auth/auth.module";
 

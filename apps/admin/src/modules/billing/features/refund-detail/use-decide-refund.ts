@@ -1,3 +1,7 @@
+/**
+ * Approving or rejecting a refund request (subscriptions-and-payments.md, Refunds). Approving moves
+ * money, so it waits for the API.
+ */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAppForm } from "@orvia/api-client/form";
 import { useMutation } from "@tanstack/react-query";

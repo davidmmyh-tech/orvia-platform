@@ -1,3 +1,7 @@
+/**
+ * The owner reads what deleting the account deletes, schedules the deletion (14 days) and cancels it
+ * (deleting-accounts-and-users.md).
+ */
 import { Controller, Delete, Get, HttpCode, HttpStatus, Post } from "@nestjs/common";
 import { ApiCookieAuth, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

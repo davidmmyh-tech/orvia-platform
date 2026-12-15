@@ -1,3 +1,7 @@
+/**
+ * The account's members: listing them, setting a member's role and workspaces, removing someone, and
+ * leaving (members-and-workspaces.md).
+ */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

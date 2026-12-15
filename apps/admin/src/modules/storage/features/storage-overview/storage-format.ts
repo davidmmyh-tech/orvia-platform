@@ -1,3 +1,4 @@
+/** Turns the storage check's result into one line of text for the page. Pure. */
 import type { StorageCheck } from "../../shared/storage.service";
 
 /** What the last check found, in one line. Pure. */

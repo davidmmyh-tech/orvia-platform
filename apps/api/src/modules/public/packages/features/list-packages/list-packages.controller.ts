@@ -1,3 +1,7 @@
+/**
+ * The packages on sale with their prices, for the landing and the dashboard (packages-and-prices.md).
+ * Public.
+ */
 import { Controller, Get } from "@nestjs/common";
 import { ApiOperation, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";

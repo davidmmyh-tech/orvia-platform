@@ -1,3 +1,7 @@
+/**
+ * The choices the brief offers (categories, tones, goals, channels and the rest), its sections, and
+ * its caps, in the order the page shows them.
+ */
 import type {
   BriefCategory,
   BriefChannel,

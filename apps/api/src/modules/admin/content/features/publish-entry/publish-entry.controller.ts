@@ -1,3 +1,4 @@
+/** Staff publish an entry's draft as a new version, which queues a landing refresh (landing-cms.md). */
 import { Body, Controller, HttpStatus, Param, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

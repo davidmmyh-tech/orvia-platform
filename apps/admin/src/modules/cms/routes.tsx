@@ -1,3 +1,7 @@
+/**
+ * The admin's CMS pages (landing-cms.md): the entry list at `/cms` and one entry's editor at
+ * `/cms/$entryKey`.
+ */
 import { isContentKey } from "@orvia/content/schemas";
 import { Button } from "@orvia/ui/ui/button";
 import { createRoute, Link, notFound } from "@tanstack/react-router";

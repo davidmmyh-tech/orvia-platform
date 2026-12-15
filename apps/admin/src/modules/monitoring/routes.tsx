@@ -1,3 +1,7 @@
+/**
+ * The admin's monitoring pages: the server overview at `/monitoring` and the logs at
+ * `/monitoring/logs` (server-monitoring.md). Admins only.
+ */
 import { createRoute, redirect } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { ServerOverviewPage } from "./features/server-overview/server-overview.page";

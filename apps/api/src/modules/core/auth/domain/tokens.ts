@@ -1,3 +1,7 @@
+/**
+ * The tokens in emailed links: how long each kind lives, making one, and hashing it. Only the hash is
+ * stored.
+ */
 import { createHash, randomBytes } from "node:crypto";
 
 /** Verification links work 24 hours; reset and email-change links 1 hour. */

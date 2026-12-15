@@ -1,3 +1,7 @@
+/**
+ * The feedback list's filters, kept in the page address so a filtered list can be shared
+ * (output-feedback.md). Pure.
+ */
 import type { FeedbackFilter, FeedbackNumbers } from "../../shared/ai-feedback.service";
 import { REASONS } from "../../shared/feedback-labels";
 

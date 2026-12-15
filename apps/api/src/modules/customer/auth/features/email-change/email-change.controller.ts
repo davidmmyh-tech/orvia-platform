@@ -1,3 +1,7 @@
+/**
+ * The signed-in person asks to change their email, and opens the link sent to the new address
+ * (sign-up-and-sign-in.md).
+ */
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

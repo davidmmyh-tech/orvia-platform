@@ -1,3 +1,8 @@
+/**
+ * Subscriptions, payments, refunds and add-on purchases
+ * (docs/features/billing/subscriptions-and-payments.md), for the customer and admin groups and the
+ * worker's jobs.
+ */
 import { Module, type OnModuleInit } from "@nestjs/common";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { AccountLifecycle, AccountsModule } from "@/modules/core/accounts/accounts.module";

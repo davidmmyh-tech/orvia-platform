@@ -1,3 +1,4 @@
+/** Staff admins change a staff account's name, role or status (staff-login.md). */
 import { Body, Controller, Param, ParseUUIDPipe, Patch } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

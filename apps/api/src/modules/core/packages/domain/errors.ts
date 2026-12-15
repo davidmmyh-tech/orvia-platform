@@ -1,3 +1,4 @@
+/** The refusals of packages and prices, each with its `errorCode`. */
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";

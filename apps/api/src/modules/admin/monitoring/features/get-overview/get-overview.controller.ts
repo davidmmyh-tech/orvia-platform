@@ -1,3 +1,4 @@
+/** Staff admins read the server's health and performance now (server-monitoring.md). */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

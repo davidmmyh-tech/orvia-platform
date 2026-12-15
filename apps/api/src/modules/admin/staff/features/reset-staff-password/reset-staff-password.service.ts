@@ -1,3 +1,7 @@
+/**
+ * Sets a new password for a staff account and ends its sessions, from the admin or from the server's
+ * `staff:reset-password` script (staff-login.md).
+ */
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";

@@ -1,3 +1,4 @@
+/** The monitoring module's reads with their cache keys, and how often each is asked again. */
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { getOverview, type LogLevel, listLogs } from "./monitoring.service";
 

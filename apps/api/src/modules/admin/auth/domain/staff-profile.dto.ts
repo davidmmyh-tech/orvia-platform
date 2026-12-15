@@ -1,3 +1,4 @@
+/** The signed-in staff member as the admin app reads it: name, username and role (staff-login.md). */
 import { ApiProperty } from "@nestjs/swagger";
 import { StaffRole } from "@/generated/prisma/enums";
 

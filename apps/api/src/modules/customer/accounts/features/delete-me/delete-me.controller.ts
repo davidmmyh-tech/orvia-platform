@@ -1,3 +1,4 @@
+/** A person reads what deleting their user deletes, and deletes it (deleting-accounts-and-users.md). */
 import { Controller, Delete, Get, HttpCode, Res } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import type { Response } from "express";

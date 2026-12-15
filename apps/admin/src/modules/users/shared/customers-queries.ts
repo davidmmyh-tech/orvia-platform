@@ -1,3 +1,7 @@
+/**
+ * The users module's reads with their cache keys: accounts, one account, recovery requests and
+ * suppressions.
+ */
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import {

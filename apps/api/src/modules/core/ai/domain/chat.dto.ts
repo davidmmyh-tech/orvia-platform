@@ -1,3 +1,4 @@
+/** What the chat routes take and answer (docs/features/ai-and-chat.md, Routes): conversations, messages, and the events of a streamed reply. */
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsString, MaxLength, MinLength } from "class-validator";

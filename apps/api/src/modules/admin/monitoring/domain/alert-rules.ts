@@ -1,3 +1,7 @@
+/**
+ * The monitoring rules and how a sample is judged against one (server-monitoring.md): which number a
+ * rule watches, its limit, and whether it is breached. Pure.
+ */
 import type { MonitoringSample } from "./sample";
 
 /**

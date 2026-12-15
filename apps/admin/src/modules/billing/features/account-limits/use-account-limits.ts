@@ -1,3 +1,7 @@
+/**
+ * Data and actions for one account's limits: its plan and usage, overrides, the trial's end, gifts and
+ * the credit ledger (trial-and-limits.md). No markup.
+ */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAppForm } from "@orvia/api-client/form";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";

@@ -1,3 +1,7 @@
+/**
+ * The accept-invite form's rules: for a new person, a name and a new password typed twice. Mirrors the
+ * API's rules. Pure.
+ */
 import { z } from "zod";
 import {
   anyText,

@@ -1,3 +1,7 @@
+/**
+ * Someone who lost the owner's email asks to recover the account, and confirms the new address
+ * (admin-views-bounces-and-recovery.md). Public, and rate limited.
+ */
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiProperty, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";

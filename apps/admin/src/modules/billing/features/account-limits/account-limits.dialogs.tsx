@@ -1,3 +1,7 @@
+/**
+ * The dialogs of one account's limits: set or clear an override, change the trial's end, give or take
+ * back a gift (trial-and-limits.md, gifts.md). UI only.
+ */
 import { DatePicker } from "@orvia/ui/app/date-picker";
 import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";

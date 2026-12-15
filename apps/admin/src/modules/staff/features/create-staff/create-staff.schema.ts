@@ -1,3 +1,7 @@
+/**
+ * The new staff account form's rules (staff-login.md). An empty password is left out, so the API
+ * generates one. Pure.
+ */
 import { z } from "zod";
 import { displayName, optionalNewPassword, username } from "@/lib/form/fields";
 import { STAFF_ROLES } from "../../shared/staff-roles";

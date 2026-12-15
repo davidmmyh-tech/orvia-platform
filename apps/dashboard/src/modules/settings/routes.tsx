@@ -1,3 +1,7 @@
+/**
+ * The dashboard's settings page, `/settings/profile`: profile, password, email, accounts and deleting
+ * the user.
+ */
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { signedInRoute, useMe } from "@/root-route";
 import { ChangeEmailDialog } from "./features/change-email/change-email.dialog";

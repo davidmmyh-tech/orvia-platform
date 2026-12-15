@@ -1,3 +1,7 @@
+/**
+ * The staff password reset form's rules (staff-login.md). An empty password is left out, so the API
+ * generates one. Pure.
+ */
 import { z } from "zod";
 import { optionalNewPassword } from "@/lib/form/fields";
 

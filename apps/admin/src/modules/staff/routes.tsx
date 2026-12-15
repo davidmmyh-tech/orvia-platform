@@ -1,3 +1,4 @@
+/** The admin's staff page, `/staff` (staff-login.md). Admins only. */
 import { createRoute, redirect } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { CreateStaffDialog } from "./features/create-staff/create-staff.dialog";

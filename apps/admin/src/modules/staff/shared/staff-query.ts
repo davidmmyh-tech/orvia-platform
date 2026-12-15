@@ -1,3 +1,4 @@
+/** The staff list's read with its cache key, read again after any change. */
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { listStaff } from "./staff.service";

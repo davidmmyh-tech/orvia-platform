@@ -1,3 +1,7 @@
+/**
+ * Staff admins count what one retention rule would delete or clear now, without changing anything
+ * (data-retention.md).
+ */
 import { Controller, HttpCode, HttpStatus, Param, Post } from "@nestjs/common";
 import { ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

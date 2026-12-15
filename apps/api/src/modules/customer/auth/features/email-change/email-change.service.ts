@@ -1,3 +1,7 @@
+/**
+ * Changing a person's sign-in email (sign-up-and-sign-in.md): a link goes to the new address, and only
+ * opening it switches the address and tells the old one.
+ */
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";

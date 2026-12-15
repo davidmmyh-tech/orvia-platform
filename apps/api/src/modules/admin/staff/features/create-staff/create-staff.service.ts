@@ -1,3 +1,7 @@
+/**
+ * Creates a staff account, from the admin or from the server's `staff:create` script (staff-login.md).
+ * A service of its own because both callers use it.
+ */
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";

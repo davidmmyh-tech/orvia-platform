@@ -1,3 +1,4 @@
+/** The dialogs that approve or reject a refund request (subscriptions-and-payments.md, Refunds). UI only. */
 import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
 import { Button } from "@orvia/ui/ui/button";
 import {

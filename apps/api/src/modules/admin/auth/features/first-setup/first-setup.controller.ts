@@ -1,3 +1,7 @@
+/**
+ * Creating the first admin on a new server (first-time-setup.md). No sign-in: the setup token is the
+ * proof, and the routes close once an admin exists.
+ */
 import { Body, Controller, Get, HttpStatus, Post, Res } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

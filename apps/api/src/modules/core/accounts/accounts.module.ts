@@ -1,3 +1,8 @@
+/**
+ * Accounts, their members and their workspaces
+ * (docs/features/customer-accounts/members-and-workspaces.md): who is in an account with which role,
+ * the guards that check it on every account and workspace route, and deleting an account.
+ */
 import { Module } from "@nestjs/common";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { CustomerAuthModule } from "@/modules/core/auth/auth.module";

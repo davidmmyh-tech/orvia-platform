@@ -1,3 +1,4 @@
+/** Staff publish an older version of an entry again, as a new version (landing-cms.md). */
 import { Controller, HttpStatus, Param, ParseIntPipe, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

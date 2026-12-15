@@ -1,3 +1,7 @@
+/**
+ * The signed-in person with their accounts, workspaces and each account's plan and usage: what the
+ * dashboard loads first (sign-up-and-sign-in.md).
+ */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

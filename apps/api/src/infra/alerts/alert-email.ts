@@ -1,3 +1,7 @@
+/**
+ * The email staff admins get for an alert: its subject and text by kind, with amounts in US dollars.
+ * English only, like the admin.
+ */
 import type { StaffAlertKindName } from "./staff-alerts";
 
 const usd = (microUsd: unknown): string => (typeof microUsd === "number" ? `$${(microUsd / 1_000_000).toFixed(2)}` : "an unknown amount");

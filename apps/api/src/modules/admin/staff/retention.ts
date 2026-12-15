@@ -1,3 +1,7 @@
+/**
+ * Retention rules of staff accounts (data-retention.md): kept, because a staff member's name is the
+ * author of what they published, priced or decided.
+ */
 import { keep, moduleRules } from "@/infra/retention/retention-rule";
 
 export const staffRules = moduleRules("staff", [

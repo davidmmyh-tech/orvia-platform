@@ -1,3 +1,4 @@
+/** Opening the verification link, which completes the sign-up (sign-up-and-sign-in.md). Public. */
 import { Body, Controller, HttpCode, Post, Res } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";

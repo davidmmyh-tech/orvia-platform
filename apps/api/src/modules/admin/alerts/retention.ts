@@ -1,3 +1,4 @@
+/** Retention rules of staff alerts (data-retention.md): an alert is deleted 12 months after it was raised. */
 import { age, moduleRules } from "@/infra/retention/retention-rule";
 
 export const alertsRules = moduleRules("alerts", [

@@ -1,3 +1,7 @@
+/**
+ * Pure rules of add-on prices (add-ons-and-credits.md): the caps, reading the stored prices, and an
+ * order's total. A missing or malformed price reads as not sold, so it never charges a wrong amount.
+ */
 import type { PriceRegion } from "@/generated/prisma/enums";
 import { ADD_ON_FEATURES, type AddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 

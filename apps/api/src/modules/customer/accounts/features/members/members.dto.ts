@@ -1,3 +1,7 @@
+/**
+ * A member as the API answers it, and the bodies that set a role and a member's workspaces
+ * (members-and-workspaces.md).
+ */
 import { ApiProperty } from "@nestjs/swagger";
 import { IsIn } from "class-validator";
 import { AccountRole } from "@/generated/prisma/enums";

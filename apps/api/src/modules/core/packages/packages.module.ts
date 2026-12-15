@@ -1,3 +1,8 @@
+/**
+ * Packages, their prices, add-on prices and the trial settings
+ * (docs/features/billing/packages-and-prices.md), read by the public list, by billing and by
+ * entitlements.
+ */
 import { Module } from "@nestjs/common";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { ContentModule } from "@/modules/core/content/content.module";

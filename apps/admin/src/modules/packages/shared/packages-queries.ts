@@ -1,3 +1,4 @@
+/** The packages module's reads with their cache keys, and what is read again after a save. */
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { getAddOnPrices, getPackage, getPricingText, getTrialSettings, getVatNotes, listPackages, type Package } from "./packages.service";

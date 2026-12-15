@@ -1,3 +1,4 @@
+/** Staff admins read the open alerts, for the banner on every admin page (staff-alerts.md). */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

@@ -1,3 +1,7 @@
+/**
+ * Lost owner recovery (docs/features/customer-accounts/admin-views-bounces-and-recovery.md): requests,
+ * linking one to an account, approving and rejecting.
+ */
 import { Module } from "@nestjs/common";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { CustomerAuthModule } from "@/modules/core/auth/auth.module";

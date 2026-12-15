@@ -1,3 +1,4 @@
+/** The admin's feature flags page, `/flags` (feature-flags-and-audit.md). Admins only. */
 import { createRoute, redirect } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { FlagListPage } from "./features/flag-list/flag-list.page";

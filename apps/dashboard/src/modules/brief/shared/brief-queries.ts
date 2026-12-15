@@ -1,3 +1,4 @@
+/** The brief's reads, with their cache keys. */
 import { queryOptions } from "@tanstack/react-query";
 import { getBrief } from "./brief.service";
 

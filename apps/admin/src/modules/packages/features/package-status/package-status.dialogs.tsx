@@ -1,3 +1,7 @@
+/**
+ * The dialogs that publish, hide, delete and restore a package, and what a refusal says
+ * (packages-and-prices.md). UI only.
+ */
 import { errorText } from "@/lib/error-text";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";

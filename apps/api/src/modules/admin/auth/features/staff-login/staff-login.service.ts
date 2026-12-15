@@ -1,3 +1,7 @@
+/**
+ * Checks a staff username and password and opens a session (staff-login.md). Every failure answers the
+ * same way, so nothing tells a guesser which part was wrong.
+ */
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";

@@ -1,3 +1,7 @@
+/**
+ * Ends the staff session and clears its cookie (staff-login.md). Public, so an expired session can
+ * still sign out.
+ */
 import { Controller, HttpCode, Post, Req, Res } from "@nestjs/common";
 import { ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";

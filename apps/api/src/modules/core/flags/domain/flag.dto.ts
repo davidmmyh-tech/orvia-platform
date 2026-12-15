@@ -1,3 +1,4 @@
+/** A feature flag as the API answers it, and the body that sets one (feature-flags-and-audit.md). */
 import { ApiProperty } from "@nestjs/swagger";
 import { IsBoolean } from "class-validator";
 import { FLAG_KEYS, type FlagKey } from "./flag-registry";

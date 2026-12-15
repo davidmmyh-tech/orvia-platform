@@ -1,3 +1,7 @@
+/**
+ * What may be uploaded, checked before any byte is sent: the types, the size of one file, how many at
+ * once, and whether they fit in the storage left. Mirrors the API's file rules. Pure.
+ */
 import type { UploadKind } from "./brand.service";
 
 /**

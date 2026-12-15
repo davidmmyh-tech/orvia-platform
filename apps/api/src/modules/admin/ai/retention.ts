@@ -1,3 +1,4 @@
+/** Retention rules of staff's AI module (data-retention.md): the AI settings row is kept. */
 import { keep, moduleRules } from "@/infra/retention/retention-rule";
 
 export const adminAiRules = moduleRules("admin-ai", [

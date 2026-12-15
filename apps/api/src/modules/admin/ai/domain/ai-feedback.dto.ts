@@ -1,3 +1,7 @@
+/**
+ * What staff's feedback routes take and answer (output-feedback.md): the list and its filters, one
+ * item with the output it is about, the review, and the numbers.
+ */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from "class-validator";

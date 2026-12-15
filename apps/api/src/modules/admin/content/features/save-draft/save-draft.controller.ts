@@ -1,3 +1,7 @@
+/**
+ * Staff save an entry's draft over the version they loaded; a save by someone else since is a conflict
+ * (landing-cms.md).
+ */
 import { Body, Controller, Param, Put } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

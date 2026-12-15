@@ -1,3 +1,4 @@
+/** The signed-in person changes their name, language or password (sign-up-and-sign-in.md). */
 import { Body, Controller, HttpCode, Patch, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiPropertyOptional, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";

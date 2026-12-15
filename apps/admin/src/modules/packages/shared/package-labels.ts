@@ -1,3 +1,7 @@
+/**
+ * Words and badge tones for packages: statuses, regions, periods, limits, and what publishing still
+ * needs. English only: the admin has no catalogs.
+ */
 import type { BillingPeriod, PriceRegion } from "@orvia/content/billing";
 import type { PackageStatus } from "./packages.service";
 

@@ -1,3 +1,7 @@
+/**
+ * What the monitoring routes answer (server-monitoring.md): the process, the host, the database,
+ * requests by route, the alert rules and the samples of the chart.
+ */
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";

@@ -1,3 +1,4 @@
+/** The filters of staff's payments list (subscriptions-and-payments.md). */
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";

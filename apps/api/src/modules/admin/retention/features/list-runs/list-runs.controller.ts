@@ -1,3 +1,4 @@
+/** Staff admins read the history of retention runs, newest first, a page at a time (data-retention.md). */
 import { Controller, Get, HttpStatus, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { AppException } from "@/common/errors/app-exception";

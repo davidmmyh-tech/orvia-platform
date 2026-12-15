@@ -1,3 +1,7 @@
+/**
+ * Retention rules of email records (data-retention.md): a suppression is kept, as a hash, so a bounced
+ * address is never emailed again.
+ */
 import { keep, moduleRules } from "@/infra/retention/retention-rule";
 
 export const notificationsRules = moduleRules("notifications", [

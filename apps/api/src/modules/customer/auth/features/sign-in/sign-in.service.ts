@@ -1,3 +1,7 @@
+/**
+ * Checks an email and password and opens a session (sign-up-and-sign-in.md). Repeated failures are
+ * slowed down, and every failure answers the same way.
+ */
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { DailyCounters } from "@/infra/metrics/daily-counters";

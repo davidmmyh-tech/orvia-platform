@@ -1,3 +1,4 @@
+/** Reads the machine the API runs on: memory, load and disk (server-monitoring.md). */
 import { statfs } from "node:fs/promises";
 import os from "node:os";
 

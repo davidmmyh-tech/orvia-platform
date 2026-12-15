@@ -1,3 +1,7 @@
+/**
+ * Resetting a forgotten password (sign-up-and-sign-in.md). Asking answers the same whether the email
+ * has a user or not; setting the password ends every session and does not sign in.
+ */
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { PasswordHasher } from "@/common/security/password";

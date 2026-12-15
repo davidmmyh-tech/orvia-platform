@@ -1,3 +1,7 @@
+/**
+ * The signed-in person gives their password again before something that cannot be undone
+ * (sign-up-and-sign-in.md). Rate limited.
+ */
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";

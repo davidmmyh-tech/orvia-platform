@@ -1,3 +1,7 @@
+/**
+ * The landing's content (docs/features/landing-cms.md): entries, their published versions, and the
+ * refresh that tells the landing to read them again.
+ */
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { ContentEntries } from "./domain/content-entries";

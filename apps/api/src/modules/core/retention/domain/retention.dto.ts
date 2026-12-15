@@ -1,3 +1,7 @@
+/**
+ * What the retention routes answer (data-retention.md): a rule as staff see it, a run, and the
+ * overview. The shapes are here so the admin group and the worker agree on them.
+ */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";

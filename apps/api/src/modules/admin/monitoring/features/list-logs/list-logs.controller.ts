@@ -1,3 +1,4 @@
+/** Staff admins read the API's recent log lines (server-monitoring.md). */
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

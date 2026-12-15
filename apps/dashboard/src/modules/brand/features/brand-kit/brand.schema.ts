@@ -1,3 +1,7 @@
+/**
+ * The brand kit forms' rules: a colour, the fonts, a photo's details (brand-assets.md). Mirrors the
+ * API's brand bodies. Pure.
+ */
 import { z } from "zod";
 import type {
   BrandColor,

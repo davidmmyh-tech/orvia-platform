@@ -1,3 +1,7 @@
+/**
+ * Validation shared by every body that carries a password or a link's token: a new password (12 to 128
+ * characters), the current one, a token.
+ */
 import { applyDecorators } from "@nestjs/common";
 import { ApiProperty } from "@nestjs/swagger";
 import { IsString, MaxLength, MinLength } from "class-validator";

@@ -1,3 +1,7 @@
+/**
+ * An audit event as staff read it, the page of them, and the filters of the list
+ * (feature-flags-and-audit.md).
+ */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from "class-validator";

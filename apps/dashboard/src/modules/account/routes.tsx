@@ -1,3 +1,7 @@
+/**
+ * The dashboard's account pages: members, workspaces, settings and deletion, under
+ * `/accounts/$accountId` (members-and-workspaces.md, Routes). Who may open each is checked here.
+ */
 import { createRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { FlagGate } from "@/lib/flag-gate";
 import { useT } from "@/lib/i18n";

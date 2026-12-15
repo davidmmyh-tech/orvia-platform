@@ -1,3 +1,4 @@
+/** Staff admins list every feature flag with its state (feature-flags-and-audit.md). */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

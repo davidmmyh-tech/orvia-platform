@@ -1,3 +1,7 @@
+/**
+ * An account export as the API answers it: its status, when it is ready and until when it can be
+ * downloaded (files-and-storage.md).
+ */
 import { ApiProperty } from "@nestjs/swagger";
 import { AccountExportStatus } from "@/generated/prisma/enums";
 

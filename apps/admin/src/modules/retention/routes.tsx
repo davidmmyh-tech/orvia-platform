@@ -1,3 +1,4 @@
+/** The admin's retention page, `/retention` (data-retention.md). Admins only. */
 import { createRoute, Link, redirect } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { DryRunRuleButton } from "./features/dry-run-rule/dry-run-rule.button";

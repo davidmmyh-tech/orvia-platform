@@ -1,3 +1,7 @@
+/**
+ * Staff admins read the audit trail, newest first, filtered by target or actor
+ * (feature-flags-and-audit.md).
+ */
 import { Controller, Get, Query } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

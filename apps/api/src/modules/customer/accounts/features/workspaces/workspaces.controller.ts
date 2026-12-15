@@ -1,3 +1,7 @@
+/**
+ * The account's owner and admins add, rename and delete workspaces (members-and-workspaces.md).
+ * Deleting needs a recent password.
+ */
 import { Body, Controller, Delete, HttpCode, HttpStatus, Patch, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

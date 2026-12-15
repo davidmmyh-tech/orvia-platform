@@ -1,3 +1,4 @@
+/** The signed-in staff member, read by the admin app when it opens (staff-login.md). */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

@@ -1,3 +1,7 @@
+/**
+ * The rules of an account's members (members-and-workspaces.md): who may change whom, what a role
+ * opens, removing and leaving. The owner is never changed or removed: ownership never moves.
+ */
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";

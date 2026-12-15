@@ -1,3 +1,7 @@
+/**
+ * What creating a staff account takes, and the answer that carries the generated password once
+ * (staff-login.md).
+ */
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsEnum, IsString, Matches, MaxLength, MinLength } from "class-validator";

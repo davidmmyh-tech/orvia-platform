@@ -1,3 +1,4 @@
+/** Signing up, and sending the verification link again (sign-up-and-sign-in.md). Public, and rate limited. */
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";

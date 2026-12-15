@@ -1,3 +1,4 @@
+/** What sign-up takes, and the body of the routes that take only an email (sign-up-and-sign-in.md). */
 import { ApiProperty } from "@nestjs/swagger";
 import { IsEmail, IsIn, IsISO31661Alpha2, IsString, MaxLength, MinLength } from "class-validator";
 import { Locale } from "@/generated/prisma/enums";

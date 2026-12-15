@@ -1,3 +1,4 @@
+/** Signing in, signing out, and signing out everywhere (sign-up-and-sign-in.md). */
 import { Body, Controller, HttpCode, Post, Req, Res } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

@@ -1,3 +1,7 @@
+/**
+ * Customer emails (docs/features/customer-accounts/README.md, Emails): modules ask Notifications to
+ * send; a job sends through the email port and respects suppressions.
+ */
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { EmailSuppressions } from "./domain/email-suppressions";

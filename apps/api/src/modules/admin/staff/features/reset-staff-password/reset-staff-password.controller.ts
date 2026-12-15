@@ -1,3 +1,7 @@
+/**
+ * Staff admins set a new password for a staff account; it is shown once and that person's sessions end
+ * (staff-login.md).
+ */
 import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

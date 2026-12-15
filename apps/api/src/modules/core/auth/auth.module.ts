@@ -1,3 +1,7 @@
+/**
+ * Customer sign-in for every caller group (docs/features/customer-accounts/sign-up-and-sign-in.md):
+ * the session, the guard on customer routes, link tokens, and completing a sign-up.
+ */
 import { Module } from "@nestjs/common";
 import { PasswordHasher } from "@/common/security/password";
 import { FlagsModule } from "@/modules/core/flags/flags.module";

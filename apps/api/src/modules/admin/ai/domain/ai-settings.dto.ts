@@ -1,3 +1,4 @@
+/** What staff's AI settings routes take and answer (docs/features/ai-and-chat.md, Admin): the settings, the model's prices, the gate's state and the numbers to watch. */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsInt, IsString, Matches, Max, MaxLength, Min, ValidateIf } from "class-validator";
 

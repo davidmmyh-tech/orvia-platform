@@ -1,3 +1,7 @@
+/**
+ * The sign-up form's rules. Mirrors the API's register body; the page's language is sent with it, for
+ * the emails. Pure.
+ */
 import { z } from "zod";
 import {
   email,

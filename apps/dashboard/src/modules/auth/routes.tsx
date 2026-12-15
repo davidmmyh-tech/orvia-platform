@@ -1,3 +1,7 @@
+/**
+ * The dashboard's signed-out pages: sign-in, sign-up, the email links, the invite and account recovery
+ * (sign-up-and-sign-in.md, Routes). A signed-in person is sent on.
+ */
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { queryClient } from "@/lib/api";
 import { meQuery, safeRedirect } from "@/lib/session";

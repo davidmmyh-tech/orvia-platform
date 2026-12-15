@@ -1,3 +1,7 @@
+/**
+ * The signed-in owner says a recovery request for their account was not them, which stops it
+ * (admin-views-bounces-and-recovery.md).
+ */
 import { Controller, Delete, HttpCode, HttpStatus } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { AppException } from "@/common/errors/app-exception";

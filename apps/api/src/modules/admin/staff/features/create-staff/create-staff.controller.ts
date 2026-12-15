@@ -1,3 +1,4 @@
+/** Staff admins create a staff account; the generated password is shown once (staff-login.md). */
 import { Body, Controller, HttpStatus, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

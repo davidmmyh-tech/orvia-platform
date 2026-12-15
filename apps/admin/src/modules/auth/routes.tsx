@@ -1,3 +1,7 @@
+/**
+ * The admin's signed-out pages: `/login` and first-time setup at `/setup` (staff-login.md,
+ * first-time-setup.md).
+ */
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { queryClient } from "@/lib/api";
 import { safeRedirect, sessionQuery } from "@/lib/session";

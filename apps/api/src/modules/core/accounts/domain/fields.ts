@@ -1,3 +1,4 @@
+/** Validation shared by the bodies that carry workspaces: a list of workspace ids, and a workspace's name. */
 import { applyDecorators } from "@nestjs/common";
 import { ApiProperty } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsString, IsUUID, Matches, MaxLength, MinLength } from "class-validator";

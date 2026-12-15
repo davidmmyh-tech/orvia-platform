@@ -1,3 +1,7 @@
+/**
+ * The review form of one feedback item: the status staff set and their internal note
+ * (output-feedback.md). Pure.
+ */
 import { z } from "zod";
 
 export const MAX_STAFF_NOTE = 2000;

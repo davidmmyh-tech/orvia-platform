@@ -1,3 +1,4 @@
+/** The billing module's reads with their cache keys, and what is read again after a change. */
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import {

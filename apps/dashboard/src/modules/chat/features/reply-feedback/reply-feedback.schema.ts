@@ -1,3 +1,4 @@
+/** The report form of a reply: the reasons offered and an optional note (output-feedback.md). Pure. */
 import { z } from "zod";
 import type { FeedbackReason } from "../../shared/chat.service";
 

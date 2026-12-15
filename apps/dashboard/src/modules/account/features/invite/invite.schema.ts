@@ -1,3 +1,4 @@
+/** The invite form's rules: an email and the workspaces it opens. Mirrors the API's invite body. */
 import { z } from "zod";
 import { email, pickedIds } from "@/lib/form/fields";
 

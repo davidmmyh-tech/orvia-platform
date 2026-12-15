@@ -1,3 +1,7 @@
+/**
+ * The refusals of the accounts module, each with its `errorCode`. One place, so the same refusal
+ * always answers the same way.
+ */
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";

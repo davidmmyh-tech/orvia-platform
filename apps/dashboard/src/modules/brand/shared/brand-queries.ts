@@ -1,3 +1,7 @@
+/**
+ * The brand module's reads with their cache keys, and what is read again after the brand or its files
+ * change.
+ */
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { meQuery } from "@/lib/session";

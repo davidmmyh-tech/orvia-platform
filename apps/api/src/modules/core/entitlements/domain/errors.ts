@@ -1,3 +1,7 @@
+/**
+ * The refusals of limits and credits, each with its `errorCode` and details: a limit reached, no plan,
+ * storage full, credits used up.
+ */
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";

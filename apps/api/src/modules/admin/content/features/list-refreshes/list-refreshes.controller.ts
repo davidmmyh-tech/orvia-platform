@@ -1,3 +1,4 @@
+/** Any staff member reads the latest landing refreshes and how each ended (landing-cms.md). */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

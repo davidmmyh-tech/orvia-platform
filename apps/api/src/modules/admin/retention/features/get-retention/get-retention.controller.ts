@@ -1,3 +1,7 @@
+/**
+ * Staff admins read every retention rule with its last runs, and whether the daily run is paused
+ * (data-retention.md).
+ */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

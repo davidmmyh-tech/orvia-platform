@@ -1,3 +1,4 @@
+/** What inviting someone takes, and an open invite as the API answers it (members-and-workspaces.md). */
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsEmail, MaxLength } from "class-validator";

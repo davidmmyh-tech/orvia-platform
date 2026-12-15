@@ -1,3 +1,7 @@
+/**
+ * A staff alert as the admin reads it: its kind, with numbers and codes only; the admin has the text
+ * for each kind (staff-alerts.md).
+ */
 import { ApiProperty } from "@nestjs/swagger";
 import type { StaffAlert } from "@/generated/prisma/client";
 import { STAFF_ALERT_KINDS, type StaffAlertKindName } from "@/infra/alerts/alerts.module";

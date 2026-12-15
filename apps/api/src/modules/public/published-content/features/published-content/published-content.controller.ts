@@ -1,3 +1,7 @@
+/**
+ * What the landing reads: the latest published version of every entry (landing-cms.md). Public, cached
+ * for a minute.
+ */
 import { Controller, Get } from "@nestjs/common";
 import { ApiNotFoundResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";

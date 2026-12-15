@@ -1,3 +1,7 @@
+/**
+ * Staff sign in with a username and password and get the session cookie (staff-login.md). Public, and
+ * rate limited.
+ */
 import { Body, Controller, HttpCode, Post, Res } from "@nestjs/common";
 import {
   ApiBadRequestResponse,

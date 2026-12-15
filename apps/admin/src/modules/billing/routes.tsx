@@ -1,3 +1,7 @@
+/**
+ * The admin's billing pages: payments at `/billing/payments`, refund requests at `/billing/refunds`
+ * and one request (subscriptions-and-payments.md). Admins only.
+ */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { PaymentsPage } from "./features/payments/payments.page";

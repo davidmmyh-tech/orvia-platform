@@ -1,3 +1,4 @@
+/** Any staff member lists the CMS entries, in the order of the landing (landing-cms.md). */
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

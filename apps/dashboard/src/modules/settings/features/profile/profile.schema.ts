@@ -1,3 +1,4 @@
+/** The profile form's rules: a name and a language. Mirrors the API's profile body. */
 import { z } from "zod";
 import { personName } from "@/lib/form/fields";
 

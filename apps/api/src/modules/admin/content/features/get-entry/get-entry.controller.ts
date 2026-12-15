@@ -1,3 +1,4 @@
+/** Any staff member reads one CMS entry with its draft (landing-cms.md). */
 import { Controller, Get, Param } from "@nestjs/common";
 import { ApiCookieAuth, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import type { ContentKey } from "@orvia/content/schemas";

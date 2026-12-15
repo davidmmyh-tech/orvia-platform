@@ -26,16 +26,16 @@ export { aiRules } from "./retention";
 export { Chats } from "./domain/chats";
 export { FeedbackEvent } from "./domain/ai.events";
 
-/**
- * AI actions and the workspace chat (docs/features/ai-and-chat.md). Every AI action runs through
- * AiRunner: the text model is the TEXT_MODEL port, chosen by config, so the provider is switched
- * without touching this module.
- */
 // For this module's features in the caller groups.
 export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
 export { GiveOutputFeedbackDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
 export { OutputFeedbacks } from "./domain/output-feedback";
 
+/**
+ * AI actions and the workspace chat (docs/features/ai-and-chat.md). Every AI action runs through
+ * AiRunner: the text model is the TEXT_MODEL port, chosen by config, so the provider is switched
+ * without touching this module.
+ */
 @Module({
   imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule],
   providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, OutputFeedbacks],

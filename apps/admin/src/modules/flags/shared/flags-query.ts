@@ -1,3 +1,7 @@
+/**
+ * The flag list's read, and the name and description of each flag. A new flag in the API fails the
+ * typecheck here until it has text.
+ */
 import { queryOptions } from "@tanstack/react-query";
 import { type FlagKey, listFlags } from "./flags.service";
 

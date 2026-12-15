@@ -1,3 +1,4 @@
+/** Staff admins look up the sign-ups still waiting for one email address (sign-up-and-sign-in.md). */
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

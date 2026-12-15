@@ -1,3 +1,7 @@
+/**
+ * The daily retention run and its history (docs/features/data-retention.md). The rules themselves are
+ * declared by each module; the runner is in infra/retention.
+ */
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { RetentionRunner } from "@/infra/retention/retention-runner";

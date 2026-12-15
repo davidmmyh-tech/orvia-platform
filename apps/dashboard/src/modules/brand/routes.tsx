@@ -1,3 +1,7 @@
+/**
+ * The dashboard's brand pages: the brand kit at `/w/$workspaceId/brand` and the files at
+ * `/w/$workspaceId/files` (brand-assets.md, Routes).
+ */
 import { createRoute, redirect } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
 import { storageUse } from "@/lib/limits";

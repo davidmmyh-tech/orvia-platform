@@ -1,3 +1,7 @@
+/**
+ * The signed-in session in the dashboard: the `me` read every page uses, signing out, where to go
+ * after sign-in, and the workspace opened last.
+ */
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "./api";
 import { getMe, logout, type Me } from "./session.service";

@@ -1,3 +1,7 @@
+/**
+ * Completes a sign-up when its link is opened (sign-up-and-sign-in.md): creates the user, the account
+ * and its first workspace, and signs the person in.
+ */
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { DailyCounters } from "@/infra/metrics/daily-counters";

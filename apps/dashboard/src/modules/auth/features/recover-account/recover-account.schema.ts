@@ -1,3 +1,7 @@
+/**
+ * The recover-account form's rules, a section at a time (admin-views-bounces-and-recovery.md). Mirrors
+ * the API's request body. Pure.
+ */
 import { z } from "zod";
 import { email, personName } from "@/lib/form/fields";
 import type { Locale, RecoveryAnswers, RecoveryRequestBody } from "../../shared/auth.service";

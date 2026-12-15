@@ -1,3 +1,7 @@
+/**
+ * Staff admins verify a sign-up by hand, after confirming another way that the person owns the address
+ * (sign-up-and-sign-in.md).
+ */
 import { Controller, HttpStatus, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";

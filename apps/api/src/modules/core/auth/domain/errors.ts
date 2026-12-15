@@ -1,3 +1,7 @@
+/**
+ * The refusals of sign-up and sign-in, each with its `errorCode`. A bad link and bad credentials each
+ * have one answer, so nothing is revealed.
+ */
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";

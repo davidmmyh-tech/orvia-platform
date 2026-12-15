@@ -1,3 +1,4 @@
+/** The admin's AI pages: the settings (`/ai`, admins) and feedback on outputs (`/ai/feedback`, admins and editors). */
 import { Button } from "@orvia/ui/ui/button";
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, MessageSquareWarning } from "lucide-react";

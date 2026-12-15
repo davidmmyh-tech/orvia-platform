@@ -1,3 +1,4 @@
+/** Retention rules of the flags module (data-retention.md): flags are kept, one current row each. */
 import { keep, moduleRules } from "@/infra/retention/retention-rule";
 
 export const flagsRules = moduleRules("flags", [
