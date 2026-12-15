@@ -59,6 +59,26 @@ describe("Workspace brief (integration)", () => {
     await t.prisma.creditBalance.create({ data: { accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
   }
 
+  describe("the brand's name", () => {
+    it("is the workspace's name until one is saved in the business section, and again once it is cleared", async () => {
+      const a = await setUp();
+      const workspaceName = a.workspaces[0]!.name;
+      expect((await a.browser.get(a.brief).expect(200)).body.data.brandName).toBe(workspaceName);
+      expect((await a.browser.put(`${a.brief}/business`, BUSINESS).expect(200)).body.data).toMatchObject({ brandName: workspaceName, business: { name: null } });
+
+      const named = (await a.browser.put(`${a.brief}/business`, { ...BUSINESS, name: "  Test  Brand 1 " }).expect(200)).body.data;
+      expect(named).toMatchObject({ brandName: "Test Brand 1", business: { name: "Test Brand 1" } });
+      // Renaming the workspace does not change a name that was given.
+      await t.prisma.workspace.update({ where: { id: a.workspaceId }, data: { name: "Test Business 77" } });
+      expect((await a.browser.get(a.brief).expect(200)).body.data.brandName).toBe("Test Brand 1");
+
+      for (const name of ["   ", null]) {
+        expect((await a.browser.put(`${a.brief}/business`, { ...BUSINESS, name }).expect(200)).body.data).toMatchObject({ brandName: "Test Business 77", business: { name: null } });
+      }
+      expect((await a.browser.put(`${a.brief}/business`, { ...BUSINESS, name: "x".repeat(81) }).expect(400)).body.details).toEqual([{ field: "name", rule: "maxLength" }]);
+    });
+  });
+
   describe("reading and saving", () => {
     it("starts empty; the owner saves a section at a time; it is ready once the business, a product, the audience and the voice are done", async () => {
       const a = await setUp();
@@ -68,7 +88,7 @@ describe("Workspace brief (integration)", () => {
 
       // Texts are cleaned; lists lose their empty and repeated items.
       const saved = (await a.browser.put(`${a.brief}/business`, BUSINESS).expect(200)).body.data;
-      expect(saved.business).toEqual({ ...BUSINESS, offer: "Handmade leather bags" });
+      expect(saved.business).toEqual({ ...BUSINESS, name: null, offer: "Handmade leather bags" });
       expect(saved).toMatchObject({ ready: false, done: { business: true, products: false } });
       await a.browser.put(`${a.brief}/audience`, AUDIENCE).expect(200);
       expect((await a.browser.put(`${a.brief}/voice`, VOICE).expect(200)).body.data.voice.wordsToUse).toEqual(["handmade"]);

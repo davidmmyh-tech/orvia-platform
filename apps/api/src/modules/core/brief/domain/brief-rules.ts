@@ -25,6 +25,7 @@ export type BriefChannel = (typeof BRIEF_CHANNELS)[number];
 
 /** The most characters (or items) each field holds. */
 export const BRIEF_CAPS = {
+  brandName: 80,
   offer: 200,
   customersIn: 120,
   who: 200,
@@ -49,6 +50,8 @@ export const BRIEF_CAPS = {
 } as const;
 
 export interface BriefBusiness {
+  /** The brand's name as the team should say it. Null (or absent, in a brief saved before it existed): the workspace's name. */
+  name?: string | null;
   offer: string;
   category: BriefCategory;
   sellsVia: BriefSellsVia[];
@@ -102,6 +105,9 @@ export interface BriefSections {
   channels: BriefChannels | null;
   rules: BriefRules | null;
 }
+
+/** The brand's name: the one given in the brief, else the workspace's name. The one place this default is decided. */
+export const brandNameOf = (business: BriefBusiness | null, workspaceName: string): string => business?.name || workspaceName;
 
 export const BRIEF_SECTIONS = ["business", "products", "audience", "voice", "goals", "channels", "rules"] as const;
 export type BriefSection = (typeof BRIEF_SECTIONS)[number];

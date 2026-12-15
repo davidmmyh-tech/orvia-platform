@@ -6653,6 +6653,63 @@
         ]
       }
     },
+    "/v1/admin/team-numbers": {
+      "get": {
+        "description": "Staff admins. How many workspaces hired a team, and how many hired each role.",
+        "operationId": "teamNumbers_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TeamNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Team numbers",
+        "tags": [
+          "team",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/storage/settings": {
       "get": {
         "description": "Staff admins. The base storage every account has, and the days a file the team made waits to be saved. Never saved: the defaults, with revision 0.",
@@ -13462,6 +13519,260 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/team": {
+      "get": {
+        "description": "Every role with whether the workspace hired it, and whether the caller may hire.",
+        "operationId": "team_get",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TeamDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The workspace's team",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/team/roles/{roleId}": {
+      "put": {
+        "description": "Costs nothing and no plan limits it; a role's work is charged when it runs. Hiring a role already hired changes nothing.",
+        "operationId": "team_hire",
+        "parameters": [
+          {
+            "name": "roleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "strategist",
+                "copywriter",
+                "social",
+                "designer"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TeamDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such role, or a workspace the caller cannot open.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Hire a role",
+        "tags": [
+          "team"
+        ]
+      },
+      "delete": {
+        "description": "It can be hired again at any time. Letting go a role not hired changes nothing.",
+        "operationId": "team_letGo",
+        "parameters": [
+          {
+            "name": "roleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "strategist",
+                "copywriter",
+                "social",
+                "designer"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TeamDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such role, or a workspace the caller cannot open.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Let a role go",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/files": {
       "get": {
         "description": "Newest first, 50 a page, with what the workspace takes in storage. Thumbnails are not listed: ask a file's content with `variant=thumbnail`. Works with `brand_assets` off.",
@@ -16061,6 +16372,7 @@
           "workspace_brief",
           "brand_assets",
           "ai_media",
+          "agents",
           "retention_paused"
         ],
         "description": "The admin translates it to a name and description."
@@ -21091,6 +21403,63 @@
           "days"
         ]
       },
+      "RoleId": {
+        "type": "string",
+        "enum": [
+          "strategist",
+          "copywriter",
+          "social",
+          "designer"
+        ]
+      },
+      "TeamRoleCountDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleId"
+              }
+            ]
+          },
+          "workspaces": {
+            "type": "number",
+            "description": "Workspaces that hired it.",
+            "example": 12
+          }
+        },
+        "required": [
+          "role",
+          "workspaces"
+        ]
+      },
+      "TeamNumbersDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "number",
+            "description": "Every workspace.",
+            "example": 40
+          },
+          "withTeam": {
+            "type": "number",
+            "description": "Workspaces that hired at least one role.",
+            "example": 22
+          },
+          "byRole": {
+            "description": "Workspaces that hired each role, in the roles' order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamRoleCountDto"
+            }
+          }
+        },
+        "required": [
+          "workspaces",
+          "withTeam",
+          "byRole"
+        ]
+      },
       "StorageSettingsDto": {
         "type": "object",
         "properties": {
@@ -24225,6 +24594,13 @@
       "BriefBusinessDraftDto": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "The brand's name as the team should say it. Null or empty: the workspace's name is used (`brandName` on the brief).",
+            "example": "Luna Leather"
+          },
           "offer": {
             "type": "string",
             "description": "What they sell, in one line.",
@@ -24584,6 +24960,13 @@
       "BriefBusinessDto": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "The brand's name as the team should say it. Null or empty: the workspace's name is used (`brandName` on the brief).",
+            "example": "Luna Leather"
+          },
           "offer": {
             "type": "string",
             "description": "What they sell, in one line.",
@@ -24981,6 +25364,11 @@
               }
             ]
           },
+          "brandName": {
+            "type": "string",
+            "description": "The brand's name the team is told: the one saved in the business section, else the workspace's name.",
+            "example": "Luna Leather"
+          },
           "done": {
             "$ref": "#/components/schemas/BriefCompletionDto"
           },
@@ -25015,6 +25403,7 @@
           "goals",
           "channels",
           "rules",
+          "brandName",
           "done",
           "ready",
           "canEdit",
@@ -25065,6 +25454,61 @@
           "description",
           "difference",
           "isKey"
+        ]
+      },
+      "TeamRoleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "The apps hold each role's name and summary under this id.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleId"
+              }
+            ]
+          },
+          "hired": {
+            "type": "boolean",
+            "description": "The workspace hired it."
+          },
+          "hiredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Since when. Null while not hired."
+          },
+          "hiredByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who hired it. Null while not hired, and once that person is deleted.",
+            "example": "Test Owner"
+          }
+        },
+        "required": [
+          "id",
+          "hired",
+          "hiredAt",
+          "hiredByName"
+        ]
+      },
+      "TeamDto": {
+        "type": "object",
+        "properties": {
+          "canHire": {
+            "type": "boolean",
+            "description": "The caller may hire and let go: the account's owner and admins."
+          },
+          "roles": {
+            "description": "Every role, in the order they are shown.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamRoleDto"
+            }
+          }
+        },
+        "required": [
+          "canHire",
+          "roles"
         ]
       },
       "WorkspaceFileKind": {
@@ -25526,6 +25970,11 @@
             "type": "boolean",
             "description": "The team can make designs and 3D models. Off: nothing new is made; files already made stay.",
             "example": true
+          },
+          "agents": {
+            "type": "boolean",
+            "description": "The team's roles can be hired and given work. Off: the team page is hidden.",
+            "example": true
           }
         },
         "required": [
@@ -25538,7 +25987,8 @@
           "ai_feedback",
           "workspace_brief",
           "brand_assets",
-          "ai_media"
+          "ai_media",
+          "agents"
         ]
       },
       "LivenessDto": {

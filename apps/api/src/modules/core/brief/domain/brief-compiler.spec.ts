@@ -104,6 +104,12 @@ describe("compileBrief", () => {
     expect(estimateBriefTokens(compileBrief(max, products))).toBeLessThan(2_500);
   });
 
+  it("starts with the brand's name when it is given, in the brief's language", () => {
+    expect(compileBrief(full, [product()], undefined, "Luna Leather").split("\n").slice(0, 2)).toEqual(["BRAND BRIEF", "Brand name: Luna Leather"]);
+    expect(compileBrief({ ...full, audience: { ...full.audience!, language: "ar" } }, [], undefined, "لونا").split("\n")[1]).toBe("اسم العلامة: لونا");
+    expect(compileBrief(empty, [])).toBe("BRAND BRIEF");
+  });
+
   describe("the brand", () => {
     const color = (hex: string, role: "main" | "accent" | "background" | "text" | "other" | null, name: string | null = null) => ({ hex, name, role });
 

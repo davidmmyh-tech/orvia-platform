@@ -16,6 +16,7 @@ type Lang = "en" | "ar";
 
 interface Labels {
   title: string;
+  name: string;
   business: string;
   category: string;
   sellsVia: string;
@@ -60,6 +61,7 @@ interface Labels {
 const LABELS: Record<Lang, Labels> = {
   en: {
     title: "BRAND BRIEF",
+    name: "Brand name",
     business: "Business",
     category: "Category",
     sellsVia: "Sells through",
@@ -116,6 +118,7 @@ const LABELS: Record<Lang, Labels> = {
   },
   ar: {
     title: "ملخص العلامة",
+    name: "اسم العلامة",
     business: "النشاط",
     category: "الفئة",
     sellsVia: "قنوات البيع",
@@ -180,7 +183,8 @@ function ordered(products: readonly BriefProductFacts[]): BriefProductFacts[] {
   return [...products.filter((p) => p.isKey), ...products.filter((p) => !p.isKey)];
 }
 
-export function compileBrief(sections: BriefSections, products: readonly BriefProductFacts[], brand?: BrandFacts): string {
+/** `name`: the brand's name (`brandNameOf`). It goes first, so the team always knows who it works for. */
+export function compileBrief(sections: BriefSections, products: readonly BriefProductFacts[], brand?: BrandFacts, name?: string): string {
   const lang: Lang = sections.audience?.language === "ar" ? "ar" : "en";
   const l = LABELS[lang];
   const lines: string[] = [l.title];
@@ -189,6 +193,7 @@ export function compileBrief(sections: BriefSections, products: readonly BriefPr
   };
   const list = (values: readonly string[]) => (values.length > 0 ? values.join(l.comma) : null);
 
+  line(l.name, name);
   const { business, audience, voice, goals, channels, rules } = sections;
   if (business) {
     line(l.business, business.offer);

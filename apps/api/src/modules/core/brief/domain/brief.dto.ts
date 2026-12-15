@@ -27,6 +27,12 @@ const NOT_BLANK = /\S/;
 
 /** 1. The business. */
 export class BriefBusinessDto {
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: BRIEF_CAPS.brandName, description: "The brand's name as the team should say it. Null or empty: the workspace's name is used (`brandName` on the brief).", example: "Luna Leather" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(BRIEF_CAPS.brandName)
+  name?: string | null;
+
   @ApiProperty({ description: "What they sell, in one line.", example: "Handmade leather bags, made to order", maxLength: BRIEF_CAPS.offer })
   @IsString()
   @Matches(NOT_BLANK)
@@ -269,6 +275,9 @@ export class BriefDto {
 
   @ApiProperty({ type: BriefRulesDto, nullable: true })
   rules: BriefRulesDto | null;
+
+  @ApiProperty({ description: "The brand's name the team is told: the one saved in the business section, else the workspace's name.", example: "Luna Leather" })
+  brandName: string;
 
   @ApiProperty({ type: BriefCompletionDto })
   done: BriefCompletionDto;

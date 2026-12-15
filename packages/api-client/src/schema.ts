@@ -1438,6 +1438,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/team-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team numbers
+         * @description Staff admins. How many workspaces hired a team, and how many hired each role.
+         */
+        get: operations["teamNumbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/storage/settings": {
         parameters: {
             query?: never;
@@ -3000,6 +3020,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's team
+         * @description Every role with whether the workspace hired it, and whether the caller may hire.
+         */
+        get: operations["team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/roles/{roleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hire a role
+         * @description Costs nothing and no plan limits it; a role's work is charged when it runs. Hiring a role already hired changes nothing.
+         */
+        put: operations["team_hire"];
+        post?: never;
+        /**
+         * Let a role go
+         * @description It can be hired again at any time. Letting go a role not hired changes nothing.
+         */
+        delete: operations["team_letGo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/files": {
         parameters: {
             query?: never;
@@ -3903,7 +3967,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -5860,6 +5924,30 @@ export interface components {
              */
             days: number;
         };
+        /** @enum {string} */
+        RoleId: "strategist" | "copywriter" | "social" | "designer";
+        TeamRoleCountDto: {
+            role: components["schemas"]["RoleId"];
+            /**
+             * @description Workspaces that hired it.
+             * @example 12
+             */
+            workspaces: number;
+        };
+        TeamNumbersDto: {
+            /**
+             * @description Every workspace.
+             * @example 40
+             */
+            workspaces: number;
+            /**
+             * @description Workspaces that hired at least one role.
+             * @example 22
+             */
+            withTeam: number;
+            /** @description Workspaces that hired each role, in the roles' order. */
+            byRole: components["schemas"]["TeamRoleCountDto"][];
+        };
         StorageSettingsDto: {
             /**
              * @description MB every account has, with or without a plan, on top of what its plan, gifts and overrides give.
@@ -7327,6 +7415,11 @@ export interface components {
         BriefSellsVia: "online_store" | "social_pages" | "physical_shop" | "marketplaces";
         BriefBusinessDraftDto: {
             /**
+             * @description The brand's name as the team should say it. Null or empty: the workspace's name is used (`brandName` on the brief).
+             * @example Luna Leather
+             */
+            name?: string | null;
+            /**
              * @description What they sell, in one line.
              * @example Handmade leather bags, made to order
              */
@@ -7472,6 +7565,11 @@ export interface components {
         };
         BriefBusinessDto: {
             /**
+             * @description The brand's name as the team should say it. Null or empty: the workspace's name is used (`brandName` on the brief).
+             * @example Luna Leather
+             */
+            name?: string | null;
+            /**
              * @description What they sell, in one line.
              * @example Handmade leather bags, made to order
              */
@@ -7602,6 +7700,11 @@ export interface components {
             goals: components["schemas"]["BriefGoalsDto"] | null;
             channels: components["schemas"]["BriefChannelsDto"] | null;
             rules: components["schemas"]["BriefRulesDto"] | null;
+            /**
+             * @description The brand's name the team is told: the one saved in the business section, else the workspace's name.
+             * @example Luna Leather
+             */
+            brandName: string;
             done: components["schemas"]["BriefCompletionDto"];
             /** @description The required sections (business, products, audience, voice) are all done: the team can be given work. */
             ready: boolean;
@@ -7637,6 +7740,28 @@ export interface components {
             link?: string | null;
             /** @description A key product goes first in what the team reads. */
             isKey: boolean;
+        };
+        TeamRoleDto: {
+            /** @description The apps hold each role's name and summary under this id. */
+            id: components["schemas"]["RoleId"];
+            /** @description The workspace hired it. */
+            hired: boolean;
+            /**
+             * Format: date-time
+             * @description Since when. Null while not hired.
+             */
+            hiredAt: string | null;
+            /**
+             * @description Who hired it. Null while not hired, and once that person is deleted.
+             * @example Test Owner
+             */
+            hiredByName: string | null;
+        };
+        TeamDto: {
+            /** @description The caller may hire and let go: the account's owner and admins. */
+            canHire: boolean;
+            /** @description Every role, in the order they are shown. */
+            roles: components["schemas"]["TeamRoleDto"][];
         };
         /** @enum {string} */
         WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model";
@@ -7843,6 +7968,11 @@ export interface components {
              * @example true
              */
             ai_media: boolean;
+            /**
+             * @description The team's roles can be hired and given work. Off: the team page is hidden.
+             * @example true
+             */
+            agents: boolean;
         };
         LivenessDto: {
             /**
@@ -12331,6 +12461,45 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["BriefNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    teamNumbers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamNumbersDto"];
                     };
                 };
             };
@@ -17241,6 +17410,181 @@ export interface operations {
             };
             /**
              * @description `not_found`: no such product in this workspace's brief.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    team_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    team_hire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: "strategist" | "copywriter" | "social" | "designer";
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such role, or a workspace the caller cannot open.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    team_letGo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: "strategist" | "copywriter" | "social" | "designer";
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such role, or a workspace the caller cannot open.
              *
              *     `not_found`: no such workspace, or the caller cannot open it.
              */

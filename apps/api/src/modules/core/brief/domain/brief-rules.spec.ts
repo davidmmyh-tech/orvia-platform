@@ -1,5 +1,5 @@
 import { DRAFT_PRODUCTS, DRAFT_SYSTEM, draftFrom, draftIsEmpty, firstJsonObject } from "./brief-draft-rules";
-import { audienceProblems, BRIEF_CAPS, type BriefSections, clean, cleanList, completion, isLink, isReady } from "./brief-rules";
+import { audienceProblems, brandNameOf, BRIEF_CAPS, type BriefSections, clean, cleanList, completion, isLink, isReady } from "./brief-rules";
 
 const none: BriefSections = { business: null, audience: null, voice: null, goals: null, channels: null, rules: null };
 const business = { offer: "Bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" } as const;
@@ -84,5 +84,15 @@ describe("the brief shortcut's draft", () => {
     expect(draftFrom("Sorry, I cannot help with that.")).toBeNull();
     expect(draftIsEmpty(draftFrom('{"business": {"category": "weapons"}, "products": "none"}')!)).toBe(true);
     expect(draftIsEmpty(draftFrom('{"products": [{"name": "Tote"}]}')!)).toBe(false);
+  });
+});
+
+describe("brandNameOf", () => {
+  it("is the name given in the brief, else the workspace's", () => {
+    const business = { offer: "Bags", category: "handmade" as const, sellsVia: ["social_pages" as const], customersIn: "Cairo" };
+    expect(brandNameOf(null, "Test Business 1")).toBe("Test Business 1");
+    expect(brandNameOf(business, "Test Business 1")).toBe("Test Business 1");
+    expect(brandNameOf({ ...business, name: null }, "Test Business 1")).toBe("Test Business 1");
+    expect(brandNameOf({ ...business, name: "Test Brand 1" }, "Test Business 1")).toBe("Test Brand 1");
   });
 });

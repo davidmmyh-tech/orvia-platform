@@ -203,6 +203,8 @@ describe("AI and chat (integration)", () => {
       await said(a, id, "Ideas?");
       const first = model().requests.at(-1)!;
       expect(first.turns.map((turn) => turn.role)).toEqual(["system", "user", "user"]);
+      // The brand's name goes first in the brief: the workspace's, as none was given.
+      expect(first.turns[0]!.content).toContain(`BRAND BRIEF\nBrand name: ${a.workspaces[0]!.name}\n`);
       expect(first.turns[0]!.content).toContain("Handmade leather bags");
       expect(first.turns[0]!.content).toContain("Classic tote");
       expect(first.turns[1]!.content).toBe("[Campaign goal]\nSell the gift sets");

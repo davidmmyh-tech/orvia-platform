@@ -20,6 +20,7 @@ import {
   type BriefSection,
   type BriefSections,
   type BriefVoice,
+  brandNameOf,
   clean,
   cleanList,
   completion,
@@ -70,9 +71,9 @@ export class Briefs {
   }
 
   async get(workspaceId: string): Promise<Omit<BriefDto, "canEdit" | "draft">> {
-    const { sections, products, updatedAt } = await this.load(this.prisma, workspaceId);
+    const [{ sections, products, updatedAt }, workspaceName] = await Promise.all([this.load(this.prisma, workspaceId), this.workspaceName(workspaceId)]);
     const done = completion(sections, products.length);
-    return { ...sections, products, done, ready: isReady(done), updatedAt };
+    return { ...sections, products, brandName: brandNameOf(sections.business, workspaceName), done, ready: isReady(done), updatedAt };
   }
 
   /** Whether the required sections are done, so the team can work. */
@@ -83,14 +84,19 @@ export class Briefs {
 
   /** The block that goes first in an agent call. Refused with `brief_incomplete` until the required sections are done. */
   async compiled(workspaceId: string): Promise<string> {
-    const [{ sections, products }, brand] = await Promise.all([this.load(this.prisma, workspaceId), this.brands.facts(workspaceId)]);
+    const [{ sections, products }, brand, workspaceName] = await Promise.all([this.load(this.prisma, workspaceId), this.brands.facts(workspaceId), this.workspaceName(workspaceId)]);
     if (!isReady(completion(sections, products.length))) throw briefIncomplete();
-    return compileBrief(sections, products, brand);
+    return compileBrief(sections, products, brand, brandNameOf(sections.business, workspaceName));
+  }
+
+  private async workspaceName(workspaceId: string): Promise<string> {
+    return (await this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true } })).name;
   }
 
   saveBusiness(workspaceId: string, userId: string, input: BriefBusinessDto): Promise<void> {
     const problems: FieldProblem[] = [];
     const value: BriefBusiness = {
+      name: clean(input.name),
       offer: required("offer", input.offer, problems),
       category: input.category,
       sellsVia: input.sellsVia,
