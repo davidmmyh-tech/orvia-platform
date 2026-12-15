@@ -28,6 +28,7 @@ sequenceDiagram
 ```
 
 - **Seven sections.** The business, products or services, the audience and the voice are required; goals and moments, channels and rules are optional.
+- **The brand's name** (decided 2026-12-15) is a field of the business section, and the first line of the compiled brief, so the team always knows who it works for. It starts as the workspace's name; left empty, the workspace's name is used and follows a rename. A name that was given stays when the workspace is renamed. The API answers the name in use as `brandName` (`brandNameOf`, the one place the default is decided).
 - **Ready** when the four required sections are done (products: at least one). Removing the last product makes the brief not ready again.
 - **Saved a section at a time.** A save replaces the whole section. Products are saved one at a time, at most 50.
 - **Who:** anyone who can open the workspace reads the brief. The account's owner and admins edit it and use the shortcut. An account with no plan still edits it; only the shortcut, which is AI work, needs credits.

@@ -36,8 +36,10 @@ sequenceDiagram
 
 ## Campaigns
 
-Built 2026-12-15 (plan 08, step 6). The plan, the drafts, the tasks and the Ideas list of a campaign come with the next parts.
+Built 2026-12-15 (plan 08, step 6). The plan, the drafts and the tasks of a campaign come with the next parts.
 
+- **The campaign is the idea** (decided 2026-12-15). Its chat is where an idea is drafted; the person keeps the campaign for later or starts making it ready. There is no separate list of saved ideas.
+- **A campaign's state** (decided 2026-12-15, not built yet) follows what was done with it, never set by hand: **draft** while it is only a chat (kept for later); **being prepared** once it is passed to the team's agents; **created** once everything made for it is approved. Until making exists (plan 08, steps 7 and 8) every campaign is a draft, and no state is stored or shown.
 - **A campaign starts from a goal** the person writes (up to 500 characters). Its name in lists is the goal on one line, cut at 80 characters. It has one chat, which starts empty. The workspace chats written before campaigns were deleted by the migration (decided 2026-12-13).
 - **It needs the workspace prepared.** A campaign does not start, and a reply is not written, until the brief's required sections are done (`brief_incomplete`, workspace-brief.md). `campaigns_list` says so (`briefReady`), and the pages send the owner and admins to the preparation screen. A campaign whose brief became incomplete later stays readable.
 - **What the model reads with each reply**, in this order:
