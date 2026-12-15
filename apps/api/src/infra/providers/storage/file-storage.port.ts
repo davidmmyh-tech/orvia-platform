@@ -9,7 +9,8 @@ import { ProviderRejected } from "../provider-error";
 /**
  * Where files are kept (docs/features/files-and-storage.md, Storage). One port, adapters chosen by
  * config (`STORAGE_PROVIDER`). Modules inject FILE_STORAGE and never import an adapter. Blobs are
- * private: a browser gets one through the API's access check, or through a short signed link.
+ * private: a browser gets one only through the API's access check. The port gives no link to a
+ * blob, signed or not, on purpose (files-and-storage.md, Private).
  */
 export const FILE_STORAGE = Symbol("FILE_STORAGE");
 
@@ -50,11 +51,6 @@ export interface FileStorage {
   delete(key: string): Promise<void>;
   /** Every key under `prefix`, in no order, for the check that finds blobs with no row. */
   list(prefix: string): Promise<string[]>;
-  /**
-   * A link the browser can fetch the blob from directly until it expires, or null when this
-   * storage has none: the API then serves the blob itself.
-   */
-  signedUrl(key: string, expiresInSeconds: number): Promise<string | null>;
   /**
    * Removes writes that never finished and are older than `olderThanMs` at `now` (epoch ms).
    * Returns how many. A storage that keeps no half-written blobs returns 0.

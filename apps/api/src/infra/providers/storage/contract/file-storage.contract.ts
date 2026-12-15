@@ -95,13 +95,6 @@ export function describeFileStorageContract(name: string, setup: FileStorageCont
       },
     );
 
-    it("gives a signed link or null, never a path", async () => {
-      const storage = await setup(recordingLog());
-      await storage.put(KEY, Buffer.from("x"));
-      const link = await storage.signedUrl(KEY, 60);
-      if (link !== null) expect(link).toMatch(/^https:\/\//);
-    });
-
     it("logs each call with its provider and operation, and nothing of the blob or its key", async () => {
       const log = recordingLog();
       const storage = await setup(log);

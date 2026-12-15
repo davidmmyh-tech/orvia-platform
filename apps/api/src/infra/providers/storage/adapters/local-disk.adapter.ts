@@ -99,11 +99,6 @@ export class LocalDiskStorage implements FileStorage {
     });
   }
 
-  /** A folder has no links of its own: the API serves the blob. */
-  signedUrl(): Promise<string | null> {
-    return Promise.resolve(null);
-  }
-
   /** Removes uploads in progress older than `olderThanMs` (a write that never finished). Returns how many. */
   async clearUnfinished(olderThanMs: number, now: number): Promise<number> {
     const folder = join(this.root, TMP_FOLDER);

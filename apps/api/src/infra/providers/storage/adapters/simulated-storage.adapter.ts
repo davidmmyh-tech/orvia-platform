@@ -62,9 +62,6 @@ export class SimulatedStorage implements FileStorage {
     });
   }
 
-  signedUrl(): Promise<string | null> {
-    return Promise.resolve(null);
-  }
   /** Memory holds no half-written blobs. */
   clearUnfinished(): Promise<number> {
     return Promise.resolve(0);
