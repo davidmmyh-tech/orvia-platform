@@ -24,11 +24,12 @@ export function Empty() {
   return <p className="text-muted-foreground">{t("brief.empty")}</p>;
 }
 
-export function BusinessSummary({ value }: { value: NonNullable<Brief["business"]> }) {
+export function BusinessSummary({ value, brandName }: { value: NonNullable<Brief["business"]>; brandName: string }) {
   const { t } = useT();
   return (
     <Facts
       rows={[
+        [t("brief.business.name"), brandName],
         [t("brief.business.offer"), value.offer],
         [t("brief.business.category"), t(`brief.category.${value.category}`)],
         [t("brief.business.sellsVia"), value.sellsVia.map((via) => t(`brief.sellsVia.${via}`)).join(", ")],

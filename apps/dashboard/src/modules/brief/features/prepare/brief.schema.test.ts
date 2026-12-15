@@ -18,7 +18,7 @@ import {
   voiceValues,
 } from "./brief.schema";
 
-const business = { offer: " Leather bags ", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" };
+const business = { name: "", offer: " Leather bags ", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" };
 const audience = { who: "Gift buyers", why: "A gift that lasts", language: "ar", dialect: "egyptian" };
 const voice = { tones: ["warm", "premium"], wordsToUse: [], wordsToAvoid: [], emoji: "few", sample: "" };
 const product = { name: "Tote", description: "A tote", difference: "By hand", priceRange: "", link: "", isKey: false };
@@ -28,7 +28,7 @@ const fields = (result: { success: boolean; error?: { issues: { path: PropertyKe
 describe("brief rules", () => {
   it("the business needs its line, a category from the list, somewhere it sells and where its customers are", () => {
     expect(businessSchema.parse(business).offer).toBe("Leather bags");
-    expect(fields(businessSchema.safeParse({ offer: " ", category: "", sellsVia: [], customersIn: "" }))).toEqual([
+    expect(fields(businessSchema.safeParse({ name: "", offer: " ", category: "", sellsVia: [], customersIn: "" }))).toEqual([
       ["offer", "validation.required"],
       ["category", "validation.required"],
       ["sellsVia", "validation.pickOne"],
@@ -102,9 +102,14 @@ describe("brief rules", () => {
 
 describe("brief form values", () => {
   it("start from what is saved, with a draft's fields over it; a choice not made is empty", () => {
-    expect(businessValues(null)).toEqual({ offer: "", category: "", sellsVia: [], customersIn: "" });
-    const saved: Brief["business"] = { offer: "Bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" };
-    expect(businessValues(saved, { offer: "Leather bags", category: "fashion" })).toEqual({
+    // The brand's name starts as the one the API says is in use; a name the draft read goes over it.
+    expect(businessValues(null, "Test Business 1")).toEqual({ name: "Test Business 1", offer: "", category: "", sellsVia: [], customersIn: "" });
+    expect(businessValues(null, "Test Business 1", { name: "Test Brand 1" }).name).toBe("Test Brand 1");
+    expect(toBody.business({ ...businessSchema.parse(business), name: " " }).name).toBeNull();
+    expect(fields(businessSchema.safeParse({ ...business, name: "x".repeat(81) }))).toEqual([["name", "validation.tooLong"]]);
+    const saved: Brief["business"] = { name: null, offer: "Bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" };
+    expect(businessValues(saved, "Test Business 1", { offer: "Leather bags", category: "fashion" })).toEqual({
+      name: "Test Business 1",
       offer: "Leather bags",
       category: "fashion",
       sellsVia: ["social_pages"],

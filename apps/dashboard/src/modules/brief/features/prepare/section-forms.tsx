@@ -84,19 +84,27 @@ function Frame({
   );
 }
 
-export function BusinessForm({ workspaceId, saved, draft, onSaved, onCancel }: FormProps<"business">) {
+export function BusinessForm({ workspaceId, saved, brandName, draft, onSaved, onCancel }: FormProps<"business"> & { brandName: string }) {
   const { t } = useT();
   const { form, submit, pending } = useSectionForm({
     workspaceId,
     section: "business",
     resolver: zodResolver(businessSchema),
-    values: businessValues(saved, draft),
+    values: businessValues(saved, brandName, draft),
     toBody: toBody.business,
     onSaved,
   });
   const { errors } = form.formState;
   return (
     <Frame onSubmit={submit} error={errors.root} pending={pending} onCancel={onCancel}>
+      <TextField
+        id="brief-brand-name"
+        label={t("brief.business.name")}
+        hint={t("brief.business.name.hint")}
+        error={errors.name}
+        maxLength={CAPS.brandName}
+        {...form.register("name")}
+      />
       <TextField
         id="brief-offer"
         label={t("brief.business.offer")}

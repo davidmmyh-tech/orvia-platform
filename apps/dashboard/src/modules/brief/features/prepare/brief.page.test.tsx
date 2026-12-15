@@ -14,6 +14,7 @@ const empty = {
   goals: null,
   channels: null,
   rules: null,
+  brandName: "Test Business 1",
   done: none,
   ready: false,
   canEdit: true,
@@ -77,6 +78,9 @@ describe("PreparePage", () => {
     expect(screen.getByText("Choose at least one.")).toBeInTheDocument();
     expect(requests.some((r) => r.method === "PUT")).toBe(false);
 
+    // The brand's name starts as the workspace's, and can be changed.
+    expect(screen.getByLabelText("Brand name")).toHaveValue("Test Business 1");
+    fireEvent.change(screen.getByLabelText("Brand name"), { target: { value: "Test Brand 1" } });
     fireEvent.change(screen.getByLabelText("What you sell, in one line"), {
       target: { value: " Handmade leather bags " },
     });
@@ -86,7 +90,8 @@ describe("PreparePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("1 of 4"));
-    expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual(business);
+    expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({ name: "Test Brand 1", ...business });
+    expect(within(card("The business")).getByText("Test Business 1")).toBeInTheDocument();
     // Back to its locked summary, and the others can open.
     expect(within(card("The business")).getByText("Handmade leather bags")).toBeInTheDocument();
     expect(within(card("The business")).getByText("Done")).toBeInTheDocument();
@@ -328,6 +333,7 @@ describe("PreparePage", () => {
       expect(within(card("The business")).queryByText("Draft to check")).not.toBeInTheDocument(),
     );
     expect(await requests.find((r) => r.method === "PUT")!.json()).toEqual({
+      name: "Test Business 1",
       ...business,
       sellsVia: ["online_store"],
     });

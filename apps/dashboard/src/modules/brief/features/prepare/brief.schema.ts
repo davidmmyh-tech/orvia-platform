@@ -48,6 +48,7 @@ const optionalText = (max: number) => z.string().trim().max(max, tooLong);
 const blankIsNull = (value: string) => value.trim() || null;
 
 export const businessSchema = z.object({
+  name: optionalText(CAPS.brandName),
   offer: requiredText(CAPS.offer),
   category: oneOf(CATEGORIES),
   sellsVia: someOf(SELLS_VIA).min(1, { error: "validation.pickOne" }),
@@ -146,9 +147,11 @@ export type SectionValues = {
  * A section's starting values: what is saved, with the draft's fields over it when there is one
  * (a draft fills only what it could read).
  */
-export function businessValues(saved: Brief["business"], draft?: BriefDraft["business"]): BusinessValues {
+export function businessValues(saved: Brief["business"], brandName: string, draft?: BriefDraft["business"]): BusinessValues {
   const from = { ...saved, ...draft };
   return {
+    // The name in use now (the API's `brandName`: the saved one, else the workspace's), unless the draft read one.
+    name: draft?.name ?? brandName,
     offer: from.offer ?? "",
     category: from.category ?? "",
     sellsVia: from.sellsVia ?? [],
@@ -200,6 +203,7 @@ export function productValues(from?: Partial<BriefProduct> | null): ProductValue
 /** What each form sends. The values passed their schema, so each choice is one of its list. */
 export const toBody = {
   business: (values: BusinessValues): SectionBodies["business"] => ({
+    name: blankIsNull(values.name),
     offer: values.offer,
     category: values.category as BriefCategory,
     sellsVia: values.sellsVia as BriefSellsVia[],

@@ -49,6 +49,8 @@ export const briefMessages = defineMessages("brief", {
     "shortcut.result.body": "Open each section marked “Draft to check”, change what is not right, and save it. Nothing is saved until you do. Credits used: {credits}.",
     "shortcut.discard": "Discard the draft",
 
+    "business.name": "Brand name",
+    "business.name.hint": "The name your team uses for you. It starts as your workspace's name; left empty, that name is used.",
     "business.offer": "What you sell, in one line",
     "business.offer.hint": "For example: handmade leather bags, made to order.",
     "business.category": "Category",
@@ -224,6 +226,8 @@ export const briefMessages = defineMessages("brief", {
     "shortcut.result.body": "افتح كل قسم عليه «مسودة للمراجعة»، وعدّل ما ليس صحيحًا، ثم احفظه. لا يُحفظ شيء حتى تفعل. الأرصدة المستخدمة: {credits}.",
     "shortcut.discard": "تجاهل المسودة",
 
+    "business.name": "اسم العلامة",
+    "business.name.hint": "الاسم الذي يستخدمه فريقك لك. يبدأ باسم مساحة العمل، وإن تُرك فارغًا يُستخدم ذلك الاسم.",
     "business.offer": "ماذا تبيع، في سطر واحد",
     "business.offer.hint": "مثال: حقائب جلدية مصنوعة يدويًا حسب الطلب.",
     "business.category": "الفئة",

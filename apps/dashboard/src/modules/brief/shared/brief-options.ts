@@ -98,6 +98,7 @@ export const SECTIONS = all<BriefSection>()([
 export const REQUIRED_SECTIONS: readonly BriefSection[] = ["business", "products", "audience", "voice"];
 
 export const CAPS = {
+  brandName: 80,
   offer: 200,
   customersIn: 120,
   who: 200,

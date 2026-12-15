@@ -139,6 +139,7 @@ export function PreparePage({ workspaceId }: { workspaceId: string }) {
           <BusinessForm
             workspaceId={workspaceId}
             saved={data.business}
+            brandName={data.brandName}
             draft={draft?.business}
             onSaved={() => {
               checked("business");
@@ -147,7 +148,7 @@ export function PreparePage({ workspaceId }: { workspaceId: string }) {
             onCancel={close}
           />
         ) : data.business ? (
-          <BusinessSummary value={data.business} />
+          <BusinessSummary value={data.business} brandName={data.brandName} />
         ) : (
           <Empty />
         ),
