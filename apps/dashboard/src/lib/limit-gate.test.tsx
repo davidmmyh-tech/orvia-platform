@@ -23,7 +23,16 @@ const atLimit = meUsage({
 });
 const noPlan = meUsage({
   plan: "none",
-  features: [{ feature: "users", limit: null, used: null, overridden: false, addOns: 0, gifts: 0 }],
+  features: [
+    {
+      feature: "users",
+      limit: { unlimited: false, max: 2 },
+      used: 2,
+      overridden: false,
+      addOns: 0,
+      gifts: 0,
+    },
+  ],
 });
 const gate = (account: ReturnType<typeof meAccount>) => (
   <LimitGate account={account} feature="users">
@@ -56,7 +65,9 @@ describe("LimitGate", () => {
     sale([]);
     await renderWithRouter(gate(meAccount({ usage: atLimit })), "/");
     expect(
-      await screen.findByText("Your plan's limit is reached, and buying more is not open right now."),
+      await screen.findByText(
+        "Your plan's limit is reached, and buying more is not open right now.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buy more" })).toBeDisabled();
     expect(screen.queryByRole("link", { name: "Buy more" })).not.toBeInTheDocument();
@@ -71,7 +82,7 @@ describe("LimitGate", () => {
   });
 
   it("with no plan, sends the owner to choose one", async () => {
-    await renderWithRouter(gate(meAccount({ usage: noPlan })), "/");
+    await renderWithRouter(gate(meAccount({ plan: "none", usage: noPlan })), "/");
     expect(await screen.findByRole("link", { name: "Choose a plan" })).toHaveAttribute(
       "href",
       "/accounts/a1/billing/plans",

@@ -16,7 +16,7 @@ export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
     { feature: "aiCredits", limit: limit(500), used: null, overridden: false, addOns: 0, gifts: 0 },
     { feature: "storageMb", limit: limit(1024), used: 12, overridden: false, addOns: 0, gifts: 0 },
   ],
-  storage: { usedBytes: 12 * 1024 * 1024, limitBytes: 1024 * 1024 * 1024, unlimited: false },
+  storage: { usedBytes: 12 * 1024 * 1024, limitBytes: 1024 * 1024 * 1024, unlimited: false, baseBytes: 100 * 1024 * 1024 },
   gifts: [],
   credits: {
     unlimited: false,

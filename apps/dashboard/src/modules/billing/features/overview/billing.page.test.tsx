@@ -12,10 +12,23 @@ describe("gifts on the plan page", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows what Orvia gave: in the limit it raised, and listed with our team's note", async () => {
-    const features = (usage() as { features: Array<{ feature: string; gifts: number }> }).features.map((row) => (row.feature === "users" ? { ...row, gifts: 2 } : row));
+    const features = (
+      usage() as { features: Array<{ feature: string; gifts: number }> }
+    ).features.map((row) => (row.feature === "users" ? { ...row, gifts: 2 } : row));
     mockApi({
       "GET /v1/accounts/a1/subscription": () => ok(state()),
-      ...withUsage({ features, gifts: [{ id: "g1", feature: "users", quantity: 2, message: "Welcome aboard.", givenAt: "2026-01-05T09:00:00.000Z" }] }),
+      ...withUsage({
+        features,
+        gifts: [
+          {
+            id: "g1",
+            feature: "users",
+            quantity: 2,
+            message: "Welcome aboard.",
+            givenAt: "2026-01-05T09:00:00.000Z",
+          },
+        ],
+      }),
     });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByText("A gift from Orvia: 2")).toBeInTheDocument();
@@ -56,18 +69,22 @@ describe("BillingPage", () => {
     expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument();
   });
 
-  it("says adding waits for a plan when there is none, in Arabic", async () => {
+  it("says what stays and what comes with a plan when there is none, in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({
       ...withUsage({
         plan: "none",
-        features: [{ feature: "users", limit: null, used: 2, overridden: false }],
+        features: [
+          { feature: "users", limit: { unlimited: false, max: 2 }, used: 2, overridden: false },
+        ],
       }),
       "GET /v1/accounts/a1/subscription": () => ok(state(null)),
     });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(
-      await screen.findByText("لا توجد خطة: إضافة الأشخاص ومساحات العمل تنتظر اختيار خطة."),
+      await screen.findByText(
+        "لا توجد خطة: يبقى الأشخاص ومساحات العمل كما هم. أرصدة الذكاء الاصطناعي والمزيد من التخزين تأتي مع الخطة.",
+      ),
     ).toBeInTheDocument();
   });
 

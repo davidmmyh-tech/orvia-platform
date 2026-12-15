@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { FilesPage } from "./files.page";
@@ -18,6 +18,7 @@ const file = (id: string, extra: object = {}) => ({
   logoSlot: null,
   photoLabel: null,
   productId: null,
+  expiresAt: null,
   ...extra,
 });
 const page = (items: object[], extra: object = {}) => ({
@@ -32,6 +33,41 @@ const page = (items: object[], extra: object = {}) => ({
 
 describe("FilesPage", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("says when a made file is deleted, and saves it; a refusal for space shows and the file stays", async () => {
+    let design = file("design", { kind: "generated_design", name: null, uploadedByName: null, expiresAt: "2026-01-09T09:00:00.000Z" });
+    let full = true;
+    const requests = mockApi({
+      [`GET ${FILES}`]: () => ok(page([design, file("tote")])),
+      [`POST ${FILES}/design/keep`]: () => {
+        if (full) return apiError(403, "storage_full");
+        design = { ...design, expiresAt: null };
+        return ok(design);
+      },
+    });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    const row = (await screen.findAllByRole("listitem"))[0]!;
+    expect(within(row).getByText("Deleted on Jan 9, 2026 unless saved")).toBeInTheDocument();
+    // Only a made file that waits has the button.
+    expect(screen.getAllByRole("button", { name: /^Save / })).toHaveLength(1);
+
+    fireEvent.click(within(row).getByRole("button", { name: "Save Unnamed file" }));
+    expect(await within(row).findByRole("alert")).toBeInTheDocument();
+    expect(within(row).getByText("Deleted on Jan 9, 2026 unless saved")).toBeInTheDocument();
+
+    full = false;
+    fireEvent.click(within(row).getByRole("button", { name: "Save Unnamed file" }));
+    await waitFor(() => expect(screen.queryByText("Deleted on Jan 9, 2026 unless saved")).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /^Save / })).not.toBeInTheDocument();
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(2);
+  });
+
+  it("someone who cannot manage files sees the date and no Save", async () => {
+    mockApi({ [`GET ${FILES}`]: () => ok(page([file("design", { kind: "generated_design", expiresAt: "2026-01-09T09:00:00.000Z" })], { canManage: false })) });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    expect(await screen.findByText("Deleted on Jan 9, 2026 unless saved")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Save / })).not.toBeInTheDocument();
+  });
 
   it("lists every file with its size, and removes one after asking", async () => {
     let items = [file("tote"), file("logo", { kind: "logo", name: null, logoSlot: "main" })];

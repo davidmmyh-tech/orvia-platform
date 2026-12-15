@@ -97,45 +97,15 @@ const limitsMessages = defineMessages("limits", {
     buyMore: "Buy more",
     choosePlan: "Choose a plan",
     ownerBuys: "Your plan's limit is reached. The account's owner can buy more.",
-    ownerChooses: "This account has no plan yet. The account's owner can choose one.",
+    ownerChooses: "This account has no plan. The account's owner can choose one.",
     notOnSale: "Your plan's limit is reached, and buying more is not open right now.",
   },
   ar: {
     buyMore: "شراء المزيد",
     choosePlan: "اختر خطة",
     ownerBuys: "وصلت خطتك إلى حدها. يمكن لمالك الحساب شراء المزيد.",
-    ownerChooses: "لا توجد خطة لهذا الحساب بعد. يمكن لمالك الحساب اختيار خطة.",
+    ownerChooses: "لا توجد خطة لهذا الحساب. يمكن لمالك الحساب اختيار خطة.",
     notOnSale: "وصلت خطتك إلى حدها، وشراء المزيد غير متاح الآن.",
-  },
-});
-
-/** An account with no plan (trial-and-limits.md, With no plan): read-only work pages. */
-const planEndedMessages = defineMessages("planEnded", {
-  en: {
-    "title.trial": "Your trial has ended",
-    "title.subscription": "Your plan has ended",
-    "title.none": "Choose a plan to start",
-    body: "Your work is safe. You can still see it, export it and manage the account. Choose a plan to get your team working again.",
-    people: "People",
-    workspaces: "Workspaces",
-    choose: "Choose a plan",
-    ownerChooses: "The account's owner chooses the plan.",
-    ask: "Ask the owner",
-    asked: "Done. We emailed the owner.",
-    alreadyAsked: "You already asked the owner today.",
-  },
-  ar: {
-    "title.trial": "انتهت فترتك التجريبية",
-    "title.subscription": "انتهت خطتك",
-    "title.none": "اختر خطة لتبدأ",
-    body: "عملك محفوظ. لا يزال بإمكانك رؤيته وتصديره وإدارة الحساب. اختر خطة ليعود فريقك إلى العمل.",
-    people: "الأشخاص",
-    workspaces: "مساحات العمل",
-    choose: "اختر خطة",
-    ownerChooses: "مالك الحساب هو من يختار الخطة.",
-    ask: "اطلب من المالك",
-    asked: "تم. راسلنا المالك.",
-    alreadyAsked: "طلبت من المالك اليوم بالفعل.",
   },
 });
 
@@ -189,7 +159,6 @@ export const { I18nProvider, useT, messages } = createI18n(
   appMessages,
   navMessages,
   limitsMessages,
-  planEndedMessages,
   statusMessages,
   accountMessages,
   approvalsMessages,

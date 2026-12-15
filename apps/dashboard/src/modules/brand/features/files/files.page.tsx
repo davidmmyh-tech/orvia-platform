@@ -5,7 +5,7 @@ import { Button } from "@orvia/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
 import { fileUrl } from "../../shared/brand.service";
-import { FilePicture, Pager, RemoveFileDialog } from "../../shared/file-parts";
+import { FilePicture, KeepFileButton, Pager, RemoveFileDialog } from "../../shared/file-parts";
 import { useFilesPage } from "./use-files-page";
 
 /**
@@ -69,6 +69,11 @@ export function FilesPage({ workspaceId }: { workspaceId: string }) {
                         {name}
                       </span>
                       <Badge variant="off">{t(`brand.files.kind.${file.kind}`)}</Badge>
+                      {file.expiresAt && (
+                        <Badge variant="warn">
+                          {t("brand.files.expires", { date: date.format(new Date(file.expiresAt)) })}
+                        </Badge>
+                      )}
                     </p>
                     <p className="text-[13px] text-muted-foreground">
                       {formatFileSize(file.sizeBytes, locale)} · {date.format(new Date(file.createdAt))}
@@ -76,7 +81,10 @@ export function FilesPage({ workspaceId }: { workspaceId: string }) {
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex items-start gap-2">
+                  {file.expiresAt && data.canManage && (
+                    <KeepFileButton workspaceId={workspaceId} file={file} name={name} />
+                  )}
                   <Button asChild variant="outline" size="sm">
                     <a
                       href={`${fileUrl(workspaceId, file, false)}?download=1`}

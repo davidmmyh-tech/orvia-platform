@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { filesChanged } from "./brand-queries";
-import { removeFile, uploadFile, type UploadFields } from "./brand.service";
+import { keepFile, removeFile, uploadFile, type UploadFields } from "./brand.service";
 import { fitsInSpace } from "./upload-rules";
 
 /** Uploading and removing a workspace's files. No markup. */
@@ -31,6 +31,14 @@ export function useUpload(workspaceId: string, leftBytes: number | null) {
     error: upload.error,
     noSpace,
   };
+}
+
+/** Saving a file the team made. The API decides whether it fits in storage. */
+export function useKeepFile(workspaceId: string) {
+  return useMutation({
+    mutationFn: (fileId: string) => keepFile(workspaceId, fileId),
+    onSettled: () => filesChanged(workspaceId),
+  });
 }
 
 export function useRemoveFile(workspaceId: string) {

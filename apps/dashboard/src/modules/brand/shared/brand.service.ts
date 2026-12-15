@@ -87,6 +87,11 @@ export async function updatePhoto(workspaceId: string, fileId: string, body: Pho
   unwrap(await api.PATCH("/v1/workspaces/{workspaceId}/files/{fileId}", { ...fileAt(workspaceId, fileId), body }));
 }
 
+/** Saves a file the team made: it stops being temporary and counts in the account's storage. */
+export async function keepFile(workspaceId: string, fileId: string): Promise<void> {
+  unwrap(await api.POST("/v1/workspaces/{workspaceId}/files/{fileId}/keep", fileAt(workspaceId, fileId)));
+}
+
 export async function removeFile(workspaceId: string, fileId: string): Promise<void> {
   unwrap(await api.DELETE("/v1/workspaces/{workspaceId}/files/{fileId}", fileAt(workspaceId, fileId)));
 }

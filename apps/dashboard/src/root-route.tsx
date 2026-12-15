@@ -28,7 +28,6 @@ import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
 import { PlanBanner } from "./lib/plan-banner";
-import { isWorkPage, PlanEnded } from "./lib/plan-ended";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
 
@@ -170,12 +169,7 @@ function AppShell() {
         {accountId && !suspension && (role === "owner" || role === "admin") && (
           <GiftNotice key={accountId} accountId={accountId} />
         )}
-        {current &&
-          (current.plan === "none" && current.usage.gifts.length === 0 && !current.deletionScheduledFor && isWorkPage(pathname) ? (
-            <PlanEnded account={current} />
-          ) : (
-            <PlanBanner account={current} />
-          ))}
+        {current && <PlanBanner account={current} />}
       </div>
       {suspension && accountId ? (
         <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} />

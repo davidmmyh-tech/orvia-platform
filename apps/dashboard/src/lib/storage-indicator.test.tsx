@@ -7,7 +7,7 @@ import { StorageIndicator } from "./storage-indicator";
 
 const MB = 1024 * 1024;
 const account = (usedBytes: number, limitBytes: number | null) =>
-  meAccount({ usage: meUsage({ storage: { usedBytes, limitBytes, unlimited: limitBytes === null } }) });
+  meAccount({ usage: meUsage({ storage: { usedBytes, limitBytes, unlimited: limitBytes === null, baseBytes: 0 } }) });
 
 describe("storageUse", () => {
   it("says what is left and how full the storage is", () => {

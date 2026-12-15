@@ -16,7 +16,7 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { fileUrl, type UploadFields, type WorkspaceFile } from "./brand.service";
 import { ACCEPTED_TYPES, MAX_PHOTOS_AT_ONCE, MAX_UPLOAD_BYTES } from "./upload-rules";
-import { useRemoveFile, useUpload } from "./use-files";
+import { useKeepFile, useRemoveFile, useUpload } from "./use-files";
 
 /** The pieces the brand page and the files page share. UI only; see use-files. */
 
@@ -95,6 +95,27 @@ export function UploadZone({
         <Alert variant="destructive">
           <AlertDescription>{t(errorKeyOf(error))}</AlertDescription>
         </Alert>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Saving a file the team made, which is deleted on its day otherwise. A refusal (no room in
+ * storage) shows under the button; the file stays until its day.
+ */
+export function KeepFileButton({ workspaceId, file, name }: { workspaceId: string; file: WorkspaceFile; name: string }) {
+  const { t } = useT();
+  const keep = useKeepFile(workspaceId);
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button size="sm" loading={keep.isPending} aria-label={t("brand.files.keep.label", { name })} onClick={() => keep.mutate(file.id)}>
+        {t("brand.files.keep")}
+      </Button>
+      {keep.error != null && (
+        <p role="alert" className="max-w-64 text-end text-[13px] font-semibold text-error">
+          {t(errorKeyOf(keep.error))}
+        </p>
       )}
     </div>
   );

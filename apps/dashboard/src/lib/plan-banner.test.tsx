@@ -1,8 +1,8 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { meAccount } from "@/test/me-fixtures";
-import { renderWithRouter } from "@/test/render";
+import { apiError, mockApi, renderWithRouter } from "@/test/render";
 import { PlanBanner } from "./plan-banner";
 import type { Me } from "./session";
 
@@ -12,7 +12,10 @@ const account = (extra: Partial<Me["accounts"][number]> = {}) =>
 const now = new Date("2026-01-18T10:00:00.000Z");
 
 describe("PlanBanner", () => {
-  afterEach(() => window.localStorage.clear());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
 
   it("shows the trial's end in its last 3 days, with Choose a plan for the owner", async () => {
     await renderWithRouter(<PlanBanner account={account()} now={now} />, "/");
@@ -36,16 +39,52 @@ describe("PlanBanner", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("says what still works with no plan; members get no button; in Arabic", async () => {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+  const ended = (extra: Partial<Me["accounts"][number]> = {}) =>
+    account({ plan: "none", trialEndsAt: null, planEnded: "trial", ...extra });
+
+  it("with no plan says what ended and what still works, with Choose a plan for the owner", async () => {
+    const { unmount } = await renderWithRouter(<PlanBanner account={ended()} now={now} />, "/");
+    expect(
+      await screen.findByText(
+        "Your free trial has ended. You can still open and edit everything. Your team's new work and new files wait for a plan.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Choose a plan" })).toBeInTheDocument();
+    unmount();
     await renderWithRouter(
-      <PlanBanner
-        account={account({ plan: "none", trialEndsAt: null, role: "member" })}
-        now={now}
-      />,
+      <>
+        <PlanBanner account={ended({ planEnded: "subscription" })} now={now} />
+        <PlanBanner account={ended({ planEnded: null })} now={now} />
+      </>,
       "/",
     );
-    expect(await screen.findByText(/لا توجد خطة لهذا الحساب/)).toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(await screen.findByText(/^Your plan has ended\./)).toBeInTheDocument();
+    expect(screen.getByText(/^This account has no plan yet\./)).toBeInTheDocument();
+  });
+
+  it("lets anyone else ask the owner, once; asked already today counts as done", async () => {
+    const requests = mockApi({ "POST /v1/accounts/a1/plan-request": () => ({ status: 204 }) });
+    const { unmount } = await renderWithRouter(
+      <PlanBanner account={ended({ role: "member" })} now={now} />,
+      "/",
+    );
+    expect(screen.queryByRole("link", { name: "Choose a plan" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the owner" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Done. We emailed the owner.");
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+    unmount();
+    mockApi({ "POST /v1/accounts/a1/plan-request": () => apiError(429, "rate_limited") });
+    await renderWithRouter(<PlanBanner account={ended({ role: "admin" })} now={now} />, "/");
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the owner" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "You already asked the owner today.",
+    );
+  });
+
+  it("works in Arabic", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    await renderWithRouter(<PlanBanner account={ended({ role: "member" })} now={now} />, "/");
+    expect(await screen.findByText(/^انتهت فترتك التجريبية المجانية\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "اطلب من المالك" })).toBeInTheDocument();
   });
 });

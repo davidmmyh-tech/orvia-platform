@@ -82,7 +82,11 @@ export const brandMessages = defineMessages("brand", {
       "There isn't enough storage left for this. Remove files you no longer need, or ask the account's owner for more storage.",
 
     "files.title": "Files",
-    "files.intro": "Every file this workspace keeps, and the space each one takes.",
+    "files.intro":
+      "Every file this workspace keeps, and the space each one takes. What your team makes waits here for a few days: save what you want to keep.",
+    "files.expires": "Deleted on {date} unless saved",
+    "files.keep": "Save",
+    "files.keep.label": "Save {name}",
     "files.loadFailed": "We couldn't open this workspace's files. Try again.",
     "files.none": "No files yet. Add your logos and photos on Your brand.",
     "files.toBrand": "Go to Your brand",
@@ -184,7 +188,11 @@ export const brandMessages = defineMessages("brand", {
       "لا توجد مساحة تخزين كافية لهذا. احذف الملفات التي لم تعد تحتاجها، أو اطلب من مالك الحساب مساحة أكبر.",
 
     "files.title": "الملفات",
-    "files.intro": "كل ملف تحتفظ به مساحة العمل هذه، والمساحة التي يشغلها.",
+    "files.intro":
+      "كل ملف تحتفظ به مساحة العمل هذه، والمساحة التي يشغلها. ما يصنعه فريقك ينتظر هنا بضعة أيام: احفظ ما تريد الاحتفاظ به.",
+    "files.expires": "يُحذف في {date} ما لم يُحفظ",
+    "files.keep": "حفظ",
+    "files.keep.label": "حفظ {name}",
     "files.loadFailed": "تعذّر فتح ملفات مساحة العمل هذه. حاول مرة أخرى.",
     "files.none": "لا توجد ملفات بعد. أضف شعاراتك وصورك من صفحة علامتك.",
     "files.toBrand": "الانتقال إلى علامتك",

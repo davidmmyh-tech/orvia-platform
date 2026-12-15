@@ -1,5 +1,6 @@
 import { formatNumber } from "@orvia/content";
 import { StatCard } from "@orvia/ui/app/stat-card";
+import { formatFileSize } from "@orvia/ui/lib/file-rules";
 import { useT } from "@/lib/i18n";
 import type { Credits, Usage } from "../../shared/billing.service";
 import { useBillingFormat } from "../../shared/use-billing-format";
@@ -16,8 +17,7 @@ export function UsageList({ usage }: { usage: Usage }) {
         {usage.features.map((row) => {
           const { limit, used } = row;
           let value: string;
-          if (!limit) value = used === null ? "—" : n(used);
-          else if (limit.unlimited)
+          if (limit.unlimited)
             value =
               used === null
                 ? t("billing.limits.unlimited")
@@ -31,6 +31,10 @@ export function UsageList({ usage }: { usage: Usage }) {
             row.overridden && t("billing.usage.override"),
             row.addOns > 0 && t("billing.usage.addOns", { count: n(row.addOns) }),
             row.gifts > 0 && t("billing.usage.gifts", { count: n(row.gifts) }),
+            row.feature === "storageMb" &&
+              !limit.unlimited &&
+              usage.storage.baseBytes > 0 &&
+              t("billing.usage.base", { size: formatFileSize(usage.storage.baseBytes, locale) }),
           ].filter(Boolean);
           return (
             <StatCard
