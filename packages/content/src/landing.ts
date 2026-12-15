@@ -84,8 +84,8 @@ export const landingContent: LandingContent = {
       {
         title: { en: "Hire the roles you need", ar: "وظّف الأدوار التي تحتاجها" },
         body: {
-          en: "Start with a copywriter. Add a designer or an analyst when you grow.",
-          ar: "ابدأ بكاتب محتوى، وأضف مصممًا أو محللًا عندما يكبر عملك.",
+          en: "Start with a copywriter. Add a designer or a social manager when you need them.",
+          ar: "ابدأ بكاتب محتوى، وأضف مصممًا أو مدير سوشيال ميديا عندما تحتاجهما.",
         },
       },
       {
@@ -100,16 +100,16 @@ export const landingContent: LandingContent = {
   team: {
     title: { en: "Meet the team", ar: "تعرّف على الفريق" },
     subtitle: {
-      en: "Hire one specialist or the whole team. Add roles as your business grows.",
-      ar: "وظّف متخصصًا واحدًا أو الفريق كاملًا، وأضف أدوارًا مع نمو عملك.",
+      en: "Hire one role or the whole team. Hiring costs nothing: every plan includes them all.",
+      ar: "وظّف دورًا واحدًا أو الفريق كاملًا. التوظيف بلا تكلفة: كل باقة تشملهم جميعًا.",
     },
     agents: [
       {
         id: "strategist",
         name: { en: "Strategist", ar: "المخطط الاستراتيجي" },
         summary: {
-          en: "Turns your goals into campaign plans and assigns the work.",
-          ar: "يحوّل أهدافك إلى خطط حملات ويوزّع المهام.",
+          en: "Turns a campaign's goal into a plan and assigns the work.",
+          ar: "يحوّل هدف الحملة إلى خطة ويوزّع المهام.",
         },
       },
       {
@@ -121,35 +121,27 @@ export const landingContent: LandingContent = {
         },
       },
       {
-        id: "designer",
-        name: { en: "Designer", ar: "المصمم" },
-        summary: {
-          en: "Layouts, banners and social visuals that stay on brand.",
-          ar: "تخطيطات ولافتات وتصاميم للسوشيال متوافقة مع هويتك.",
-        },
-      },
-      {
-        id: "web-builder",
-        name: { en: "Web builder", ar: "مطوّر المواقع" },
-        summary: {
-          en: "Builds and publishes your site and store pages.",
-          ar: "يبني صفحات موقعك ومتجرك وينشرها.",
-        },
-      },
-      {
         id: "social",
         name: { en: "Social manager", ar: "مدير السوشيال ميديا" },
         summary: {
-          en: "Plans, writes and schedules your posts.",
-          ar: "يخطط منشوراتك ويكتبها ويجدولها.",
+          en: "Writes and plans your posts. You decide what goes out.",
+          ar: "يكتب منشوراتك ويخطط لها. وأنت تقرر ما يُنشر.",
+        },
+      },
+      {
+        id: "designer",
+        name: { en: "Designer", ar: "المصمم" },
+        summary: {
+          en: "Designs for posts and ads, and product shots, on brand.",
+          ar: "تصاميم للمنشورات والإعلانات وصور للمنتجات، بهوية علامتك.",
         },
       },
       {
         id: "analyst",
-        name: { en: "Analyst", ar: "المحلل" },
+        name: { en: "Analysis, in the chat", ar: "التحليل، في المحادثة" },
         summary: {
-          en: "Tracks what sells and suggests the next test.",
-          ar: "يتابع ما يبيع ويقترح التجربة التالية.",
+          en: "Not a role you hire. Ask your team in a campaign's chat; it answers from your brief.",
+          ar: "ليس دورًا توظّفه. اسأل فريقك في محادثة الحملة، ويجيب من موجزك.",
         },
       },
     ],

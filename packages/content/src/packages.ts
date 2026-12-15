@@ -10,8 +10,8 @@ export const localPackages: PublicPackages = {
   text: {
     title: { en: "Simple pricing", ar: "أسعار واضحة" },
     subtitle: {
-      en: "Start with one specialist. Add roles as you grow. Cancel any time.",
-      ar: "ابدأ بمتخصص واحد، وأضف الأدوار مع نموك. ألغِ في أي وقت.",
+      en: "Every plan includes every role on your team. Choose by how much work you need.",
+      ar: "كل باقة تشمل كل أدوار فريقك. اختر بحسب حجم العمل الذي تحتاجه.",
     },
     badge: { en: "Most popular", ar: "الأكثر طلبًا" },
     switchLabels: { region: { en: "Prices for", ar: "الأسعار في" }, period: { en: "Billing period", ar: "مدة الاشتراك" } },
@@ -26,13 +26,17 @@ export const localPackages: PublicPackages = {
       month_12: { label: { en: "Yearly", ar: "سنوي" }, suffix: { en: "/ year", ar: "/ سنويًا" } },
     },
     saving: { en: "Save {percent}% · {amount}", ar: "وفّر {percent}٪ · {amount}" },
+    storage: {
+      limited: { en: "{mb} MB of storage", ar: "{mb} ميغابايت من مساحة التخزين" },
+      unlimited: { en: "Unlimited storage", ar: "مساحة تخزين غير محدودة" },
+    },
   },
   packages: [
     {
       id: "00000000-0000-4000-8000-000000000001",
       key: "starter",
       name: { en: "Starter", ar: "البداية" },
-      description: { en: "One specialist for a focused job.", ar: "متخصص واحد لمهمة محددة." },
+      description: { en: "For one brand getting started.", ar: "لعلامة واحدة في بدايتها." },
       limits: { users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1_024 } },
       rollover: { enabled: false, cap: null },
       prices: [
@@ -43,7 +47,7 @@ export const localPackages: PublicPackages = {
       ],
       card: {
         features: [
-          { en: "1 agent of your choice", ar: "وكيل واحد من اختيارك" },
+          { en: "Every role on your team", ar: "كل أدوار فريقك" },
           { en: "Shared brand brief", ar: "موجز علامة تجارية مشترك" },
           { en: "Approval inbox", ar: "صندوق الموافقات" },
         ],
@@ -55,7 +59,7 @@ export const localPackages: PublicPackages = {
       id: "00000000-0000-4000-8000-000000000002",
       key: "team",
       name: { en: "Team", ar: "الفريق" },
-      description: { en: "A small team that plans and ships together.", ar: "فريق صغير يخطط وينفذ معًا." },
+      description: { en: "For a few brands and the people who run them.", ar: "لعدة علامات ومن يديرونها." },
       limits: { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 3 }, aiCredits: { unlimited: false, max: 2_000 }, storageMb: { unlimited: false, max: 5_120 } },
       rollover: { enabled: true, cap: 1_000 },
       prices: [
@@ -68,7 +72,7 @@ export const localPackages: PublicPackages = {
       ],
       card: {
         features: [
-          { en: "Up to 4 agents", ar: "حتى ٤ وكلاء" },
+          { en: "Every role on your team", ar: "كل أدوار فريقك" },
           { en: "Campaign planning by the Strategist", ar: "تخطيط الحملات من المخطط الاستراتيجي" },
           { en: "Approval inbox and team room", ar: "صندوق الموافقات وغرفة الفريق" },
         ],
@@ -80,7 +84,7 @@ export const localPackages: PublicPackages = {
       id: "00000000-0000-4000-8000-000000000003",
       key: "studio",
       name: { en: "Studio", ar: "الاستوديو" },
-      description: { en: "The whole team, for growing brands.", ar: "الفريق كاملًا للعلامات النامية." },
+      description: { en: "More room for growing brands.", ar: "مساحة أكبر للعلامات النامية." },
       limits: { users: { unlimited: true }, workspaces: { unlimited: false, max: 10 }, aiCredits: { unlimited: false, max: 6_000 }, storageMb: { unlimited: false, max: 20_480 } },
       rollover: { enabled: true, cap: 3_000 },
       prices: [
@@ -91,8 +95,8 @@ export const localPackages: PublicPackages = {
       ],
       card: {
         features: [
-          { en: "All 6 agents", ar: "جميع الوكلاء الستة" },
-          { en: "Analyst reports and next tests", ar: "تقارير المحلل والتجارب التالية" },
+          { en: "Every role on your team", ar: "كل أدوار فريقك" },
+          { en: "Approval inbox and team room", ar: "صندوق الموافقات وغرفة الفريق" },
           { en: "Priority support", ar: "دعم ذو أولوية" },
         ],
         cta: { en: "Talk to us", ar: "تحدث معنا" },

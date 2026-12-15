@@ -20,6 +20,7 @@ export const pricingTextSchema = z.object({
     regions: z.object({ egypt: localized(40), global: localized(40) }),
     periods: z.object({ month_1: period, month_3: period, month_6: period, month_12: period }),
     saving: localized(60),
+    storage: z.object({ limited: localized(60), unlimited: localized(60) }),
   }),
 });
 export type PricingTextValues = z.infer<typeof pricingTextSchema>;
@@ -77,6 +78,18 @@ export const TEXT_SECTIONS: TextSection[] = [
         label: "Saving line",
         hint: "Shown on longer periods. {percent} and {amount} are filled in, for example “Save {percent}% · {amount}”.",
       },
+    ],
+  },
+  {
+    id: "storage",
+    title: "Storage",
+    fields: [
+      {
+        path: "storage.limited",
+        label: "Storage line",
+        hint: "The first line of every card, written from the package's storage limit. {mb} is filled in, for example “{mb} MB of storage”.",
+      },
+      { path: "storage.unlimited", label: "Storage line, unlimited", hint: "For a package with unlimited storage." },
     ],
   },
 ];

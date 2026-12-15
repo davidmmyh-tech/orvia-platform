@@ -33,7 +33,7 @@ export class PackageDescriptionDto {
 }
 
 export class CardFeatureDto {
-  @ApiProperty({ example: "1 agent of your choice", maxLength: 120 })
+  @ApiProperty({ example: "Approval inbox and team room", maxLength: 120 })
   @IsString()
   @MaxLength(120)
   en: string;
@@ -256,7 +256,7 @@ export class SetPricingTextDto {
   @ApiProperty({
     type: "object",
     additionalProperties: true,
-    description: "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving; each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`.",
+    description: "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`.",
   })
   @IsObject()
   text: Record<string, unknown>;

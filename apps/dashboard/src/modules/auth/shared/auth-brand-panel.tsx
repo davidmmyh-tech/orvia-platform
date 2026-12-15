@@ -1,15 +1,16 @@
-import { agents, LogoMark } from "@orvia/brand";
+import { LogoMark } from "@orvia/brand";
 import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { useT } from "@/lib/i18n";
+import { ROLE_IDS } from "@/lib/roles/role-ids";
 import { websiteHref } from "@/lib/website";
 
 /** Delays for the team tiles coming in one after another; none under reduced motion. */
-const STAGGER = ["delay-100", "delay-150", "delay-200", "delay-300", "delay-500", "delay-700"] as const;
+const STAGGER = ["delay-100", "delay-150", "delay-200", "delay-300"] as const;
 
 /**
- * The brand side of sign-in and sign-up: what Orvia is, the six agents, and a draft waiting for
+ * The brand side of sign-in and sign-up: what Orvia is, the team's four roles, and a draft waiting for
  * you. The brand blue in both themes. Everything below the text is decorative and inert.
  * It always fits the window: on short windows the draft, then the body text, are left out.
  */
@@ -48,14 +49,14 @@ export function AuthBrandPanel() {
 
       <div aria-hidden="true" inert className="relative space-y-4">
         <p className="text-sm font-medium text-white/80">{t("auth.brand.team")}</p>
-        <ul className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
-          {agents.map((agent, index) => (
+        <ul className="grid grid-cols-2 gap-2.5">
+          {ROLE_IDS.map((id, index) => (
             <li
-              key={agent.id}
+              key={id}
               className={`flex items-center gap-3 rounded-xl bg-white/10 p-2.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-both motion-safe:duration-500 ${STAGGER[index]}`}
             >
-              <AgentAvatar id={agent.id} size={32} />
-              <span className="truncate text-sm font-semibold">{t(`auth.brand.agent.${agent.id}`)}</span>
+              <AgentAvatar id={id} size={32} />
+              <span className="truncate text-sm font-semibold">{t(`roles.${id}.name`)}</span>
             </li>
           ))}
         </ul>

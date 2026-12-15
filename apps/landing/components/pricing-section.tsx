@@ -19,7 +19,13 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     key: pkg.key,
     name: t(pkg.name, locale),
     description: t(pkg.description, locale),
-    features: pkg.card.features.map((feature) => t(feature, locale)),
+    // The storage line is written from the package's own limit, never typed into the card.
+    features: [
+      pkg.limits.storageMb.unlimited
+        ? t(pricing.storage.unlimited, locale)
+        : t(pricing.storage.limited, locale).replace("{mb}", formatNumber(pkg.limits.storageMb.max, locale)),
+      ...pkg.card.features.map((feature) => t(feature, locale)),
+    ],
     cta: t(pkg.card.cta, locale),
     href: localizeHref("#start", locale),
     highlighted: pkg.card.highlighted,

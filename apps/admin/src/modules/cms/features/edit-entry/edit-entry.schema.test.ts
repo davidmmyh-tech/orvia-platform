@@ -44,7 +44,7 @@ describe("describeSchema", () => {
     if (agents?.kind !== "array" || agents.item.kind !== "object") throw new Error("agents");
     expect(Object.fromEntries(agents.item.fields).id).toEqual({
       kind: "enum",
-      options: ["strategist", "copywriter", "designer", "web-builder", "social", "analyst"],
+      options: ["strategist", "copywriter", "social", "designer", "analyst"],
     });
   });
 });

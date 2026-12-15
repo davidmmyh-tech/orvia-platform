@@ -22,7 +22,8 @@ export const hrefSchema = z
 
 export const linkSchema = z.strictObject({ label: localizedTextSchema(80), href: hrefSchema });
 
-export const agentRefSchema = z.enum(["strategist", "copywriter", "designer", "web-builder", "social", "analyst"]);
+/** The four roles a workspace hires, and the Analyst: not a role, shown as asking your team in the chat. */
+export const agentRefSchema = z.enum(["strategist", "copywriter", "social", "designer", "analyst"]);
 export const taskToneSchema = z.enum(["done", "working", "queued"]);
 
 const roomTaskSchema = z.strictObject({
@@ -72,7 +73,7 @@ export const landingContentSchema = z.strictObject({
   team: z.strictObject({
     title: localizedTextSchema(120),
     subtitle: localizedTextSchema(400),
-    agents: z.array(agentSchema).max(6),
+    agents: z.array(agentSchema).max(5),
   }),
   closing: z.strictObject({ title: localizedTextSchema(120), subtitle: localizedTextSchema(400), cta: linkSchema }),
   footer: z.strictObject({ copyright: localizedTextSchema(120), links: z.array(linkSchema).max(10) }),
@@ -161,6 +162,8 @@ export const pricingTextSchema = z.strictObject({
   periods: z.strictObject({ month_1: periodLabelSchema, month_3: periodLabelSchema, month_6: periodLabelSchema, month_12: periodLabelSchema }),
   /** Shown on a longer period's price; `{percent}` and `{amount}` are replaced by the discount. */
   saving: localizedTextSchema(60),
+  /** A card's storage line, written from the package's own storage limit; `{mb}` is replaced by it. */
+  storage: z.strictObject({ limited: localizedTextSchema(60), unlimited: localizedTextSchema(60) }),
 });
 export type PricingText = z.infer<typeof pricingTextSchema>;
 
