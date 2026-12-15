@@ -17,7 +17,10 @@ export const SIMULATED_RATES: Omit<TextModelRates, "model"> = {
   cacheWriteMicroUsdPerMTok: null,
   cache: false,
   thinking: false,
+  images: true,
 };
+/** What the simulator counts for each picture it is sent. */
+export const SIMULATED_IMAGE_TOKENS = 300;
 
 /**
  * Answers without a model, for tests (needs SIMULATIONS_ENABLED). The reply repeats the last
@@ -25,7 +28,8 @@ export const SIMULATED_RATES: Omit<TextModelRates, "model"> = {
  * `+unavailable` fails before any text; `+nofunds` and `+refused` are refused by the provider (an
  * empty balance, a bad request); `+break` fails after the first word; `+costed` reports its own
  * cost (two micro-dollars a token); `+costly` reports a cost of 5 US dollars; `+cached` reports the
- * system turn as read from the cache. `delayMs` spaces the pieces.
+ * system turn as read from the cache. `delayMs` spaces the pieces. Each picture sent counts as
+ * SIMULATED_IMAGE_TOKENS of input.
  * Any model named `simulated-…` exists, except `simulated-missing`. Tests set `ratesNow` to change
  * the published prices, and read `requests` to see what was asked (never logged).
  */
@@ -65,7 +69,7 @@ export class SimulatedTextModel implements TextModelProvider {
       yield { type: "text", text: index === 0 ? word : ` ${word}` };
       if (last.includes("+break")) throw new ProviderUnavailable(TextModelErrorCode.streamBroken, { ...base, retryable: false });
     }
-    const input = request.turns.reduce((sum, turn) => sum + tokensOf(turn.content), 0);
+    const input = request.turns.reduce((sum, turn) => sum + tokensOf(turn.content), 0) + (request.images?.length ?? 0) * SIMULATED_IMAGE_TOKENS;
     const system = request.turns.filter((turn) => turn.role === "system").reduce((sum, turn) => sum + tokensOf(turn.content), 0);
     const costMicroUsd = last.includes("+costly") ? 5_000_000 : last.includes("+costed") ? (input + words.length) * 2 : null;
     yield {

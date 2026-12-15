@@ -92,6 +92,20 @@ export function describeTextModelContract(name: string, setup: TextModelContract
       expect(pieces.some((p) => p.type === "done")).toBe(false);
     });
 
+    it("says whether its default model reads pictures, and counts one it is sent as input", async () => {
+      const provider = setup(recordingLog());
+      const { images } = await provider.rates(provider.defaultModel);
+      expect(typeof images).toBe("boolean");
+      if (!images) return;
+      const inputOf = async (overrides: Partial<TextRequest>) => {
+        const done = (await collect(provider.stream(request(provider, "what is in the picture", overrides)))).pieces.at(-1);
+        return done?.type === "done" ? done.usage.inputTokens : Number.NaN;
+      };
+      // A PNG's first bytes are enough: no adapter decodes the picture.
+      const picture = { mimeType: "image/png" as const, data: Buffer.from("89504e470d0a1a0a", "hex") };
+      expect(await inputOf({ images: [picture] })).toBeGreaterThan(await inputOf({}));
+    });
+
     it("names itself and its default model", () => {
       const provider = setup(recordingLog());
       expect(provider.name).not.toBe("");

@@ -35,6 +35,8 @@ model AiModelRate {
   /// The model takes a cache setting, and a thinking setting.
   cache                      Boolean
   thinking                   Boolean
+  /// The model reads pictures sent with a request.
+  images                     Boolean  @default(false)
   fetchedAt                  DateTime @map("fetched_at")
   /// When a price last differed from the reading before.
   changedAt                  DateTime @map("changed_at")
@@ -94,6 +96,8 @@ model AiCall {
   credits          Int
   /// The input tokens the hold assumed, next to the real count: shows how good the estimate is.
   inputEstimate    Int      @map("input_estimate")
+  /// Pictures sent with the call. Their tokens are part of the estimate.
+  imageCount       Int      @default(0) @map("image_count")
   inputTokens      Int      @map("input_tokens")
   outputTokens     Int      @map("output_tokens")
   cachedTokens     Int      @map("cached_tokens")

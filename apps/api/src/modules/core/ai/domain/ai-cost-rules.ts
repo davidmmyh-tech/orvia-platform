@@ -54,19 +54,20 @@ export const creditsFor = (costMicroUsd: number, creditMicroUsd: number): number
  */
 export const estimateTokens = (text: string): number => Math.ceil(text.length / 2);
 
-export const estimateInput = (turns: TextTurn[]): number => turns.reduce((sum, turn) => sum + estimateTokens(turn.content), 0);
+/** The input of an action, estimated: its turns, and the tokens of the pictures sent with them (`imageTokens`, from ai-image-rules). */
+export const estimateInput = (turns: TextTurn[], imageTokens = 0): number => turns.reduce((sum, turn) => sum + estimateTokens(turn.content), 0) + imageTokens;
 
 /** The most an action may cost: its input as estimated, at the highest input rate, and every token it may write. */
-export function holdCostOf(turns: TextTurn[], maxOutputTokens: number, rates: AiRateSet): number {
-  return Math.ceil((estimateInput(turns) * holdInputRate(rates) + maxOutputTokens * rates.output) / PER);
+export function holdCostOf(turns: TextTurn[], maxOutputTokens: number, rates: AiRateSet, imageTokens = 0): number {
+  return Math.ceil((estimateInput(turns, imageTokens) * holdInputRate(rates) + maxOutputTokens * rates.output) / PER);
 }
 
 /**
  * A reply stopped before the provider said what it cost: the input as the hold estimated it, and
  * the text written, its tokens estimated, all on the high side.
  */
-export function stoppedCostOf(turns: TextTurn[], written: string, rates: AiRateSet): { costMicroUsd: number; inputTokens: number; outputTokens: number } {
-  const inputTokens = estimateInput(turns);
+export function stoppedCostOf(turns: TextTurn[], written: string, rates: AiRateSet, imageTokens = 0): { costMicroUsd: number; inputTokens: number; outputTokens: number } {
+  const inputTokens = estimateInput(turns, imageTokens);
   const outputTokens = estimateTokens(written);
   return { costMicroUsd: Math.ceil((inputTokens * holdInputRate(rates) + outputTokens * rates.output) / PER), inputTokens, outputTokens };
 }

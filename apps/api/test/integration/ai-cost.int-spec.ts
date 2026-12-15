@@ -3,7 +3,9 @@ import type { SimulatedAiAccount } from "@/infra/providers/ai-account/adapters/s
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
 import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
 import { ProviderErrorCode, ProviderUnavailable } from "@/infra/providers/provider-error";
-import { AiSpendCheck, Chats } from "@/modules/core/ai/ai.module";
+import sharp from "sharp";
+import { AppException } from "@/common/errors/app-exception";
+import { AiRunner, AiSpendCheck, Chats } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
@@ -376,6 +378,73 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       providerAccount().failWith = new ProviderUnavailable(ProviderErrorCode.unreachable);
       expect(await check()).toEqual({ status: "failed", errorCode: "provider_unreachable" });
       expect(await alerts()).toEqual([]);
+    });
+  });
+
+  describe("pictures the model reads", () => {
+    const runner = () => t.app.get(AiRunner, { strict: false });
+    const photo = () => sharp({ create: { width: 2_000, height: 1_000, channels: 3, background: { r: 200, g: 60, b: 20 } } }).png().toBuffer();
+    const action = async (a: Awaited<ReturnType<typeof account>>) => ({ accountId: a.accountId, workspaceId: a.workspaceId, action: "brief.read_photo", turns: [{ role: "user" as const, content: "what is this" }], maxOutputTokens: 50, images: [await photo()] });
+
+    it("sends a smaller copy, holds for it as input, and charges what the call cost", async () => {
+      await save();
+      const a = await account();
+      const run = await runner().start(await action(a));
+      // Held: 6 tokens of text, 1,024 x 512 pixels at 750 a token (700), 50 tokens out: 756 micro-dollars, 8 credits.
+      expect(await monthly(a.accountId)).toBe(92);
+      const outcome = await run.run(new AbortController().signal, () => undefined);
+
+      const sent = model().requests.at(-1)!.images!;
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.mimeType).toBe("image/jpeg");
+      expect(await sharp(sent[0]!.data).metadata()).toMatchObject({ format: "jpeg", width: 1_024, height: 512 });
+      // Cost: 3 tokens of text, 300 for the picture, 5 words out: 308 micro-dollars, 4 credits.
+      expect(outcome).toMatchObject({ status: "complete", credits: 4, costMicroUsd: 308, inputTokens: 303 });
+      expect(await monthly(a.accountId)).toBe(96);
+      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "brief.read_photo", imageCount: 1, inputEstimate: 706, inputTokens: 303, holdMicroUsd: 756, holdCredits: 8 });
+      expect(await alerts()).toEqual([]);
+    });
+
+    it("high detail sends the larger copy and holds for it; the same picture twice is sent once", async () => {
+      await save();
+      const a = await account();
+      const one = await photo();
+      const run = await runner().start({ ...(await action(a)), images: [one, Buffer.from(one)], imageDetail: "high" });
+      // Held: 6 + 1,640 (1,568 x 784) + 50 = 1,696 micro-dollars, 17 credits.
+      expect(await monthly(a.accountId)).toBe(83);
+      await run.run(new AbortController().signal, () => undefined);
+      const sent = model().requests.at(-1)!.images!;
+      expect(sent).toHaveLength(1);
+      expect(await sharp(sent[0]!.data).metadata()).toMatchObject({ width: 1_568, height: 784 });
+      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ imageCount: 1 });
+    });
+
+    it("an action without pictures sends none and records none", async () => {
+      await save();
+      const a = await account();
+      const { call } = await ask(a, "hello there");
+      expect(model().requests.at(-1)).not.toHaveProperty("images");
+      expect(call.imageCount).toBe(0);
+    });
+
+    it("is refused before anything is held or sent when the model in use reads no pictures", async () => {
+      model().ratesNow = { ...SIMULATED_RATES, images: false };
+      await save();
+      const a = await account();
+      const error: unknown = await runner().start(await action(a)).then(() => null, (thrown: unknown) => thrown);
+      expect(error).toBeInstanceOf(AppException);
+      expect(error).toMatchObject({ errorCode: "ai_unavailable" });
+      expect(await monthly(a.accountId)).toBe(100);
+      expect(model().requests).toHaveLength(0);
+    });
+
+    it("more pictures than an action may send is a mistake in the caller, not a refusal", async () => {
+      await save();
+      const a = await account();
+      const sizes = [10, 11, 12, 13, 14];
+      const images = await Promise.all(sizes.map((side) => sharp({ create: { width: side, height: side, channels: 3, background: { r: 1, g: 2, b: 3 } } }).png().toBuffer()));
+      await expect(runner().start({ ...(await action(a)), images })).rejects.toThrow("at most 4 pictures");
+      expect(await monthly(a.accountId)).toBe(100);
     });
   });
 

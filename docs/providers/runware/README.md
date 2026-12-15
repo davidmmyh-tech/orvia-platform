@@ -24,7 +24,7 @@ Not used, for now: video, audio.
 
 ## Where it sits
 
-- Text: `apps/api/src/infra/providers/ai/adapters/runware-text.adapter.ts` (`textInference`, streamed; prices from the public catalog and each model's `x-pricing`).
+- Text: `apps/api/src/infra/providers/ai/adapters/runware-text.adapter.ts` (`textInference`, streamed; pictures in `inputs.images` as data URIs; prices, and whether a model reads pictures, from the public catalog and each model's schema).
 - Account: `apps/api/src/infra/providers/ai-account/adapters/runware-account.adapter.ts` (`getDetails` for the balance, `getUsageActivity` for a day's bill by model).
 
 - Media: `apps/api/src/infra/providers/media/adapters/runware-media.adapter.ts` (`imageInference` and `3dInference`, one file a task; prices and what a model accepts from the public catalog and its schema). Config: `AI_MEDIA_PROVIDER` and the same `AI_PROVIDER_API_KEY`.
@@ -50,6 +50,7 @@ Write each result here.
 - A stopped stream: what Runware bills for it (`getTaskDetails`), against our estimate.
 - The daily bill: `getUsageActivity` for a day against the admin's numbers, and how late Runware's numbers settle.
 - `Retry-After`: the adapters wait fixed delays (1 and 4 seconds), not the header's value.
+- A picture read by the text model: the `promptTokens` Runware reports for a 1,024 px and a 1,568 px copy, against our estimate of one token per 750 pixels (the hold must not be short), on the default model and the alternative.
 - Media, one picture and one 3D model end to end: the `async` acknowledgment, the `getResponse` rows, and that `cost` on the result row is the whole task's cost.
 - Media: what `getResponse` answers for an id Runware does not know (the adapter looks for `notFound` in the code).
 - Media: that a 3D task sent twice with the same `taskUUID` is refused like an image task is (the reference names images and video only).

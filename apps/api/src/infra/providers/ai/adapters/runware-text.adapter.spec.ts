@@ -17,7 +17,7 @@ const catalog = (overrides: Record<string, unknown> = {}) => [
   { id: "a-text", air: "a:text@1", name: "A Text Model", status: "live", capabilities: ["text-to-text"], schema: "https://runware.ai/docs/models/a-text/schema.json" },
   { id: "anthropic-claude-haiku-4-5", air: RUNWARE_DEFAULT_TEXT_MODEL, name: "Claude Haiku 4.5", creator: "Anthropic", status: "live", capabilities: ["text-to-text", "image-to-text"], schema: SCHEMA_URL, ...overrides },
 ];
-const schema = (pricing: Record<string, unknown> = {}, settings: Record<string, unknown> = { systemPrompt: {}, cache: {}, maxTokens: {}, thinkingLevel: {} }) => ({
+const schema = (pricing: Record<string, unknown> = {}, settings: Record<string, unknown> = { systemPrompt: {}, cache: {}, maxTokens: {}, thinkingLevel: {} }, inputs: Record<string, unknown> | null = { images: {}, documents: {} }) => ({
   info: {
     "x-pricing": {
       currency: "USD",
@@ -31,7 +31,7 @@ const schema = (pricing: Record<string, unknown> = {}, settings: Record<string, 
       ...pricing,
     },
   },
-  components: { schemas: { RequestBody: { items: { properties: { settings: { properties: settings } } } } } },
+  components: { schemas: { RequestBody: { items: { properties: { settings: { properties: settings }, ...(inputs ? { inputs: { properties: inputs } } : {}) } } } } },
 });
 
 interface Fake {
@@ -68,6 +68,7 @@ function fakeRunware(fake: Fake = {}) {
     if (last.includes("+unavailable")) return json({ errors: [{ code: "serviceOverloaded", message: "Try again." }] }, 503);
 
     const event = (body: object) => ({ taskUUID: task.taskUUID, taskType: "textInference", ...body });
+    const pictures = ((task.inputs as { images?: string[] } | undefined)?.images ?? []).length;
     const all = `Test reply: ${last}`.split(/\s+/);
     const words = all.slice(0, task.settings.maxTokens as number);
     const scripted: Array<object | string> = fake.events?.(task) ?? [
@@ -75,7 +76,7 @@ function fakeRunware(fake: Fake = {}) {
       ...words.map((word, index) => event({ delta: { text: index === 0 ? word : ` ${word}` }, finishReason: null })),
       ...(last.includes("+break")
         ? []
-        : [event({ delta: {}, finishReason: words.length < all.length ? "length" : "stop", usage: { promptTokens: 40, completionTokens: words.length, totalTokens: 40 + words.length }, cost: 0.000061 }), "data: [DONE]"]),
+        : [event({ delta: {}, finishReason: words.length < all.length ? "length" : "stop", usage: { promptTokens: 40 + pictures * 500, completionTokens: words.length, totalTokens: 40 + pictures * 500 + words.length }, cost: 0.000061 }), "data: [DONE]"]),
     ];
     const lines = (last.includes("+break") ? scripted.slice(0, 2) : scripted).map((item) => (typeof item === "string" ? item : `data: ${JSON.stringify(item)}`));
     const encoder = new TextEncoder();
@@ -129,6 +130,15 @@ describe("RunwareTextModel: the call", () => {
       includeUsage: true,
     });
     expect(pieces[0]).toEqual({ type: "start", taskId: fake.tasks[0]?.taskUUID });
+  });
+
+  it("sends pictures inside the task as data URIs, and no inputs without any", async () => {
+    const fake = fakeRunware();
+    const data = Buffer.from("89504e470d0a1a0a", "hex");
+    await collect(model(fake).stream(request({ images: [{ mimeType: "image/png", data }, { mimeType: "image/jpeg", data }] })));
+    expect(fake.tasks[0]?.inputs).toEqual({ images: [`data:image/png;base64,${data.toString("base64")}`, `data:image/jpeg;base64,${data.toString("base64")}`] });
+    await collect(model(fake).stream(request({ images: [] })));
+    expect(fake.tasks[1]).not.toHaveProperty("inputs");
   });
 
   it("asks for the system turn to be cached, and for no reasoning, only when told to", async () => {
@@ -229,6 +239,13 @@ describe("RunwareTextModel: failures", () => {
     await expect(collect(model(fake).stream(request()))).rejects.toMatchObject({ errorCode: ProviderErrorCode.badResponse });
   });
 
+  it("never logs a picture", async () => {
+    const log = recordingLog();
+    const data = Buffer.from("a picture nobody should see in a log");
+    await collect(model(fakeRunware(), log).stream(request({ images: [{ mimeType: "image/png", data }] })));
+    expect(log.text()).not.toContain(data.toString("base64"));
+  });
+
   it("never logs the key, the prompt or the reply", async () => {
     const log = recordingLog();
     await collect(model(fakeRunware(), log).stream(request({ turns: [{ role: "system", content: "Secret brief of Test Business." }, { role: "user", content: "private question" }] })));
@@ -264,6 +281,7 @@ describe("RunwareTextModel: rates", () => {
       cacheWriteMicroUsdPerMTok: 1_250_000,
       cache: true,
       thinking: true,
+      images: true,
     });
     expect(fake.calls.map((call) => call.url)).toEqual([RUNWARE_CATALOG_URL, SCHEMA_URL]);
     expect(JSON.stringify(fake.calls)).not.toContain(KEY);
@@ -273,6 +291,11 @@ describe("RunwareTextModel: rates", () => {
     const pricing = { rates: [{ amount: 5e-7, unit: "inputToken", label: "text" }, { amount: 0.000001, unit: "inputToken", label: "audio" }, { amount: 0.000003, unit: "outputToken" }, { amount: 0.014, unit: "use", addon: true }] };
     const fake = fakeRunware({ schema: schema(pricing, { maxTokens: {} }) });
     expect(await model(fake).rates(RUNWARE_DEFAULT_TEXT_MODEL)).toMatchObject({ inputMicroUsdPerMTok: 1_000_000, outputMicroUsdPerMTok: 3_000_000, cachedInputMicroUsdPerMTok: null, cacheWriteMicroUsdPerMTok: null, cache: false, thinking: false });
+  });
+
+  it("a model whose schema takes no images reads no pictures", async () => {
+    expect(await model(fakeRunware({ schema: schema({}, undefined, { documents: {} }) })).rates(RUNWARE_DEFAULT_TEXT_MODEL)).toMatchObject({ images: false });
+    expect(await model(fakeRunware({ schema: schema({}, undefined, null) })).rates(RUNWARE_DEFAULT_TEXT_MODEL)).toMatchObject({ images: false });
   });
 
   it("refuses a model that is not live, not a text model, or not priced by the token", async () => {

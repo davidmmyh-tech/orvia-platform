@@ -43,6 +43,13 @@ describe("AI cost rules", () => {
     expect(holdCostOf(turns, 1_000, PLAIN)).toBe(2_000);
   });
 
+  it("holds for the pictures sent with the turns, as input", () => {
+    const turns = [{ role: "user" as const, content: "x".repeat(2_000) }];
+    // 1,000 more tokens in at $1.25.
+    expect(holdCostOf(turns, 1_000, HAIKU, 1_000)).toBe(6_250 + 1_250);
+    expect(stoppedCostOf(turns, "", HAIKU, 1_000)).toEqual({ costMicroUsd: 2_500, inputTokens: 2_000, outputTokens: 0 });
+  });
+
   it("a hold covers the real cost of the same call, whatever came from the cache", () => {
     const turns = [{ role: "system" as const, content: "s".repeat(1_200) }, { role: "user" as const, content: "u".repeat(800) }];
     const hold = holdCostOf(turns, 500, HAIKU);

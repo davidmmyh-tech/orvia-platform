@@ -97,6 +97,7 @@ export class AiRates {
       cacheWriteMicroUsdPerMTok: read.cacheWriteMicroUsdPerMTok,
       cache: read.cache,
       thinking: read.thinking,
+      images: read.images,
       fetchedAt: now,
     };
     const changed = before !== null && PRICE_FIELDS.some((field) => before[field] !== data[field]);

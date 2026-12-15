@@ -12,6 +12,8 @@ import { Credits } from "@/modules/core/entitlements/entitlements.module";
 import { AiBalance } from "./ai-balance";
 import { type AiRateSet, costOf, creditsFor, estimateInput, holdCostOf, ratesFrom, stoppedCostOf } from "./ai-cost-rules";
 import { AI_SETTING_ID, AiGate, type AiGateClosed, utcDay } from "./ai-gate";
+import { AI_IMAGE_MAX_COUNT, type AiImageDetail } from "./ai-image-rules";
+import { prepareAiImage, withoutRepeats } from "./ai-images";
 import { AiRates } from "./ai-rates";
 import { AiEvent } from "./ai.events";
 
@@ -59,6 +61,14 @@ export interface AiAction {
   maxOutputTokens: number;
   /** Keep the system turns in the provider's cache this long, when the model can (work people come back to). */
   cache?: "5m" | "1h";
+  /**
+   * Pictures the model reads with the turns, as they are stored (JPEG, PNG or WebP), at most
+   * AI_IMAGE_MAX_COUNT. A smaller copy is sent, the same picture only once, and the hold covers
+   * it. Never logged.
+   */
+  images?: Buffer[];
+  /** `high` only when small text or fine detail in the pictures must be read: it costs more than twice `standard`, the default. */
+  imageDetail?: AiImageDetail;
 }
 
 export const aiUnavailable = (why: string) => new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, why);
@@ -110,7 +120,7 @@ export class AiRunner {
   }
 
   /**
-   * Starts an action: refused with `ai_unavailable` (no provider, no prices, or the gate closed),
+   * Starts an action: refused with `ai_unavailable` (no provider, no prices, the gate closed, or pictures for a model that reads none),
    * `plan_required` or `credits_exhausted`, before anything is sent to the provider.
    */
   async start(input: AiAction): Promise<AiRun> {
@@ -120,7 +130,13 @@ export class AiRunner {
     if (closed) throw aiUnavailable(GATE_CLOSED[closed]);
     const { provider, rate, creditMicroUsd } = ready;
     const rates = ratesFrom(rate);
-    const holdMicroUsd = holdCostOf(input.turns, input.maxOutputTokens, rates);
+    const pictures = withoutRepeats(input.images ?? []);
+    if (pictures.length > AI_IMAGE_MAX_COUNT) throw new Error(`An AI action sends at most ${AI_IMAGE_MAX_COUNT} pictures`);
+    if (pictures.length > 0 && !rate.images) throw aiUnavailable("The model in use does not read pictures");
+    const prepared = await Promise.all(pictures.map((bytes) => prepareAiImage(bytes, input.imageDetail)));
+    const images = prepared.map((picture) => picture.image);
+    const imageTokens = prepared.reduce((sum, picture) => sum + picture.tokens, 0);
+    const holdMicroUsd = holdCostOf(input.turns, input.maxOutputTokens, rates, imageTokens);
     const hold = await this.credits.hold(input.accountId, creditsFor(holdMicroUsd, creditMicroUsd), input.action);
 
     return {
@@ -134,7 +150,7 @@ export class AiRunner {
         let errorCode: string | undefined;
         let vendorCode: string | undefined;
         try {
-          const request = { model: rate.model, turns: input.turns, maxOutputTokens: input.maxOutputTokens, signal, ...(rate.cache && input.cache ? { cache: input.cache } : {}), ...(rate.thinking ? { thinking: "off" as const } : {}) };
+          const request = { model: rate.model, turns: input.turns, maxOutputTokens: input.maxOutputTokens, signal, ...(images.length ? { images } : {}), ...(rate.cache && input.cache ? { cache: input.cache } : {}), ...(rate.thinking ? { thinking: "off" as const } : {}) };
           for await (const piece of provider.stream(request)) {
             if (piece.type === "text") {
               text += piece.text;
@@ -156,7 +172,7 @@ export class AiRunner {
           }
         }
 
-        const priced = this.price(status, text, done?.usage ?? null, input.turns, rates);
+        const priced = this.price(status, text, done?.usage ?? null, input.turns, rates, imageTokens);
         const asked = priced.costSource === "none" ? 0 : creditsFor(priced.costMicroUsd, creditMicroUsd);
         const taken = await this.credits.settle(hold, {
           credits: asked,
@@ -166,7 +182,7 @@ export class AiRunner {
         const credits = hold.unlimited ? asked : taken;
         const outcome: AiOutcome = { text, status, finish: done?.finish ?? null, credits, costMicroUsd: priced.costMicroUsd, costSource: priced.costSource, inputTokens: priced.inputTokens, outputTokens: priced.outputTokens, provider: provider.name, model: rate.model, errorCode };
 
-        await this.record(input, outcome, { taskId, holdMicroUsd, holdCredits: hold.amount, rates, usage: priced.usage });
+        await this.record(input, outcome, { taskId, holdMicroUsd, holdCredits: hold.amount, rates, usage: priced.usage, imageTokens, imageCount: images.length });
         await this.gate.spent(priced.costMicroUsd);
         await this.afterwards(outcome, holdMicroUsd, vendorCode);
         this.logger.info(
@@ -182,15 +198,15 @@ export class AiRunner {
    * What the action cost. Complete: the provider's own cost, else its counts at the rates.
    * Stopped: no last event, so an estimate of what was written. Failed, or nothing written: nothing.
    */
-  private price(status: AiStatus, text: string, usage: TextUsage | null, turns: TextTurn[], rates: AiRateSet): Priced {
+  private price(status: AiStatus, text: string, usage: TextUsage | null, turns: TextTurn[], rates: AiRateSet, imageTokens: number): Priced {
     if (status === "failed" || (!usage && text === "")) return { costMicroUsd: 0, costSource: "none", inputTokens: usage?.inputTokens ?? 0, outputTokens: usage?.outputTokens ?? 0, usage };
     // The provider finished but counted nothing for text it wrote: as a stopped reply.
-    if (!usage || (usage.costMicroUsd === null && usage.outputTokens === 0 && text !== "")) return { ...stoppedCostOf(turns, text, rates), costSource: "estimate", usage: null };
+    if (!usage || (usage.costMicroUsd === null && usage.outputTokens === 0 && text !== "")) return { ...stoppedCostOf(turns, text, rates, imageTokens), costSource: "estimate", usage: null };
     return { costMicroUsd: costOf(usage, rates), costSource: usage.costMicroUsd === null ? "rates" : "provider", inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, usage };
   }
 
   /** One row per call, with numbers only. Never throws: the action already ran and is settled. */
-  private async record(input: AiAction, outcome: AiOutcome, extra: { taskId: string | null; holdMicroUsd: number; holdCredits: number; rates: AiRateSet; usage: TextUsage | null }): Promise<void> {
+  private async record(input: AiAction, outcome: AiOutcome, extra: { taskId: string | null; holdMicroUsd: number; holdCredits: number; rates: AiRateSet; usage: TextUsage | null; imageTokens: number; imageCount: number }): Promise<void> {
     try {
       await this.prisma.aiCall.create({
         data: {
@@ -208,7 +224,8 @@ export class AiRunner {
           costMicroUsd: outcome.costMicroUsd,
           costSource: outcome.costSource,
           credits: outcome.credits,
-          inputEstimate: estimateInput(input.turns),
+          inputEstimate: estimateInput(input.turns, extra.imageTokens),
+          imageCount: extra.imageCount,
           inputTokens: outcome.inputTokens,
           outputTokens: outcome.outputTokens,
           cachedTokens: extra.usage?.cachedTokens ?? 0,

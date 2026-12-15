@@ -64,7 +64,7 @@ interface CatalogEntry {
 }
 interface ModelSchema {
   info?: { "x-pricing"?: { basis?: unknown; rates?: Array<{ amount?: unknown; unit?: unknown; addon?: unknown }> } };
-  components?: { schemas?: { RequestBody?: { items?: { properties?: { settings?: { properties?: Record<string, unknown> } } } } } };
+  components?: { schemas?: { RequestBody?: { items?: { properties?: { settings?: { properties?: Record<string, unknown> }; inputs?: { properties?: Record<string, unknown> } } } } } };
 }
 
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
@@ -95,6 +95,8 @@ export class RunwareTextModel implements TextModelProvider {
       model: request.model,
       deliveryMethod: "stream",
       messages: request.turns.filter((turn) => turn.role !== "system").map((turn) => ({ role: turn.role, content: turn.content })),
+      // Sent inside the request as data URIs: nothing is stored at Runware, and no address of ours is given out.
+      ...(request.images?.length ? { inputs: { images: request.images.map((image) => `data:${image.mimeType};base64,${image.data.toString("base64")}`) } } : {}),
       settings: {
         ...(system ? { systemPrompt: system } : {}),
         maxTokens: request.maxOutputTokens,
@@ -195,7 +197,8 @@ export class RunwareTextModel implements TextModelProvider {
       const input = highest("inputToken");
       const output = highest("outputToken");
       if (input === null || output === null) throw new ProviderUnavailable(ProviderErrorCode.badResponse, { retryable: false });
-      const settings = schema.components?.schemas?.RequestBody?.items?.properties?.settings?.properties ?? {};
+      const task = schema.components?.schemas?.RequestBody?.items?.properties;
+      const settings = task?.settings?.properties ?? {};
       return {
         model,
         inputMicroUsdPerMTok: input,
@@ -204,6 +207,7 @@ export class RunwareTextModel implements TextModelProvider {
         cacheWriteMicroUsdPerMTok: highest("cacheWriteToken"),
         cache: "cache" in settings,
         thinking: "thinkingLevel" in settings,
+        images: "images" in (task?.inputs?.properties ?? {}),
       };
     });
   }

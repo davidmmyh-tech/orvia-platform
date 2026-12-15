@@ -33,6 +33,15 @@ export interface TextTurn {
   content: string;
 }
 
+/** The picture formats a model reads. */
+export const TEXT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** A picture the model reads. Never logged. */
+export interface TextImage {
+  mimeType: (typeof TEXT_IMAGE_TYPES)[number];
+  data: Buffer;
+}
+
 export interface TextRequest {
   /** The model that answers, in the provider's naming (Runware: an AIR id). */
   model: string;
@@ -40,6 +49,8 @@ export interface TextRequest {
   turns: TextTurn[];
   /** The most tokens the model may write. */
   maxOutputTokens: number;
+  /** Pictures the model reads with the conversation; they count as input. Only for a model whose rates say `images`. */
+  images?: TextImage[];
   /** Asks the provider to keep the system turns in its cache this long. Only for a model whose rates say `cache`. */
   cache?: "5m" | "1h";
   /** How much the model reasons first. Only for a model whose rates say `thinking`. */
@@ -88,6 +99,8 @@ export interface TextModelRates {
   cache: boolean;
   /** The model takes `thinking` in a request. */
   thinking: boolean;
+  /** The model takes `images` in a request. */
+  images: boolean;
 }
 
 /** A model staff can choose for a use case. */
