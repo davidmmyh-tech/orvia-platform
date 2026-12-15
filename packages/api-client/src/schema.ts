@@ -1458,6 +1458,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/team-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Task numbers and tasks that need someone
+         * @description Staff admins. Tasks in each status, how many are stuck, tasks and credits by role, and the failed, stuck and paused tasks.
+         */
+        get: operations["teamTasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/team-tasks/{taskId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a task again
+         * @description Staff admins. A failed task, or one stuck working, goes back in the queue. Recorded as `task.retried`.
+         */
+        post: operations["teamTasks_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/team-tasks/{taskId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a task
+         * @description Staff admins. A task that has not ended is cancelled, and so are the tasks waiting for it. Recorded as `task.cancelled`.
+         */
+        post: operations["teamTasks_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/storage/settings": {
         parameters: {
             query?: never;
@@ -3056,7 +3116,7 @@ export interface paths {
         post?: never;
         /**
          * Let a role go
-         * @description It can be hired again at any time. Letting go a role not hired changes nothing.
+         * @description Every workspace starts with every role. A role let go gets no new work and can be hired back at any time. Letting go a role already let go changes nothing.
          */
         delete: operations["team_letGo"];
         options?: never;
@@ -3109,6 +3169,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a failed task again
+         * @description The task goes back in the queue and its role tries again. What it uses is charged like the first time.
+         */
+        post: operations["plan_retryTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/approve": {
         parameters: {
             query?: never;
@@ -3120,10 +3200,158 @@ export interface paths {
         put?: never;
         /**
          * Approve the plan
-         * @description Each task of the draft becomes a task of the campaign: `queued`, or `waiting` when it starts from another task's approved draft. Approving an approved plan changes nothing.
+         * @description Each task of the draft becomes a task of the campaign: `queued`, or `waiting` when it starts from another task's approved draft. The queued ones start running, one at a time per workspace. Approving an approved plan changes nothing.
          */
         post: operations["plan_approve"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/roles/{roleId}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The conversation with a role
+         * @description One conversation per role and subject (general, or a campaign), shared by everyone in the workspace. Empty until someone asks.
+         */
+        get: operations["roleChat_get"];
+        put?: never;
+        /**
+         * Ask a role
+         * @description The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. The question and the answer are saved together; when no answer comes, nothing is saved.
+         */
+        post: operations["roleChat_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/roles/{roleId}/outputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A role's work
+         * @description The role's tasks across the workspace's campaigns, each with its latest draft once there is one: the ones to review first, then the latest changed. Cancelled tasks are left out. A picture is read through the files routes.
+         */
+        get: operations["roleOutputs_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A task and its latest draft
+         * @description What a person reads before approving. A picture is read from the workspace's files by `draft.fileId`.
+         */
+        get: operations["task_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a task's draft
+         * @description The task is `approved`. A task that waited for it starts, from this draft. When it was the campaign's last open task the campaign is created, and its posts are stored on the days the Social manager planned (posts-and-calendar.md).
+         */
+        post: operations["task_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for changes to a task's draft
+         * @description The task is `changes_requested` and its role writes the draft again from its last draft and the note: a new version, charged like the first. The note stays on the task until that draft is made.
+         */
+        post: operations["task_askChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's posts for a stretch of days
+         * @description The posts planned from `from` to `to` (at most 62 days), earliest first. A picture is read from the workspace's files by `fileId`.
+         */
+        get: operations["posts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/posts/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a post's text and when it is planned
+         * @description A post starts on the day the Social manager planned; this moves it. Nothing is published: the date is the plan.
+         */
+        put: operations["posts_save"];
+        post?: never;
+        /**
+         * Remove a post
+         * @description The draft it came from stays with its task.
+         */
+        delete: operations["posts_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5994,7 +6222,7 @@ export interface components {
         TeamRoleCountDto: {
             role: components["schemas"]["RoleId"];
             /**
-             * @description Workspaces that hired it.
+             * @description Workspaces that have it on the team.
              * @example 12
              */
             workspaces: number;
@@ -6012,6 +6240,76 @@ export interface components {
             withTeam: number;
             /** @description Workspaces that hired each role, in the roles' order. */
             byRole: components["schemas"]["TeamRoleCountDto"][];
+        };
+        /** @enum {string} */
+        TaskStatus: "queued" | "waiting" | "working" | "in_review" | "approved" | "changes_requested" | "failed" | "cancelled";
+        TaskStatusCountDto: {
+            status: components["schemas"]["TaskStatus"];
+            /** @example 12 */
+            tasks: number;
+        };
+        TaskRoleNumbersDto: {
+            role: components["schemas"]["RoleId"];
+            /**
+             * @description Tasks given to the role, in any status.
+             * @example 30
+             */
+            tasks: number;
+            /**
+             * @description The AI credits its tasks used.
+             * @example 240
+             */
+            credits: number;
+        };
+        /**
+         * @description Why it failed, or why it is paused in the queue.
+         * @enum {string}
+         */
+        TaskError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "brief_incomplete" | "role_not_hired" | "failed";
+        TeamTaskDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            /** Format: uuid */
+            workspaceId: string;
+            /** @example Tote House */
+            workspaceName: string;
+            /** Format: uuid */
+            campaignId: string;
+            role: components["schemas"]["RoleId"];
+            status: components["schemas"]["TaskStatus"];
+            /** @description Why it failed, or why it is paused in the queue. */
+            error: components["schemas"]["TaskError"] | null;
+            /** @description Working longer than the stuck limit: its worker died or lost it. */
+            stuck: boolean;
+            /**
+             * Format: date-time
+             * @description When it last started working.
+             */
+            startedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example 4 */
+            credits: number;
+        };
+        TeamTasksDto: {
+            /** @description Every status, in the statuses' order. */
+            byStatus: components["schemas"]["TaskStatusCountDto"][];
+            /**
+             * @description Tasks working longer than `stuckMinutes`.
+             * @example 0
+             */
+            stuck: number;
+            /**
+             * @description How long a task may work before it counts as stuck.
+             * @example 30
+             */
+            stuckMinutes: number;
+            /** @description In the roles' order. */
+            byRole: components["schemas"]["TaskRoleNumbersDto"][];
+            /** @description Tasks that need someone: failed, stuck, or paused in the queue. The latest 100, newest first. */
+            attention: components["schemas"]["TeamTaskDto"][];
         };
         StorageSettingsDto: {
             /**
@@ -7422,6 +7720,14 @@ export interface components {
              * @example Three ideas for your spring campaign: …
              */
             content: string;
+            /**
+             * @description Replies: answers the person can pick with one click, when the reply ended by asking them to choose (two to five). Sending one is sending it as a message. Empty otherwise; `content` never holds them.
+             * @example [
+             *       "Quality first",
+             *       "The new brand"
+             *     ]
+             */
+            choices: string[];
             /** @description The pictures it was sent with, in the order they were added. Empty for replies. */
             pictures: components["schemas"]["ChatPictureDto"][];
             /** @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged). */
@@ -7504,6 +7810,11 @@ export interface components {
              * @example Cairo and Alexandria
              */
             customersIn?: string;
+            /**
+             * @description Where a campaign sends people to buy: a store link, a shop address, a marketplace page. Null or empty: the team asks when a campaign needs it.
+             * @example https://testbusiness1.example/shop
+             */
+            sendTo?: string | null;
         };
         BriefProductDraftDto: {
             /** @example Classic tote */
@@ -7654,6 +7965,11 @@ export interface components {
              * @example Cairo and Alexandria
              */
             customersIn: string;
+            /**
+             * @description Where a campaign sends people to buy: a store link, a shop address, a marketplace page. Null or empty: the team asks when a campaign needs it.
+             * @example https://testbusiness1.example/shop
+             */
+            sendTo?: string | null;
         };
         BriefProductDto: {
             /**
@@ -7721,7 +8037,7 @@ export interface components {
             ownDates: string | null;
         };
         /** @enum {string} */
-        BriefChannel: "instagram" | "facebook" | "tiktok" | "website" | "whatsapp_business" | "other";
+        BriefChannel: "instagram" | "facebook" | "tiktok" | "linkedin" | "website" | "whatsapp_business" | "other";
         BriefChannelLinkDto: {
             channel: components["schemas"]["BriefChannel"];
             /**
@@ -7813,21 +8129,40 @@ export interface components {
             /** @description A key product goes first in what the team reads. */
             isKey: boolean;
         };
+        RoleTasksDto: {
+            /**
+             * @description Drafts waiting for a person to approve them or ask for changes.
+             * @example 2
+             */
+            inReview: number;
+            /**
+             * @description Being made now.
+             * @example 1
+             */
+            working: number;
+            /**
+             * @description Ready and in line, changes asked for included.
+             * @example 0
+             */
+            queued: number;
+            /**
+             * @description Waiting for another task's draft to be approved.
+             * @example 1
+             */
+            waiting: number;
+            /**
+             * @description Failed: a person can run them again from the campaign's plan.
+             * @example 0
+             */
+            failed: number;
+        };
         TeamRoleDto: {
             /** @description The apps hold each role's name and summary under this id. */
             id: components["schemas"]["RoleId"];
-            /** @description The workspace hired it. */
+            /** @description It is on the workspace's team: every role is, until someone lets it go. */
             hired: boolean;
-            /**
-             * Format: date-time
-             * @description Since when. Null while not hired.
-             */
-            hiredAt: string | null;
-            /**
-             * @description Who hired it. Null while not hired, and once that person is deleted.
-             * @example Test Owner
-             */
-            hiredByName: string | null;
+            /** @description Its tasks that have not ended, counted by where they are. */
+            tasks: components["schemas"]["RoleTasksDto"];
         };
         TeamDto: {
             /** @description The caller may hire and let go: the account's owner and admins. */
@@ -7851,11 +8186,6 @@ export interface components {
             /** @example Classic tote */
             name: string;
         };
-        /**
-         * @description Null while the plan is a draft: nothing runs before it is approved.
-         * @enum {string}
-         */
-        TaskStatus: "queued" | "waiting" | "working" | "in_review" | "approved" | "changes_requested" | "failed" | "cancelled";
         PlanTaskDto: {
             /**
              * Format: uuid
@@ -7878,6 +8208,13 @@ export interface components {
             waitsForId: string | null;
             /** @description Null while the plan is a draft: nothing runs before it is approved. */
             status: components["schemas"]["TaskStatus"] | null;
+            /** @description Why a failed task failed, or why a queued one is paused (it is tried again by itself). Null when nothing is wrong. */
+            error: components["schemas"]["TaskError"] | null;
+            /**
+             * @description The AI credits its drafts used so far. 0 before it ran.
+             * @example 4
+             */
+            credits: number;
         };
         PlanDto: {
             /** @description `none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks. */
@@ -7904,6 +8241,206 @@ export interface components {
         EditPlanTaskDto: {
             /** @example A landing page for the gift sets, with the winter offer first */
             what: string;
+        };
+        RoleChatMessageDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description `user`: a person of the workspace. `assistant`: the role.
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            content: string;
+            /**
+             * @description Answers the person can pick with one click, when the role ended by asking them to choose. Empty otherwise; `content` never holds them.
+             * @example [
+             *       "Quality first",
+             *       "The new brand"
+             *     ]
+             */
+            choices: string[];
+            /**
+             * @description The AI credits an answer used. Null on a person's message.
+             * @example 1
+             */
+            credits: number | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RoleChatDto: {
+            /** @description The latest messages, oldest first. Empty until someone asks. */
+            messages: components["schemas"]["RoleChatMessageDto"][];
+        };
+        RoleChatExchangeDto: {
+            /** @description The person's message, as saved. */
+            message: components["schemas"]["RoleChatMessageDto"];
+            /** @description The role's answer. */
+            reply: components["schemas"]["RoleChatMessageDto"];
+        };
+        AskRoleDto: {
+            /** @example What would you post in the week before the winter offer? */
+            content: string;
+            /**
+             * Format: uuid
+             * @description The campaign the conversation is about. Left out: the general conversation with the role.
+             */
+            campaignId?: string;
+        };
+        /**
+         * @description Its shape: square, portrait (4:5), tall (9:16) or wide (16:9).
+         * @enum {string}
+         */
+        DesignFormat: "square" | "portrait" | "tall" | "wide";
+        TaskPictureDto: {
+            /**
+             * Format: uuid
+             * @description The picture, a workspace file. Null once the file is gone.
+             */
+            fileId: string | null;
+            /** @description Its shape: square, portrait (4:5), tall (9:16) or wide (16:9). */
+            format: components["schemas"]["DesignFormat"];
+            /**
+             * @description The posts it goes with, numbered from 1 in the Social manager's draft the task waited for. Empty: none named.
+             * @example [
+             *       1,
+             *       4
+             *     ]
+             */
+            forPosts: number[];
+        };
+        TaskDraftDto: {
+            /**
+             * @description 1 for the first draft; each time changes are asked for, the next.
+             * @example 1
+             */
+            version: number;
+            /** @description The text written; for a picture, what the picture was made from. */
+            text: string;
+            /**
+             * Format: uuid
+             * @description The first picture of the set made. Null for text, and once the file is gone.
+             */
+            fileId: string | null;
+            /** @description Every picture the draft made, in order. Empty for text. */
+            pictures: components["schemas"]["TaskPictureDto"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TaskWorkDto: {
+            /** Format: uuid */
+            taskId: string;
+            /** @description The role that makes it. */
+            role: components["schemas"]["RoleId"];
+            /** Format: uuid */
+            campaignId: string;
+            /**
+             * @description The campaign's name in lists.
+             * @example Sell the winter gift sets
+             */
+            campaignTitle: string;
+            /** @description What the task asked for. */
+            what: string;
+            /** @description Where the task is now. `in_review`: its draft waits for a person to approve it or ask for changes. */
+            status: components["schemas"]["TaskStatus"];
+            /** @description Why a failed task failed, or why a queued one is paused. Null when nothing is wrong. */
+            error: components["schemas"]["TaskError"] | null;
+            /** @description The changes a person asked for, until the role's next draft is made from them. */
+            changeNote: string | null;
+            /** @description Its latest draft. Null until the role made one. */
+            draft: components["schemas"]["TaskDraftDto"] | null;
+            /**
+             * Format: date-time
+             * @description When the task last changed.
+             */
+            updatedAt: string;
+        };
+        RoleOutputsDto: {
+            /** @description The role's tasks, cancelled ones left out: the ones to review first, then the latest changed. */
+            outputs: components["schemas"]["TaskWorkDto"][];
+        };
+        ApproveTaskDto: {
+            /**
+             * @description How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: UTC.
+             * @example -120
+             */
+            utcOffsetMinutes?: number;
+        };
+        AskChangesDto: {
+            /**
+             * @description What to change in the draft.
+             * @example Shorter, and open with the free delivery.
+             */
+            note: string;
+        };
+        /**
+         * @description The channel it is published on. Null when the draft did not say; a post needs one before it can be published.
+         * @enum {string}
+         */
+        PostChannel: "instagram" | "facebook" | "tiktok" | "linkedin";
+        PostDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            campaignId: string;
+            /**
+             * @description The campaign's name in lists.
+             * @example Sell the winter gift sets
+             */
+            campaignTitle: string;
+            /** @description The channel it is published on. Null when the draft did not say; a post needs one before it can be published. */
+            channel: components["schemas"]["PostChannel"] | null;
+            /** @description The words that are published. */
+            caption: string;
+            /**
+             * @description One short line that asks for the next step. Null when the post has none.
+             * @example Shop now: link in bio.
+             */
+            callToAction: string | null;
+            /**
+             * @description Its hashtags, without their #.
+             * @example [
+             *       "gifts",
+             *       "winter"
+             *     ]
+             */
+            hashtags: string[];
+            /**
+             * Format: uuid
+             * @description Its picture, a workspace file. Null when it has none, and once the file is gone.
+             */
+            fileId: string | null;
+            /**
+             * Format: date-time
+             * @description When it is planned to go out: the Social manager's schedule at first, then wherever the person moved it.
+             */
+            scheduledAt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PostsDto: {
+            /** @description The posts planned between `from` and `to`, earliest first. */
+            posts: components["schemas"]["PostDto"][];
+        };
+        SavePostDto: {
+            /** @description The channel it is published on. */
+            channel: components["schemas"]["PostChannel"] | null;
+            /** @description The words that are published. */
+            caption: string;
+            /** @description One short line that asks for the next step. Null or empty: none. */
+            callToAction: string | null;
+            /**
+             * @description With or without their #; kept without it, each once. Each up to 100 characters.
+             * @example [
+             *       "gifts",
+             *       "#winter"
+             *     ]
+             */
+            hashtags: string[];
+            /**
+             * Format: date-time
+             * @description The day and time it is moved to.
+             */
+            scheduledAt: string;
         };
         /** @enum {string} */
         WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model";
@@ -12656,6 +13193,163 @@ export interface operations {
             };
             /** @description `forbidden` (editors) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    teamTasks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamTasksDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    teamTasks_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamTasksDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_retryable`: it neither failed nor is stuck. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    teamTasks_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeamTasksDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors) or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_cancellable`: it is in review, approved or already cancelled. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18019,6 +18713,72 @@ export interface operations {
             };
         };
     };
+    plan_retryTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlanDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace, no draft plan, or no such task in it.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_retryable`: the task did not fail. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     plan_approve: {
         parameters: {
             query?: never;
@@ -18075,6 +18835,560 @@ export interface operations {
             };
             /** @description `plan_needs_team`: a task is for a role that is no longer hired. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    roleChat_get: {
+        parameters: {
+            query?: {
+                /** @description The campaign the conversation is about. Left out: the general conversation. */
+                campaignId?: string;
+            };
+            header?: never;
+            path: {
+                roleId: "strategist" | "copywriter" | "social" | "designer";
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RoleChatDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    roleChat_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roleId: "strategist" | "copywriter" | "social" | "designer";
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRoleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RoleChatExchangeDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `role_not_hired` (the role was let go), `brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable`: no AI provider is configured, staff have not set the AI prices, or the role gave no answer. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    roleOutputs_list: {
+        parameters: {
+            query?: {
+                /** @description Only the tasks in this status, for example `in_review`: what waits for a person. Left out: every task but the cancelled ones. */
+                status?: components["schemas"]["TaskStatus"];
+            };
+            header?: never;
+            path: {
+                roleId: "strategist" | "copywriter" | "social" | "designer";
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RoleOutputsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: `status` is not a task status. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveTaskDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_askChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskChangesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    posts_list: {
+        parameters: {
+            query: {
+                /** @description The start of the days shown, included. */
+                from: string;
+                /** @description The end of the days shown, not included. At most 62 days after `from`. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PostsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: a date is missing or not a date, or `to` is not after `from` or too far from it. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    posts_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PostDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    posts_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
