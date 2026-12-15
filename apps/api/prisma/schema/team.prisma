@@ -1,0 +1,18 @@
+/// A role a workspace hired (docs/features/team-roles.md): one row per workspace and role.
+/// The roles themselves are code (modules/core/team/domain/roles.ts); letting a role go deletes its row.
+model TeamRole {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  /// A role id from the registry: strategist, copywriter, social, designer.
+  role        String
+  hiredAt     DateTime @map("hired_at")
+  /// Null once the person is deleted.
+  hiredById   String?  @map("hired_by_id") @db.Uuid
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  hiredBy   User?     @relation("TeamRoleHiredBy", fields: [hiredById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, role])
+  @@index([role])
+  @@map("team_roles")
+}

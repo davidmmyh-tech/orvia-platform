@@ -89,6 +89,8 @@ export const ErrorCode = {
   // The workspace brief (docs/features/workspace-brief.md)
   brief_closed: "brief_closed",
   brief_incomplete: "brief_incomplete",
+  // The team's roles (docs/features/team-roles.md)
+  team_closed: "team_closed",
   brief_products_full: "brief_products_full",
   brand_colors_full: "brand_colors_full",
   brief_draft_failed: "brief_draft_failed",

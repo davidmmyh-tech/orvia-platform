@@ -16,6 +16,7 @@ import { accountsRules } from "@/modules/core/accounts/accounts.module";
 import { aiRules } from "@/modules/core/ai/ai.module";
 import { brandRules } from "@/modules/core/brand/brand.module";
 import { briefRules } from "@/modules/core/brief/brief.module";
+import { teamRules } from "@/modules/core/team/team.module";
 import { exportsRules } from "@/modules/core/exports/exports.module";
 import { filesRules } from "@/modules/core/files/files.module";
 import { customerAuthRules } from "@/modules/core/auth/auth.module";
@@ -42,6 +43,7 @@ export const RETENTION_RULE_LIST: readonly RegisteredRule[] = [
   ...alertsRules,
   ...aiRules,
   ...briefRules,
+  ...teamRules,
   ...filesRules,
   ...brandRules,
   ...exportsRules,

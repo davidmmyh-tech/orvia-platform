@@ -47,6 +47,7 @@ model User {
   campaignsStarted Campaign[]       @relation("CampaignStartedBy")
   outputFeedback OutputFeedback[]
   briefsUpdated  WorkspaceBrief[]
+  rolesHired     TeamRole[]         @relation("TeamRoleHiredBy")
   filesUploaded  WorkspaceFile[]
   brandsUpdated  WorkspaceBrand[]
   exportsAsked   AccountExport[]
@@ -120,6 +121,7 @@ model Workspace {
   aiCalls        AiCall[]
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
+  teamRoles      TeamRole[]
   briefProducts  BriefProduct[]
   files          WorkspaceFile[]
   brand          WorkspaceBrand?

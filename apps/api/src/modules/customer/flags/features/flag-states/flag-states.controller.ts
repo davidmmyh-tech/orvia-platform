@@ -37,6 +37,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
 
   @flag("The team can make designs and 3D models. Off: nothing new is made; files already made stay.")
   ai_media: boolean;
+
+  @flag("The team's roles can be hired and given work. Off: the team page is hidden.")
+  agents: boolean;
 }
 
 /** Public: the sign-up page reads it before anyone signs in. Flags hold no secrets. */
