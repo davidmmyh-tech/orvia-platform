@@ -11,7 +11,7 @@ Each feature has one Markdown file in `docs/features/`, with Mermaid diagrams th
 
 1. **One file per feature**, named in kebab-case after the feature: `docs/features/approval-inbox.md`. Large features get a folder with a `README.md` and one file per part.
 2. **Docs change with the code.** A PR that changes a feature's behaviour updates its doc in the same PR. A PR that adds a feature adds its doc.
-3. **Explain what the code cannot.** Write the why, the flow across apps and services, the rules and the edge cases. Do not copy what the code or Swagger already shows: no DTO fields, request or response bodies, or file-by-file walkthroughs. Link to them instead (Swagger `operationId`, file path).
+3. **Explain what the code cannot.** Write the why, the flow across apps and services, the rules and the edge cases. Do not copy what the code or Swagger already shows: no DTO fields, request or response bodies, or hand-written file-by-file walkthroughs. Link to them instead (Swagger `operationId`, file path). The one list of files is the generated Code map (rule 11).
 4. **Every feature doc has a Routes section.** It has two tables:
    - **Pages:** each path in each app, who can open it, and where it sends you when you cannot (signed out, wrong role, already done).
    - **API:** each endpoint as `METHOD /path`, its `operationId`, and who may call it.
@@ -29,6 +29,12 @@ Each feature has one Markdown file in `docs/features/`, with Mermaid diagrams th
 8. **Names match the code.** States, events, roles and services in diagrams use the names from the code (`needs_review`, `approval.submitted`), so a reader can search for them.
 9. **English only.** Docs are for the team. If a feature behaves differently in Arabic (RTL layout, translated content), say so in the doc.
 10. **No real data.** No real customer names, prices or secrets in examples or diagrams.
+11. **Every feature doc ends with a Code map, and it is generated.** It tells a reviewer which files make the feature, what each is for, which tables each writes, where to start reading, and which other modules the feature uses and why. Never write or edit the tables by hand:
+    - **The description of a file is its own header comment**: a block comment that opens the file or stands alone under its imports, else the doc comment on the class or function the file is named after. One or two sentences on what the file is for and why it is separate; not a list of what its code does. A file with several doc comments and none of them about the file gets a header.
+    - **The doc holds only a `<!-- code-map ... -->` block**: `start:` (the file to open first), `files:` (globs, `!` to leave out; tests are listed apart on their own), and `uses:` (one line per other core module or provider the files import, saying why). Close it with `<!-- /code-map -->`.
+    - **Run `pnpm docs:code-map`** after adding, moving or renaming a file of the feature, or changing a header comment. `pnpm lint` fails when a map is out of date, a listed file has no header, or a used module has no reason (`docs/scripts/code-map.mjs`).
+    - A file belongs to one feature's map (the check fails on a file in two); a shared file goes in the map of the feature that owns it, and the others name that module under `uses:`.
+    - `node docs/scripts/code-map.mjs --coverage` lists feature code that is in no map, and `--weak` lists files described by a comment about something else in them: give those a header.
 
 ## Which diagram to use
 
@@ -50,3 +56,4 @@ Keep each diagram under about 15 nodes. If it grows past that, split it.
 5. Is there a diagram of the main flow, and does it render?
 6. Do the names in it match the code?
 7. Is the feature listed in `docs/features/README.md`?
+8. Does the Code map list the feature's files, start at the right one, and give a reason for each module used? Does each new file's header comment say what it is for?

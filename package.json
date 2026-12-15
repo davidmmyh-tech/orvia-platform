@@ -10,7 +10,7 @@
     "dev:prepare": "pnpm services:up && pnpm --filter @orvia/content build && pnpm --filter @orvia/api db:deploy && pnpm --filter @orvia/api db:generate",
     "dev:landing": "turbo run dev --filter=@orvia/landing",
     "build": "turbo run build",
-    "lint": "turbo run lint",
+    "lint": "pnpm docs:code-map:check && turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:int": "turbo run test:int",
@@ -19,6 +19,8 @@
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",
     "api:generate": "pnpm --filter @orvia/api openapi:generate && pnpm --filter @orvia/api-client generate",
+    "docs:code-map": "node docs/scripts/code-map.mjs",
+    "docs:code-map:check": "node docs/scripts/code-map.mjs --check",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css}\" --ignore-path .gitignore"
   },
   "devDependencies": {

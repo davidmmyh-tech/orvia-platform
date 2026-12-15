@@ -71,3 +71,17 @@ What moves an object between states, and who can do it.
 - Swagger operations: `module_action`
 - Code: `apps/api/src/...`
 - Audit events and log events this feature writes
+
+## Code map
+
+<!-- code-map
+start: apps/api/src/modules/core/example/domain/examples.ts
+files:
+  apps/api/src/modules/core/example/**
+  apps/api/src/modules/customer/example/**
+  apps/api/test/integration/example.int-spec.ts
+  apps/dashboard/src/modules/example/**
+uses:
+  core/entitlements: why this feature needs it
+-->
+<!-- /code-map -->
