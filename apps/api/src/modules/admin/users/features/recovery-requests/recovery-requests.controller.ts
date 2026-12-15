@@ -1,45 +1,18 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { AppException } from "@/common/errors/app-exception";
-import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
-import type { AccountRecoveryRequest, Prisma } from "@/generated/prisma/client";
-import { PrismaService } from "@/infra/database/prisma.service";
-import { AccountRecoveries, answersOf, approvableAt, RECOVERY_QUESTIONS } from "@/modules/core/recovery/recovery.module";
+import { AccountRecoveries } from "@/modules/core/recovery/recovery.module";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
-import { CustomerAccounts } from "../../domain/customer-accounts";
+import { RecoveryRequests } from "../../domain/recovery-requests";
 import {
   ApproveRecoveryDto,
   LinkRecoveryDto,
   RecoveryRequestDto,
   RecoveryRequestPageDto,
   RecoveryRequestQueryDto,
-  type RecoveryRequestSummaryDto,
   RejectRecoveryDto,
 } from "../../domain/recovery-request.dto";
-
-const PAGE = 25;
-const iso = (date: Date | null) => (date ? date.toISOString() : null);
-
-const summary = (row: AccountRecoveryRequest): RecoveryRequestSummaryDto => ({
-  id: row.id,
-  status: row.status,
-  name: row.name,
-  newEmail: row.newEmail,
-  oldEmail: row.oldEmail,
-  requestedAt: row.requestedAt.toISOString(),
-  confirmedAt: iso(row.confirmedAt),
-  accountId: row.accountId,
-  approvableAt: row.status === "linked" && row.linkedAt ? approvableAt(row.linkedAt).toISOString() : null,
-});
-
-function decodeCursor(cursor: string): { at: Date; id: string } {
-  const [at, id] = Buffer.from(cursor, "base64url").toString().split("|");
-  const date = new Date(at ?? "");
-  if (!id || Number.isNaN(date.getTime())) throw new AppException(ErrorCode.bad_request, HttpStatus.BAD_REQUEST, "Invalid cursor");
-  return { at: date, id };
-}
 
 /**
  * Lost owner recovery, the staff side (admin-views-bounces-and-recovery.md). Any staff member reads
@@ -51,54 +24,24 @@ function decodeCursor(cursor: string): { at: Date; id: string } {
 @Controller("recovery-requests")
 export class RecoveryRequestsController {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly requests: RecoveryRequests,
     private readonly recoveries: AccountRecoveries,
-    private readonly accounts: CustomerAccounts,
   ) {}
 
   @Get()
   @ApiOperation({ operationId: "recoveryRequests_list", summary: "Recovery requests", description: "Any staff member. Oldest first, 25 a page; by default those waiting for staff (waiting and linked)." })
   @ApiDataResponse(RecoveryRequestPageDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` or `bad_request` (invalid cursor)" })
-  async list(@Query() query: RecoveryRequestQueryDto): Promise<RecoveryRequestPageDto> {
-    await this.recoveries.expireStale();
-    const filters: Prisma.AccountRecoveryRequestWhereInput[] = [query.status ? { status: query.status } : { status: { in: ["waiting", "linked"] } }];
-    if (query.cursor) {
-      const after = decodeCursor(query.cursor);
-      filters.push({ OR: [{ requestedAt: { gt: after.at } }, { requestedAt: after.at, id: { gt: after.id } }] });
-    }
-    const rows = await this.prisma.accountRecoveryRequest.findMany({ where: { AND: filters }, orderBy: [{ requestedAt: "asc" }, { id: "asc" }], take: PAGE + 1 });
-    const page = rows.slice(0, PAGE);
-    const last = page.at(-1);
-    return { items: page.map(summary), nextCursor: rows.length > PAGE && last ? Buffer.from(`${last.requestedAt.toISOString()}|${last.id}`).toString("base64url") : null };
+  list(@Query() query: RecoveryRequestQueryDto): Promise<RecoveryRequestPageDto> {
+    return this.requests.page(query);
   }
 
   @Get(":requestId")
   @ApiOperation({ operationId: "recoveryRequests_get", summary: "One recovery request", description: "Any staff member. The answers as written, and the linked account's basic details." })
   @ApiDataResponse(RecoveryRequestDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
-  async get(@Param("requestId", new ParseUUIDPipe()) requestId: string): Promise<RecoveryRequestDto> {
-    await this.recoveries.expireStale();
-    const row = await this.prisma.accountRecoveryRequest.findUnique({ where: { id: requestId } });
-    if (!row) throw new NotFoundException("Recovery request not found");
-    const staffIds = [row.linkedById, row.decidedById].filter((id): id is string => !!id);
-    const staff = new Map((await this.prisma.staffUser.findMany({ where: { id: { in: staffIds } }, select: { id: true, displayName: true } })).map((s) => [s.id, s.displayName]));
-    const account = row.accountId ? await this.accounts.detail(row.accountId).catch(() => null) : null;
-    const answers = answersOf(row.answers);
-    return {
-      ...summary(row),
-      locale: row.locale,
-      answers: RECOVERY_QUESTIONS.map((question) => ({ question, answer: answers[question] })),
-      linkedAt: iso(row.linkedAt),
-      linkedBy: row.linkedById ? (staff.get(row.linkedById) ?? null) : null,
-      linkedAutomatically: !!row.linkedAt && !row.linkedById,
-      decidedAt: iso(row.decidedAt),
-      decidedBy: row.decidedById ? (staff.get(row.decidedById) ?? null) : null,
-      rejection: row.rejection,
-      staffNote: row.staffNote,
-      linkedThisWeek: row.accountId ? await this.recoveries.linkedThisWeek(row.accountId) : 0,
-      account,
-    };
+  get(@Param("requestId", new ParseUUIDPipe()) requestId: string): Promise<RecoveryRequestDto> {
+    return this.requests.detail(requestId);
   }
 
   @Put(":requestId/account")

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpStatus, Param, ParseUUIDPipe, Patch } from "@nestjs/common";
+import { Body, Controller, Param, ParseUUIDPipe, Patch } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -10,18 +10,12 @@ import {
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
-import { PinoLogger } from "nestjs-pino";
-import { AppException } from "@/common/errors/app-exception";
-import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { StaffRole } from "@/generated/prisma/enums";
-import { Clock } from "@/infra/clock/clock";
-import { PrismaService } from "@/infra/database/prisma.service";
-import { AuditAction, type AuditFields, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
-import { type AuthenticatedStaff, CurrentStaff, SessionStore, StaffOnly } from "@/modules/admin/auth/auth.module";
-import { StaffAccountDto, toStaffAccount } from "../../domain/staff-account.dto";
-import { StaffEvent } from "../../domain/staff.events";
+import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
+import { StaffAccountDto } from "../../domain/staff-account.dto";
+import { StaffAccounts } from "../../domain/staff-accounts";
 
 export class UpdateStaffDto {
   @ApiPropertyOptional({ description: "Name shown in the admin.", example: "Test Editor", minLength: 1, maxLength: 80 })
@@ -47,15 +41,7 @@ export class UpdateStaffDto {
 @StaffOnly("admin")
 @Controller("staff")
 export class UpdateStaffController {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly sessions: SessionStore,
-    private readonly clock: Clock,
-    private readonly audit: AuditLog,
-    private readonly logger: PinoLogger,
-  ) {
-    this.logger.setContext(UpdateStaffController.name);
-  }
+  constructor(private readonly staff: StaffAccounts) {}
 
   @Patch(":staffId")
   @ApiOperation({
@@ -68,48 +54,11 @@ export class UpdateStaffController {
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (not an admin) or `csrf_invalid`" })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
-  async update(
+  update(
     @Param("staffId", new ParseUUIDPipe()) staffId: string,
     @Body() body: UpdateStaffDto,
     @CurrentStaff() actor: AuthenticatedStaff,
   ): Promise<StaffAccountDto> {
-    const existing = await this.prisma.staffUser.findUnique({ where: { id: staffId } });
-    if (!existing) throw new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Staff account not found");
-
-    const changesRole = body.role !== undefined && body.role !== existing.role;
-    const disables = body.active === false && existing.disabledAt === null;
-    const enables = body.active === true && existing.disabledAt !== null;
-    if (staffId === actor.id && (changesRole || disables)) {
-      throw new AppException(ErrorCode.cannot_change_own_account, HttpStatus.BAD_REQUEST, "Cannot change own role or disable self");
-    }
-
-    const renames = body.displayName !== undefined && body.displayName !== existing.displayName;
-    const staff = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.staffUser.update({
-        where: { id: staffId },
-        data: {
-          displayName: body.displayName,
-          role: body.role,
-          disabledAt: disables ? this.clock.now() : enables ? null : undefined,
-        },
-      });
-      if (changesRole || disables || enables || renames) {
-        // Changed fields only; a name is personal data, so only the fact that it changed is kept.
-        const before: AuditFields = {};
-        const after: AuditFields = {};
-        if (changesRole) [before.role, after.role] = [existing.role, updated.role];
-        if (disables || enables) [before.active, after.active] = [disables, enables];
-        if (renames) after.displayNameChanged = true;
-        await this.audit.record({ actor: staffActor(actor.id), action: AuditAction.staffUpdated, target: { type: AuditTarget.staff, id: staffId }, before, after }, tx);
-      }
-      return updated;
-    });
-
-    if (disables) await this.sessions.revokeAll(staffId);
-    const log = { actorId: actor.id, staffId };
-    if (changesRole) this.logger.info({ ...log, event: StaffEvent.roleChanged, role: staff.role }, "Staff role changed");
-    if (disables) this.logger.info({ ...log, event: StaffEvent.disabled }, "Staff account disabled");
-    if (enables) this.logger.info({ ...log, event: StaffEvent.enabled }, "Staff account enabled");
-    return toStaffAccount(staff);
+    return this.staff.update(staffId, body, actor.id);
   }
 }

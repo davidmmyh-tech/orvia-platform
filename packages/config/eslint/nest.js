@@ -29,6 +29,11 @@ const vendorNames = [
 ];
 
 /** ESLint config for the NestJS API. */
+const portOnly = {
+  regex: "infra/providers/(.+/(adapters|contract)/|.+\\.registry$|providers\\.module$|call-provider$)",
+  message: "Inject the capability's port (infra/providers/<capability>/*.port) instead.",
+};
+
 export default defineConfig([
   globalIgnores(["dist/**", "dist-*/**", "coverage/**", "src/generated/**"]),
   js.configs.recommended,
@@ -68,6 +73,12 @@ export default defineConfig([
   {
     // Modules depend on a capability's port, never on its adapters, registry or wiring.
     files: ["src/modules/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { ...vendorImports, patterns: [...vendorImports.patterns, portOnly] }] },
+  },
+  {
+    // One responsibility (CLAUDE.md): a controller reads the request, says who may call and calls
+    // a service. The database is reached from a service, never from a controller.
+    files: ["src/modules/**/*.controller.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -75,10 +86,8 @@ export default defineConfig([
           ...vendorImports,
           patterns: [
             ...vendorImports.patterns,
-            {
-              regex: "infra/providers/(.+/(adapters|contract)/|.+\\.registry$|providers\\.module$|call-provider$)",
-              message: "Inject the capability's port (infra/providers/<capability>/*.port) instead.",
-            },
+            portOnly,
+            { regex: "infra/database/", message: "A controller does not touch the database: call a service (a class in the module's domain/, or the feature's *.service.ts)." },
           ],
         },
       ],

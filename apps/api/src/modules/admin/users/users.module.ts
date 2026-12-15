@@ -3,6 +3,8 @@ import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
 import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
 import { RecoveryModule } from "@/modules/core/recovery/recovery.module";
 import { CustomerAccounts } from "./domain/customer-accounts";
+import { PendingSignups } from "./domain/pending-signups";
+import { RecoveryRequests } from "./domain/recovery-requests";
 import { CustomerAccountsController } from "./features/customer-accounts/customer-accounts.controller";
 import { EmailSuppressionsController } from "./features/email-suppressions/email-suppressions.controller";
 import { ListPendingSignupsController } from "./features/list-pending-signups/list-pending-signups.controller";
@@ -16,6 +18,6 @@ import { VerifyPendingSignupController } from "./features/verify-pending-signup/
 @Module({
   imports: [CustomerAuthModule, NotificationsModule, RecoveryModule],
   controllers: [ListPendingSignupsController, VerifyPendingSignupController, CustomerAccountsController, RecoveryRequestsController, EmailSuppressionsController],
-  providers: [CustomerAccounts],
+  providers: [CustomerAccounts, PendingSignups, RecoveryRequests],
 })
 export class UsersModule {}

@@ -2,20 +2,15 @@ import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataListResponse } from "@/common/responses/api-data-response";
-import { Clock } from "@/infra/clock/clock";
-import { PrismaService } from "@/infra/database/prisma.service";
-import { normalizeEmail } from "@/modules/core/auth/auth.module";
 import { StaffOnly } from "@/modules/admin/auth/auth.module";
-import { PendingSignupDto, PendingSignupQueryDto, toPendingSignup } from "../../domain/pending-signup.dto";
+import { PendingSignupDto, PendingSignupQueryDto } from "../../domain/pending-signup.dto";
+import { PendingSignups } from "../../domain/pending-signups";
 
 @ApiTags("users", "admin")
 @ApiCookieAuth("orvia_staff_session")
 @Controller("pending-signups")
 export class ListPendingSignupsController {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly clock: Clock,
-  ) {}
+  constructor(private readonly signups: PendingSignups) {}
 
   @Get()
   @StaffOnly("admin")
@@ -28,11 +23,7 @@ export class ListPendingSignupsController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: editors cannot." })
-  async list(@Query() query: PendingSignupQueryDto): Promise<PendingSignupDto[]> {
-    const rows = await this.prisma.pendingSignup.findMany({
-      where: { email: normalizeEmail(query.email), expiresAt: { gt: this.clock.now() } },
-      orderBy: { createdAt: "desc" },
-    });
-    return rows.map(toPendingSignup);
+  list(@Query() query: PendingSignupQueryDto): Promise<PendingSignupDto[]> {
+    return this.signups.list(query.email);
   }
 }

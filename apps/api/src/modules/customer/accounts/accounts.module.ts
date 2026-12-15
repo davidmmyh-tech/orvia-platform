@@ -15,11 +15,12 @@ import { InvitesService } from "./features/invites/invites.service";
 import { MembersController } from "./features/members/members.controller";
 import { MembersService } from "./features/members/members.service";
 import { WorkspacesController } from "./features/workspaces/workspaces.controller";
+import { WorkspacesService } from "./features/workspaces/workspaces.service";
 
 /** Dashboard routes for members, invites, workspaces and account deletion. */
 @Module({
   imports: [AccountsModule, CustomerAuthModule, FlagsModule, NotificationsModule, EntitlementsModule, ExportsModule],
   controllers: [MembersController, InvitesController, AcceptInviteController, WorkspacesController, AccountDeletionController, ExportController, DeleteMeController],
-  providers: [MembersService, InvitesService, AcceptInviteService],
+  providers: [MembersService, InvitesService, AcceptInviteService, WorkspacesService],
 })
 export class CustomerAccountsModule {}

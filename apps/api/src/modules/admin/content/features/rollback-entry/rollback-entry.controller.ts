@@ -11,28 +11,17 @@ import {
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import type { ContentKey } from "@orvia/content/schemas";
-import { PinoLogger } from "nestjs-pino";
-import { AppException } from "@/common/errors/app-exception";
-import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { RequestId } from "@/common/responses/request-id.middleware";
-import type { Prisma } from "@/generated/prisma/client";
-import { PrismaService } from "@/infra/database/prisma.service";
 import { type AuthenticatedStaff, CurrentStaff } from "@/modules/admin/auth/auth.module";
-import { ApiContentKeyParam, assertPublishable, ContentEvent, ContentKeyPipe, ContentPublisher, entryInclude, PublishResultDto, toEntry } from "@/modules/core/content/content.module";
+import { ApiContentKeyParam, ContentEntries, ContentKeyPipe, PublishResultDto } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
 @ApiCookieAuth("orvia_staff_session")
 @Controller("content/entries")
 export class RollbackEntryController {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly publisher: ContentPublisher,
-    private readonly logger: PinoLogger,
-  ) {
-    this.logger.setContext(RollbackEntryController.name);
-  }
+  constructor(private readonly entries: ContentEntries) {}
 
   @Post(":key/versions/:version/rollback")
   @ApiOperation({
@@ -49,28 +38,12 @@ export class RollbackEntryController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`csrf_invalid`" })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such entry or version." })
   @ApiConflictResponse({ type: ErrorResponse, description: "`content_no_changes` (it is the live version) or `content_draft_conflict` (saved at the same moment)." })
-  async rollback(
+  rollback(
     @Param("key", ContentKeyPipe) key: ContentKey,
     @Param("version", ParseIntPipe) version: number,
     @CurrentStaff() actor: AuthenticatedStaff,
     @RequestId() requestId: string,
   ): Promise<PublishResultDto> {
-    const entry = await this.prisma.contentEntry.findUnique({ where: { key } });
-    const target = entry
-      ? await this.prisma.contentVersion.findUnique({ where: { entryKey_version: { entryKey: key, version } } })
-      : null;
-    if (!entry || !target) throw new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Content version not found");
-    if (version === entry.publishedVersion) {
-      throw new AppException(ErrorCode.content_no_changes, HttpStatus.CONFLICT, "Version is already live");
-    }
-
-    // The schema may have changed since that version was published.
-    const content = assertPublishable(key, target.content) as Prisma.InputJsonValue;
-    const newVersion = await this.publisher.addVersion({ key, content, actorId: actor.id, draftVersion: entry.draftVersion, rolledBackFrom: version });
-    this.logger.info({ event: ContentEvent.rolledBack, actorId: actor.id, entryKey: key, version: newVersion, rolledBackFrom: version }, "Content rolled back");
-
-    const refresh = await this.publisher.afterPublish(actor.id, requestId);
-    const updated = await this.prisma.contentEntry.findUniqueOrThrow({ where: { key }, include: entryInclude });
-    return { entry: toEntry(updated), refresh };
+    return this.entries.rollback(key, version, actor.id, requestId);
   }
 }

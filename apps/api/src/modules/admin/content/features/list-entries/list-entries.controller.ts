@@ -1,16 +1,14 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import { contentKeys } from "@orvia/content/schemas";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataListResponse } from "@/common/responses/api-data-response";
-import { PrismaService } from "@/infra/database/prisma.service";
-import { ContentEntrySummaryDto, entryInclude, toEntrySummary } from "@/modules/core/content/content.module";
+import { ContentEntries, ContentEntrySummaryDto } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
 @ApiCookieAuth("orvia_staff_session")
 @Controller("content/entries")
 export class ListEntriesController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly entries: ContentEntries) {}
 
   @Get()
   @ApiOperation({
@@ -20,10 +18,7 @@ export class ListEntriesController {
   })
   @ApiDataListResponse(ContentEntrySummaryDto)
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
-  async list(): Promise<ContentEntrySummaryDto[]> {
-    const entries = await this.prisma.contentEntry.findMany({ include: entryInclude });
-    return entries
-      .map(toEntrySummary)
-      .sort((a, b) => contentKeys.indexOf(a.key) - contentKeys.indexOf(b.key));
+  list(): Promise<ContentEntrySummaryDto[]> {
+    return this.entries.list();
   }
 }

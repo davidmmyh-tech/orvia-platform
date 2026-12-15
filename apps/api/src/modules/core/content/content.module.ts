@@ -1,5 +1,6 @@
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
+import { ContentEntries } from "./domain/content-entries";
 import { ContentPublisher } from "./domain/content-publisher";
 import { SeedContentService } from "./domain/seed-content";
 import { LANDING_REFRESH_QUEUE, LandingRefreshes } from "./domain/landing-refreshes";
@@ -12,7 +13,8 @@ export { type RefreshLandingJob, LANDING_REFRESH_QUEUE } from "./domain/landing-
 export { PublishedContentDto } from "./domain/content-entry.dto";
 export { PUBLISHED_CACHE_KEY } from "./domain/content-publisher";
 /** Packages refresh the landing after a price change (billing/packages-and-prices.md). */
-export { LandingRefreshes } from "./domain/landing-refreshes";
+export { LandingRefreshes, REFRESH_LIST_LIMIT } from "./domain/landing-refreshes";
+export { ContentEntries, HISTORY_LIMIT } from "./domain/content-entries";
 
 /**
  * Landing CMS (docs/features/landing-cms.md): drafts, published versions and landing
@@ -29,7 +31,7 @@ export { assertPublishable, parseContent } from "./domain/content-validation";
 
 @Module({
   imports: [BullModule.registerQueue({ name: LANDING_REFRESH_QUEUE })],
-  providers: [LandingRefreshes, ContentPublisher, SeedContentService],
-  exports: [LandingRefreshes, ContentPublisher, SeedContentService],
+  providers: [LandingRefreshes, ContentPublisher, ContentEntries, SeedContentService],
+  exports: [LandingRefreshes, ContentPublisher, ContentEntries, SeedContentService],
 })
 export class ContentModule {}

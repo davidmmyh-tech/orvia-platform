@@ -3,6 +3,7 @@ import { TerminusModule } from "@nestjs/terminus";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import { CheckHealthController } from "./check-health.controller";
+import { ReadinessService } from "./readiness.service";
 
 describe("CheckHealthController", () => {
   async function build(deps: { query: () => Promise<unknown>; ping: () => Promise<unknown> }) {
@@ -10,6 +11,7 @@ describe("CheckHealthController", () => {
       imports: [TerminusModule.forRoot({ logger: false })],
       controllers: [CheckHealthController],
       providers: [
+        ReadinessService,
         { provide: PrismaService, useValue: { $queryRaw: deps.query } },
         { provide: REDIS, useValue: { ping: deps.ping } },
       ],

@@ -1,11 +1,9 @@
 import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { PinoLogger } from "nestjs-pino";
 import { ErrorResponse } from "@/common/errors/error-response";
-import { PasswordHasher } from "@/common/security/password";
-import { PrismaService } from "@/infra/database/prisma.service";
-import { type AuthenticatedUser, CurrentPasswordField, CurrentUser, CustomerAuthEvent, invalidCredentials, UserSessionStore } from "@/modules/core/auth/auth.module";
+import { type AuthenticatedUser, CurrentPasswordField, CurrentUser } from "@/modules/core/auth/auth.module";
+import { ProfileService } from "../../domain/profile.service";
 
 export class ConfirmPasswordDto {
   @CurrentPasswordField()
@@ -16,14 +14,7 @@ export class ConfirmPasswordDto {
 @ApiCookieAuth("orvia_customer_session")
 @Controller("auth")
 export class ConfirmPasswordController {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly passwords: PasswordHasher,
-    private readonly sessions: UserSessionStore,
-    private readonly logger: PinoLogger,
-  ) {
-    this.logger.setContext(ConfirmPasswordController.name);
-  }
+  constructor(private readonly profile: ProfileService) {}
 
   @Post("password-confirmation")
   @HttpCode(204)
@@ -37,10 +28,7 @@ export class ConfirmPasswordController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`invalid_credentials` or `unauthorized`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`csrf_invalid`" })
-  async confirm(@CurrentUser() user: AuthenticatedUser, @Body() body: ConfirmPasswordDto): Promise<void> {
-    const { passwordHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
-    if (!(await this.passwords.verify(passwordHash, body.password))) throw invalidCredentials();
-    await this.sessions.confirm(user.session.id);
-    this.logger.info({ event: CustomerAuthEvent.passwordConfirmed, userId: user.id }, "Customer confirmed their password");
+  confirm(@CurrentUser() user: AuthenticatedUser, @Body() body: ConfirmPasswordDto): Promise<void> {
+    return this.profile.confirmPassword(user, body.password);
   }
 }

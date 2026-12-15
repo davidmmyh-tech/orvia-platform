@@ -1,4 +1,4 @@
-import { Body, Controller, HttpStatus, Param, Put } from "@nestjs/common";
+import { Body, Controller, Param, Put } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -12,16 +12,10 @@ import {
 } from "@nestjs/swagger";
 import type { ContentKey } from "@orvia/content/schemas";
 import { IsInt, IsObject, Min } from "class-validator";
-import { PinoLogger } from "nestjs-pino";
-import { AppException } from "@/common/errors/app-exception";
-import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
-import type { Prisma } from "@/generated/prisma/client";
-import { Clock } from "@/infra/clock/clock";
-import { PrismaService } from "@/infra/database/prisma.service";
 import { type AuthenticatedStaff, CurrentStaff } from "@/modules/admin/auth/auth.module";
-import { ApiContentKeyParam, ContentEntryDto, ContentEvent, ContentKeyPipe, draftConflict, entryInclude, parseContent, toEntry } from "@/modules/core/content/content.module";
+import { ApiContentKeyParam, ContentEntries, ContentEntryDto, ContentKeyPipe } from "@/modules/core/content/content.module";
 
 export class SaveDraftDto {
   @ApiProperty({ description: "The draftVersion the editor loaded. Refused with content_draft_conflict if someone saved since.", example: 3, minimum: 1 })
@@ -42,13 +36,7 @@ export class SaveDraftDto {
 @ApiCookieAuth("orvia_staff_session")
 @Controller("content/entries")
 export class SaveDraftController {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly clock: Clock,
-    private readonly logger: PinoLogger,
-  ) {
-    this.logger.setContext(SaveDraftController.name);
-  }
+  constructor(private readonly entries: ContentEntries) {}
 
   @Put(":key/draft")
   @ApiOperation({
@@ -63,24 +51,11 @@ export class SaveDraftController {
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`csrf_invalid`" })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
   @ApiConflictResponse({ type: ErrorResponse, description: "`content_draft_conflict`: someone saved since baseVersion." })
-  async save(
+  save(
     @Param("key", ContentKeyPipe) key: ContentKey,
     @Body() body: SaveDraftDto,
     @CurrentStaff() actor: AuthenticatedStaff,
   ): Promise<ContentEntryDto> {
-    const content = parseContent(key, body.content) as Prisma.InputJsonValue;
-    const { count } = await this.prisma.contentEntry.updateMany({
-      where: { key, draftVersion: body.baseVersion },
-      data: { draft: content, draftVersion: { increment: 1 }, draftUpdatedAt: this.clock.now(), draftUpdatedById: actor.id },
-    });
-    if (count === 0) {
-      const exists = await this.prisma.contentEntry.count({ where: { key } });
-      if (!exists) throw new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Content entry not seeded");
-      throw draftConflict();
-    }
-
-    const entry = await this.prisma.contentEntry.findUniqueOrThrow({ where: { key }, include: entryInclude });
-    this.logger.info({ event: ContentEvent.saved, actorId: actor.id, entryKey: key, draftVersion: entry.draftVersion }, "Content draft saved");
-    return toEntry(entry);
+    return this.entries.saveDraft(key, body, actor.id);
   }
 }

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "@/modules/admin/auth/auth.module";
+import { StaffAccounts } from "./domain/staff-accounts";
 import { CreateStaffController } from "./features/create-staff/create-staff.controller";
 import { CreateStaffService } from "./features/create-staff/create-staff.service";
 import { ListStaffController } from "./features/list-staff/list-staff.controller";
@@ -17,7 +18,7 @@ export { ResetStaffPasswordService } from "./features/reset-staff-password/reset
 @Module({
   imports: [AuthModule],
   controllers: [ListStaffController, CreateStaffController, ResetStaffPasswordController, UpdateStaffController],
-  providers: [CreateStaffService, ResetStaffPasswordService],
+  providers: [StaffAccounts, CreateStaffService, ResetStaffPasswordService],
   exports: [CreateStaffService, ResetStaffPasswordService],
 })
 export class StaffModule {}
