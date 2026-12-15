@@ -37,6 +37,16 @@ sequenceDiagram
 - **Deleting.** Rows go and the space is given back at once. A database trigger queues the storage key of every deleted file row, whatever deleted it: a person, the workspace, the account. The worker removes queued blobs every minute; one that cannot be removed stays queued and is tried again, up to 20 times, then stays for staff.
 - **Failures.** If storage does not take the file, the rows are marked failed, the space is given back and the upload answers `storage_unavailable`. An upload still unfinished after an hour is treated the same by an hourly sweep. Failed rows are deleted after 7 days.
 
+### Base storage and made files
+
+Decided 2026-12-15:
+
+- **Every account has a base storage**, 100 MB unless staff set another number, with or without a plan. It adds to what the plan, an override and gifts give: a plan with 1,000 MB allows 1,100. With no plan it is all the account has, plus gifts; a file that does not fit then answers `plan_required`.
+- **A file the team makes is temporary.** It is stored with a date (`expiresAt`), 4 days after it was made unless staff set another number, and is deleted when the date passes (rule `files.made_unsaved`, with its thumbnail and blob). Until it is saved it does not count in the account's storage, so making a file is never refused for space.
+- **Saving it** (`files_keep`) clears the date and counts it from then. A file that does not fit is refused (`storage_full`, or `plan_required` with no plan) and stays until its date. Saving a kept file changes nothing.
+- **Both numbers are staff settings** (`/storage`, one row `StorageSetting`). The base storage changes for every account at once. The days apply to files made after the change; a file already waiting keeps its date.
+- Deleting an unsaved file frees no space, because it took none.
+
 ### Storage
 
 Files are behind a port (`infra/providers/storage`), chosen by `STORAGE_PROVIDER`:
@@ -66,9 +76,10 @@ The Files page (`/w/{workspaceId}/files`) and the storage bar in the top bar are
 | `GET /v1/workspaces/{workspaceId}/files` | `files_list` | whoever can open the workspace |
 | `POST /v1/workspaces/{workspaceId}/files` | `files_upload` | the account's owner and admins |
 | `GET /v1/workspaces/{workspaceId}/files/{fileId}/content` | `files_content` | whoever can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/files/{fileId}/keep` | `files_keep` | the account's owner and admins |
 | `DELETE /v1/workspaces/{workspaceId}/files/{fileId}` | `files_delete` | the account's owner and admins |
 
-`usage_get` and `auth_me` carry the account's storage: bytes used, the limit in bytes, or unlimited.
+`usage_get` and `auth_me` carry the account's storage: bytes used, the limit in bytes (the base storage included, and said on its own as `baseBytes`), or unlimited.
 
 | Admin page | Path | Who can open it |
 | --- | --- | --- |
@@ -78,6 +89,8 @@ The Files page (`/w/{workspaceId}/files`) and the storage bar in the top bar are
 | --- | --- | --- |
 | `GET /v1/admin/storage` | `storage_get` | staff admins |
 | `GET /v1/admin/storage/workspaces` | `storage_workspaces` | staff admins |
+| `GET /v1/admin/storage/settings` | `storage_getSettings` | staff admins |
+| `PUT /v1/admin/storage/settings` | `storage_saveSettings` | staff admins |
 | `POST /v1/admin/storage/checks` | `storage_runCheck` | staff admins |
 | `POST /v1/admin/storage/deletions/retry` | `storage_retryDeletions` | staff admins |
 
@@ -90,12 +103,16 @@ The screens are in brand-assets.md. What the routes answer:
 | Upload | `files_upload` | the file. `file_too_large`, `file_type_unsupported`, `file_unreadable`, `storage_full` (with the limit and what is used), `storage_unavailable`, `files_closed`, `plan_required`, `forbidden` |
 | List | `files_list` | newest first, 50 a page, by kind; what the workspace takes; whether the caller may add and delete |
 | Read | `files_content` | the image, its thumbnail (`variant=thumbnail`), or a download (`download=1`). `not_found`, `storage_unavailable` |
-| Delete | `files_delete` | gone, with its thumbnail. `not_found`, `files_closed`, `plan_required`, `forbidden` |
+| Save a made file | `files_keep`; on the Files page, **Save** on a file that shows "Deleted on {date} unless saved" | kept, and counted in storage. `storage_full`, `plan_required`, `not_found`, `files_closed`, `forbidden` |
+| Delete | `files_delete` | gone, with its thumbnail. `not_found`, `files_closed`, `forbidden` |
+| Change the storage settings | admin `/storage`, **Change settings** → dialog with both numbers; `storage_saveSettings` | saved; `validation_failed`, `conflict` (saved by someone else since it was read) |
 
 ## Data
 
 - `WorkspaceFile`: a file or a variant of one (its thumbnail). Kind, storage key, the name it was uploaded with, type, size, SHA-256, pixel size, who uploaded it, status (`uploading`, `ready`, `failed`).
-- `Workspace.storageBytes`: the running total of the workspace's files, changed in the same transaction as the rows.
+- `WorkspaceFile.expiresAt`: set on a made file nobody saved yet (and on its thumbnail); null once kept.
+- `Workspace.storageBytes`: the running total of the workspace's kept files, changed in the same transaction as the rows. Unsaved made files are not in it.
+- `StorageSetting`: one row with the base storage in MB and the days a made file waits (rule `files.storage_setting`). No row: 100 MB and 4 days.
 - `StorageDeletion`: the queue of blobs still to remove: a storage key, tries and the last error code.
 - Files are deleted with their workspace (rule `files.files`). A deleted person leaves their files without them. The queue is kept until each blob is removed (rule `files.storage_deletions`).
 - `StorageCheck`: one run of the nightly check: counts, whether it held, and the ids of files with no blob (rule `files.storage_checks`, 90 days).
@@ -107,6 +124,7 @@ The screens are in brand-assets.md. What the routes answer:
 - **Limit:** storage in MB on every package and on the trial; an override for one account on its limits screen.
 - **Page `/storage`** (staff admins): bytes in use, files, workspaces with files and uploads being written; 30 days of uploads stored, uploads failed, uploads refused because storage was full and blob removals that failed; blobs waiting to be removed and stuck, failed uploads, exports being prepared and failed; the last check; and the workspaces that take the most, 25 a page, each with a link to its account. Counts, sizes, ids and workspace names only.
 - **Try stuck removals again** (`storage_retryDeletions`): blobs that could not be removed after 20 tries go back in line. Audit event `storage.deletions_retried`, with the count.
+- **Settings for every account** on the same page: the base storage and the days an unsaved made file is kept, changed in one dialog. Audit event `storage.settings_updated` with both values before and after. The page also counts the made files not saved yet and the bytes they take.
 - **Run the check now** (`storage_runCheck`), and **Remove them anyway** after a check that held (`force`). Audit event `storage.check_requested`.
 - **Counters** (daily): `uploads_done`, `uploads_failed`, `blob_deletes_failed`, `limit_refused_storage`.
 - **Log:** `file.uploaded`, `file.upload_failed`, `file.deleted`, `file.blobs_removed`, `file.blob_remove_failed`, `file.swept`, `file.storage_checked`, `file.storage_check_failed`, `file.storage_check_requested`, `file.deletions_retried`, with ids, kinds, sizes and error codes only. A file's name and bytes are never logged. Storage calls are logged as `storage.put`, `storage.get`, `storage.delete`, `storage.list`, without the key.

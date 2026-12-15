@@ -105,7 +105,7 @@ To add a provider:
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| dashboard | `/w/{workspaceId}/chat`, the open conversation as `?c={conversationId}` | anyone who can open the workspace | signed out: `/sign-in`; a workspace they cannot open: home; no plan: the plan-ended panel |
+| dashboard | `/w/{workspaceId}/chat`, the open conversation as `?c={conversationId}` | anyone who can open the workspace | signed out: `/sign-in`; a workspace they cannot open: home |
 | admin | `/ai` | staff, `admin` | `editor`: `/cms` |
 
 **API**

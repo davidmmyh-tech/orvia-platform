@@ -24,7 +24,7 @@ flowchart TD
 - **One account at a time**, by a staff `admin`. No cap, no end date: a gift stays across renewals, package changes and cancellations (decided 2026-12-14).
 - **Credits** join the balance that never expires (the one packs fill) and are spent after the month's credits.
 - **Storage, users and workspaces** add to the limit in force, like add-ons; storage is counted in MB.
-- **With no plan** (trial ended, never subscribed, cancelled) gifts still work (decided 2026-12-14): they are the account's whole limit on a base of nothing, so 2 gifted workspaces allow 2, and gifted credits can be spent. The account is then not read-only, and its work pages open. The monthly credits are 0, what was left of the old plan's month is not spendable, and add-ons and overrides wait for a plan. Buying add-ons and asking the owner for a plan work as with no plan.
+- **With no plan** (trial ended, never subscribed, cancelled) gifts still work (decided 2026-12-14, on the rule of 2026-12-15 in [trial-and-limits.md](trial-and-limits.md)): given people and workspaces add to the limit the last plan stated, given storage adds to the base storage every account has, and given credits can be spent. What was left of the old plan's month is not spendable.
 - **What the account has without limit is not given** (decided 2026-12-14): the admin does not offer it and the API refuses it (`validation_failed`, `feature`: `unlimited`), so no gift sits unseen and starts counting when the plan changes. A gift given before a feature became unlimited is kept and counts again if the limit becomes a number.
 
 ## Taking a gift back

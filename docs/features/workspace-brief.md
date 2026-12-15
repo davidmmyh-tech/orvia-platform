@@ -30,7 +30,7 @@ sequenceDiagram
 - **Seven sections.** The business, products or services, the audience and the voice are required; goals and moments, channels and rules are optional.
 - **Ready** when the four required sections are done (products: at least one). Removing the last product makes the brief not ready again.
 - **Saved a section at a time.** A save replaces the whole section. Products are saved one at a time, at most 50.
-- **Who:** anyone who can open the workspace reads the brief. The account's owner and admins edit it and use the shortcut. An account with no plan reads only.
+- **Who:** anyone who can open the workspace reads the brief. The account's owner and admins edit it and use the shortcut. An account with no plan still edits it; only the shortcut, which is AI work, needs credits.
 - **Arabic content names its dialect** (`ar` or `both`); English content has none.
 - **Editing changes new work only.**
 - **Not recorded:** revenue, budgets, team size, personal data.
@@ -77,7 +77,7 @@ sequenceDiagram
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
 | Open a section | the page, **Edit** on a locked summary; owner and admins | none | none | its form opens; every other Edit, Add and the shortcut wait until it is saved or cancelled |
-| Save a section | the open form, **Save** | `brief_save…` | button shows progress | back to the summary, the mark reads **Done**; errors show in the form. `validation_failed`, `plan_required`, `brief_closed` |
+| Save a section | the open form, **Save** | `brief_save…` | button shows progress | back to the summary, the mark reads **Done**; errors show in the form. `validation_failed`, `brief_closed` |
 | Cancel | the open form, **Cancel** | none | none | the section is as it was |
 | Add, change a product | products, **Add a product** or **Edit**, one at a time | `brief_addProduct`, `brief_updateProduct` | button shows progress | its summary row. `brief_products_full`, `validation_failed` (a link must be http or https) |
 | Remove a product | its row, **Remove** | `brief_removeProduct` | button shows progress | the row goes; a line says when it was not removed |

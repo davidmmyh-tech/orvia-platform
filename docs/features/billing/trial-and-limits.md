@@ -15,12 +15,13 @@ flowchart TD
     P -- "active or past_due" --> S[its current period's limits]
     P -- no --> T{Trial running?}
     T -- yes --> TL[the trial's limits]
-    T -- no --> N[refused: plan_required]
-    S --> O[a staff override replaces one feature's limit; add-ons add on top]
+    T -- no --> N[what the last plan stated: its last paid period, else its trial]
+    S --> O[a staff override replaces one feature's limit; add-ons and gifts add on top]
     TL --> O
+    N --> O
     O --> C{used + 1 within the limit?}
     C -- yes --> OK
-    C -- no --> L[refused: limit_reached, with the feature]
+    C -- no --> L[refused: limit_reached with a plan, plan_required without one]
 ```
 
 - **One service** (`Entitlements`) answers `limitFor(account, feature)` and `check(account, feature)`. Invites and workspaces call it inside the same transaction that writes, so two requests at once cannot both pass the last free place.
@@ -45,7 +46,7 @@ stateDiagram-v2
 - **A card on the landing:** the trial has its own card in the pricing section (name, description, a headline with `{days}`, features, call to action, English and Arabic), edited with the setting, before the packages. It shows only while the trial is on, "Show on the landing" is on and the card is complete (a hidden card may stay empty). Its length comes from the setting, never typed twice; the limits are in `packages_listPublic` but the card shows the features staff write, like package cards. A save that changes what the landing shows refreshes it, as package changes do.
 - **Locked at activation** (`accounts.activated_at`: the owner's first sign-in, or staff verifying the sign-up): the setting in force then is copied onto the account's trial, with its start and end. Later edits change only trials that start afterwards.
 - **One trial per owner:** a user who owned an account that had a trial gets none on a new one. A one-way hash of the owner's email is kept when a trial starts and stays after the user or account is deleted, only to refuse a second trial to the same email; nothing else of them is kept.
-- **Every account gets the trial once.** An account activated while the trial is off, or before part B, waits undecided (`accounts.trial_decided_at` null); the next save of the setting while it is on gives each a trial under it, starting then. Until then it has no plan and can add nothing. An account that already paid gets none. Decided 2026-12-13: there is no free plan; accounts without a package get the trial.
+- **Every account gets the trial once.** An account activated while the trial is off, or before part B, waits undecided (`accounts.trial_decided_at` null); the next save of the setting while it is on gives each a trial under it, starting then. Until then it has no plan and no limit to keep, so it can add nothing. An account that already paid gets none. Decided 2026-12-13: there is no free plan; accounts without a package get the trial.
 - **Subscribing ends it:** the first confirmed payment replaces the trial; unused days are not carried over. A subscription that later ends does not bring the trial back.
 - **Staff can move one account's end date** (earlier or later, not before its start), with a reason; audited.
 - **Emails** to the owner (English and Arabic): trial started (with its end date), 3 days before it ends, and when it ends, unless the account pays or is being deleted. An hourly job sends the last two; moving the end sends them again for the new end.
@@ -57,8 +58,7 @@ stateDiagram-v2
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
 | dashboard | `/accounts/{accountId}/billing` (part C page) gains usage against each limit, and the trial | members of the account | not a member: home |
-| dashboard | every signed-in page of an account: a banner with the trial's end in its last 3 days, or that there is no plan (not while the account is being deleted) | members | — |
-| dashboard | with no plan, the work pages (`/`, `/w/{workspaceId}`, `/approvals`) show a panel above the page instead of the banner: what ended, and Choose a plan (owner) or Ask the owner (others) | members | — |
+| dashboard | every signed-in page of an account: a banner with the trial's end in its last 3 days, or, with no plan, what ended and what still works, with Choose a plan (owner) or Ask the owner (others); not while the account is being deleted | members | — |
 | admin | `/packages/trial` (trial setting, its landing card, the numbers), linked from Packages | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/accounts/{accountId}` gains a Plan limits section: the trial, usage and overrides | staff, `admin` | as part D |
 
@@ -75,7 +75,7 @@ stateDiagram-v2
 | `PUT /v1/admin/customer-accounts/{accountId}/overrides/{feature}` | `customerAccounts_setOverride` | staff, `admin` |
 | `DELETE /v1/admin/customer-accounts/{accountId}/overrides/{feature}` | `customerAccounts_clearOverride` | staff, `admin` |
 
-`packages_listPublic` adds the trial's card, days and limits while it shows on the landing. `auth_me` adds, on each account, its plan source (`subscription`, `trial` or `none`), the trial's end, what ended when there is no plan (`planEnded`) and its usage, so every page can show the banner without another call. Clearing an override takes its reason in the request body. Inviting and adding a workspace keep their endpoints and gain `limit_reached` and `plan_required`.
+`packages_listPublic` adds the trial's card, days and limits while it shows on the landing. `auth_me` adds, on each account, its plan source (`subscription`, `trial` or `none`), the trial's end, what ended when there is no plan (`planEnded`) and its usage, so every page can show the banner without another call. Clearing an override takes its reason in the request body. Inviting and adding a workspace keep their endpoints and gain `limit_reached` and, at the limit with no plan, `plan_required`.
 
 ## Actions
 
@@ -97,7 +97,7 @@ The app knows each account's limits from `auth_me` (its `usage`, the same as `us
 ## Rules and edge cases
 
 - **Checked in the API only** where something is added; the UI may hide a button, but the API decides.
-- **No plan** (trial ended or never started, subscription canceled, a payment that failed for good): one rule for all. The account is read-only, not locked: it still signs in, sees its work, exports, deletes, manages members and billing, and subscribes. Adding people or workspaces is refused (`plan_required`), and so is any work: every endpoint that does work calls `Entitlements.assertPlan`, and AI work is also refused when it holds its credits (`Credits.hold`). Accepting an invite already sent still works.
+- **No plan** (trial ended or never started, subscription canceled, a payment that failed for good): one rule for all, decided 2026-12-15, replacing the read-only account of 2026-12-13. **People and workspaces never expire:** their limits stay what the last plan stated (its last paid period, else its trial), with overrides, add-ons and gifts in place, and the account still invites, adds workspaces up to that limit and edits everything it has (brief, brand, files' names, chat titles). **What a plan gives month by month is gone:** the monthly AI credits are 0 and the plan's storage is 0. AI work is refused (`plan_required`) unless credits were bought or given (credit packs and gifts never expire). The account keeps the base storage every account has (100 MB unless staff set another number, files-and-storage.md) and any storage given; a file past that is refused (`plan_required`). Passing the people or workspaces limit with no plan is `plan_required` too, because more cannot be bought without a plan. Overrides of credits and storage wait for a plan.
 - **Work in progress pauses** when the plan ends and resumes after payment: nothing is lost and nothing runs unpaid. Each work module that runs jobs (agents, scheduled posts) must check the plan before each run. None exists yet.
 - **Running trials follow the setting** (decided 2026-12-13). A change gives them the new limits (lower limits remove nothing). Each running end moves by the change in days, so an end staff moved for one account keeps that move. An end already passed ends the trial now, with its email. This month's AI credits move by the change in allowance and never go below 0 (ledger entry `allowance_changed`), so nobody gets a free refill. Turning the trial off stops new trials; running ones continue. Trials replaced by a subscription and trials already ended do not change.
 - **Per account:** someone in two accounts keeps working in the one with a plan.
@@ -123,7 +123,7 @@ From plan 05 (2026-12-12): trial on/off, days and limits set in the admin; copie
 
 ## Open questions
 
-None. Agreed 2026-12-12: older accounts get a trial from rollout; one trial per email even after deletion (a one-way hash is kept); the trial has a landing card that hides when the trial is off or by its own switch. Agreed 2026-12-13: limits are always enforced, without a flag; every account without a package gets the trial (no free plan); with no plan the account is read-only, not locked, with Choose a plan for the owner and Ask the owner for others. How long an account with no plan keeps its data: docs/later-decisions.md.
+None. Agreed 2026-12-12: older accounts get a trial from rollout; one trial per email even after deletion (a one-way hash is kept); the trial has a landing card that hides when the trial is off or by its own switch. Agreed 2026-12-13: limits are always enforced, without a flag; every account without a package gets the trial (no free plan); with no plan the owner gets Choose a plan and others Ask the owner. Agreed 2026-12-15: with no plan the account keeps its people and workspaces limits and edits its work; only AI's monthly credits and new files stop. How long an account with no plan keeps its data: docs/later-decisions.md.
 
 ## Links
 

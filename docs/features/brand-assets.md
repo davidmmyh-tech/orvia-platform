@@ -70,7 +70,7 @@ The top bar shows the account's storage as a bar, with the numbers in its name a
 | Files | Download | `files_content` (`download=1`) | the stored file |
 | Files | Remove | `files_delete` | asks first |
 
-Every change answers `files_closed` while the flag is off, `plan_required` with no plan and `forbidden` to a member.
+Every change answers `files_closed` while the flag is off and `forbidden` to a member. With no plan the brand is still edited; only a new file is refused (`plan_required`), unless storage was given.
 
 ## Data
 

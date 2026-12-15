@@ -22,9 +22,9 @@ flowchart TD
 ```
 
 - **Prices are shared by all packages**, per region (EGP for `egypt`, USD for `global`), set by staff: a price per extra person, per extra workspace, and per credit pack with its size (the same size in both regions). A feature without a price in the account's region shows no **Add more**.
-- **Only when the feature is limited** for the account: never on an unlimited feature, nor when the account has no plan (it chooses a plan first).
+- **Only when the feature is limited** for the account: never on an unlimited feature, nor bought while the account has no plan (it chooses a plan first).
 - **Only the owner buys**, in the account's region, at the price in force then; later price changes never touch it.
-- **For good:** extra people and workspaces add to whatever the plan allows (3 workspaces + 2 bought = 5), across renewals, package changes and cancellations. While the account has no plan they wait, unused, and count again when it subscribes. They end only when the account is deleted, or a refund removes them.
+- **For good:** extra people and workspaces add to whatever the plan allows (3 workspaces + 2 bought = 5), across renewals, package changes and cancellations. They count with no plan too (decided 2026-12-15: people and workspaces never expire). They end only when the account is deleted, or a refund removes them.
 - **Lower limits never delete anything** (as part B): a refunded add-on leaves the account above its limit; it keeps everything and cannot add more until it is under it.
 
 ## AI credits
@@ -85,17 +85,17 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 - **Checked in the API only**: buying, and spending credits. The UI may hide **Add more**; the API decides.
 - **Quantity** is a whole number from 1 to a cap in code, priced as quantity × the unit price, in one payment.
 - **Trials** get the trial's monthly allowance, reset on the trial's start day; no rollover. A first payment replaces it with the plan's allowance at once.
-- **No plan:** the monthly balance is 0 and is not reset; packs stay and are usable again once the account subscribes.
+- **No plan:** the monthly balance is 0 and is not reset. Packs and given credits never expire, so they stay spendable (decided 2026-12-15).
 - **A package change at renewal** applies the new allowance from that renewal's reset.
 - **Overrides** (part B) can replace the monthly allowance for one account; they never touch packs.
-- **Gifts from staff** ([gifts.md](gifts.md)) add on top the same way, and gifted credits join the pack balance. Unlike add-ons, they also work while the account has no plan.
-- **Add-ons add on top** of the limit in force, an override included. They count only while the account has a plan.
+- **Gifts from staff** ([gifts.md](gifts.md)) add on top the same way, and gifted credits join the pack balance.
+- **Add-ons add on top** of the limit in force, an override included. They count with no plan too.
 - **Arabic:** the billing page, the dialog, errors and receipts in English and Arabic.
 
 ## Admin controls
 
 - **Flag `add_ons`** (off by default): off, nothing can be bought; add-ons already bought keep counting. The kill switch for add-on payments.
-- **Credits are always enforced**, like limits: with none left, new AI work is refused (`credits_exhausted`); with no plan, `plan_required`.
+- **Credits are always enforced**, like limits: with none left, new AI work is refused (`credits_exhausted`; with no plan, `plan_required`).
 - **Monitoring** (on `/packages/add-ons`): add-ons bought in the last 30 days per feature and region, totals per currency (never summed across currencies), credits spent per day, accounts at 0 credits.
 
 ## Audit and log events

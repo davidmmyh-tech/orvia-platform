@@ -33,13 +33,11 @@ flowchart TD
     ready -- no --> unavailable[Refused: ai_unavailable]
     ready -- yes --> fits{Can the model make this request?}
     fits -- no --> invalid[Refused: validation_failed, by field]
-    fits -- yes --> room{Room for the file expected?}
-    room -- no --> full[Refused: storage_full]
-    room -- yes --> hold[The most it may cost is held in credits]
+    fits -- yes --> hold[The most it may cost is held in credits]
     hold -- not enough --> none[Refused: credits_exhausted]
     hold --> make[The model is asked, as above]
     make -- nothing made --> back[The hold is given back; nothing is charged]
-    make -- made --> keep[The file is kept in the workspace's files]
+    make -- made --> keep[The file is stored in the workspace's files, temporary until someone saves it]
     keep -- kept --> charge[Charged the provider's own cost; the rest is given back]
     keep -- could not be kept --> lost[The person is charged nothing; the cost is counted; staff are alerted]
 ```
@@ -49,7 +47,7 @@ flowchart TD
 - **Nothing made, nothing charged.** A refusal, a failure or a wait that ran out gives the whole hold back.
 - **A file that was made and could not be kept is Orvia's cost**, not the person's: counted against the daily cap, recorded, and staff are alerted (`ai_call_refused` with `media_not_stored`).
 - **Room is checked before the model runs**, with the size expected (two bytes a pixel for a picture, 30 MB for a 3D model), so a full account is refused before anything is paid. The file's real size is what is counted, and a file already made is never refused for space: an account can end slightly above its limit.
-- **The file is an ordinary workspace file** (files-and-storage.md): kind `generated_design` or `generated_model`, listed and served with the rest, counted against the storage limit, deleted and exported with the workspace. A picture is kept as it came, with a thumbnail made for it.
+- **The file is an ordinary workspace file** (files-and-storage.md): kind `generated_design` or `generated_model`, listed and served with the rest, deleted and exported with the workspace. It is temporary until someone saves it (files-and-storage.md, Base storage and made files, decided 2026-12-15): deleted after 4 days unless saved, and counted against the storage limit only once saved, so making one is never refused for space. A picture is kept as it came, with a thumbnail made for it.
 - **One model per kind**, chosen by staff from the provider's live list, else the provider's default. A model is read before it is saved: one that is not live, is of the other kind, or has prices a hold cannot cover is refused. Models per use case come with the Designer (later-decisions.md).
 - **Prices are read at the first use, every day at 03:30 UTC, and on request.** A changed price alerts staff (`ai_media_price_changed`); a reading that fails keeps the prices last read and alerts once a day (`ai_rates_unreadable`). A model never read while the provider cannot be asked: refused, and asked again a minute later.
 - **Every call is one `AiCall` row** with its kind, and counts against the daily cap and the daily bill check like a text call.
