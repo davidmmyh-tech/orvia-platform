@@ -71,4 +71,6 @@ export const flagsOn = {
   ai_feedback: true,
   workspace_brief: true,
   brand_assets: true,
+  ai_media: true,
+  agents: true,
 };

@@ -16,6 +16,7 @@ const CLOSED = {
   workspace_brief: "error.brief_closed",
   brand_assets: "error.files_closed",
   ai_media: "error.ai_media_closed",
+  agents: "error.team_closed",
 } as const satisfies Record<FlagName, string>;
 
 /**

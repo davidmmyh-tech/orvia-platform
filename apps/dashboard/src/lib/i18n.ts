@@ -12,6 +12,8 @@ import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
 import { campaignsMessages } from "@/modules/campaigns/messages";
 import { chatMessages } from "@/modules/chat/messages";
+import { teamMessages } from "@/modules/team/messages";
+import { roleMessages } from "./roles/role-messages";
 import { libraryMessages } from "./files/library-messages";
 
 /** App shell strings. Arabic copy needs native review before launch. */
@@ -26,6 +28,7 @@ const navMessages = defineMessages("nav", {
     home: "Home",
     approvals: "Approvals",
     campaigns: "Campaigns",
+    team: "Your team",
     brief: "Your business",
     brand: "Your brand",
     files: "Files",
@@ -61,6 +64,7 @@ const navMessages = defineMessages("nav", {
     home: "الرئيسية",
     approvals: "الموافقات",
     campaigns: "الحملات",
+    team: "فريقك",
     brief: "نشاطك",
     brand: "علامتك",
     files: "الملفات",
@@ -166,6 +170,8 @@ export const { I18nProvider, useT, messages } = createI18n(
   accountMessages,
   approvalsMessages,
   campaignsMessages,
+  roleMessages,
+  teamMessages,
   chatMessages,
   authMessages,
   billingMessages,

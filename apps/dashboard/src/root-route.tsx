@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { Files, House, Inbox, Megaphone, Palette, Store } from "lucide-react";
+import { Files, House, Inbox, Megaphone, Palette, Store, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -55,6 +55,7 @@ function AppShell() {
   const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
   // Preparing the workspace (workspace-brief.md): its link goes with its flag.
   const briefOpen = useFlag("workspace_brief");
+  const teamOpen = useFlag("agents");
   // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
   const brandOpen = useFlag("brand_assets");
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
@@ -113,6 +114,16 @@ function AppShell() {
             >
               <Megaphone aria-hidden />
               {t("nav.campaigns")}
+            </Link>
+          )}
+          {workspaceId && teamOpen && (
+            <Link
+              to="/w/$workspaceId/team"
+              params={{ workspaceId }}
+              className={sideNavLinkClassName}
+            >
+              <Users aria-hidden />
+              {t("nav.team")}
             </Link>
           )}
           {workspaceId && briefOpen && (
