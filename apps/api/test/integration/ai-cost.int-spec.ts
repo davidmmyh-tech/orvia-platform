@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { AppException } from "@/common/errors/app-exception";
 import { AiRunner, AiSpendCheck, Chats } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
+import { prepareWorkspace, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -59,11 +60,13 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
     await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
-    return { ...a, workspaceId: a.workspaces[0]!.id, chat: `/v1/workspaces/${a.workspaces[0]!.id}/chat/conversations` };
+    const workspaceId = a.workspaces[0]!.id;
+    await prepareWorkspace(t, a.browser, workspaceId);
+    return { ...a, workspaceId, campaigns: `/v1/workspaces/${workspaceId}/campaigns`, chat: `/v1/workspaces/${workspaceId}/chat/conversations` };
   }
-  /** Sends a message in a new conversation and takes the reply: the saved reply and the call's record. */
+  /** Sends a message in a new campaign and takes the reply: the saved reply and the call's record. */
   async function ask(a: Awaited<ReturnType<typeof account>>, content: string) {
-    const { id } = (await a.browser.post(a.chat, { content }).expect(201)).body.data as { id: string };
+    const { id } = await startChat(a.browser, a.workspaceId, { content });
     await a.browser.post(`${a.chat}/${id}/reply`).buffer(true).expect(200);
     const message = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: id, role: "assistant" } });
     const call = await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } });
@@ -76,7 +79,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       await save();
       expect((await state()).rates).toBeNull();
       const a = await account();
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("open");
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("open");
       expect((await state()).rates).toEqual({
         model: "simulated-chat",
         inputMicroUsdPerMTok: 1_000_000,
@@ -93,14 +96,14 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       await save();
       model().ratesFailWith = new ProviderUnavailable(ProviderErrorCode.unreachable);
       const a = await account();
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("unavailable");
-      const { id } = (await a.browser.post(a.chat, { content: "Hello" }).expect(201)).body.data;
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("unavailable");
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
       expect((await a.browser.post(`${a.chat}/${id}/reply`).expect(503)).body.errorCode).toBe("ai_unavailable");
 
       model().ratesFailWith = null;
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("unavailable");
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("unavailable");
       t.clock.advance(61_000);
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("open");
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("open");
     });
 
     it("read again on request: a changed price alerts staff and is what holds use from then", async () => {
@@ -133,7 +136,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
         expect(refreshed).toMatchObject({ status: "failed", errorCode: "provider_unreachable", state: { rates: { inputMicroUsdPerMTok: 1_000_000 } } });
       }
       expect(await alerts()).toMatchObject([{ kind: "ai_rates_unreadable", detail: { model: "simulated-chat", errorCode: "provider_unreachable" } }]);
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("open");
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("open");
     });
   });
 
@@ -253,7 +256,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
     it("stopped before the provider counted it is charged an estimate, and recorded as one", async () => {
       await save();
       const a = await account();
-      const { id } = (await a.browser.post(a.chat, { content: "one two three four five" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "one two three four five" });
       const started = await t.app.get(Chats).reply({ memberId: a.ownerMember.id, accountId: a.accountId, role: "owner" as const, workspaceId: a.workspaceId }, id);
       const stop = new AbortController();
       const message = await started.run(stop.signal, () => stop.abort());
@@ -329,7 +332,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       expect(call).toMatchObject({ status: "failed", errorCode: "ai_provider_balance_empty", credits: 0 });
       expect((await state()).today.closed).toBe("balance_empty");
       expect((await alerts()).map((alert) => alert.kind)).toEqual(["ai_balance_empty"]);
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("unavailable");
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("unavailable");
     });
 
     it("as a bad request: staff are alerted once a day with the codes, and nothing is charged", async () => {

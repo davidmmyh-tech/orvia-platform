@@ -1,0 +1,65 @@
+import { campaignContext, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, summaryTurns, titleOf, unsummarised, wordCount } from "./campaign-rules";
+
+const messages = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `m${i + 1}`, role: i % 2 === 0 ? ("user" as const) : ("assistant" as const), content: `text ${i + 1}` }));
+
+describe("campaign rules", () => {
+  it("names a campaign after its goal: one line, cut at 80 characters", () => {
+    expect(titleOf("  Winter launch,\n push the gift sets ")).toBe("Winter launch, push the gift sets");
+    const long = titleOf("a".repeat(200));
+    expect(long).toHaveLength(80);
+    expect(long.endsWith("…")).toBe(true);
+  });
+
+  it("who started a campaign deletes it, and so do the owner and admins", () => {
+    expect(mayDelete("member", "u1", "u1")).toBe(true);
+    expect(mayDelete("member", "u2", "u1")).toBe(false);
+    expect(mayDelete("member", null, "u1")).toBe(false);
+    expect(mayDelete("admin", "u2", "u1")).toBe(true);
+    expect(mayDelete("owner", null, "u1")).toBe(true);
+  });
+
+  it("counts words and cuts a text to a number of them, keeping its lines", () => {
+    expect(wordCount("  one two\nthree  ")).toBe(3);
+    expect(cutToWords("Goal\none two three\nfour", 3)).toBe("Goal\none two");
+    expect(cutToWords("short text", 300)).toBe("short text");
+  });
+
+  it("the system turn is the same text for the same brief, so the provider's cache can hit", () => {
+    const one = chatSystemTurn("BRIEF");
+    expect(one).toEqual(chatSystemTurn("BRIEF"));
+    expect(one.role).toBe("system");
+    expect(one.content.endsWith("\n\nBRIEF")).toBe(true);
+    expect(one.content).toContain("State no price, result, number or claim");
+  });
+
+  it("the goal and the summary are a turn of their own, and an empty summary is left out", () => {
+    expect(campaignContext("Sell more", "")).toEqual({ role: "user", content: "[Campaign goal]\nSell more" });
+    expect(campaignContext("Sell more", "Goal: sell").content).toBe("[Campaign goal]\nSell more\n\n[Summary of the conversation so far]\nGoal: sell");
+  });
+
+  it(`the model reads the latest ${CHAT_WINDOW_MESSAGES} messages, starting at one the person wrote`, () => {
+    expect(chatWindow(messages(3))).toEqual({ before: [], window: messages(3) });
+    const eleven = messages(11);
+    // The last 8 start at m4, a reply: the window starts at m5.
+    const { before, window } = chatWindow(eleven);
+    expect(window.map((m) => m.id)).toEqual(["m5", "m6", "m7", "m8", "m9", "m10", "m11"]);
+    expect(before.map((m) => m.id)).toEqual(["m1", "m2", "m3", "m4"]);
+    expect(chatWindow(messages(12)).window).toHaveLength(8);
+  });
+
+  it("only the messages after the last one summarised are summarised next", () => {
+    const before = messages(4);
+    expect(unsummarised(before, null)).toHaveLength(4);
+    expect(unsummarised(before, "m2").map((m) => m.id)).toEqual(["m3", "m4"]);
+    expect(unsummarised(before, "m4")).toEqual([]);
+    // The one it points to was deleted since (12 months): everything left is newer.
+    expect(unsummarised(before, "gone")).toHaveLength(4);
+  });
+
+  it("the summary request carries the goal, the current summary and the new messages, by who said them", () => {
+    const [system, user] = summaryTurns("Sell more", "", [{ role: "user", content: "Hi" }, { role: "assistant", content: "Hello" }]);
+    expect(system!.content).toContain("at most 300 words");
+    expect(user!.content).toContain("[Current summary]\n(none yet)");
+    expect(user!.content).toContain("Business: Hi\n\nTeam: Hello");
+  });
+});

@@ -6,6 +6,7 @@ import { ProviderErrorCode, ProviderRejected } from "@/infra/providers/provider-
 import { StaffAlerts } from "@/infra/alerts/alerts.module";
 import { AiBalance } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
+import { prepareWorkspace, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -63,11 +64,13 @@ describe("The AI gate and staff alerts (integration)", () => {
     await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
-    const chat = `/v1/workspaces/${a.workspaces[0]!.id}/chat/conversations`;
-    const started = (await a.browser.post(chat, { content }).expect(201)).body.data as { id: string };
-    return { ...a, chat, replyPath: `${chat}/${started.id}/reply` };
+    const workspaceId = a.workspaces[0]!.id;
+    await prepareWorkspace(t, a.browser, workspaceId);
+    const chat = `/v1/workspaces/${workspaceId}/chat/conversations`;
+    const started = await startChat(a.browser, workspaceId, { content });
+    return { ...a, workspaceId, chat, campaigns: `/v1/workspaces/${workspaceId}/campaigns`, replyPath: `${chat}/${started.id}/reply` };
   }
-  const replies = async (c: { browser: Browser; chat: string }) => (await c.browser.get(c.chat).expect(200)).body.data.replies as string;
+  const replies = async (c: { browser: Browser; campaigns: string }) => (await c.browser.get(c.campaigns).expect(200)).body.data.replies as string;
 
   describe("the daily cap", () => {
     it("refuses every AI action until staff set it", async () => {
@@ -93,7 +96,7 @@ describe("The AI gate and staff alerts (integration)", () => {
 
       expect(await replies(c)).toBe("unavailable");
 
-      const next = (await c.browser.post(c.chat, { content: "Another one" }).expect(201)).body.data as { id: string };
+      const next = await startChat(c.browser, c.workspaceId, { content: "Another one" });
       const nextReply = `${c.chat}/${next.id}/reply`;
       expect((await c.browser.post(nextReply).expect(503)).body.errorCode).toBe("ai_unavailable");
       expect((await c.browser.post(nextReply).expect(503)).body.errorCode).toBe("ai_unavailable");

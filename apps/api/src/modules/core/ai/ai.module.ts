@@ -11,6 +11,9 @@ import { MediaRunner } from "./domain/media-runner";
 import { AiRates } from "./domain/ai-rates";
 import { AiRunner } from "./domain/ai-runner";
 import { AiSpendCheck } from "./domain/ai-spend-check";
+import { BriefModule } from "@/modules/core/brief/brief.module";
+import { CampaignSummaries } from "./domain/campaign-summaries";
+import { Campaigns } from "./domain/campaigns";
 import { Chats } from "./domain/chats";
 import { OutputFeedbacks } from "./domain/output-feedback";
 
@@ -24,10 +27,12 @@ export { type ImageAction, type MediaAction, type MediaOutcome, type MediaRun, M
 export { AiSpendCheck } from "./domain/ai-spend-check";
 export { aiRules } from "./retention";
 export { Chats } from "./domain/chats";
+export { Campaigns } from "./domain/campaigns";
 export { FeedbackEvent } from "./domain/ai.events";
 
 // For this module's features in the caller groups.
-export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ChatPictureDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
+export { ChatConversationDetailDto, ChatConversationDto, ChatMessageDto, ChatPictureDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
+export { CampaignDto, CampaignListDto, CorrectSummaryDto, StartCampaignDto } from "./domain/campaign.dto";
 export { GiveOutputFeedbackDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
 export { OutputFeedbacks } from "./domain/output-feedback";
 
@@ -37,8 +42,8 @@ export { OutputFeedbacks } from "./domain/output-feedback";
  * without touching this module.
  */
 @Module({
-  imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule],
-  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, OutputFeedbacks],
-  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, OutputFeedbacks],
+  imports: [FlagsModule, AccountsModule, CustomerAuthModule, EntitlementsModule, FilesModule, BriefModule],
+  providers: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, CampaignSummaries, OutputFeedbacks],
+  exports: [AiGate, AiBalance, AiRates, AiMediaModels, AiSpendCheck, AiRunner, MediaRunner, Chats, Campaigns, OutputFeedbacks],
 })
 export class AiModule {}

@@ -2648,7 +2648,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspaceId}/chat/conversations": {
+    "/v1/workspaces/{workspaceId}/campaigns": {
         parameters: {
             query?: never;
             header?: never;
@@ -2656,16 +2656,60 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The workspace's conversations
-         * @description Newest first, with whether replies can be asked for now.
+         * The workspace's campaigns
+         * @description Newest first, with whether the team can reply now, whether the brief is complete and whether pictures can be sent.
          */
-        get: operations["chat_list"];
+        get: operations["campaigns_list"];
         put?: never;
         /**
-         * Start a conversation
-         * @description Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).
+         * Start a campaign
+         * @description From a goal the person writes; its chat starts empty (`chat_send`, then `chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (409), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
          */
-        post: operations["chat_start"];
+        post: operations["campaigns_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A campaign
+         * @description With its working summary, the credits it used and its chat's id.
+         */
+        get: operations["campaigns_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a campaign
+         * @description By who started it, or the owner and admins (`forbidden` otherwise). Its chat goes with it; the files its messages pointed to stay.
+         */
+        delete: operations["campaigns_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct the working summary
+         * @description The team reads the summary as the person left it. Refused: `validation_failed` (over 300 words: `maxWords`), `not_found`.
+         */
+        put: operations["campaigns_correctSummary"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2680,17 +2724,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A conversation with its messages
+         * A campaign's chat with its messages
          * @description Messages oldest first; replies with the credits each used and the caller's own rating.
          */
         get: operations["chat_get"];
         put?: never;
         post?: never;
-        /**
-         * Delete a conversation
-         * @description By who started it, or the owner and admins (`forbidden` otherwise). Its messages go with it.
-         */
-        delete: operations["chat_delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2707,7 +2747,7 @@ export interface paths {
         put?: never;
         /**
          * Send a message
-         * @description Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).
+         * @description Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).
          */
         post: operations["chat_send"];
         delete?: never;
@@ -2727,7 +2767,7 @@ export interface paths {
         put?: never;
         /**
          * Stream the reply to the last message
-         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
         delete?: never;
@@ -7109,6 +7149,80 @@ export interface components {
              */
             purchaseKey: string;
         };
+        /**
+         * @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.
+         * @enum {string}
+         */
+        ChatReplies: "open" | "closed" | "unavailable";
+        CampaignDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description The goal on one line, cut short: its name in lists.
+             * @example Winter launch, push the gift sets
+             */
+            title: string;
+            /**
+             * @description What the person wants from it, in their words.
+             * @example Winter launch, push the gift sets
+             */
+            goal: string;
+            /**
+             * Format: uuid
+             * @description Its chat (`chat_get`, `chat_send`, `chat_reply`).
+             */
+            conversationId: string;
+            /**
+             * @description The working summary the team reads in place of the older messages: at most 300 words. Empty until the chat is longer than what the team reads whole.
+             * @example
+             */
+            summary: string;
+            /**
+             * @description The AI credits its replies and summaries used.
+             * @example 12
+             */
+            creditsUsed: number;
+            /**
+             * @description Who started it. Null once that person is deleted.
+             * @example Test Owner
+             */
+            startedByName: string | null;
+            /** @description The caller may delete it: they started it, or are the account's owner or an admin. */
+            canDelete: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description The last message's time; the list is newest first.
+             */
+            updatedAt: string;
+        };
+        CampaignListDto: {
+            /** @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way. */
+            replies: components["schemas"]["ChatReplies"];
+            /** @description The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`). */
+            briefReady: boolean;
+            /** @description Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`. */
+            pictures: boolean;
+            /**
+             * @description The most pictures one message carries.
+             * @example 4
+             */
+            maxPictures: number;
+            /** @description The workspace's campaigns, newest first, up to 100. */
+            campaigns: components["schemas"]["CampaignDto"][];
+        };
+        StartCampaignDto: {
+            /** @example Winter launch, push the gift sets */
+            goal: string;
+        };
+        CorrectSummaryDto: {
+            /**
+             * @description The summary as the person wants the team to read it: at most 300 words (`maxWords`). Empty clears it.
+             * @example Goal: sell the gift sets before the holidays.
+             */
+            summary: string;
+        };
         ChatTextEventDto: {
             /** @example Three ideas */
             text: string;
@@ -7167,17 +7281,12 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        /**
-         * @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.
-         * @enum {string}
-         */
-        ChatReplies: "open" | "closed" | "unavailable";
         ChatConversationDto: {
             /** Format: uuid */
             id: string;
             /**
-             * @description From the first message, cut short.
-             * @example Ideas for the spring campaign
+             * @description The campaign's name.
+             * @example Winter launch, push the gift sets
              */
             title: string;
             /** Format: date-time */
@@ -7188,29 +7297,16 @@ export interface components {
              */
             updatedAt: string;
         };
-        ChatListDto: {
-            /** @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way. */
-            replies: components["schemas"]["ChatReplies"];
-            /** @description Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`. */
-            pictures: boolean;
-            /**
-             * @description The most pictures one message carries.
-             * @example 4
-             */
-            maxPictures: number;
-            /** @description The workspace's conversations, newest first, up to 100. */
-            conversations: components["schemas"]["ChatConversationDto"][];
+        ChatConversationDetailDto: {
+            conversation: components["schemas"]["ChatConversationDto"];
+            /** @description Oldest first. */
+            messages: components["schemas"]["ChatMessageDto"][];
         };
         SendChatMessageDto: {
             /** @example Give me three ideas for our spring campaign. */
             content: string;
             /** @description Pictures of this workspace's files to send with the message, each once: a photo, a logo or a design (`files_list`). The message points to them; nothing is copied. */
             fileIds?: string[];
-        };
-        ChatConversationDetailDto: {
-            conversation: components["schemas"]["ChatConversationDto"];
-            /** @description Oldest first. */
-            messages: components["schemas"]["ChatMessageDto"][];
         };
         GiveOutputFeedbackDto: {
             rating: components["schemas"]["FeedbackRating"];
@@ -15880,7 +15976,7 @@ export interface operations {
             };
         };
     };
-    chat_list: {
+    campaigns_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -15898,7 +15994,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["ChatListDto"];
+                        data: components["schemas"]["CampaignListDto"];
                     };
                 };
             };
@@ -15931,7 +16027,7 @@ export interface operations {
             };
         };
     };
-    chat_start: {
+    campaigns_start: {
         parameters: {
             query?: never;
             header?: never;
@@ -15943,7 +16039,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SendChatMessageDto"];
+                "application/json": components["schemas"]["StartCampaignDto"];
             };
         };
         responses: {
@@ -15953,7 +16049,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["ChatConversationDto"];
+                        data: components["schemas"]["CampaignDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `brief_incomplete`: the workspace is not prepared yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    campaigns_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    campaigns_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    campaigns_correctSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectSummaryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CampaignDto"];
                     };
                 };
             };
@@ -16008,55 +16270,6 @@ export interface operations {
                         data: components["schemas"]["ChatConversationDetailDto"];
                     };
                 };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found`: no such workspace, or the caller cannot open it. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    chat_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                conversationId: string;
-                /** @description A workspace the caller can open. */
-                workspaceId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description `unauthorized` */
             401: {
@@ -16192,7 +16405,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply). */
+            /** @description `chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply), `brief_incomplete` (the workspace is not prepared). */
             409: {
                 headers: {
                     [name: string]: unknown;

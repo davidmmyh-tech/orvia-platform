@@ -75,6 +75,12 @@ export class Briefs {
     return { ...sections, products, done, ready: isReady(done), updatedAt };
   }
 
+  /** Whether the required sections are done, so the team can work. */
+  async ready(workspaceId: string): Promise<boolean> {
+    const { sections, products } = await this.load(this.prisma, workspaceId);
+    return isReady(completion(sections, products.length));
+  }
+
   /** The block that goes first in an agent call. Refused with `brief_incomplete` until the required sections are done. */
   async compiled(workspaceId: string): Promise<string> {
     const [{ sections, products }, brand] = await Promise.all([this.load(this.prisma, workspaceId), this.brands.facts(workspaceId)]);

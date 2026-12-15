@@ -1,4 +1,4 @@
-/** What the chat routes take and answer (docs/features/ai-and-chat.md, Routes): conversations, messages, and the events of a streamed reply. */
+/** What the chat routes take and answer (docs/features/ai-and-chat.md, Routes): a campaign's chat, its messages, and the events of a streamed reply. */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { ArrayMaxSize, ArrayUnique, IsArray, IsOptional, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
@@ -15,7 +15,7 @@ export class ChatConversationDto {
   @ApiProperty({ format: "uuid" })
   id: string;
 
-  @ApiProperty({ description: "From the first message, cut short.", example: "Ideas for the spring campaign" })
+  @ApiProperty({ description: "The campaign's name.", example: "Winter launch, push the gift sets" })
   title: string;
 
   @ApiProperty({ type: String, format: "date-time" })
@@ -23,24 +23,6 @@ export class ChatConversationDto {
 
   @ApiProperty({ type: String, format: "date-time", description: "The last message's time; the list is newest first." })
   updatedAt: Date;
-}
-
-export class ChatListDto {
-  @ApiProperty({
-    enum: CHAT_REPLIES,
-    enumName: "ChatReplies",
-    description: "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.",
-  })
-  replies: ChatReplies;
-
-  @ApiProperty({ description: "Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`." })
-  pictures: boolean;
-
-  @ApiProperty({ description: "The most pictures one message carries.", example: AI_IMAGE_MAX_COUNT })
-  maxPictures: number;
-
-  @ApiProperty({ type: [ChatConversationDto], description: "The workspace's conversations, newest first, up to 100." })
-  conversations: ChatConversationDto[];
 }
 
 /** A picture a message was sent with: a file of the workspace, read through `files_content`. */

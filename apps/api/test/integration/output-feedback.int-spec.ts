@@ -1,6 +1,7 @@
 import { RetentionRunner } from "@/infra/retention/retention-runner";
 import { aiRules } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
+import { prepareWorkspace, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -42,11 +43,12 @@ describe("Feedback on outputs (integration)", () => {
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * DAY_MS), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
     const chat = `/v1/workspaces/${workspaceId}/chat/conversations`;
-    const conversation = (await a.browser.post(chat, { content }).expect(201)).body.data;
+    await prepareWorkspace(t, a.browser, workspaceId);
+    const conversation = await startChat(a.browser, workspaceId, { content });
     await a.browser.post(`${chat}/${conversation.id}/reply`).buffer(true).expect(200);
     const reply = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: conversation.id, role: "assistant" } });
     const asked = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: conversation.id, role: "user" } });
-    return { ...a, workspaceId, chat, conversationId: conversation.id as string, reply, asked, feedback: `/v1/workspaces/${workspaceId}/chat/replies/${reply.id}/feedback` };
+    return { ...a, workspaceId, chat, conversationId: conversation.id, campaignId: conversation.campaignId, reply, asked, feedback: `/v1/workspaces/${workspaceId}/chat/replies/${reply.id}/feedback` };
   }
 
   const rows = () => t.prisma.outputFeedback.findMany({ orderBy: { createdAt: "asc" } });
@@ -135,10 +137,10 @@ describe("Feedback on outputs (integration)", () => {
       expect(await rows()).toEqual([]);
     });
 
-    it("a deleted conversation leaves the feedback, without its output", async () => {
+    it("a deleted campaign leaves the feedback, without its output", async () => {
       const a = await withReply();
       await a.browser.put(a.feedback, { rating: "good" }).expect(200);
-      await a.browser.delete(`${a.chat}/${a.conversationId}`).expect(204);
+      await a.browser.delete(`/v1/workspaces/${a.workspaceId}/campaigns/${a.campaignId}`).expect(204);
       const [kept] = await rows();
       const detail = (await admin.get(`/v1/admin/ai-feedback/${kept!.id}`).expect(200)).body.data;
       expect(detail).toMatchObject({ rating: "good", output: null, model: "simulated-chat" });

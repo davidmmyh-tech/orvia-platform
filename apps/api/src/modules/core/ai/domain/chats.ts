@@ -7,22 +7,22 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
+import { Briefs } from "@/modules/core/brief/brief.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
 import { Files } from "@/modules/core/files/files.module";
-import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
+import { campaignContext, chatSystemTurn, chatWindow } from "./campaign-rules";
+import { CampaignSummaries } from "./campaign-summaries";
 import { OutputFeedbacks } from "./output-feedback";
-import type { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto } from "./chat.dto";
+import type { ChatConversationDetailDto, ChatMessageDto } from "./chat.dto";
 
 /** A reply writes at most this many tokens. */
 export const MAX_REPLY_TOKENS = 1_024;
-/** Earlier messages sent with a new one, in tokens (estimated); older ones drop off. */
-const MAX_CONTEXT_TOKENS = 6_000;
-const LIST_LIMIT = 100;
-const TITLE_LENGTH = 80;
+/** The most a reply's input may take, in tokens (estimated): the brief (under 2,500 at every cap) and the messages read; the oldest of those drop off first. */
+const MAX_CONTEXT_TOKENS = 9_000;
 /** One reply at a time per conversation; the lock outlives the longest reply. */
 const REPLY_LOCK_MS = 10 * 60 * 1000;
 
@@ -30,11 +30,6 @@ const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUN
 const closed = () => new AppException(ErrorCode.ai_chat_closed, HttpStatus.FORBIDDEN, "Chat is off (flag ai_chat)");
 
 const linksOf = (fileIds: string[]) => fileIds.map((fileId, position) => ({ fileId, position }));
-
-const titleOf = (content: string) => {
-  const line = content.replace(/\s+/g, " ").trim();
-  return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
-};
 
 /** Said to the model on the message whose pictures are sent, so it knows which message they came with. */
 const PICTURES_NOTE = "\n\n[The pictures sent with this request came with this message.]";
@@ -77,11 +72,14 @@ const conversationSelect = { id: true, title: true, createdAt: true, updatedAt: 
 /** A reply that can run: refusals already checked and credits held. */
 export interface StartedReply {
   run(signal: AbortSignal, onText: (text: string) => void): Promise<ChatMessageDto>;
+  /** What follows a saved reply and never fails it: the campaign's working summary. */
+  settle(): Promise<void>;
 }
 
 /**
- * The workspace chat (docs/features/ai-and-chat.md): conversations per workspace, saved; every
- * reply is an AI action through AiRunner, charged by what it really cost.
+ * A campaign's chat (docs/features/ai-and-chat.md): its messages, saved; every reply is an AI
+ * action through AiRunner, charged by what it really cost. The model reads the workspace's brief,
+ * the campaign's goal and working summary, and the latest messages.
  */
 @Injectable()
 export class Chats {
@@ -90,23 +88,14 @@ export class Chats {
     private readonly runner: AiRunner,
     private readonly feedback: OutputFeedbacks,
     private readonly files: Files,
+    private readonly briefs: Briefs,
+    private readonly summaries: CampaignSummaries,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(Chats.name);
-  }
-
-  async list(workspaceId: string): Promise<ChatListDto> {
-    const [open, available, readsImages, conversations] = await Promise.all([
-      this.flags.isEnabled("ai_chat"),
-      this.runner.available(),
-      this.runner.readsImages(),
-      this.prisma.chatConversation.findMany({ where: { workspaceId }, orderBy: { updatedAt: "desc" }, take: LIST_LIMIT, select: conversationSelect }),
-    ]);
-    const replies = !open ? "closed" : available ? "open" : "unavailable";
-    return { replies, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT, conversations };
   }
 
   /** With the reader's own rating on each reply. */
@@ -118,19 +107,6 @@ export class Chats {
     return { conversation: rest, messages: messages.map((row) => ({ ...toMessage(row), feedback: mine.get(row.id) ?? null })) };
   }
 
-  /** A new conversation with its first message; the reply is asked for next. */
-  async start(caller: Membership, userId: string, content: string, fileIds: string[] = []): Promise<ChatConversationDto> {
-    await this.assertCanWrite();
-    await this.assertPictures(caller.workspaceId!, fileIds);
-    const now = this.clock.now();
-    const conversation = await this.prisma.chatConversation.create({
-      data: { workspaceId: caller.workspaceId!, title: titleOf(content), createdById: userId, createdAt: now, updatedAt: now, messages: { create: { role: "user", content, authorId: userId, createdAt: now, files: { create: linksOf(fileIds) } } } },
-      select: conversationSelect,
-    });
-    this.logger.info({ event: ChatEvent.conversationStarted, accountId: caller.accountId, workspaceId: caller.workspaceId, conversationId: conversation.id }, "Conversation started");
-    return conversation;
-  }
-
   /** A message in a conversation; the reply is asked for next. */
   async send(caller: Membership, userId: string, conversationId: string, content: string, fileIds: string[] = []): Promise<ChatMessageDto> {
     await this.assertCanWrite();
@@ -139,42 +115,38 @@ export class Chats {
     const now = this.clock.now();
     const [message] = await this.prisma.$transaction([
       this.prisma.chatMessage.create({ data: { conversationId, role: "user", content, authorId: userId, createdAt: now, files: { create: linksOf(fileIds) } }, select: messageSelect }),
-      this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } }),
+      this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now, campaign: { update: { updatedAt: now } } }, select: { id: true } }),
     ]);
     return toMessage(message);
   }
 
-  /** Deleted with its messages: by who started it, or the owner and admins. */
-  async remove(caller: Membership, userId: string, conversationId: string): Promise<void> {
-    const conversation = await this.find(caller.workspaceId!, conversationId);
-    if (caller.role === "member" && conversation.createdById !== userId) throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Only who started it, or the owner and admins, delete a conversation");
-    await this.prisma.chatConversation.delete({ where: { id: conversationId } });
-    this.logger.info({ event: ChatEvent.conversationDeleted, accountId: caller.accountId, conversationId }, "Conversation deleted");
-  }
-
   /**
    * Prepares the reply to the conversation's last message: refused with `ai_chat_closed`,
-   * `plan_required`, `ai_unavailable`, `credits_exhausted`, `chat_reply_running` or
+   * `brief_incomplete`, `plan_required`, `ai_unavailable`, `credits_exhausted`, `chat_reply_running` or
    * `chat_nothing_to_answer` before anything streams. `run` streams it, then saves it.
    */
   async reply(caller: Membership, conversationId: string): Promise<StartedReply> {
     const workspaceId = caller.workspaceId!;
     await this.assertCanWrite();
-    await this.find(workspaceId, conversationId);
-    const { name: workspaceName } = await this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true } });
+    const { campaign } = await this.find(workspaceId, conversationId);
+    // Throws `brief_incomplete`: every reply starts from the brief.
+    const brief = await this.briefs.compiled(workspaceId);
     const lock = `chat-reply:${conversationId}`;
     if ((await this.redis.set(lock, "1", "PX", REPLY_LOCK_MS, "NX")) !== "OK") throw new AppException(ErrorCode.chat_reply_running, HttpStatus.CONFLICT, "A reply is already running");
     try {
       const history = await this.prisma.chatMessage.findMany({ where: { conversationId, NOT: { role: "assistant", status: "failed" } }, orderBy: { createdAt: "asc" }, select: { id: true, role: true, content: true, files: { where: { fileId: { not: null } }, orderBy: { position: "asc" }, select: { fileId: true } } } });
       if (history.at(-1)?.role !== "user") throw new AppException(ErrorCode.chat_nothing_to_answer, HttpStatus.CONFLICT, "The last message is not the person's");
-      const system: TextTurn = {
-        role: "system",
-        content: `You are part of the marketing team of the business "${workspaceName}". Be clear, practical and brief. Reply in the language of the last message.`,
-      };
       // The model reads the pictures of the latest message that has any, so a follow-up question can still be about them.
       const withPictures = history.findLast((m) => m.files.length > 0);
       const images = withPictures ? await this.picturesOf(workspaceId, withPictures.files.map((link) => link.fileId!)) : [];
-      const turns = fitContext(system, history.map((m) => ({ role: m.role, content: images.length > 0 && m.id === withPictures?.id ? m.content + PICTURES_NOTE : m.content })), MAX_CONTEXT_TOKENS);
+      // The model reads the latest messages; the older ones reach it through the working summary.
+      const read = chatWindow(history).window.map((m): TextTurn => ({ role: m.role, content: images.length > 0 && m.id === withPictures?.id ? m.content + PICTURES_NOTE : m.content }));
+      const fitted = fitContext(chatSystemTurn(brief), read, MAX_CONTEXT_TOKENS);
+      // What is read starts at a message the person wrote, also when the oldest dropped off to fit.
+      while (fitted[1]?.role === "assistant" && fitted.length > 2) fitted.splice(1, 1);
+      const [system, ...kept] = fitted;
+      // The goal and the summary change, so they are a turn of their own and the system turn stays the same from call to call.
+      const turns = [system!, campaignContext(campaign.goal, campaign.summary), ...kept];
       // People come back to a chat within the hour, so its system turn is worth keeping in the provider's cache.
       const started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: "chat.reply", turns, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h", ...(images.length > 0 ? { images } : {}) });
       return {
@@ -200,6 +172,7 @@ export class Chats {
                 select: messageSelect,
               }),
               this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } }),
+              this.prisma.campaign.update({ where: { id: campaign.id }, data: { updatedAt: now, creditsUsed: { increment: outcome.credits } }, select: { id: true } }),
             ]);
             this.logger.info({ event: ChatEvent.replied, accountId: caller.accountId, conversationId, status: outcome.status, credits: outcome.credits }, "Chat replied");
             return toMessage(message);
@@ -207,6 +180,7 @@ export class Chats {
             await this.redis.del(lock);
           }
         },
+        settle: () => this.summaries.bringUpToDate(caller.accountId, workspaceId, campaign.id),
       };
     } catch (error) {
       await this.redis.del(lock);
@@ -236,7 +210,7 @@ export class Chats {
   }
 
   private async find(workspaceId: string, conversationId: string) {
-    const conversation = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { id: true, createdById: true } });
+    const conversation = await this.prisma.chatConversation.findFirst({ where: { id: conversationId, workspaceId }, select: { id: true, campaign: { select: { id: true, goal: true, summary: true } } } });
     if (!conversation) throw notFound();
     return conversation;
   }

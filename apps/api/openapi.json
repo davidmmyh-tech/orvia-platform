@@ -11617,10 +11617,10 @@
         ]
       }
     },
-    "/v1/workspaces/{workspaceId}/chat/conversations": {
+    "/v1/workspaces/{workspaceId}/campaigns": {
       "get": {
-        "description": "Newest first, with whether replies can be asked for now.",
-        "operationId": "chat_list",
+        "description": "Newest first, with whether the team can reply now, whether the brief is complete and whether pictures can be sent.",
+        "operationId": "campaigns_list",
         "parameters": [
           {
             "name": "workspaceId",
@@ -11644,7 +11644,7 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ChatListDto"
+                      "$ref": "#/components/schemas/CampaignListDto"
                     }
                   }
                 }
@@ -11687,14 +11687,14 @@
             "orvia_customer_session": []
           }
         ],
-        "summary": "The workspace's conversations",
+        "summary": "The workspace's campaigns",
         "tags": [
-          "chat"
+          "campaigns"
         ]
       },
       "post": {
-        "description": "Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).",
-        "operationId": "chat_start",
+        "description": "From a goal the person writes; its chat starts empty (`chat_send`, then `chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (409), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.",
+        "operationId": "campaigns_start",
         "parameters": [
           {
             "name": "workspaceId",
@@ -11711,7 +11711,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SendChatMessageDto"
+                "$ref": "#/components/schemas/StartCampaignDto"
               }
             }
           }
@@ -11728,7 +11728,101 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ChatConversationDto"
+                      "$ref": "#/components/schemas/CampaignDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`brief_incomplete`: the workspace is not prepared yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Start a campaign",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}": {
+      "get": {
+        "description": "With its working summary, the credits it used and its chat's id.",
+        "operationId": "campaigns_get",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CampaignDto"
                     }
                   }
                 }
@@ -11771,9 +11865,170 @@
             "orvia_customer_session": []
           }
         ],
-        "summary": "Start a conversation",
+        "summary": "A campaign",
         "tags": [
-          "chat"
+          "campaigns"
+        ]
+      },
+      "delete": {
+        "description": "By who started it, or the owner and admins (`forbidden` otherwise). Its chat goes with it; the files its messages pointed to stay.",
+        "operationId": "campaigns_delete",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Delete a campaign",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/summary": {
+      "put": {
+        "description": "The team reads the summary as the person left it. Refused: `validation_failed` (over 300 words: `maxWords`), `not_found`.",
+        "operationId": "campaigns_correctSummary",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectSummaryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CampaignDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Correct the working summary",
+        "tags": [
+          "campaigns"
         ]
       }
     },
@@ -11855,74 +12110,7 @@
             "orvia_customer_session": []
           }
         ],
-        "summary": "A conversation with its messages",
-        "tags": [
-          "chat"
-        ]
-      },
-      "delete": {
-        "description": "By who started it, or the owner and admins (`forbidden` otherwise). Its messages go with it.",
-        "operationId": "chat_delete",
-        "parameters": [
-          {
-            "name": "conversationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "description": "A workspace the caller can open.",
-            "schema": {
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted."
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: no such workspace, or the caller cannot open it.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvia_customer_session": []
-          }
-        ],
-        "summary": "Delete a conversation",
+        "summary": "A campaign's chat with its messages",
         "tags": [
           "chat"
         ]
@@ -11930,7 +12118,7 @@
     },
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages": {
       "post": {
-        "description": "Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).",
+        "description": "Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).",
         "operationId": "chat_send",
         "parameters": [
           {
@@ -12024,7 +12212,7 @@
     },
     "/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/reply": {
       "post": {
-        "description": "Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).",
+        "description": "Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The stream ends a moment after `done`, once the campaign's working summary is up to date. The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `brief_incomplete` (a reply: the workspace is not prepared), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).",
         "operationId": "chat_reply",
         "parameters": [
           {
@@ -12094,7 +12282,7 @@
             }
           },
           "409": {
-            "description": "`chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply).",
+            "description": "`chat_reply_running` (one reply at a time), `chat_nothing_to_answer` (the last message is a reply), `brief_incomplete` (the workspace is not prepared).",
             "content": {
               "application/json": {
                 "schema": {
@@ -23609,6 +23797,148 @@
           "purchaseKey"
         ]
       },
+      "ChatReplies": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed",
+          "unavailable"
+        ],
+        "description": "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way."
+      },
+      "CampaignDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The goal on one line, cut short: its name in lists.",
+            "example": "Winter launch, push the gift sets"
+          },
+          "goal": {
+            "type": "string",
+            "description": "What the person wants from it, in their words.",
+            "example": "Winter launch, push the gift sets"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its chat (`chat_get`, `chat_send`, `chat_reply`)."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The working summary the team reads in place of the older messages: at most 300 words. Empty until the chat is longer than what the team reads whole.",
+            "example": ""
+          },
+          "creditsUsed": {
+            "type": "number",
+            "description": "The AI credits its replies and summaries used.",
+            "example": 12
+          },
+          "startedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who started it. Null once that person is deleted.",
+            "example": "Test Owner"
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "The caller may delete it: they started it, or are the account's owner or an admin."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last message's time; the list is newest first."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "goal",
+          "conversationId",
+          "summary",
+          "creditsUsed",
+          "startedByName",
+          "canDelete",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CampaignListDto": {
+        "type": "object",
+        "properties": {
+          "replies": {
+            "description": "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatReplies"
+              }
+            ]
+          },
+          "briefReady": {
+            "type": "boolean",
+            "description": "The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`)."
+          },
+          "pictures": {
+            "type": "boolean",
+            "description": "Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`."
+          },
+          "maxPictures": {
+            "type": "number",
+            "description": "The most pictures one message carries.",
+            "example": 4
+          },
+          "campaigns": {
+            "description": "The workspace's campaigns, newest first, up to 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignDto"
+            }
+          }
+        },
+        "required": [
+          "replies",
+          "briefReady",
+          "pictures",
+          "maxPictures",
+          "campaigns"
+        ]
+      },
+      "StartCampaignDto": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "Winter launch, push the gift sets"
+          }
+        },
+        "required": [
+          "goal"
+        ]
+      },
+      "CorrectSummaryDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The summary as the person wants the team to read it: at most 300 words (`maxWords`). Empty clears it.",
+            "example": "Goal: sell the gift sets before the holidays."
+          }
+        },
+        "required": [
+          "summary"
+        ]
+      },
       "ChatTextEventDto": {
         "type": "object",
         "properties": {
@@ -23762,15 +24092,6 @@
           "createdAt"
         ]
       },
-      "ChatReplies": {
-        "type": "string",
-        "enum": [
-          "open",
-          "closed",
-          "unavailable"
-        ],
-        "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way."
-      },
       "ChatConversationDto": {
         "type": "object",
         "properties": {
@@ -23780,8 +24101,8 @@
           },
           "title": {
             "type": "string",
-            "description": "From the first message, cut short.",
-            "example": "Ideas for the spring campaign"
+            "description": "The campaign's name.",
+            "example": "Winter launch, push the gift sets"
           },
           "createdAt": {
             "type": "string",
@@ -23800,39 +24121,23 @@
           "updatedAt"
         ]
       },
-      "ChatListDto": {
+      "ChatConversationDetailDto": {
         "type": "object",
         "properties": {
-          "replies": {
-            "description": "Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ChatReplies"
-              }
-            ]
+          "conversation": {
+            "$ref": "#/components/schemas/ChatConversationDto"
           },
-          "pictures": {
-            "type": "boolean",
-            "description": "Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`."
-          },
-          "maxPictures": {
-            "type": "number",
-            "description": "The most pictures one message carries.",
-            "example": 4
-          },
-          "conversations": {
-            "description": "The workspace's conversations, newest first, up to 100.",
+          "messages": {
+            "description": "Oldest first.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ChatConversationDto"
+              "$ref": "#/components/schemas/ChatMessageDto"
             }
           }
         },
         "required": [
-          "replies",
-          "pictures",
-          "maxPictures",
-          "conversations"
+          "conversation",
+          "messages"
         ]
       },
       "SendChatMessageDto": {
@@ -23856,25 +24161,6 @@
         },
         "required": [
           "content"
-        ]
-      },
-      "ChatConversationDetailDto": {
-        "type": "object",
-        "properties": {
-          "conversation": {
-            "$ref": "#/components/schemas/ChatConversationDto"
-          },
-          "messages": {
-            "description": "Oldest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChatMessageDto"
-            }
-          }
-        },
-        "required": [
-          "conversation",
-          "messages"
         ]
       },
       "GiveOutputFeedbackDto": {

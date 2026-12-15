@@ -137,10 +137,40 @@ enum ChatMessageStatus {
   @@map("chat_message_status")
 }
 
-/// A conversation in a workspace chat (ai-and-chat.md). Everyone who can open the workspace sees it.
+/// A campaign of a workspace (ai-and-chat.md, Campaigns): a goal the person wrote, with its chat.
+/// Everyone who can open the workspace sees it.
+model Campaign {
+  id                  String   @id @default(uuid()) @db.Uuid
+  workspaceId         String   @map("workspace_id") @db.Uuid
+  /// What the person wants from it, in their words.
+  goal                String
+  /// The goal on one line, cut short: its name in lists.
+  title               String
+  /// The working summary the model reads in place of the older messages: at most 300 words,
+  /// written after an exchange and corrected by people.
+  summary             String   @default("")
+  /// The last message the summary covers. Not a foreign key: the message may be deleted by age.
+  summarizedThroughId String?  @map("summarized_through_id") @db.Uuid
+  /// The AI credits its replies and summaries used.
+  creditsUsed         Int      @default(0) @map("credits_used")
+  createdById         String?  @map("created_by_id") @db.Uuid
+  createdAt           DateTime @map("created_at")
+  /// The last message's time: the list order.
+  updatedAt           DateTime @map("updated_at")
+
+  workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy    User?             @relation("CampaignStartedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  conversation ChatConversation?
+
+  @@index([workspaceId, updatedAt])
+  @@map("campaigns")
+}
+
+/// A campaign's chat: one per campaign (ai-and-chat.md).
 model ChatConversation {
   id          String   @id @default(uuid()) @db.Uuid
   workspaceId String   @map("workspace_id") @db.Uuid
+  campaignId  String   @unique @map("campaign_id") @db.Uuid
   /// From the first message, cut short.
   title       String
   createdById String?  @map("created_by_id") @db.Uuid
@@ -149,6 +179,7 @@ model ChatConversation {
   updatedAt   DateTime @map("updated_at")
 
   workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   createdBy User?         @relation("ChatStartedBy", fields: [createdById], references: [id], onDelete: SetNull)
   messages  ChatMessage[]
 

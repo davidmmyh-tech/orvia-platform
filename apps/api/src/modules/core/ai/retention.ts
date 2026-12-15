@@ -1,6 +1,6 @@
 import { age, anonymise, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
 
-/** The gate's own numbers (docs/features/ai-and-chat.md, The gate). Chat's rules come with plan 08's chat part. */
+/** What AI keeps and removes (docs/features/ai-and-chat.md): the gate's own numbers, the record of calls, campaigns and their chats, feedback. */
 export const aiRules = moduleRules("ai", [
   keep({
     id: "ai.daily_spend",
@@ -49,6 +49,28 @@ export const aiRules = moduleRules("ai", [
     fields: ["notes"],
     trigger: { type: "age", field: "createdAt", days: 365 },
     description: "The notes a person wrote on a report are removed 12 months after the feedback was given. The rating, the reason and the model stay, as counts.",
+  }),
+  withParent({
+    id: "ai.campaigns",
+    model: "Campaign",
+    parent: "Workspace",
+    personalData: true,
+    description: "A campaign (its goal and working summary, written by people and the team) is deleted with its workspace. When the person who started it is deleted, it stays without them.",
+  }),
+  withParent({
+    id: "ai.chat_conversations",
+    model: "ChatConversation",
+    parent: "Campaign",
+    personalData: false,
+    description: "A campaign's chat goes with the campaign.",
+  }),
+  age({
+    id: "ai.chat_messages",
+    model: "ChatMessage",
+    personalData: true,
+    field: "createdAt",
+    days: 365,
+    description: "A chat message is deleted 12 months after it was written (decided 2026-12-13), or with its campaign. The campaign's working summary stays.",
   }),
   withParent({
     id: "ai.chat_message_files",

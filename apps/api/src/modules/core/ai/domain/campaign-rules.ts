@@ -1,0 +1,91 @@
+/**
+ * The rules of a campaign and its chat (docs/features/ai-and-chat.md, Campaigns): the name it gets,
+ * what the model is told, which messages it reads, and the working summary. Pure, so each rule is
+ * tested alone.
+ */
+import type { TextTurn } from "@/infra/providers/ai/text-model.port";
+
+export const MAX_GOAL_LENGTH = 500;
+const TITLE_LENGTH = 80;
+
+/** The model reads the summary and this many of the latest messages, not the whole chat. */
+export const CHAT_WINDOW_MESSAGES = 8;
+/** The working summary's cap, for the model and for a person who corrects it. */
+export const SUMMARY_MAX_WORDS = 300;
+/** What a summary may take to write: 300 words with room for Arabic, which takes more tokens a word. */
+export const SUMMARY_MAX_TOKENS = 700;
+/** The longest text taken as a summary before its words are counted. */
+export const MAX_SUMMARY_LENGTH = 4_000;
+
+/** A campaign's name in lists: its goal on one line, cut short. */
+export function titleOf(goal: string): string {
+  const line = goal.replace(/\s+/g, " ").trim();
+  return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
+}
+
+/** Who deletes a campaign: who started it, or the account's owner and admins. */
+export const mayDelete = (role: "owner" | "admin" | "member", createdById: string | null, userId: string): boolean => role !== "member" || createdById === userId;
+
+export const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+
+/** The text's first `max` words, with its line breaks kept. */
+export function cutToWords(text: string, max: number): string {
+  let seen = 0;
+  const cut = text.trim().replace(/\S+/g, (word) => ((seen += 1) <= max ? word : ""));
+  return seen > max ? cut.trimEnd() : cut;
+}
+
+/**
+ * What the team assistant is told in every campaign chat. Fixed text, so with the brief after it
+ * the system turn is the same from call to call and the provider's cache can hit.
+ */
+const CHAT_INSTRUCTIONS = [
+  "You are the marketing team of the business described in the brief below, working with its people on one campaign.",
+  "Be clear, practical and brief. Reply in the language of the last message, in the voice the brief asks for.",
+  "State no price, result, number or claim unless it is in the brief or the person gave it in this chat. When one is needed and missing, say so and ask for it.",
+  "You suggest and draft; the person decides and approves. Do not say that something was published, sent or scheduled.",
+].join("\n");
+
+/** The system turn of a campaign chat: the instructions, then the workspace's compiled brief. */
+export const chatSystemTurn = (brief: string): TextTurn => ({ role: "system", content: `${CHAT_INSTRUCTIONS}\n\n${brief}` });
+
+/**
+ * The campaign's goal and working summary, as a turn of their own before the messages the model
+ * reads. They change, so they stay out of the system turn, which must not.
+ */
+export function campaignContext(goal: string, summary: string): TextTurn {
+  const parts = [`[Campaign goal]\n${goal}`];
+  if (summary) parts.push(`[Summary of the conversation so far]\n${summary}`);
+  return { role: "user", content: parts.join("\n\n") };
+}
+
+/**
+ * The messages the model reads (the latest CHAT_WINDOW_MESSAGES, starting at one the person wrote)
+ * and those before them, which only the summary carries.
+ */
+export function chatWindow<T extends { role: "user" | "assistant" }>(messages: readonly T[]): { before: T[]; window: T[] } {
+  let start = Math.max(0, messages.length - CHAT_WINDOW_MESSAGES);
+  while (start < messages.length && messages[start]!.role !== "user") start += 1;
+  return { before: messages.slice(0, start), window: messages.slice(start) };
+}
+
+/** The messages that left the window since the summary was last written. `throughId`: the last one already in it. */
+export function unsummarised<T extends { id: string }>(before: readonly T[], throughId: string | null): T[] {
+  const at = throughId ? before.findIndex((message) => message.id === throughId) : -1;
+  return before.slice(at + 1);
+}
+
+const SUMMARY_SYSTEM = [
+  "You keep the working summary of a marketing campaign's conversation between a business and its marketing team.",
+  `Write the updated summary in at most ${SUMMARY_MAX_WORDS} words, in the language the conversation is in, as short plain lines under three headings: Goal, Decisions, Ideas kept.`,
+  "Keep what the current summary says unless the new messages change it. Add only what the new messages decided or kept. Invent nothing. Answer with the summary only.",
+].join("\n");
+
+/** The request that brings the summary up to date with the messages that left the window. */
+export function summaryTurns(goal: string, summary: string, messages: readonly { role: "user" | "assistant"; content: string }[]): TextTurn[] {
+  const said = messages.map((message) => `${message.role === "user" ? "Business" : "Team"}: ${message.content}`).join("\n\n");
+  return [
+    { role: "system", content: SUMMARY_SYSTEM },
+    { role: "user", content: `[Campaign goal]\n${goal}\n\n[Current summary]\n${summary || "(none yet)"}\n\n[New messages]\n${said}` },
+  ];
+}

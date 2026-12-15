@@ -3,6 +3,7 @@ import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/a
 import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
 import { Chats } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
+import { prepareWorkspace, startCampaign, startChat } from "./chat-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
@@ -52,13 +53,15 @@ describe("AI and chat (integration)", () => {
     return admin.put("/v1/admin/ai-settings", { revision: state.setting?.revision ?? 0, ...SETTINGS, ...body }).expect(status);
   }
 
-  /** An account on a plan with 100 monthly credits. */
+  /** An account on a plan with 100 monthly credits, its first workspace prepared. */
   async function account() {
     const a = await fx.account();
     await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
-    return { ...a, workspaceId: a.workspaces[0]!.id, chat: `/v1/workspaces/${a.workspaces[0]!.id}/chat/conversations` };
+    const workspaceId = a.workspaces[0]!.id;
+    await prepareWorkspace(t, a.browser, workspaceId);
+    return { ...a, workspaceId, campaigns: `/v1/workspaces/${workspaceId}/campaigns`, chat: `/v1/workspaces/${workspaceId}/chat/conversations` };
   }
 
   /** The reply stream's events. */
@@ -66,13 +69,13 @@ describe("AI and chat (integration)", () => {
   /** A reply refused before the stream: the JSON error. */
   const refused = async (browser: Browser, path: string, status: number) => (await browser.post(`${path}/reply`).expect(status)).body as { errorCode: string };
 
-  describe("a conversation", () => {
-    it("starts with a message, streams the reply, saves both and charges what the reply cost", async () => {
+  describe("a campaign's chat", () => {
+    it("takes a message, streams the reply, saves both and charges what the reply cost", async () => {
       await saveSettings();
       const a = await account();
-      expect((await a.browser.get(a.chat).expect(200)).body.data).toEqual({ replies: "open", pictures: true, maxPictures: 4, conversations: [] });
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
 
-      const started = (await a.browser.post(a.chat, { content: "  Ideas for spring?  " }).expect(201)).body.data;
+      const started = await startChat(a.browser, a.workspaceId, { content: "  Ideas for spring?  " });
       expect(started.title).toBe("Ideas for spring?");
       const events = await reply(a.browser, `${a.chat}/${started.id}`);
       const texts = events.filter((e) => e.event === "text").map((e) => e.data.text).join("");
@@ -94,12 +97,14 @@ describe("AI and chat (integration)", () => {
       const detail = (await a.browser.get(`${a.chat}/${started.id}`).expect(200)).body.data;
       expect(detail.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant"]);
       expect(detail.messages[0]).toMatchObject({ authorName: "Test Owner", credits: null });
+      // The campaign carries what its replies used.
+      expect((await a.browser.get(`${a.campaigns}/${started.campaignId}`).expect(200)).body.data).toMatchObject({ creditsUsed: saved.credits, summary: "" });
     });
 
     it("sends earlier messages with a new one, and refuses a second reply to the same message", async () => {
       await saveSettings();
       const a = await account();
-      const { id } = (await a.browser.post(a.chat, { content: "First" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "First" });
       await reply(a.browser, `${a.chat}/${id}`);
       expect((await refused(a.browser, `${a.chat}/${id}`, 409)).errorCode).toBe("chat_nothing_to_answer");
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "Second" }).expect(201);
@@ -111,7 +116,7 @@ describe("AI and chat (integration)", () => {
     it("a provider failure saves the reply as failed and gives every credit back", async () => {
       await saveSettings();
       const a = await account();
-      const { id } = (await a.browser.post(a.chat, { content: "+unavailable" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "+unavailable" });
       const events = await reply(a.browser, `${a.chat}/${id}`);
       expect(events.at(-1)?.data).toMatchObject({ status: "failed", credits: 0 });
       expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(100);
@@ -120,7 +125,7 @@ describe("AI and chat (integration)", () => {
     it("stopping a reply keeps what was written and charges it", async () => {
       await saveSettings();
       const a = await account();
-      const { id } = (await a.browser.post(a.chat, { content: "one two three four five" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "one two three four five" });
       const membership = { memberId: a.ownerMember.id, accountId: a.accountId, role: "owner" as const, workspaceId: a.workspaceId };
       const started = await t.app.get(Chats).reply(membership, id);
       const stop = new AbortController();
@@ -135,12 +140,157 @@ describe("AI and chat (integration)", () => {
       const a = await account();
       const m = await fx.member(a.accountId, [a.workspaceId]);
       const outsider = await fx.member(a.accountId, [a.workspaces[1]!.id], "member-2@example.test");
-      const { id } = (await a.browser.post(a.chat, { content: "Owner's question" }).expect(201)).body.data;
-      expect((await m.browser.get(a.chat).expect(200)).body.data.conversations).toHaveLength(1);
-      await outsider.browser.get(a.chat).expect(404);
+      const { id, campaignId } = await startChat(a.browser, a.workspaceId, { content: "Owner's question" });
+      expect((await m.browser.get(a.campaigns).expect(200)).body.data.campaigns).toMatchObject([{ id: campaignId, canDelete: false }]);
+      await outsider.browser.get(a.campaigns).expect(404);
       await outsider.browser.get(`/v1/workspaces/${a.workspaces[1]!.id}/chat/conversations/${id}`).expect(404);
-      expect((await m.browser.delete(`${a.chat}/${id}`).expect(403)).body.errorCode).toBe("forbidden");
-      await a.browser.delete(`${a.chat}/${id}`).expect(204);
+      expect((await m.browser.delete(`${a.campaigns}/${campaignId}`).expect(403)).body.errorCode).toBe("forbidden");
+      await a.browser.delete(`${a.campaigns}/${campaignId}`).expect(204);
+      expect(await t.prisma.chatConversation.count()).toBe(0);
+      expect(await t.prisma.chatMessage.count()).toBe(0);
+    });
+  });
+
+  describe("campaigns", () => {
+    const model = () => t.app.get<SimulatedTextModel>(TEXT_MODEL);
+    const said = async (a: { browser: Browser; chat: string }, id: string, content: string) => {
+      await a.browser.post(`${a.chat}/${id}/messages`, { content }).expect(201);
+      return reply(a.browser, `${a.chat}/${id}`);
+    };
+
+    beforeEach(() => {
+      model().requests.length = 0;
+    });
+
+    it("starts from a goal with an empty chat, named after the goal, and is listed newest first", async () => {
+      await saveSettings();
+      const a = await account();
+      const first = (await a.browser.post(a.campaigns, { goal: "  Winter launch:\n push the gift sets  " }).expect(201)).body.data;
+      expect(first).toMatchObject({ title: "Winter launch: push the gift sets", goal: "Winter launch:\n push the gift sets", summary: "", creditsUsed: 0, startedByName: "Test Owner", canDelete: true, conversationId: expect.any(String) });
+      expect((await a.browser.get(`${a.chat}/${first.conversationId}`).expect(200)).body.data).toMatchObject({ conversation: { id: first.conversationId, title: first.title }, messages: [] });
+      t.clock.advance(60_000);
+      const second = (await a.browser.post(a.campaigns, { goal: "Ramadan offers" }).expect(201)).body.data;
+      const ids = async () => (await a.browser.get(a.campaigns).expect(200)).body.data.campaigns.map((c: { id: string }) => c.id);
+      expect(await ids()).toEqual([second.id, first.id]);
+      // A message moves its campaign to the top.
+      t.clock.advance(60_000);
+      await a.browser.post(`${a.chat}/${first.conversationId}/messages`, { content: "Hello" }).expect(201);
+      expect(await ids()).toEqual([first.id, second.id]);
+      expect((await a.browser.get(`${a.campaigns}/${first.id}`).expect(200)).body.data).toEqual((await a.browser.get(a.campaigns).expect(200)).body.data.campaigns[0]);
+      await a.browser.get(`${a.campaigns}/0e1f2a3b-4c5d-4a6b-9c7d-8a1d2c3b4e5f`).expect(404);
+    });
+
+    it("needs the workspace prepared: no campaign starts, and no reply is written, while the brief is incomplete", async () => {
+      await saveSettings();
+      const a = await account();
+      const other = `/v1/workspaces/${a.workspaces[1]!.id}/campaigns`;
+      expect((await a.browser.get(other).expect(200)).body.data).toMatchObject({ briefReady: false, campaigns: [] });
+      expect((await a.browser.post(other, { goal: "Launch" }).expect(409)).body.errorCode).toBe("brief_incomplete");
+      expect(await t.prisma.campaign.count()).toBe(0);
+
+      // The brief loses its only product after a campaign started: its chat stays readable, replies wait.
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
+      await t.prisma.briefProduct.deleteMany();
+      expect((await refused(a.browser, `${a.chat}/${id}`, 409)).errorCode).toBe("brief_incomplete");
+      await a.browser.get(`${a.chat}/${id}`).expect(200);
+      expect(await t.prisma.creditEntry.count()).toBe(0);
+    });
+
+    it("the team reads the brief, the goal and the messages; the system turn is the same from reply to reply", async () => {
+      await saveSettings();
+      const a = await account();
+      const { id } = await startCampaign(a.browser, a.workspaceId, "Sell the gift sets");
+      await said(a, id, "Ideas?");
+      const first = model().requests.at(-1)!;
+      expect(first.turns.map((turn) => turn.role)).toEqual(["system", "user", "user"]);
+      expect(first.turns[0]!.content).toContain("Handmade leather bags");
+      expect(first.turns[0]!.content).toContain("Classic tote");
+      expect(first.turns[1]!.content).toBe("[Campaign goal]\nSell the gift sets");
+      expect(first.turns[2]!.content).toBe("Ideas?");
+
+
+      await said(a, id, "More?");
+      const second = model().requests.at(-1)!;
+      expect(second.turns[0]).toEqual(first.turns[0]);
+      expect(second.turns.slice(2).map((turn) => turn.content)).toEqual(["Ideas?", "Test reply: Ideas?", "More?"]);
+    });
+
+    it("messages past the last eight are carried by the working summary, written once they leave and charged", async () => {
+      await saveSettings();
+      const a = await account();
+      const { id, campaignId } = await startCampaign(a.browser, a.workspaceId, "Sell the gift sets");
+      for (const n of [1, 2, 3, 4]) await said(a, id, `Message ${n}`);
+      // Eight messages: all of them are read, and no summary was asked for.
+      expect(await t.prisma.aiCall.count({ where: { action: "chat.summary" } })).toBe(0);
+      expect((await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } })).summary).toBe("");
+
+      await said(a, id, "Message 5");
+      // The reply read the last eight, from one the person wrote; the first exchange left the window.
+      const replyAsk = model().requests.at(-2)!;
+      expect(replyAsk.turns.slice(2).map((turn) => turn.content)).toEqual(["Message 2", "Test reply: Message 2", "Message 3", "Test reply: Message 3", "Message 4", "Test reply: Message 4", "Message 5"]);
+      const summaryAsk = model().requests.at(-1)!;
+      expect(summaryAsk.turns[1]!.content).toContain("[Current summary]\n(none yet)");
+      expect(summaryAsk.turns[1]!.content).toContain("Business: Message 1\n\nTeam: Test reply: Message 1");
+      expect(summaryAsk.turns[1]!.content).not.toContain("Message 2");
+
+      const campaign = await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
+      expect(campaign.summary).toMatch(/^Test reply: \[Campaign goal\]/);
+      const first = await t.prisma.chatMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" }, take: 2 });
+      expect(campaign.summarizedThroughId).toBe(first[1]!.id);
+      const calls = await t.prisma.aiCall.findMany({ where: { workspaceId: a.workspaceId } });
+      expect(calls.filter((call) => call.action === "chat.summary")).toHaveLength(1);
+      expect(campaign.creditsUsed).toBe(calls.reduce((sum, call) => sum + call.credits, 0));
+      expect((await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId: a.accountId } })).monthly).toBe(100 - campaign.creditsUsed);
+
+      // The next reply reads the summary with the goal; the summary then takes only the exchange that left since.
+      await said(a, id, "Message 6");
+      expect(model().requests.at(-2)!.turns[1]!.content).toBe(`[Campaign goal]\nSell the gift sets\n\n[Summary of the conversation so far]\n${campaign.summary}`);
+      // The simulated summary repeats what it was asked, so the new messages are what follows the last heading.
+      const asked = model().requests.at(-1)!.turns[1]!.content;
+      const [current, added] = [asked.slice(0, asked.lastIndexOf("[New messages]")), asked.slice(asked.lastIndexOf("[New messages]"))];
+      expect(current).toContain(`[Current summary]\n${campaign.summary}`);
+      expect(added).toContain("Business: Message 2");
+      expect(added).not.toContain("Business: Message 1");
+    });
+
+    it("a summary that cannot be written does not fail the reply, and is written after the next exchange", async () => {
+      await saveSettings();
+      const a = await account();
+      const { id, campaignId } = await startCampaign(a.browser, a.workspaceId, "+unavailable-summary");
+      for (const n of [1, 2, 3, 4]) await said(a, id, `Message ${n}`);
+      await t.prisma.campaign.update({ where: { id: campaignId }, data: { goal: "+unavailable" } });
+      const events = await said(a, id, "Message 5");
+      expect(events.at(-1)?.data).toMatchObject({ status: "complete" });
+      expect(await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } })).toMatchObject({ summary: "", summarizedThroughId: null });
+
+      await t.prisma.campaign.update({ where: { id: campaignId }, data: { goal: "Sell" } });
+      await said(a, id, "Message 6");
+      const summary = model().requests.at(-1)!.turns[1]!.content;
+      expect(summary).toContain("Business: Message 1");
+      expect(summary).toContain("Business: Message 2");
+      expect((await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } })).summary).not.toBe("");
+    });
+
+    it("anyone who can open the workspace corrects the summary, up to 300 words; who started it deletes it", async () => {
+      await saveSettings();
+      const a = await account();
+      const member = await fx.member(a.accountId, [a.workspaceId]);
+      const outsider = await fx.member(a.accountId, [a.workspaces[1]!.id], "member-2@example.test");
+      const { id, campaignId } = await startCampaign(member.browser, a.workspaceId, "Sell the gift sets");
+      const path = `${a.campaigns}/${campaignId}`;
+      expect((await member.browser.put(`${path}/summary`, { summary: "  Goal: sell before the holidays.\nDecisions: none yet.  " }).expect(200)).body.data.summary).toBe("Goal: sell before the holidays.\nDecisions: none yet.");
+      const tooLong = (await a.browser.put(`${path}/summary`, { summary: Array.from({ length: 301 }, () => "word").join(" ") }).expect(400)).body;
+      expect(tooLong).toMatchObject({ errorCode: "validation_failed", details: [{ field: "summary", rule: "maxWords" }] });
+      await outsider.browser.put(`${path}/summary`, { summary: "Mine" }).expect(404);
+      await a.browser.put(`/v1/workspaces/${a.workspaces[1]!.id}/campaigns/${campaignId}/summary`, { summary: "Wrong place" }).expect(404);
+
+      // The team reads it as the person left it.
+      await said(a, id, "Ideas?");
+      expect(model().requests.at(-1)!.turns[1]!.content).toContain("[Summary of the conversation so far]\nGoal: sell before the holidays.");
+      expect((await a.browser.put(`${path}/summary`, { summary: "" }).expect(200)).body.data.summary).toBe("");
+
+      await member.browser.delete(path).expect(204);
+      await member.browser.delete(path).expect(404);
       expect(await t.prisma.chatMessage.count()).toBe(0);
     });
   });
@@ -166,7 +316,7 @@ describe("AI and chat (integration)", () => {
 
     it("a message points to files of the workspace, and the model reads a smaller copy of each", async () => {
       const a = await withFiles();
-      const started = (await a.browser.post(a.chat, { content: "Which one sells better?", fileIds: a.ids }).expect(201)).body.data;
+      const started = await startChat(a.browser, a.workspaceId, { content: "Which one sells better?", fileIds: a.ids });
       const events = await reply(a.browser, `${a.chat}/${started.id}`);
       expect(events.at(-1)?.data).toMatchObject({ status: "complete", pictures: [] });
 
@@ -189,7 +339,7 @@ describe("AI and chat (integration)", () => {
 
     it("a follow-up without pictures still reads the latest ones; a newer set replaces them", async () => {
       const a = await withFiles(3);
-      const { id } = (await a.browser.post(a.chat, { content: "Look", fileIds: [a.ids[0]] }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Look", fileIds: [a.ids[0]!] });
       await reply(a.browser, `${a.chat}/${id}`);
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "And the colour?" }).expect(201);
       await reply(a.browser, `${a.chat}/${id}`);
@@ -204,7 +354,7 @@ describe("AI and chat (integration)", () => {
 
     it("a file deleted later shows as removed, and the model no longer reads it", async () => {
       const a = await withFiles();
-      const { id } = (await a.browser.post(a.chat, { content: "Compare", fileIds: a.ids }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Compare", fileIds: a.ids });
       await a.browser.delete(`${a.files}/${a.ids[0]}`).expect(204);
       const detail = (await a.browser.get(`${a.chat}/${id}`).expect(200)).body.data;
       expect(detail.messages[0].pictures).toEqual([
@@ -227,30 +377,32 @@ describe("AI and chat (integration)", () => {
       const theirs = (await other.browser.upload(`/v1/workspaces/${other.workspaces[0]!.id}/files`, { kind: "photo" }, { bytes: await png(5), name: "theirs.png", type: "image/png" }).expect(201)).body.data.id;
       const thumbnail = await t.prisma.workspaceFile.findFirstOrThrow({ where: { parentId: a.ids[0] } });
       const unknown = "0e1f2a3b-4c5d-4a6b-9c7d-8a1d2c3b4e5f";
+      const empty = await startCampaign(a.browser, a.workspaceId, "Look");
       for (const fileIds of [[theirs], [thumbnail.id], [unknown]]) {
-        const body = (await a.browser.post(a.chat, { content: "Look", fileIds }).expect(400)).body;
+        const body = (await a.browser.post(`${a.chat}/${empty.id}/messages`, { content: "Look", fileIds }).expect(400)).body;
         expect(body).toMatchObject({ errorCode: "validation_failed", details: [{ field: "fileIds", rule: "exists" }] });
       }
-      expect((await a.browser.post(a.chat, { content: "Look", fileIds: [a.ids[0], a.ids[0]] }).expect(400)).body.errorCode).toBe("validation_failed");
-      expect((await a.browser.post(a.chat, { content: "Look", fileIds: [unknown, unknown.replace("0e", "1e"), unknown.replace("0e", "2e"), unknown.replace("0e", "3e"), unknown.replace("0e", "4e")] }).expect(400)).body.errorCode).toBe("validation_failed");
-      expect((await a.browser.post(a.chat, { content: "Look", fileIds: ["not-an-id"] }).expect(400)).body.errorCode).toBe("validation_failed");
-      expect(await t.prisma.chatConversation.count()).toBe(0);
+      expect((await a.browser.post(`${a.chat}/${empty.id}/messages`, { content: "Look", fileIds: [a.ids[0], a.ids[0]] }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await a.browser.post(`${a.chat}/${empty.id}/messages`, { content: "Look", fileIds: [unknown, unknown.replace("0e", "1e"), unknown.replace("0e", "2e"), unknown.replace("0e", "3e"), unknown.replace("0e", "4e")] }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await a.browser.post(`${a.chat}/${empty.id}/messages`, { content: "Look", fileIds: ["not-an-id"] }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect(await t.prisma.chatMessage.count()).toBe(0);
     });
 
     it("a model that reads no pictures: the list says so and a message with pictures is refused, nothing saved", async () => {
       model().ratesNow = { ...SIMULATED_RATES, images: false };
       const a = await withFiles(1);
-      expect((await a.browser.get(a.chat).expect(200)).body.data).toMatchObject({ replies: "open", pictures: false });
-      expect((await a.browser.post(a.chat, { content: "Look", fileIds: a.ids }).expect(409)).body.errorCode).toBe("chat_pictures_unsupported");
-      expect(await t.prisma.chatConversation.count()).toBe(0);
-      await a.browser.post(a.chat, { content: "Just words" }).expect(201);
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toMatchObject({ replies: "open", pictures: false });
+      const empty = await startCampaign(a.browser, a.workspaceId, "Look");
+      expect((await a.browser.post(`${a.chat}/${empty.id}/messages`, { content: "Look", fileIds: a.ids }).expect(409)).body.errorCode).toBe("chat_pictures_unsupported");
+      expect(await t.prisma.chatMessage.count()).toBe(0);
+      await a.browser.post(`${a.chat}/${empty.id}/messages`, { content: "Just words" }).expect(201);
     });
 
-    it("a member sends pictures they can open; deleting the conversation leaves the files", async () => {
+    it("a member sends pictures they can open; deleting the campaign leaves the files", async () => {
       const a = await withFiles(1);
       const member = await fx.member(a.accountId, [a.workspaceId]);
-      const { id } = (await member.browser.post(a.chat, { content: "Look", fileIds: a.ids }).expect(201)).body.data;
-      await member.browser.delete(`${a.chat}/${id}`).expect(204);
+      const { campaignId } = await startChat(member.browser, a.workspaceId, { content: "Look", fileIds: a.ids });
+      await member.browser.delete(`${a.campaigns}/${campaignId}`).expect(204);
       expect(await t.prisma.chatMessageFile.count()).toBe(0);
       expect(await t.prisma.workspaceFile.count({ where: { id: a.ids[0] } })).toBe(1);
     });
@@ -264,21 +416,22 @@ describe("AI and chat (integration)", () => {
   });
 
   describe("refusals", () => {
-    it("the flag off closes new messages and replies; conversations stay readable", async () => {
+    it("the flag off closes new campaigns, messages and replies; campaigns stay readable", async () => {
       await saveSettings();
       const a = await account();
-      const { id } = (await a.browser.post(a.chat, { content: "Hello" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
       await t.setFlag("ai_chat", false);
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("closed");
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("closed");
       await a.browser.get(`${a.chat}/${id}`).expect(200);
-      expect((await a.browser.post(a.chat, { content: "Again" }).expect(403)).body.errorCode).toBe("ai_chat_closed");
+      expect((await a.browser.post(a.campaigns, { goal: "Again" }).expect(403)).body.errorCode).toBe("ai_chat_closed");
+      expect((await a.browser.post(`${a.chat}/${id}/messages`, { content: "Again" }).expect(403)).body.errorCode).toBe("ai_chat_closed");
       expect((await refused(a.browser, `${a.chat}/${id}`, 403)).errorCode).toBe("ai_chat_closed");
     });
 
     it("until staff set the prices, replies are unavailable and nothing is held", async () => {
       const a = await account();
-      expect((await a.browser.get(a.chat).expect(200)).body.data.replies).toBe("unavailable");
-      const { id } = (await a.browser.post(a.chat, { content: "Hello" }).expect(201)).body.data;
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data.replies).toBe("unavailable");
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
       expect((await refused(a.browser, `${a.chat}/${id}`, 503)).errorCode).toBe("ai_unavailable");
       expect(await t.prisma.creditEntry.count()).toBe(0);
     });
@@ -287,7 +440,7 @@ describe("AI and chat (integration)", () => {
       await saveSettings();
       const a = await account();
       await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { monthly: 1 } });
-      const { id } = (await a.browser.post(a.chat, { content: "Hello" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
       expect((await refused(a.browser, `${a.chat}/${id}`, 403)).errorCode).toBe("credits_exhausted");
       expect(await t.prisma.chatMessage.count({ where: { role: "assistant" } })).toBe(0);
     });
@@ -295,7 +448,7 @@ describe("AI and chat (integration)", () => {
     it("an account with no plan and no credits bought or given still writes, and gets no reply", async () => {
       await saveSettings();
       const a = await account();
-      const { id } = (await a.browser.post(a.chat, { content: "Hello" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
       await t.prisma.accountTrial.deleteMany();
       await a.browser.post(`${a.chat}/${id}/messages`, { content: "More" }).expect(201);
       expect((await refused(a.browser, `${a.chat}/${id}`, 403)).errorCode).toBe("plan_required");
@@ -305,7 +458,9 @@ describe("AI and chat (integration)", () => {
 
     it("refuses an empty message", async () => {
       const a = await account();
-      await a.browser.post(a.chat, { content: "   " }).expect(400);
+      const empty = await startCampaign(a.browser, a.workspaceId, "Hello");
+      await a.browser.post(`${a.chat}/${empty.id}/messages`, { content: "   " }).expect(400);
+      await a.browser.post(a.campaigns, { goal: "   " }).expect(400);
     });
   });
 
@@ -318,7 +473,7 @@ describe("AI and chat (integration)", () => {
       await admin.put("/v1/admin/ai-settings", { revision: 0, ...SETTINGS }).expect(409);
 
       const a = await account();
-      const { id } = (await a.browser.post(a.chat, { content: "Hello" }).expect(201)).body.data;
+      const { id } = await startChat(a.browser, a.workspaceId, { content: "Hello" });
       await reply(a.browser, `${a.chat}/${id}`);
       const usage = (await admin.get("/v1/admin/ai-settings").expect(200)).body.data.usage;
       expect(usage).toEqual([expect.objectContaining({ provider: "simulated", complete: 1, stopped: 0, failed: 0 })]);

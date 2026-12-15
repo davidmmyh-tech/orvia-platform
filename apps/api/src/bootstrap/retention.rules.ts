@@ -48,15 +48,11 @@ export const RETENTION_RULE_LIST: readonly RegisteredRule[] = [
   ...retentionRules,
 ];
 
-const STEP_4 = "Its rule arrives with the feature's own part: chat moves to campaigns in plan 08 (step 4).";
-
 /**
  * Models with no rule yet, and why. Each entry is work still owed: it is removed when the model's
  * rule is written, and the test refuses a model listed here that has one.
  */
 export const RETENTION_EXEMPT: Partial<Record<ModelName, string>> = {
-  ChatConversation: STEP_4,
-  ChatMessage: STEP_4,
 };
 
 /**

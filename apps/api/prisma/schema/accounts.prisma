@@ -44,6 +44,7 @@ model User {
   refundRequests RefundRequest[]
   chatMessages   ChatMessage[]      @relation("ChatAuthor")
   chatsStarted   ChatConversation[] @relation("ChatStartedBy")
+  campaignsStarted Campaign[]       @relation("CampaignStartedBy")
   outputFeedback OutputFeedback[]
   briefsUpdated  WorkspaceBrief[]
   filesUploaded  WorkspaceFile[]
@@ -115,6 +116,7 @@ model Workspace {
   access         WorkspaceAccess[]
   invites        InviteWorkspace[]
   chats          ChatConversation[]
+  campaigns      Campaign[]
   aiCalls        AiCall[]
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
