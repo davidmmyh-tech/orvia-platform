@@ -1,0 +1,158 @@
+# Posts and calendar
+
+**Apps:** api, dashboard
+**Status:** in progress. Built 2026-12-15, behind `agents`: storing a campaign's posts on the Social manager's schedule, the calendar, changing and moving a post. Nothing is published yet.
+
+## Purpose
+
+Once a campaign is created, its posts are kept as posts: one text for one channel, with its picture, on the day the Social manager planned. The calendar shows a workspace's posts by day, so the person sees what goes out when and what still has no date.
+
+## Main flow
+
+```mermaid
+flowchart TD
+    approve[The last task of a campaign is approved] --> created[The campaign is created]
+    created --> store[Each approved Social manager draft is split into its posts]
+    store --> month[Each post stands on its day in the calendar]
+    month --> open[The person opens a post] --> day[changes its text, or moves its day and time] --> month
+```
+
+- **A post is stored when its campaign is created** (decided 2026-12-15): every task approved, cancelled ones aside. It happens once per campaign (`CampaignPlan.postsStoredAt`), so a post a person removed does not come back.
+- **A post is kept in its parts** (decided 2026-12-15), so it can be sent to a channel's API later without being read again: the channel, the caption, the call to action, the hashtags (without their #), the picture and when it goes out. How the parts are joined for each channel is the publisher's job, when it is built.
+- **The posts come from the Social manager's approved drafts.** The Social manager is told to write each post as a block in one shape (`POSTS_NOTE`): a heading line `### Post: <channel> | day <n> | <HH:MM>`, then `**Caption:**`, `**Call to action:**` and `**Hashtags:**`. `splitPosts` reads each block into its parts and leaves out what comes before the first one (notes to the person). A draft with no heading is one post. A post with no caption is dropped. At most 30 posts from one draft.
+- **What a model writes its own way is still read** (seen in real drafts, 2026-12-15): a heading like `### POST 2: A title`; a time like `6 PM`; `**Platform:**`, `**Day:**` and `**Time:**` lines, which fill what the heading left out; a block with no labels, which is all caption, with the hashtags at its end taken off as hashtags. Any other bold label inside a labelled post (a picture's description, a note) is left out with what is under it. A weekday name or a time left as a blank is not a day or a time.
+- **A post's channel** is one of the brief's channels, kept as an enum by the database, or none when the draft did not say; the person chooses it in the post's window.
+- **A post's picture** is its own: the picture, in the set of the Designer task that waited for the Social manager's task (or that it waited for), that names the post (plan-and-tasks.md, The Designer's pictures). It is a workspace file, still temporary until someone saves it (later-decisions.md).
+- **Campaigns created before posts existed** get theirs from the worker's sweep (`Posts.catchUp`, every minute, while `agents` is on), which also covers a storing that was missed.
+- **The Social manager sets the schedule, and it is used as given** (decided 2026-12-15: no step for the person, no button, no list of posts waiting for a date). The heading's day is the day of the campaign, up to 90, and its time the time of day (9:00 with none). Day 1 is the day after the campaign is created, on the clock of the person whose approval created it (the app sends its offset from UTC with every approval). When the worker stores the posts (a cancelled last task, a campaign from before), the clock is UTC.
+- **Every post has a day.** One the Social manager gave no day goes on the day after the post before it in its draft (day 1 for the first): `plannedDays`.
+- **The person moves what they disagree with:** `scheduledAt` is the plan, theirs to change, never to empty. Orvia posts nothing; publishing is later (later-decisions.md).
+- **The Social manager's drafts may be 4,000 tokens long**, so a month of posts is not cut short.
+
+## The calendar
+
+- **A month at a time**, as whole weeks; the week starts on Saturday in Arabic and on Monday otherwise. On a narrow page the month is a list of its days that have posts.
+- **A post on its day** shows only its channel and time (decided 2026-12-15); everything else is in its window.
+- **Opening a post** shows its picture, and its channel, caption, call to action, hashtags, day and time (on the person's own clock) to change. Removing asks once more; the draft it came from stays with its task.
+- **Days are the person's own:** the app sends and reads instants, and turns them into days with the browser's clock.
+
+## Routes
+
+**Pages**
+
+| App | Path | Who can open it | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/{workspaceId}/calendar` | anyone who can open the workspace | signed out: `/sign-in`; a workspace they cannot open: home; flag off: a notice in its place |
+
+**API**
+
+| Endpoint | operationId | Who may call it |
+| --- | --- | --- |
+| `GET /v1/workspaces/{workspaceId}/posts?from&to` | `posts_list` | anyone who can open the workspace |
+| `PUT /v1/workspaces/{workspaceId}/posts/{postId}` | `posts_save` | the same |
+| `DELETE /v1/workspaces/{workspaceId}/posts/{postId}` | `posts_remove` | the same |
+
+`posts_list` takes at most 62 days (a month's page with its edges).
+
+## Actions
+
+```mermaid
+flowchart LR
+    page[/w/id/calendar] --> turn[Previous, Next, Today] --> page
+    page --> post[a post] --> window[the post's window]
+    window --> save[Save] --> page
+    window --> remove[Remove, then confirm] --> page
+```
+
+| Action | Where, who | Calls | While waiting | Result, errors |
+| --- | --- | --- | --- | --- |
+| See the calendar | side bar, **Calendar** (shown while `agents` is on); members | `posts_list` | the page's loader | the month with its posts, on the days the Social manager planned. None at all: what brings posts here and **Open campaigns**. Failed: what happened and **Try again** |
+| Turn the month | **Previous month**, **Next month**, **Today** | `posts_list` | the last month stays, under a loader | that month |
+| Change or move a post | a post, then its window; members | `posts_save` | **Save** is busy; the window cannot close | the window closes and the post stands on its day. Errors show under their fields |
+| Remove a post | the post's window, **Remove**, then **Remove the post**; members | `posts_remove` | the button is busy | the window closes and the post is gone. A refusal shows in the window |
+
+## Data
+
+- `Post`: the workspace and campaign, the task it came from and its place in that draft (together unique), the channel (an enum), the caption, the call to action, the hashtags, the picture's file and when it is planned (always set). Posts go with their campaign (rule `team.posts`); a task or file that is deleted leaves the post without it.
+- A post's words are the team's writing edited by people: never logged.
+
+## Admin monitoring and controls
+
+- **Kill switch:** the flag `agents` (team-roles.md). Off: the calendar is hidden, its routes refuse and nothing new is stored; posts stay saved.
+- **Log:** `posts.stored` (the campaign and how many), `post.saved`, `post.removed`; ids only.
+- **Not built yet:** staff numbers (posts stored, by campaign and by day) and an audit trail of who changed a post (later-decisions.md).
+
+## Release
+
+Ships with `agents` off, with the team. The worker must be running for campaigns created earlier to get their posts. To stop it, turn the flag off; nothing needs clean-up.
+
+## Code map
+
+<!-- code-map
+start: apps/api/src/modules/core/team/domain/posts.ts
+files:
+  apps/api/src/modules/core/team/domain/post*
+  apps/api/src/modules/customer/team/features/posts/**
+  apps/dashboard/src/modules/calendar/**
+uses:
+  core/brief: a post's channel is one of the brief's channels
+  core/accounts: who is a member of the workspace
+  core/auth: the signed-in person who saves or removes a post
+-->
+_Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
+
+**Start here:** `apps/api/src/modules/core/team/domain/posts.ts`. A campaign's posts (docs/features/posts-and-calendar.md): stored once the campaign is created, from the Social manager's approved drafts, in its parts and on the day it planned; a person changes and moves them on the calendar.
+
+**`apps/api/src/modules/core/team/domain/`**
+
+| File | What it is for | Writes |
+| --- | --- | --- |
+| `post-rules.ts` | The rules of a campaign's posts (docs/features/posts-and-calendar.md): how the Social manager writes each post in a draft, how an approved draft is split into posts kept in their parts, and when each goes out. |  |
+| `post.dto.ts` | What the posts routes take and answer (docs/features/posts-and-calendar.md, Routes). |  |
+| `posts.ts` | A campaign's posts (docs/features/posts-and-calendar.md): stored once the campaign is created, from the Social manager's approved drafts, in its parts and on the day it planned; a person changes and moves them on the calendar. | `CampaignPlan`, `Post` |
+
+**`apps/api/src/modules/customer/team/features/`**
+
+| File | What it is for |
+| --- | --- |
+| `posts/posts.controller.ts` | A workspace's posts and their calendar (docs/features/posts-and-calendar.md): reading a stretch of days, changing a post's text and date, removing one. Anyone who can open the workspace. |
+
+**`apps/dashboard/src/modules/calendar/`**
+
+| File | What it is for |
+| --- | --- |
+| `index.ts` | Public surface of the calendar module. Other code imports only from here. |
+| `messages.ts` | Calendar module strings (`calendar.*`). Arabic copy needs native review before launch. |
+| `routes.tsx` | The calendar (posts-and-calendar.md, Routes): a workspace's posts by day. A workspace the user cannot open sends them home. |
+
+**`apps/dashboard/src/modules/calendar/features/`**
+
+| File | What it is for |
+| --- | --- |
+| `calendar/calendar-rules.ts` | The calendar's own arithmetic (posts-and-calendar.md, The calendar): the weeks a month's page shows, the days it asks the API for, and turning a post's instant into the day and time of the person's own clock and back. |
+| `calendar/calendar.page.tsx` | A workspace's calendar (posts-and-calendar.md, The calendar): a month of its posts, on the days the Social manager planned. Opening a post shows it in full, to change and move. |
+| `calendar/post.dialog.tsx` | One post in full (posts-and-calendar.md, The calendar): its picture, its channel and its parts (caption, call to action, hashtags) to change, and the day and time it is planned for, to move it. Removing asks once more. |
+| `calendar/post.schema.ts` | The form rules of a post. Mirrors the API's SavePostDto (POST_CAPTION_MAX, POST_CTA_MAX, POST_HASHTAGS_MAX in post-rules.ts), which checks again and tidies the hashtags. |
+| `calendar/use-calendar.ts` | A month of a workspace's posts (posts-and-calendar.md): what is planned in the weeks shown. No markup. |
+
+**`apps/dashboard/src/modules/calendar/shared/`**
+
+| File | What it is for |
+| --- | --- |
+| `posts-queries.ts` | The cache key every read of a workspace's posts sits under: a saved or removed post refreshes them all. |
+| `posts.service.ts` | API calls of the calendar module (posts-and-calendar.md). Hooks and queries call these, never `api` directly. |
+
+**Uses**
+
+| Module | Why | What |
+| --- | --- | --- |
+| `core/accounts` | who is a member of the workspace | `CurrentMember`, `Membership`, `WorkspaceAccess` |
+| `core/auth` | the signed-in person who saves or removes a post | `AuthenticatedUser`, `CurrentUser` |
+| `core/brief` | a post's channel is one of the brief's channels | `BriefChannel` |
+
+**Tests**
+
+- `apps/api/src/modules/core/team/domain/post-rules.spec.ts`
+- `apps/dashboard/src/modules/calendar/features/calendar/calendar-rules.test.ts`
+- `apps/dashboard/src/modules/calendar/features/calendar/calendar.page.test.tsx`
+<!-- /code-map -->

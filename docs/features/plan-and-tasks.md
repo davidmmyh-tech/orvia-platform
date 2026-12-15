@@ -1,7 +1,7 @@
 # Plan and tasks
 
-**Apps:** api, dashboard
-**Status:** in progress. Built 2026-12-15 (plan 08, step 8, first part), behind `agents`: the Strategist's plan, editing it and approving it. Not built yet: running the tasks (the worker jobs), their drafts, and the staff numbers.
+**Apps:** api, dashboard, admin
+**Status:** in progress. Built 2026-12-15 (plan 08, step 8), behind `agents`: the Strategist's plan, editing and approving it, the worker jobs that run its tasks into drafts, and the staff's numbers, retry and cancel. Not built yet: reviewing a draft (the inbox, step 9), so a task ends in review and a task waiting for it does not start; 3D models and the Product designer role.
 
 ## Purpose
 
@@ -32,7 +32,7 @@ sequenceDiagram
 ```
 
 - **Only an approved plan creates work** (decided 2026-12-13). A draft plan is lines the person edits; tasks exist only after approval.
-- **Who can be asked.** The workspace must have hired the Strategist and at least one role that makes things (`plan_needs_team` otherwise). The Strategist only plans: no task is for it.
+- **Who can be asked.** The Strategist and at least one role that makes things must be on the team (`plan_needs_team` otherwise). Every workspace starts with all of them (team-roles.md), so this is met unless someone let them go. The Strategist only plans: no task is for it.
 - **What the Strategist reads:** the compiled brief (workspace-brief.md), the campaign's goal and working summary, the chat's latest 8 messages, the hired roles it may give work to, and the brief's product names.
 - **What it answers:** at most 10 tasks, each with a role, what to make (up to 300 characters), the products it is about, and at most one earlier task it waits for.
 - **The answer is checked** (Zod). Not a plan: no JSON, no task, more than 10, a role that is not hired, or a task waiting for one that is not before it. It is then asked for once more; a second failure answers `plan_failed`. A product name that is not in the brief is dropped and the task stands.
@@ -42,7 +42,64 @@ sequenceDiagram
 - **Approving** makes a task of each line with the same id: `queued`, or `waiting` when it starts from another task's approved draft. It is refused (`plan_needs_team`) when a line's role was let go since. An approved plan is final: it is not edited or asked for again (`plan_approved`). Approving twice changes nothing.
 - **One request for a plan at a time** per campaign (`plan_running`).
 - **A campaign's state** follows its plan and tasks (ai-and-chat.md, Campaigns): a draft until the plan is approved, being prepared while tasks are open, created once every task that was not cancelled is approved.
-- **Task statuses:** queued, waiting, working, in review, approved, changes requested, failed, cancelled. Only the first two are reached until the tasks run.
+- **Task statuses:** queued, waiting, working, in review, approved, changes requested, failed, cancelled. Approved and changes requested are reached by reviewing a draft (below).
+
+## Running the tasks
+
+```mermaid
+flowchart TD
+    approve[plan_approve, plan_retryTask, staff retry] --> wake[a run job for the workspace]
+    sweep[every minute: workspaces with work nobody runs] --> wake
+    wake --> lock{another run of this workspace?}
+    lock -- yes --> stop[ends: that run takes the work]
+    lock -- no --> flag{agents on?}
+    flag -- no --> wait[tasks stay queued]
+    flag -- yes --> next[the oldest ready task becomes working]
+    next --> make[its role writes: one AI action, credits held first]
+    make --> designer{the Designer?}
+    designer -- yes --> picture[a picture from that text: one media action]
+    designer -- no --> draft
+    picture --> draft[draft version 1, task in review]
+    make -- credits, plan, brief, a switch --> paused[queued again, with the reason]
+    make -- nothing usable, role let go --> failed[failed, with the reason]
+    draft --> next
+```
+
+- **Tasks run in the worker, one at a time per workspace** (decided 2026-12-13): a lock per workspace in Redis, renewed before each task and released by itself if the worker dies. Several workspaces run side by side.
+- **A ready task** is a queued one, or a waiting one whose task is approved (or gone). The oldest first.
+- **What a role reads:** its instructions and the compiled brief (the same for every task of that role in the workspace, so the provider's cache can hit), then the campaign's goal and working summary, the task's products, the approved draft it starts from, and the task.
+- **A task is one AI action by its role** (`team.task`) that ends as a draft. The Designer's is more: the role writes the descriptions, then the image model makes each picture of the set from its description (`team.design`, ai-media.md; The Designer's pictures, below).
+- **A made picture is a temporary file** like every file the team makes (files-and-storage.md): kept only if someone saves it.
+- **Credits are held before each model is called**, by the same runners as every AI action, and what was used is added to the task, its draft and the campaign. A picture that was not made costs nothing; the writing before it does.
+- **Paused, not failed,** when the reason is not the task's: no credits, no active plan, AI unavailable, pictures off (`ai_media`), an incomplete brief. The task stays queued with the reason and is tried again by itself after 10 minutes, and whenever the workspace is woken.
+- **Failed** when the model gave nothing usable, or the role was let go. A person or staff run it again; it is charged like the first time.
+- **Safe to run twice.** A task is taken by one run only (a single conditional update), so a job run twice makes nothing twice. A draft that comes back after staff took its task back is dropped.
+- **The flag off** stops new tasks from starting; one already working finishes. Queued tasks start again when it is back on.
+- **Stuck:** a task working for more than 30 minutes (its worker died or lost it). Nothing recovers it by itself: staff run it again or cancel it.
+- **Cancelling** a task cancels the tasks waiting for it: they could never start.
+
+## The Designer's pictures
+
+- **A Designer's task makes a set of pictures, not one** (decided 2026-12-15): up to 8, each charged like one picture. Its draft keeps every picture with what it was made from, its shape and the posts it is for (`TaskDraftPicture`).
+- **After the Social manager, a picture for each post.** A Designer's task that waits for a Social manager's task is given that draft's posts, numbered as they will be stored, in place of the draft. It names the posts each picture is for. Two posts share a picture only when they say the same thing on channels that take the same shape.
+- **The Strategist is told how to ask** (`PICTURES_PLAN_NOTE`): one Designer task that waits for the posts task, never one picture for many posts.
+- **One brief for every picture** (`PICTURE_NOTE`, the base of every picture the team makes): the Designer writes what an image model can show, in English, in a fixed order: subject, composition, setting, light, style, the brand's colours, then the exact words on the picture or none. A set keeps one style and never repeats a picture. No logo it was not given, no other brand, no real person, no price or claim the brief lacks.
+- **Four shapes**, chosen from the post's channel: square, portrait, tall and wide, the longest side 1024. A model that does not take a shape draws it square.
+- **How the Designer writes a set:** each picture is a block under `### Picture: posts <numbers> | <format>`. A draft with no such heading is one square picture.
+- **A set cut short is kept:** when a picture after the first cannot be made (credits ran out, the model failed), the pictures already made are the draft (`task.set_cut_short` in the log). When the first cannot be made, the task pauses or fails as before.
+- **Which picture a post gets** (`pictureForPost`): the one that names it; when no picture names any post, the picture in the same place; a set of one goes with every post. Otherwise none.
+- **Reviewing** shows every picture of the set in its shape, with the posts it is for. Approving or asking for changes is for the whole set.
+
+## Reviewing a draft
+
+- **A person decides on every draft** (built 2026-12-15): a task in review is approved, or sent back with a note of up to 1,000 characters. Anyone who can open the workspace decides.
+- **Where:** the role's window in the team room (team-roles.md, The room), and the task's row on the campaign's plan (**Review the draft**). Both show the same card.
+- **A draft reads as it was written** (decided 2026-12-15): headings, lists and tables are shown formatted, by the one component every reply and draft goes through (`RichText` in the dashboard's `lib`). A wide table scrolls inside its card.
+- **Approving** ends the task. A task that waited for it starts, from this draft. The last approval of a campaign creates it and puts its posts on the calendar (posts-and-calendar.md).
+- **Asking for changes** makes the task `changes_requested` and keeps the note on it. The role writes the whole draft again from its last draft and the note: the next version, charged like the first. The note is cleared once that draft is made, and is never logged.
+- **Only a task in review is decided** (`task_not_in_review` otherwise), so two people deciding at once cannot both win.
+- **A picture that is approved is still a temporary file** until someone saves it to the library (later-decisions.md).
+- **The team makes text and pictures only** (decided 2026-12-15): every role, the Strategist's plan, the campaign chat and a conversation with a role are told so in one text (`MAKES_NOTE`). For a video they offer the script, the shot list, the caption and a cover picture.
 
 ## Routes
 
@@ -51,6 +108,7 @@ sequenceDiagram
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
 | dashboard | `/w/{workspaceId}/campaigns/{campaignId}/plan` | anyone who can open the workspace | signed out: `/sign-in`; a workspace they cannot open: home; flag off: a notice in its place |
+| admin | `/ai`, the card "The team's tasks" | staff, `admin` | editors: the card says it could not be read |
 
 **API**
 
@@ -61,8 +119,15 @@ sequenceDiagram
 | `PUT /v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}` | `plan_editTask` | the same |
 | `DELETE /v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}` | `plan_removeTask` | the same |
 | `POST /v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/approve` | `plan_approve` | the same |
+| `POST /v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}/retry` | `plan_retryTask` | the same |
+| `GET /v1/workspaces/{workspaceId}/team/tasks/{taskId}` | `task_get` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/team/tasks/{taskId}/approve` | `task_approve` | the same |
+| `POST /v1/workspaces/{workspaceId}/team/tasks/{taskId}/changes` | `task_askChanges` | the same |
+| `GET /v1/admin/team-tasks` | `teamTasks_get` | staff, `admin` |
+| `POST /v1/admin/team-tasks/{taskId}/retry` | `teamTasks_retry` | staff, `admin` (audited) |
+| `POST /v1/admin/team-tasks/{taskId}/cancel` | `teamTasks_cancel` | staff, `admin` (audited) |
 
-Every route answers `team_closed` while the flag is off. `plan_draft` is limited to 20 an hour per person.
+Every workspace route answers `team_closed` while the flag is off; the staff routes stay open. `plan_draft` is limited to 20 an hour per person.
 
 ## Actions
 
@@ -84,8 +149,15 @@ flowchart LR
 | Change a task | its row, **Edit**: one row open at a time, the rest wait | `plan_editTask` | **Done** is busy | the row closes with the saved text. Errors under the field |
 | Remove a task | its row, **Remove** | `plan_removeTask` | that button is busy | the row is gone |
 | Approve | **Approve the plan** | `plan_approve` | the button is busy | each task shows its status; editing is over |
+| Follow the tasks | the approved plan | `plan_get`, again every 5 seconds while a task can move, every minute while one is paused | nothing: the rows change in place | each task's status, the credits it used, and why it is paused or failed |
+| Run a failed task again | its row, **Run again** | `plan_retryTask` | that button is busy | the task is queued. Refusals show above the plan (`task_not_retryable`) |
+| Read a draft | a task's row once it has a draft, **Review the draft** (in review) or **See the draft**; members | `task_get` | a loader in the window | the draft, its version, and for a picture what it was made from. Failed: what happened and **Try again** |
+| Approve a draft | the draft's card, **Approve**; members | `task_approve` | the button is busy | the card and the row say Approved; what waited for it starts. Refused (`task_not_in_review`): said above the buttons |
+| Ask for changes | the draft's card, **Ask for changes**, a note, **Send back**; members | `task_askChanges` | the button is busy | the card says Changes requested with the note, then the next draft arrives by itself. Errors show under the note |
+| Staff: run again | admin, a failed or stuck task's row, **Run again** | `teamTasks_retry` | that button is busy | the row leaves the list. A refusal shows above the table |
+| Staff: cancel | admin, a task's row, **Cancel**, then confirm | `teamTasks_cancel` | the dialog's button is busy | the row leaves the list. A refusal shows in the dialog |
 
-Without the Strategist and one more role hired, the page says who to hire and links to the team page.
+Without the Strategist and one more role on the team, the page says who to hire back and links to the team page.
 
 ## Data
 
@@ -95,23 +167,27 @@ erDiagram
     CampaignPlan ||--o{ CampaignTask : "became, on approval"
     Campaign ||--o{ CampaignTask : has
     CampaignTask ||--o{ CampaignTask : "waits for"
+    CampaignTask ||--o{ TaskDraft : "made"
+    TaskDraft }o--o| WorkspaceFile : "the picture (cleared when the file goes)"
     User ||--o{ CampaignPlan : "asked for, approved (cleared when the person is deleted)"
 ```
 
 - `CampaignPlan`: one per campaign. While a draft, its lines are JSON; once approved the lines are emptied and the tasks carry them.
-- `CampaignTask`: the role, what to make, the brief products it is about (ids, not foreign keys: a product removed from the brief is left out when shown), the task it waits for, its place and its status.
-- Both go with their campaign (rules `team.campaign_plans`, `team.campaign_tasks`).
+- `CampaignTask`: the role, what to make, the brief products it is about (ids, not foreign keys: a product removed from the brief is left out when shown), the task it waits for, its place and its status; once it ran, the credits it used, when it last started and why it is paused or failed (a key).
+- `TaskDraft`: a version of what a task made: the text, and for the Designer the descriptions and the first picture's file. `TaskDraftPicture`: each picture of that draft (rule `team.task_draft_pictures`). Version 1 is the first; each time changes are asked for adds the next.
+- Plans and tasks go with their campaign, drafts with their task (rules `team.campaign_plans`, `team.campaign_tasks`, `team.task_drafts`).
 
 ## Admin monitoring and controls
 
-- **Kill switch:** the flag `agents` (team-roles.md). Off: the plan page is hidden and its routes refuse; plans and tasks stay saved.
-- **Cost:** each request is an AI action `team.plan`, in the AI call records and the ledger like every other, under the daily cap.
-- **Log:** `plan.drafted`, `plan.draft_failed`, `plan.edited`, `plan.approved`, with ids, counts and credits. The goal, the messages and a task's text are never logged.
-- **Not built yet:** tasks per status, stuck and failed tasks with retry and cancel, and credits by role. They come with the jobs that run the tasks.
+- **Kill switch:** the flag `agents` (team-roles.md). Off: the plan page is hidden, its routes refuse and no new task starts; plans, tasks and drafts stay saved. Pictures alone are stopped by `ai_media`: the Designer's tasks pause.
+- **Monitoring** (admin, AI page, "The team's tasks"): tasks in each status, how many are stuck, tasks and credits by role, and the latest 100 tasks that need someone (failed, stuck, paused) with the workspace, the reason and a link to the account. Never a task's or a draft's text.
+- **Recovery:** staff admins run a failed or stuck task again, or cancel a task that has not ended. Both are audited (`task.retried`, `task.cancelled`: the status before and after, the workspace and the role).
+- **Cost:** every request is an AI action (`team.plan`, `team.task`, `team.design`), in the AI call records and the ledger like every other, under the daily cap.
+- **Log:** `plan.drafted`, `plan.draft_failed`, `plan.edited`, `plan.approved`, `task.started`, `task.paused`, `task.failed`, `task.lost`, `task.retried`, `task.cancelled`, `task.approved`, `task.changes_asked`, `draft.made`, with ids, the role, counts, credits and error keys. The goal, the messages, a task's text, a draft and a change note are never logged.
 
 ## Release
 
-Ships with `agents` off, and stays off until tasks run: an approved plan's tasks would otherwise wait with nothing to do them. To stop it, turn the flag off; nothing needs clean-up.
+Ships with `agents` off. Drafts can be reviewed since 2026-12-15, so that no longer holds it back; the inbox (step 9) is what is left. The worker must be running: the API only queues. To stop it, turn the flag off; nothing needs clean-up.
 
 ## Code map
 
@@ -119,35 +195,93 @@ Ships with `agents` off, and stays off until tasks run: an approved plan's tasks
 start: apps/api/src/modules/core/team/domain/plans.ts
 files:
   apps/api/src/modules/core/team/domain/plan*
+  apps/api/src/modules/core/team/domain/task*
+  apps/api/src/modules/core/team/domain/design*
+  apps/api/src/modules/core/team/jobs/**
+  apps/api/src/modules/core/team/team.jobs.module.ts
   apps/api/src/modules/customer/team/features/plan/**
+  apps/api/src/modules/customer/team/features/tasks/**
+  apps/dashboard/src/modules/team/shared/task*
+  apps/dashboard/src/modules/team/shared/use-task-review.ts
+  apps/dashboard/src/modules/team/shared/change-note.schema.ts
+  apps/api/src/modules/admin/team/domain/team-tasks*
+  apps/api/src/modules/admin/team/features/tasks/**
   apps/api/test/integration/plan.int-spec.ts
+  apps/api/test/integration/tasks.int-spec.ts
+  apps/admin/src/modules/ai/features/team-tasks/**
+  apps/admin/src/modules/ai/shared/team-tasks.service.ts
   apps/dashboard/src/modules/team/features/plan/**
   apps/dashboard/src/modules/team/shared/plan*
   apps/dashboard/e2e/plan.spec.ts
 uses:
   providers/ai: the shape of a turn sent to the text model
-  core/ai: the plan is an AI action through AiRunner, written from a campaign's goal, summary and messages
+  core/ai: the plan and each task are AI actions through AiRunner, written from a campaign's goal, summary and messages; the Designer's picture is made through MediaRunner
+  core/flags: `agents` off stops new tasks from starting
   core/brief: the compiled brief the plan starts from, and the products a task names
   core/accounts: who is a member of the workspace
   core/auth: the signed-in person who asks and approves
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
-**Start here:** `apps/api/src/modules/core/team/domain/plans.ts`. A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one AI action, the person edits and approves it, and only then do tasks exist. Nothing here runs a task.
+**Start here:** `apps/api/src/modules/core/team/domain/plans.ts`. A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one AI action, the person edits and approves it, and only then do tasks exist.
+
+**`apps/admin/src/modules/ai/features/`**
+
+| File | What it is for |
+| --- | --- |
+| `team-tasks/team-tasks.tsx` | The team's tasks, for staff (plan-and-tasks.md): how many are in each status, what each role's tasks used, and the failed, stuck and paused tasks with a way to run one again or cancel it. Never a task's text. |
+| `team-tasks/use-team-tasks.ts` | The team's tasks for staff (plan-and-tasks.md): reading them, running one again and cancelling one. Each change answers the whole view, which is shown as saved. |
+
+**`apps/admin/src/modules/ai/shared/`**
+
+| File | What it is for |
+| --- | --- |
+| `team-tasks.service.ts` | The team's tasks (plan-and-tasks.md): numbers, and the tasks that need someone. Never a task's text. |
+
+**`apps/api/src/modules/admin/team/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `team-tasks.dto.ts` | What the staff's task routes answer (docs/features/plan-and-tasks.md). Never a task's or a draft's text. |
+| `team-tasks.ts` | Staff's view of the team's tasks (docs/features/plan-and-tasks.md): the numbers, the tasks that need someone, and running one again or cancelling it. |
+
+**`apps/api/src/modules/admin/team/features/`**
+
+| File | What it is for |
+| --- | --- |
+| `tasks/team-tasks.controller.ts` | The team's tasks, for staff (docs/features/plan-and-tasks.md): numbers, and recovery of failed and stuck tasks. Never a task's text. |
+
+**`apps/api/src/modules/core/team/`**
+
+| File | What it is for |
+| --- | --- |
+| `team.jobs.module.ts` | The team's job processor: running tasks into drafts. Only the worker imports this. |
 
 **`apps/api/src/modules/core/team/domain/`**
 
 | File | What it is for | Writes |
 | --- | --- | --- |
+| `design-rules.ts` | The rules of the Designer's pictures (docs/features/plan-and-tasks.md, The Designer's pictures): the brief every picture is written to, how the Designer marks each picture of a set, how its draft is split into pictures, and which picture goes with which post. |  |
 | `plan-rules.ts` | The rules of a campaign's plan (docs/features/plan-and-tasks.md): what the Strategist is asked, how its answer is checked, how a person edits the lines, and what state a line's task starts in. |  |
 | `plan.dto.ts` | What the plan routes take and answer (docs/features/plan-and-tasks.md). |  |
-| `plans.ts` | A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one AI action, the person edits and approves it, and only then do tasks exist. Nothing here runs a task. | `CampaignPlan`, `CampaignTask` |
+| `plans.ts` | A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one AI action, the person edits and approves it, and only then do tasks exist. | `CampaignPlan`, `CampaignTask` |
+| `task-rules.ts` | The rules of running a task (docs/features/plan-and-tasks.md): what a role is asked, which refusals only pause a task, and when a working task counts as stuck. Pure, so each rule is tested alone. |  |
+| `task-runner.ts` | Runs tasks into drafts (docs/features/plan-and-tasks.md), in the worker: one at a time per workspace, each one AI action by its role (for the Designer, the prompt and then the picture). | `CampaignTask`, `TaskDraft`, `TaskDraftPicture` |
+| `task-work.dto.ts` | What the routes of a task's work answer (docs/features/plan-and-tasks.md, Reviewing a draft): the task, its latest draft, and what a review sends. |  |
+| `tasks.ts` | A campaign's tasks once its plan is approved (docs/features/plan-and-tasks.md): asking the worker to run them, running a failed one again, cancelling. Running itself is TaskRunner's job. | `CampaignTask` |
+
+**`apps/api/src/modules/core/team/jobs/`**
+
+| File | What it is for |
+| --- | --- |
+| `run-tasks.processor.ts` | Runs tasks into drafts (docs/features/plan-and-tasks.md). `run`: one workspace's ready tasks, one after the other. |
 
 **`apps/api/src/modules/customer/team/features/`**
 
 | File | What it is for |
 | --- | --- |
 | `plan/plan.controller.ts` | A campaign's plan (docs/features/plan-and-tasks.md): the Strategist's task list, edited and approved by a person before anything runs. Everyone who can open the workspace. |
+| `tasks/tasks.controller.ts` | Reviewing a task's draft (docs/features/plan-and-tasks.md, Reviewing a draft): reading it, approving it, or sending it back with what to change. Anyone who can open the workspace. |
 
 **`apps/dashboard/src/modules/team/features/`**
 
@@ -156,29 +290,40 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `plan/plan-task-row.tsx` | A task of a plan as a summary row: who makes it, what, for which products and after which task. In a draft plan it opens to change its text, one row at a time. |
 | `plan/plan-task.schema.ts` | The form rules of a plan task's text. Mirrors the API's EditPlanTaskDto (TASK_WHAT_MAX in plan-rules.ts), which checks again. |
 | `plan/plan.page.tsx` | A campaign's plan (plan-and-tasks.md): the Strategist's tasks, which the person edits and approves before anything runs; then the tasks with their status. UI only; see usePlan. |
-| `plan/use-plan.ts` | A campaign's plan (plan-and-tasks.md): reading it, asking the Strategist, removing a task and approving. Every change answers the whole plan, which is shown as saved. |
+| `plan/use-plan.ts` | A campaign's plan (plan-and-tasks.md): reading it, asking the Strategist, removing a task, approving, and running a failed task again. Every change answers the whole plan, which is shown as saved. |
 
 **`apps/dashboard/src/modules/team/shared/`**
 
 | File | What it is for |
 | --- | --- |
-| `plan-queries.ts` | A campaign's plan, with its cache key (under the workspace's campaigns, so they are refreshed together). |
+| `change-note.schema.ts` | The form rules of the note sent with "ask for changes". Mirrors the API's AskChangesDto (CHANGE_NOTE_MAX in task-rules.ts), which checks again. |
+| `plan-queries.ts` | How often the plan is read again while its tasks move: quickly while one runs or is about to, slowly while one is paused. |
 | `plan.service.ts` | API calls for a campaign's plan (plan-and-tasks.md). Hooks and queries call these, never `api` directly. |
+| `task-queries.ts` | How often work is read again while the team is on it. |
+| `task-review.dialog.tsx` | One task's draft in a window (plan-and-tasks.md, Reviewing a draft), opened from a campaign's plan: read it, approve it or ask for changes. The window stays open after a decision, showing where the task is now. |
+| `task-work.tsx` | One task's work (plan-and-tasks.md, Reviewing a draft): what was asked, where it is, its latest draft (for the Designer, every picture of the set with the posts it is for), and for a draft in review the two decisions: approve it, or ask for changes with a note. |
+| `task.service.ts` | API calls for one task's work (plan-and-tasks.md, Reviewing a draft): reading its draft, approving it, asking for changes. |
+| `use-task-review.ts` | Reviewing one task's draft (plan-and-tasks.md, Reviewing a draft): approving it, or sending it back with a note. |
 
 **Uses**
 
 | Module | Why | What |
 | --- | --- | --- |
 | `core/accounts` | who is a member of the workspace | `CurrentMember`, `Membership`, `WorkspaceAccess` |
-| `core/ai` | the plan is an AI action through AiRunner, written from a campaign's goal, summary and messages | `AiRunner`, `Campaigns` |
+| `core/ai` | the plan and each task are AI actions through AiRunner, written from a campaign's goal, summary and messages; the Designer's picture is made through MediaRunner | `AiRunner`, `Campaigns`, `MediaRunner` |
 | `core/auth` | the signed-in person who asks and approves | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | the compiled brief the plan starts from, and the products a task names | `Briefs`, `firstJsonObject` |
+| `core/flags` | `agents` off stops new tasks from starting | `FeatureFlags` |
 | `providers/ai` | the shape of a turn sent to the text model | `TextTurn` |
 
 **Tests**
 
+- `apps/admin/src/modules/ai/features/team-tasks/team-tasks.test.tsx`
+- `apps/api/src/modules/core/team/domain/design-rules.spec.ts`
 - `apps/api/src/modules/core/team/domain/plan-rules.spec.ts`
+- `apps/api/src/modules/core/team/domain/task-rules.spec.ts`
 - `apps/api/test/integration/plan.int-spec.ts`
+- `apps/api/test/integration/tasks.int-spec.ts`
 - `apps/dashboard/e2e/plan.spec.ts`
 - `apps/dashboard/src/modules/team/features/plan/plan.page.test.tsx`
 <!-- /code-map -->
