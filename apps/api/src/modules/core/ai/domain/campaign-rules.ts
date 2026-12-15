@@ -26,6 +26,19 @@ export function titleOf(goal: string): string {
 /** Who deletes a campaign: who started it, or the account's owner and admins. */
 export const mayDelete = (role: "owner" | "admin" | "member", createdById: string | null, userId: string): boolean => role !== "member" || createdById === userId;
 
+/**
+ * A campaign's state (decided 2026-12-15), from what was done with it, never set by hand:
+ * a draft while it is only a chat; being prepared once its plan is approved and its tasks are
+ * with the team; created once every task that was not cancelled is approved.
+ */
+export const CAMPAIGN_STATES = ["draft", "preparing", "created"] as const;
+export type CampaignState = (typeof CAMPAIGN_STATES)[number];
+export function campaignStateOf(planApproved: boolean, taskStatuses: readonly string[]): CampaignState {
+  if (!planApproved) return "draft";
+  const live = taskStatuses.filter((status) => status !== "cancelled");
+  return live.length > 0 && live.every((status) => status === "approved") ? "created" : "preparing";
+}
+
 export const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
 /** The text's first `max` words, with its line breaks kept. */

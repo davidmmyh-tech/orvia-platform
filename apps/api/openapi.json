@@ -13773,6 +13773,507 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan": {
+      "get": {
+        "description": "Its tasks in order, whether it is a draft or approved, and whether the Strategist can be asked.",
+        "operationId": "plan_get",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlanDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "A campaign's plan",
+        "tags": [
+          "plan"
+        ]
+      },
+      "post": {
+        "description": "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles the workspace hired; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
+        "operationId": "plan_draft",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlanDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`plan_required`, `credits_exhausted`, `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`plan_approved`, `plan_needs_team` (the Strategist and one more role must be hired), `plan_running`, `brief_incomplete`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`plan_failed`: no valid plan came back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ai_unavailable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Ask the Strategist for a plan",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}": {
+      "put": {
+        "operationId": "plan_editTask",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditPlanTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlanDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`plan_approved`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Change what a task of a draft plan asks for",
+        "tags": [
+          "plan"
+        ]
+      },
+      "delete": {
+        "description": "A task that waited for it waits for nothing. Removing the last task removes the plan.",
+        "operationId": "plan_removeTask",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlanDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`plan_approved`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Remove a task from a draft plan",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/approve": {
+      "post": {
+        "description": "Each task of the draft becomes a task of the campaign: `queued`, or `waiting` when it starts from another task's approved draft. Approving an approved plan changes nothing.",
+        "operationId": "plan_approve",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlanDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`plan_needs_team`: a task is for a role that is no longer hired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Approve the plan",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/files": {
       "get": {
         "description": "Newest first, 50 a page, with what the workspace takes in storage. Thumbnails are not listed: ask a file's content with `variant=thumbnail`. Works with `brand_assets` off.",
@@ -17604,7 +18105,7 @@
         "properties": {
           "en": {
             "type": "string",
-            "example": "1 agent of your choice",
+            "example": "Approval inbox and team room",
             "maxLength": 120
           },
           "ar": {
@@ -18049,7 +18550,7 @@
           "text": {
             "type": "object",
             "additionalProperties": true,
-            "description": "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving; each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`."
+            "description": "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`."
           }
         },
         "required": [
@@ -24175,6 +24676,15 @@
         ],
         "description": "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way."
       },
+      "CampaignState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "preparing",
+          "created"
+        ],
+        "description": "`draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it."
+      },
       "CampaignDto": {
         "type": "object",
         "properties": {
@@ -24191,6 +24701,14 @@
             "type": "string",
             "description": "What the person wants from it, in their words.",
             "example": "Winter launch, push the gift sets"
+          },
+          "state": {
+            "description": "`draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignState"
+              }
+            ]
           },
           "conversationId": {
             "type": "string",
@@ -24231,6 +24749,7 @@
           "id",
           "title",
           "goal",
+          "state",
           "conversationId",
           "summary",
           "creditsUsed",
@@ -25509,6 +26028,180 @@
         "required": [
           "canHire",
           "roles"
+        ]
+      },
+      "PlanState": {
+        "type": "string",
+        "enum": [
+          "none",
+          "draft",
+          "approved"
+        ],
+        "description": "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks."
+      },
+      "PlanningState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "needs_team"
+        ],
+        "description": "Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things."
+      },
+      "PlanProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Classic tote"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "waiting",
+          "working",
+          "in_review",
+          "approved",
+          "changes_requested",
+          "failed",
+          "cancelled"
+        ],
+        "description": "Null while the plan is a draft: nothing runs before it is approved."
+      },
+      "PlanTaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The same id before and after the plan is approved."
+          },
+          "role": {
+            "description": "The role that makes it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleId"
+              }
+            ]
+          },
+          "what": {
+            "type": "string",
+            "description": "What to make.",
+            "example": "A landing page for the gift sets",
+            "maxLength": 300
+          },
+          "products": {
+            "description": "The brief products it is about. One removed from the brief since is left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanProductDto"
+            }
+          },
+          "waitsForId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The task whose approved draft this one starts from."
+          },
+          "status": {
+            "nullable": true,
+            "description": "Null while the plan is a draft: nothing runs before it is approved.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "what",
+          "products",
+          "waitsForId",
+          "status"
+        ]
+      },
+      "PlanDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanState"
+              }
+            ]
+          },
+          "planning": {
+            "description": "Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanningState"
+              }
+            ]
+          },
+          "tasks": {
+            "description": "In the plan's order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanTaskDto"
+            }
+          },
+          "credits": {
+            "type": "number",
+            "description": "The AI credits writing the plan used.",
+            "example": 3
+          },
+          "askedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who asked for it. Null without a plan, or once that person is deleted.",
+            "example": "Test Owner"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "approvedByName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Test Owner"
+          }
+        },
+        "required": [
+          "status",
+          "planning",
+          "tasks",
+          "credits",
+          "askedByName",
+          "approvedAt",
+          "approvedByName"
+        ]
+      },
+      "EditPlanTaskDto": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "example": "A landing page for the gift sets, with the winter offer first"
+          }
+        },
+        "required": [
+          "what"
         ]
       },
       "WorkspaceFileKind": {

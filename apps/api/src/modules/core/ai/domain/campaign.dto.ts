@@ -3,7 +3,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsString, MaxLength, MinLength } from "class-validator";
 import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
-import { MAX_GOAL_LENGTH, MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./campaign-rules";
+import { CAMPAIGN_STATES, type CampaignState, MAX_GOAL_LENGTH, MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./campaign-rules";
 import { CHAT_REPLIES, type ChatReplies } from "./chat.dto";
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
@@ -17,6 +17,13 @@ export class CampaignDto {
 
   @ApiProperty({ description: "What the person wants from it, in their words.", example: "Winter launch, push the gift sets" })
   goal: string;
+
+  @ApiProperty({
+    enum: CAMPAIGN_STATES,
+    enumName: "CampaignState",
+    description: "`draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it.",
+  })
+  state: CampaignState;
 
   @ApiProperty({ format: "uuid", description: "Its chat (`chat_get`, `chat_send`, `chat_reply`)." })
   conversationId: string;

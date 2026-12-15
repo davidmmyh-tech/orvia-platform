@@ -48,6 +48,8 @@ model User {
   outputFeedback OutputFeedback[]
   briefsUpdated  WorkspaceBrief[]
   rolesHired     TeamRole[]         @relation("TeamRoleHiredBy")
+  plansAsked     CampaignPlan[]     @relation("PlanAskedBy")
+  plansApproved  CampaignPlan[]     @relation("PlanApprovedBy")
   filesUploaded  WorkspaceFile[]
   brandsUpdated  WorkspaceBrand[]
   exportsAsked   AccountExport[]
@@ -122,6 +124,8 @@ model Workspace {
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
   teamRoles      TeamRole[]
+  campaignPlans  CampaignPlan[]
+  campaignTasks  CampaignTask[]
   briefProducts  BriefProduct[]
   files          WorkspaceFile[]
   brand          WorkspaceBrand?

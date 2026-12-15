@@ -3064,6 +3064,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A campaign's plan
+         * @description Its tasks in order, whether it is a draft or approved, and whether the Strategist can be asked.
+         */
+        get: operations["plan_get"];
+        put?: never;
+        /**
+         * Ask the Strategist for a plan
+         * @description One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles the workspace hired; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
+         */
+        post: operations["plan_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change what a task of a draft plan asks for */
+        put: operations["plan_editTask"];
+        post?: never;
+        /**
+         * Remove a task from a draft plan
+         * @description A task that waited for it waits for nothing. Removing the last task removes the plan.
+         */
+        delete: operations["plan_removeTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/campaigns/{campaignId}/plan/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve the plan
+         * @description Each task of the draft becomes a task of the campaign: `queued`, or `waiting` when it starts from another task's approved draft. Approving an approved plan changes nothing.
+         */
+        post: operations["plan_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/files": {
         parameters: {
             query?: never;
@@ -4442,7 +4507,7 @@ export interface components {
             currency: components["schemas"]["Currency"];
         };
         CardFeatureDto: {
-            /** @example 1 agent of your choice */
+            /** @example Approval inbox and team room */
             en: string;
             /** @example وكيل واحد من اختيارك */
             ar: string;
@@ -4594,7 +4659,7 @@ export interface components {
             updatedBy: string | null;
         };
         SetPricingTextDto: {
-            /** @description PricingText: title, subtitle, badge, switchLabels, regions, periods, saving; each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`. */
+            /** @description PricingText: title, subtitle, badge, switchLabels, regions, periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`. */
             text: {
                 [key: string]: unknown;
             };
@@ -7242,6 +7307,11 @@ export interface components {
          * @enum {string}
          */
         ChatReplies: "open" | "closed" | "unavailable";
+        /**
+         * @description `draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it.
+         * @enum {string}
+         */
+        CampaignState: "draft" | "preparing" | "created";
         CampaignDto: {
             /** Format: uuid */
             id: string;
@@ -7255,6 +7325,8 @@ export interface components {
              * @example Winter launch, push the gift sets
              */
             goal: string;
+            /** @description `draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it. */
+            state: components["schemas"]["CampaignState"];
             /**
              * Format: uuid
              * @description Its chat (`chat_get`, `chat_send`, `chat_reply`).
@@ -7762,6 +7834,76 @@ export interface components {
             canHire: boolean;
             /** @description Every role, in the order they are shown. */
             roles: components["schemas"]["TeamRoleDto"][];
+        };
+        /**
+         * @description `none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks.
+         * @enum {string}
+         */
+        PlanState: "none" | "draft" | "approved";
+        /**
+         * @description Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things.
+         * @enum {string}
+         */
+        PlanningState: "open" | "needs_team";
+        PlanProductDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Classic tote */
+            name: string;
+        };
+        /**
+         * @description Null while the plan is a draft: nothing runs before it is approved.
+         * @enum {string}
+         */
+        TaskStatus: "queued" | "waiting" | "working" | "in_review" | "approved" | "changes_requested" | "failed" | "cancelled";
+        PlanTaskDto: {
+            /**
+             * Format: uuid
+             * @description The same id before and after the plan is approved.
+             */
+            id: string;
+            /** @description The role that makes it. */
+            role: components["schemas"]["RoleId"];
+            /**
+             * @description What to make.
+             * @example A landing page for the gift sets
+             */
+            what: string;
+            /** @description The brief products it is about. One removed from the brief since is left out. */
+            products: components["schemas"]["PlanProductDto"][];
+            /**
+             * Format: uuid
+             * @description The task whose approved draft this one starts from.
+             */
+            waitsForId: string | null;
+            /** @description Null while the plan is a draft: nothing runs before it is approved. */
+            status: components["schemas"]["TaskStatus"] | null;
+        };
+        PlanDto: {
+            /** @description `none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks. */
+            status: components["schemas"]["PlanState"];
+            /** @description Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things. */
+            planning: components["schemas"]["PlanningState"];
+            /** @description In the plan's order. */
+            tasks: components["schemas"]["PlanTaskDto"][];
+            /**
+             * @description The AI credits writing the plan used.
+             * @example 3
+             */
+            credits: number;
+            /**
+             * @description Who asked for it. Null without a plan, or once that person is deleted.
+             * @example Test Owner
+             */
+            askedByName: string | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** @example Test Owner */
+            approvedByName: string | null;
+        };
+        EditPlanTaskDto: {
+            /** @example A landing page for the gift sets, with the winter offer first */
+            what: string;
         };
         /** @enum {string} */
         WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model";
@@ -17589,6 +17731,350 @@ export interface operations {
              *     `not_found`: no such workspace, or the caller cannot open it.
              */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlanDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace, no draft plan, or no such task in it.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlanDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `plan_required`, `credits_exhausted`, `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace, no draft plan, or no such task in it.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_approved`, `plan_needs_team` (the Strategist and one more role must be hired), `plan_running`, `brief_incomplete`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_failed`: no valid plan came back. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `ai_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_editTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditPlanTaskDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlanDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace, no draft plan, or no such task in it.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_approved` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_removeTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlanDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace, no draft plan, or no such task in it.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_approved` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlanDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace, no draft plan, or no such task in it.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_needs_team`: a task is for a role that is no longer hired. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

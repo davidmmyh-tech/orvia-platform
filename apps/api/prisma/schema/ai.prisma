@@ -161,6 +161,8 @@ model Campaign {
   workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy    User?             @relation("CampaignStartedBy", fields: [createdById], references: [id], onDelete: SetNull)
   conversation ChatConversation?
+  plan         CampaignPlan?
+  tasks        CampaignTask[]
 
   @@index([workspaceId, updatedAt])
   @@map("campaigns")

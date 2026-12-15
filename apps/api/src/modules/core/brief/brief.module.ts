@@ -8,7 +8,7 @@ export { briefIncomplete, Briefs } from "./domain/briefs";
 export { compileBrief } from "./domain/brief-compiler";
 export { BriefEvent } from "./domain/brief.events";
 export { briefRules } from "./retention";
-export { DRAFT_MAX_TOKENS, DRAFT_SYSTEM, DRAFT_TEXT_MIN, draftFrom, draftIsEmpty } from "./domain/brief-draft-rules";
+export { DRAFT_MAX_TOKENS, DRAFT_SYSTEM, DRAFT_TEXT_MIN, draftFrom, draftIsEmpty, firstJsonObject } from "./domain/brief-draft-rules";
 export {
   BriefAudienceDto,
   BriefBusinessDto,

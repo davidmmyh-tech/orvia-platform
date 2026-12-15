@@ -11,7 +11,7 @@ import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
 import type { CampaignDto, CampaignListDto } from "./campaign.dto";
-import { mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./campaign-rules";
+import { campaignStateOf, CHAT_WINDOW_MESSAGES, mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./campaign-rules";
 
 const LIST_LIMIT = 100;
 
@@ -29,6 +29,8 @@ const campaignSelect = {
   createdById: true,
   createdBy: { select: { name: true } },
   conversation: { select: { id: true } },
+  plan: { select: { status: true } },
+  tasks: { select: { status: true } },
 } as const;
 
 type CampaignRow = {
@@ -42,6 +44,8 @@ type CampaignRow = {
   createdById: string | null;
   createdBy: { name: string } | null;
   conversation: { id: string } | null;
+  plan: { status: string } | null;
+  tasks: { status: string }[];
 };
 
 /** For whom the answer is: what they may do with a campaign depends on them. */
@@ -50,8 +54,9 @@ interface Reader {
   userId: string;
 }
 
-const toDto = ({ createdBy, createdById, conversation, ...row }: CampaignRow, { caller, userId }: Reader): CampaignDto => ({
+const toDto = ({ createdBy, createdById, conversation, plan, tasks, ...row }: CampaignRow, { caller, userId }: Reader): CampaignDto => ({
   ...row,
+  state: campaignStateOf(plan?.status === "approved", tasks.map((task) => task.status)),
   conversationId: conversation!.id,
   startedByName: createdBy?.name ?? null,
   canDelete: mayDelete(caller.role, createdById, userId),
@@ -93,6 +98,29 @@ export class Campaigns {
     const row = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId: reader.caller.workspaceId! }, select: campaignSelect });
     if (!row) throw notFound();
     return toDto(row, reader);
+  }
+
+  /** Refuses with `not_found` a campaign that is not this workspace's. */
+  async assertIn(workspaceId: string, campaignId: string): Promise<void> {
+    if ((await this.prisma.campaign.count({ where: { id: campaignId, workspaceId } })) === 0) throw notFound();
+  }
+
+  /** What a plan is written from: the goal, the working summary and the chat's latest messages (plan-and-tasks.md). */
+  async forPlanning(workspaceId: string, campaignId: string, latest = CHAT_WINDOW_MESSAGES): Promise<{ goal: string; summary: string; messages: { role: "user" | "assistant"; content: string }[] }> {
+    const campaign = await this.prisma.campaign.findFirst({ where: { id: campaignId, workspaceId }, select: { goal: true, summary: true, conversation: { select: { id: true } } } });
+    if (!campaign) throw notFound();
+    const messages = await this.prisma.chatMessage.findMany({
+      where: { conversationId: campaign.conversation!.id, NOT: { role: "assistant", status: "failed" } },
+      orderBy: { createdAt: "desc" },
+      take: latest,
+      select: { role: true, content: true },
+    });
+    return { goal: campaign.goal, summary: campaign.summary, messages: messages.reverse() };
+  }
+
+  /** Adds what an action made for the campaign cost to its total. */
+  async charged(campaignId: string, credits: number): Promise<void> {
+    if (credits > 0) await this.prisma.campaign.update({ where: { id: campaignId }, data: { creditsUsed: { increment: credits } }, select: { id: true } });
   }
 
   /** A new campaign with its empty chat. Refused with `ai_chat_closed`, or `brief_incomplete` until the workspace is prepared. */

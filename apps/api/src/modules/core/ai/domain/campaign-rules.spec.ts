@@ -1,4 +1,4 @@
-import { campaignContext, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, summaryTurns, titleOf, unsummarised, wordCount } from "./campaign-rules";
+import { campaignStateOf, campaignContext, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, summaryTurns, titleOf, unsummarised, wordCount } from "./campaign-rules";
 
 const messages = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `m${i + 1}`, role: i % 2 === 0 ? ("user" as const) : ("assistant" as const), content: `text ${i + 1}` }));
 
@@ -61,5 +61,16 @@ describe("campaign rules", () => {
     expect(system!.content).toContain("at most 300 words");
     expect(user!.content).toContain("[Current summary]\n(none yet)");
     expect(user!.content).toContain("Business: Hi\n\nTeam: Hello");
+  });
+});
+
+describe("campaignStateOf", () => {
+  it("is a draft until its plan is approved, being prepared while tasks are open, created once all that were not cancelled are approved", () => {
+    expect(campaignStateOf(false, [])).toBe("draft");
+    expect(campaignStateOf(true, ["queued", "waiting"])).toBe("preparing");
+    expect(campaignStateOf(true, ["approved", "in_review"])).toBe("preparing");
+    expect(campaignStateOf(true, ["approved", "cancelled"])).toBe("created");
+    expect(campaignStateOf(true, ["cancelled"])).toBe("preparing");
+    expect(campaignStateOf(true, [])).toBe("preparing");
   });
 });

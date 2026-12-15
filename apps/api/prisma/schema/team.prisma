@@ -16,3 +16,88 @@ model TeamRole {
   @@index([role])
   @@map("team_roles")
 }
+
+enum PlanStatus {
+  /// Written by the Strategist; the person can still edit it. Nothing runs.
+  draft
+  /// The person approved it: its lines became tasks.
+  approved
+
+  @@map("plan_status")
+}
+
+enum TaskStatus {
+  /// Ready to run.
+  queued
+  /// Starts when the task it waits for is approved.
+  waiting
+  working
+  in_review
+  approved
+  changes_requested
+  failed
+  cancelled
+
+  @@map("task_status")
+}
+
+/// A campaign's plan (docs/features/plan-and-tasks.md): the Strategist's task list. One per
+/// campaign. While it is a draft its lines are JSON the person edits (checked by
+/// modules/core/team/domain/plan-rules.ts); approving it creates the tasks. Never logged.
+model CampaignPlan {
+  id           String     @id @default(uuid()) @db.Uuid
+  campaignId   String     @unique @map("campaign_id") @db.Uuid
+  workspaceId  String     @map("workspace_id") @db.Uuid
+  status       PlanStatus @default(draft)
+  /// The plan's lines while it is a draft; empty once approved (the tasks carry them).
+  lines        Json
+  /// The AI credits writing it used, every attempt counted.
+  credits      Int        @default(0)
+  createdAt    DateTime   @map("created_at")
+  /// Null once the person is deleted.
+  createdById  String?    @map("created_by_id") @db.Uuid
+  approvedAt   DateTime?  @map("approved_at")
+  approvedById String?    @map("approved_by_id") @db.Uuid
+
+  campaign   Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy  User?          @relation("PlanAskedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy User?          @relation("PlanApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  tasks      CampaignTask[]
+
+  @@index([workspaceId])
+  @@map("campaign_plans")
+}
+
+/// A task (docs/features/plan-and-tasks.md): one piece of work for one role, created when a plan
+/// is approved. It ends as a draft the person reviews.
+model CampaignTask {
+  id          String     @id @default(uuid()) @db.Uuid
+  planId      String     @map("plan_id") @db.Uuid
+  campaignId  String     @map("campaign_id") @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  /// A role id from the registry (modules/core/team/domain/roles.ts).
+  role        String
+  /// What to make, as the plan said and the person left it.
+  what        String
+  /// The brief products it is about. Not foreign keys: a product may be removed from the brief later.
+  productIds  String[]   @map("product_ids") @db.Uuid
+  /// The task whose approved draft this one starts from. Null: it waits for nothing.
+  waitsForId  String?    @map("waits_for_id") @db.Uuid
+  /// Its place in the plan.
+  position    Int
+  status      TaskStatus
+  createdAt   DateTime   @map("created_at")
+  updatedAt   DateTime   @map("updated_at")
+
+  plan      CampaignPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  campaign  Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  waitsFor  CampaignTask?  @relation("TaskWaitsFor", fields: [waitsForId], references: [id], onDelete: SetNull)
+  waitedBy  CampaignTask[] @relation("TaskWaitsFor")
+
+  @@index([campaignId, position])
+  @@index([workspaceId, status])
+  @@index([status, updatedAt])
+  @@map("campaign_tasks")
+}
