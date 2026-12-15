@@ -23,7 +23,7 @@
  *   <!-- /code-map -->
  */
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -49,7 +49,10 @@ const USED = [
 ];
 
 const read = (path) => readFileSync(join(ROOT, path), "utf8").replace(/\r\n/g, "\n");
-const tracked = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).split("\n").filter(Boolean);
+// Tracked and new files; one deleted and not committed yet is still listed by git, so it is left out here.
+const tracked = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 })
+  .split("\n")
+  .filter((file) => file && existsSync(join(ROOT, file)));
 
 /** The Prisma models, by the name the client uses (`aiCall` → `AiCall`). */
 const models = new Map(

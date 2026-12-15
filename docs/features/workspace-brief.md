@@ -1,7 +1,7 @@
 # Workspace brief
 
 **Apps:** api, dashboard, admin
-**Status:** built 2026-12-14 (plan 08, section 6, step 3), behind `workspace_brief`. Nothing reads the compiled brief yet: the chat starts using it with campaigns (plan 08, step 6), which is also when `brief_incomplete` starts refusing work.
+**Status:** built 2026-12-14 (plan 08, section 6, step 3), behind `workspace_brief`. Since 2026-12-15 the campaign chat reads the compiled brief with every reply, and `brief_incomplete` refuses a new campaign and a reply until the required sections are done (ai-and-chat.md, Campaigns).
 
 ## Purpose
 

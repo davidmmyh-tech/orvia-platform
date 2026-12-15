@@ -1,7 +1,7 @@
 # Data retention
 
 **Apps:** api, admin
-**Status:** in progress. The mechanism is built, and the two older clean-up jobs run through it (2026-12-13): expired sign-ups, links and invites, and the purge of deleted accounts. Every model has its rule except chat, which is listed as owed in `RETENTION_EXEMPT` (`apps/api/src/bootstrap/retention.rules.ts`) until plan 08 moves it to campaigns. Money records are kept with no end date until the accounting period is answered (`docs/later-decisions.md`).
+**Status:** in progress. The mechanism is built, and the two older clean-up jobs run through it (2026-12-13): expired sign-ups, links and invites, and the purge of deleted accounts. Every model has its rule; chat got its own with campaigns (2026-12-15: messages 12 months, ai-and-chat.md), so `RETENTION_EXEMPT` (`apps/api/src/bootstrap/retention.rules.ts`) is empty. Money records are kept with no end date until the accounting period is answered (`docs/later-decisions.md`).
 
 ## Purpose
 

@@ -38,7 +38,7 @@ To rate a new kind of output: add its value to `OutputKind`, a method like `rate
 
 | Page | Path | Who may open it |
 | --- | --- | --- |
-| Chat (the buttons under each reply) | dashboard `/w/{workspaceId}/chat` | whoever can open the workspace |
+| Chat (the buttons under each reply) | dashboard `/w/{workspaceId}/campaigns/{campaignId}` | whoever can open the workspace |
 | AI feedback | admin `/ai/feedback` (`?item=` opens one) | staff; reached from the AI page, which is for `admin` |
 
 | Endpoint | operationId | Who may call it |

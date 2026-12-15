@@ -48,3 +48,7 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | Telling the customer when a gift is taken back | Nobody is told; the limit or balance just drops | If taking back is used for more than fixing a mistake | 2026-12-14 |
 | A list of all gifts across accounts in the admin | Each account's page lists its own; every gift is an audit event | When gifts are given often enough to want totals | 2026-12-14 |
 | Scanning uploads for malware | Not done: only images are taken, read from their content and re-encoded | If other file types are ever taken | 2026-12-14 |
+| Letting staff change how many messages the team reads whole (8) and the summary's length (300 words) | Constants in `campaign-rules.ts`; plan 08 calls them settings | When real chats show the numbers are wrong | 2026-12-15 |
+| Admin numbers by campaign: replies and credits per campaign | Each campaign keeps its own total, shown to its workspace; the admin's AI page counts replies by provider and calls by model | With the numbers by role (plan 08, step 7) | 2026-12-15 |
+| Paging the campaigns list, and archiving a finished campaign | The newest 100, no archive | When a workspace passes a few dozen campaigns | 2026-12-15 |
+| Renaming a campaign or changing its goal | Fixed when it starts; the summary can be corrected | If people ask for it | 2026-12-15 |
