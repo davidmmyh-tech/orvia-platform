@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { meAccount, meUsage } from "@/test/me-fixtures";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
-import { ChatPage } from "./chat.page";
+import { type ChatAccess, ChatPage } from "./chat.page";
 
 const base = "/v1/workspaces/w1/chat/conversations";
 const conversation = {
@@ -33,10 +33,14 @@ const reply = message({
 const sse = (...events: [string, object][]) =>
   events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join("");
 
-const page = (conversationId: string | null = "c1", account = meAccount()) =>
+const open: ChatAccess = { replies: "open", briefReady: true, pictures: false, maxPictures: 4 };
+const withPictures: ChatAccess = { ...open, pictures: true };
+const empty = () => ok({ conversation, messages: [] });
+
+const page = (access: ChatAccess = open, account = meAccount()) =>
   renderWithRouter(
-    <ChatPage workspaceId="w1" conversationId={conversationId} account={account} />,
-    "/w/w1/chat",
+    <ChatPage workspaceId="w1" conversationId="c1" account={account} access={access} />,
+    "/w/w1/campaigns/k1",
   );
 
 const libraryFile = (id: string) => ({
@@ -57,7 +61,6 @@ const libraryFile = (id: string) => ({
 });
 const library = (...ids: string[]) =>
   ok({ items: ids.map(libraryFile), total: ids.length, page: 1, pageSize: 50, workspaceBytes: 0, canManage: true });
-const withPictures = { replies: "open", pictures: true, maxPictures: 4 };
 
 describe("ChatPage", () => {
   afterEach(() => {
@@ -71,7 +74,6 @@ describe("ChatPage", () => {
       const saved = message({ id: "m9", content: "Which sells better?", pictures: [{ fileId: "tote", name: "tote.jpg" }, { fileId: "mug", name: "mug.jpg" }] });
       const messages: object[] = [];
       mockApi({
-        [`GET ${base}`]: () => ok({ ...withPictures, conversations: [conversation] }),
         [`GET ${base}/c1`]: () => ok({ conversation, messages }),
         "GET /v1/workspaces/w1/files": () => library("tote", "mug"),
         [`POST ${base}/c1/messages`]: async (request) => {
@@ -82,7 +84,7 @@ describe("ChatPage", () => {
         [`POST ${base}/c1/reply`]: () => ({ status: 200, raw: sse(["done", reply]) }),
         "GET /v1/me": () => apiError(401, "unauthorized"),
       });
-      await page();
+      await page(withPictures);
       fireEvent.click(await screen.findByRole("button", { name: "Add pictures" }));
       fireEvent.click(await screen.findByRole("checkbox", { name: "tote.jpg" }));
       fireEvent.click(await screen.findByRole("checkbox", { name: "mug.jpg" }));
@@ -107,12 +109,11 @@ describe("ChatPage", () => {
 
     it("a message the API refuses comes back to the composer, with its pictures and the reason", async () => {
       mockApi({
-        [`GET ${base}`]: () => ok({ ...withPictures, conversations: [conversation] }),
         [`GET ${base}/c1`]: () => ok({ conversation, messages: [] }),
         "GET /v1/workspaces/w1/files": () => library("tote"),
         [`POST ${base}/c1/messages`]: () => apiError(409, "chat_pictures_unsupported"),
       });
-      await page();
+      await page(withPictures);
       fireEvent.click(await screen.findByRole("button", { name: "Add pictures" }));
       fireEvent.click(await screen.findByRole("checkbox", { name: "tote.jpg" }));
       fireEvent.click(screen.getByRole("button", { name: "Add 1 picture" }));
@@ -125,16 +126,14 @@ describe("ChatPage", () => {
 
     it("a picture deleted since shows as removed", async () => {
       mockApi({
-        [`GET ${base}`]: () => ok({ ...withPictures, conversations: [conversation] }),
         [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({ pictures: [{ fileId: null, name: null }] })] }),
       });
-      await page();
+      await page(withPictures);
       expect(await screen.findByRole("img", { name: "Picture removed" })).toBeInTheDocument();
     });
 
     it("no button to add pictures while the model reads none", async () => {
       mockApi({
-        [`GET ${base}`]: () => ok({ replies: "open", pictures: false, maxPictures: 4, conversations: [conversation] }),
         [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({})] }),
       });
       await page();
@@ -143,24 +142,52 @@ describe("ChatPage", () => {
     });
   });
 
-  it("lists the conversations and shows the open one, with the credits each reply used", async () => {
+  it("shows the messages, with the credits each reply used", async () => {
     mockApi({
-      [`GET ${base}`]: () => ok({ replies: "open", conversations: [conversation] }),
       [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({}), reply] }),
     });
     await page();
-    expect(await screen.findByRole("link", { name: "Spring ideas" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
     expect(await screen.findByText("ideas")).toBeInTheDocument();
     expect(screen.getByText("Credits used: 3")).toBeInTheDocument();
+  });
+
+  it("an empty chat offers ways to start, which fill the composer", async () => {
+    mockApi({ [`GET ${base}/c1`]: empty });
+    await page();
+    expect(await screen.findByText("Where should your team start?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "A caption for a new product" }));
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+      "A caption for a new product",
+    );
+  });
+
+  it("says when the messages did not load, and reads them again on request", async () => {
+    let fail = true;
+    mockApi({
+      [`GET ${base}/c1`]: () =>
+        fail ? apiError(403, "forbidden") : ok({ conversation, messages: [message({})] }),
+    });
+    await page();
+    expect(await screen.findByText("The messages did not load.")).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Ideas for spring?")).toBeInTheDocument();
+  });
+
+  it("waits for the workspace's brief: the composer is off, and managers get the way to prepare it", async () => {
+    mockApi({ [`GET ${base}/c1`]: empty });
+    await page({ ...open, briefReady: false });
+    expect(await screen.findByText(/Finish preparing this workspace first/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Prepare the workspace" })).toHaveAttribute(
+      "href",
+      "/w/w1/brief",
+    );
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeDisabled();
   });
 
   it("sends with Enter, streams the reply as it is written, then shows it saved", async () => {
     let saved = [message({})];
     const requests = mockApi({
-      [`GET ${base}`]: () => ok({ replies: "open", conversations: [conversation] }),
       [`GET ${base}/c1`]: () => ok({ conversation, messages: saved }),
       [`POST ${base}/c1/messages`]: () => ok(message({ id: "m3", content: "More" }), 201),
       [`POST ${base}/c1/reply`]: () => {
@@ -192,42 +219,46 @@ describe("ChatPage", () => {
     expect(box).toHaveValue("");
   });
 
-  it("starts a conversation from a new chat and opens it", async () => {
+  it("tells the page after an exchange, so what it shows beside the chat is read again", async () => {
+    const onExchange = vi.fn();
     mockApi({
-      [`GET ${base}`]: () => ok({ replies: "open", conversations: [] }),
-      [`POST ${base}`]: () => ok(conversation, 201),
-      [`POST ${base}/c1/reply`]: () => ({ status: 200, raw: sse(["done", reply]) }),
       [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({}), reply] }),
+      [`POST ${base}/c1/messages`]: () => ok(message({ id: "m3", content: "More" }), 201),
+      [`POST ${base}/c1/reply`]: () => ({ status: 200, raw: sse(["done", reply]) }),
       "GET /v1/auth/me": () => ok({}),
     });
-    const { router } = await page(null);
-    expect(await screen.findByText("What should your team work on?")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
-      target: { value: "Ideas for spring?" },
-    });
+    await renderWithRouter(
+      <ChatPage
+        workspaceId="w1"
+        conversationId="c1"
+        account={meAccount()}
+        access={open}
+        onExchange={onExchange}
+      />,
+      "/w/w1/campaigns/k1",
+    );
+    const box = await screen.findByRole("textbox", { name: "Message" });
+    fireEvent.change(box, { target: { value: "More" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(router.state.location.search).toEqual({ c: "c1" }));
+    await waitFor(() => expect(onExchange).toHaveBeenCalled());
   });
 
-  it("shows a refusal, and keeps conversations readable while chat is closed", async () => {
+  it("shows a refusal, and keeps the chat readable while chat is closed", async () => {
     mockApi({
-      [`GET ${base}`]: () => ok({ replies: "closed", conversations: [conversation] }),
       [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({})] }),
     });
-    await page();
+    await page({ ...open, replies: "closed" });
     expect(await screen.findByText("Ideas for spring?")).toBeInTheDocument();
     expect(await screen.findByText("Chat isn't open yet.")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Message" })).toBeDisabled();
   });
 
   it("says when credits are used up, offering the owner more", async () => {
-    mockApi({
-      [`GET ${base}`]: () => ok({ replies: "open", conversations: [] }),
-    });
-    const empty = meUsage({
+    mockApi({ [`GET ${base}/c1`]: empty });
+    const usedUp = meUsage({
       credits: { unlimited: false, allowance: 100, monthly: 0, packs: 0, nextResetAt: null },
     });
-    await page(null, meAccount({ usage: empty }));
+    await page(open, meAccount({ usage: usedUp }));
     expect(await screen.findByText("Your AI credits are used up.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Buy more" })).toHaveAttribute(
       "href",
@@ -238,7 +269,6 @@ describe("ChatPage", () => {
 
   it("shows why sending was refused", async () => {
     mockApi({
-      [`GET ${base}`]: () => ok({ replies: "open", conversations: [conversation] }),
       [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({})] }),
       [`POST ${base}/c1/messages`]: () => apiError(403, "credits_exhausted"),
     });
@@ -251,9 +281,9 @@ describe("ChatPage", () => {
 
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
-    mockApi({ [`GET ${base}`]: () => ok({ replies: "open", conversations: [] }) });
-    await page(null);
-    expect(await screen.findByText("على ماذا يعمل فريقك؟")).toBeInTheDocument();
+    mockApi({ [`GET ${base}/c1`]: empty });
+    await page();
+    expect(await screen.findByText("من أين يبدأ فريقك؟")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "رسالة" })).toBeInTheDocument();
   });
 });

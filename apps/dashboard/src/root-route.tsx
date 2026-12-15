@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { Files, House, Inbox, MessagesSquare, Palette, Store } from "lucide-react";
+import { Files, House, Inbox, Megaphone, Palette, Store } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -36,7 +36,7 @@ export const rootRoute = createRootRoute({ component: Outlet });
 
 /**
  * The signed-in layout (design/UserDashboard.dc.html): a top bar with the workspace being worked
- * in, the account's AI credits left and the light/dark switch, a side bar with the work (home, chat, approvals), and the person's menu at its foot, which also
+ * in, the account's AI credits left and the light/dark switch, a side bar with the work (home, campaigns, approvals), and the person's menu at its foot, which also
  * holds managing the account: Members and Workspaces for the owner and admins of the workspace's
  * account, its settings for its owner.
  */
@@ -57,8 +57,8 @@ function AppShell() {
   const briefOpen = useFlag("workspace_brief");
   // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
   const brandOpen = useFlag("brand_assets");
-  // The chat is a workspace of its own: it fills the space beside the side bar, edge to edge.
-  const flush = /^\/w\/[^/]+\/chat\/?$/.test(pathname) && !suspension;
+  // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
+  const flush = /^\/w\/[^/]+\/campaigns\/[^/]+\/?$/.test(pathname) && !suspension;
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -107,13 +107,12 @@ function AppShell() {
           )}
           {workspaceId && (
             <Link
-              to="/w/$workspaceId/chat"
+              to="/w/$workspaceId/campaigns"
               params={{ workspaceId }}
-              search={{}}
               className={sideNavLinkClassName}
             >
-              <MessagesSquare aria-hidden />
-              {t("nav.chat")}
+              <Megaphone aria-hidden />
+              {t("nav.campaigns")}
             </Link>
           )}
           {workspaceId && briefOpen && (

@@ -1,28 +1,13 @@
 import { errorKeyOf } from "@orvia/api-client/form";
 import { LogoTile } from "@orvia/brand";
+import { Loader } from "@orvia/ui/app/loader";
 import { formatNumber } from "@orvia/content";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@orvia/ui/ui/dropdown-menu";
 import { Textarea } from "@orvia/ui/ui/textarea";
 import { cn } from "@orvia/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowUp, History, ImagePlus, MessageSquarePlus, Square, Trash2 } from "lucide-react";
+import { ArrowUp, ImagePlus, Square } from "lucide-react";
 import {
   type ClipboardEvent,
   type DragEvent,
@@ -41,30 +26,45 @@ import { useUploadPictures } from "@/lib/files/use-file-library";
 import { useT } from "@/lib/i18n";
 import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
-import type { ChatMessage, ChatPicture } from "../../shared/chat.service";
+import type { ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
 import { useChat } from "./use-chat";
 
 type Account = Me["accounts"][number];
 
+/** What the composer needs to know before a message is written; the campaign page reads it with its list. */
+export interface ChatAccess {
+  /** Whether the team can reply now. Undefined while it is read. */
+  replies: ChatReplies | undefined;
+  /** The workspace's brief is complete: until it is, no reply is written. */
+  briefReady: boolean;
+  /** The model in use reads pictures. */
+  pictures: boolean;
+  maxPictures: number;
+}
+
 /**
- * The workspace chat (ai-and-chat.md), laid out like the usual chat tools and edge to edge in the
- * shell (`flush`): conversations in a second side bar (a menu on a phone), the open one on the
+ * A campaign's chat (ai-and-chat.md), filling the space its page gives it: the messages on the
  * page's ground, the composer at the foot. UI only; see useChat.
  */
 export function ChatPage({
   workspaceId,
   conversationId,
   account,
+  access,
+  onExchange,
   replyActions,
 }: {
   workspaceId: string;
-  conversationId: string | null;
+  conversationId: string;
   account: Account;
+  access: ChatAccess;
+  /** A message was sent or a reply ended: what the page shows beside the chat may have changed. */
+  onExchange?: () => void;
   /** What a person can do with a saved reply, shown under it (rating it: reply-feedback). */
   replyActions?: (message: ChatMessage, conversationId: string) => ReactNode;
 }) {
   const { t } = useT();
-  const chat = useChat(workspaceId, conversationId);
+  const chat = useChat(workspaceId, conversationId, onExchange);
   // What is being written; a starter fills it, and the person sends it when it reads right.
   const [text, setText] = useState("");
   // The pictures added to the message being written: files of the workspace, by id.
@@ -74,11 +74,10 @@ export function ChatPage({
     setText(starter);
     composer.current?.focus();
   };
-  const conversations = chat.list.data?.conversations ?? [];
-  const replies = chat.list.data?.replies;
+  const { replies } = access;
   const left = creditsLeft(account);
   const outOfCredits = left === 0;
-  const canWrite = replies === "open" && !outOfCredits;
+  const canWrite = replies === "open" && access.briefReady && !outOfCredits;
   const send = (content: string) => {
     const sent = pictures;
     setText("");
@@ -90,7 +89,7 @@ export function ChatPage({
       setPictures(sent);
     });
   };
-  const messages = conversationId ? (chat.conversation.data?.messages ?? []) : [];
+  const messages = chat.conversation.data?.messages ?? [];
   const last = messages.at(-1);
   const failedLast = last?.role === "assistant" && last.status === "failed";
   // The person's message shows at once; the saved one takes its place once it is read back.
@@ -100,109 +99,21 @@ export function ChatPage({
     .some((m) => m.role === "user" && m.content === chat.draft?.content);
 
   return (
-    <div className="flex min-h-96 flex-1 lg:min-h-0">
-      <aside className="hidden w-64 shrink-0 flex-col gap-3 border-e bg-card p-3 md:flex">
-        <Button asChild variant="outline" className="justify-start">
-          <Link to="/w/$workspaceId/chat" params={{ workspaceId }} search={{}}>
-            <MessageSquarePlus aria-hidden />
-            {t("chat.new")}
-          </Link>
-        </Button>
-        <nav aria-label={t("chat.conversations")} className="min-h-0 flex-1 overflow-y-auto">
-          <p className="px-3 pb-1 text-[13px] font-medium text-muted-foreground">
-            {t("chat.conversations")}
-          </p>
-          {chat.list.data && conversations.length === 0 && (
-            <p className="px-3 py-1 text-[13px] text-muted-foreground">{t("chat.none")}</p>
-          )}
-          <ul className="space-y-0.5">
-            {conversations.map((c) => (
-              <li key={c.id}>
-                <Link
-                  to="/w/$workspaceId/chat"
-                  params={{ workspaceId }}
-                  search={{ c: c.id }}
-                  aria-current={c.id === conversationId ? "page" : undefined}
-                  title={c.title}
-                  className={cn(
-                    "flex min-h-10 items-center rounded-lg px-3 text-sm text-muted-foreground outline-none hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary",
-                    c.id === conversationId &&
-                      "bg-nav-active font-medium text-nav-active-foreground hover:bg-nav-active hover:text-nav-active-foreground",
-                  )}
-                >
-                  <span className="truncate" dir="auto">
-                    {c.title}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </aside>
-
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-14 items-center justify-between gap-2 border-b px-4 lg:px-8">
-          <h1 className="truncate text-base font-semibold" dir="auto">
-            {chat.conversation.data?.conversation.title ?? t("chat.title")}
-          </h1>
-          <div className="flex shrink-0 items-center gap-1">
-            {/* On a phone the side list is a menu, and a new chat an icon, so the title keeps its room. */}
-            {conversations.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="md:hidden"
-                    aria-label={t("chat.conversations")}
-                  >
-                    <History aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto"
-                >
-                  {conversations.map((c) => (
-                    <DropdownMenuItem key={c.id} asChild>
-                      <Link
-                        to="/w/$workspaceId/chat"
-                        params={{ workspaceId }}
-                        search={{ c: c.id }}
-                        className={cn(c.id === conversationId && "font-semibold text-brand-text")}
-                      >
-                        <span className="truncate" dir="auto">
-                          {c.title}
-                        </span>
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            <Button
-              asChild
-              variant="ghost"
-              size="icon-sm"
-              className="md:hidden"
-              aria-label={t("chat.new")}
-            >
-              <Link to="/w/$workspaceId/chat" params={{ workspaceId }} search={{}}>
-                <MessageSquarePlus aria-hidden />
-              </Link>
-            </Button>
-            {conversationId && chat.conversation.data && (
-              <DeleteConversation onDelete={() => chat.remove.mutate(conversationId)} />
-            )}
-          </div>
-        </header>
-
+    <section className="flex min-h-96 min-w-0 flex-1 flex-col lg:min-h-0">
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8" aria-live="polite">
           <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
-            {conversationId && chat.conversation.isError && (
-              <p className="text-muted-foreground">{t("chat.notFound")}</p>
+            {chat.conversation.isPending && <Loader className="my-auto" />}
+            {chat.conversation.isError && (
+              <Alert variant="destructive">
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  {t("chat.loadFailed")}
+                  <Button variant="outline" size="sm" onClick={() => void chat.conversation.refetch()}>
+                    {t("chat.retry")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
             )}
-            {!conversationId && !chat.draft && (
+            {chat.conversation.data && messages.length === 0 && !chat.draft && (
               <div className="my-auto flex flex-col items-center gap-3 py-8 text-center">
                 <LogoTile size={44} decorative />
                 <h2 className="font-display text-2xl font-semibold">{t("chat.empty.title")}</h2>
@@ -230,7 +141,7 @@ export function ChatPage({
                 key={m.id}
                 workspaceId={workspaceId}
                 message={m}
-                actions={conversationId ? replyActions?.(m, conversationId) : undefined}
+                actions={replyActions?.(m, conversationId)}
               />
             ))}
             {chat.draft && !draftSaved && (
@@ -274,7 +185,21 @@ export function ChatPage({
               <AlertDescription>{t("chat.unavailable")}</AlertDescription>
             </Alert>
           )}
-          {replies === "open" && outOfCredits && (
+          {replies === "open" && !access.briefReady && (
+            <Alert>
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                {t("error.brief_incomplete")}
+                {account.role !== "member" && (
+                  <Button asChild size="sm">
+                    <Link to="/w/$workspaceId/brief" params={{ workspaceId }}>
+                      {t("chat.prepare")}
+                    </Link>
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+          {replies === "open" && access.briefReady && outOfCredits && (
             <Alert>
               <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                 {t("chat.noCredits")}
@@ -299,10 +224,10 @@ export function ChatPage({
             pictures={pictures}
             onPictures={setPictures}
             attach={
-              canWrite && chat.list.data?.pictures
+              canWrite && access.pictures
                 ? {
                     workspaceId,
-                    max: chat.list.data.maxPictures,
+                    max: access.maxPictures,
                     leftBytes: storageUse(account).leftBytes,
                     // The API's rule: the account's owner and admins upload; a member chooses from the files.
                     canUpload: account.role !== "member",
@@ -316,8 +241,7 @@ export function ChatPage({
             onStop={chat.stop}
           />
         </div>
-      </section>
-    </div>
+    </section>
   );
 }
 
@@ -612,39 +536,5 @@ function Composer({
       />
     )}
     </>
-  );
-}
-
-function DeleteConversation({ onDelete }: { onDelete: () => void }) {
-  const { t } = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={t("chat.delete")}>
-          <Trash2 aria-hidden />
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("chat.delete.title")}</DialogTitle>
-          <DialogDescription>{t("chat.delete.body")}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">{t("chat.cancel")}</Button>
-          </DialogClose>
-          <Button
-            variant="destructive"
-            onClick={() => {
-              setOpen(false);
-              onDelete();
-            }}
-          >
-            {t("chat.delete.confirm")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -1,16 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { meQuery } from "@/lib/session";
-import { conversationQuery, conversationsQuery } from "../../shared/chat-queries";
-import {
-  type ChatPicture,
-  deleteConversation,
-  sendMessage,
-  startConversation,
-  streamReply,
-} from "../../shared/chat.service";
+import { conversationQuery } from "../../shared/chat-queries";
+import { type ChatPicture, sendMessage, streamReply } from "../../shared/chat.service";
 
 /** The person's message, shown at once while it is saved and answered. */
 export interface Draft {
@@ -20,17 +13,13 @@ export interface Draft {
 }
 
 /**
- * The chat of a workspace (ai-and-chat.md): its conversations, the open one, and sending. A message
- * is saved, then its reply streams in; Stop ends the reply, and what was written is kept. No markup.
+ * A campaign's chat (ai-and-chat.md): its messages, and sending. A message is saved, then its reply
+ * streams in; Stop ends the reply, and what was written is kept. `onExchange` runs after each, for
+ * what the page shows beside the chat (the campaign's summary and credits). No markup.
  */
-export function useChat(workspaceId: string, conversationId: string | null) {
+export function useChat(workspaceId: string, conversationId: string, onExchange?: () => void) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const list = useQuery(conversationsQuery(workspaceId));
-  const conversation = useQuery({
-    ...conversationQuery(workspaceId, conversationId ?? ""),
-    enabled: conversationId !== null,
-  });
+  const conversation = useQuery(conversationQuery(workspaceId, conversationId));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [reply, setReply] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,11 +31,10 @@ export function useChat(workspaceId: string, conversationId: string | null) {
   // Each reply run's number: a run's late clean-up never clears a newer message.
   const run = useRef(0);
 
-  const refresh = async (id: string | null) => {
+  const refresh = async (id: string) => {
+    onExchange?.();
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: conversationsQuery(workspaceId).queryKey }),
-      id &&
-        queryClient.invalidateQueries({ queryKey: conversationQuery(workspaceId, id).queryKey }),
+      queryClient.invalidateQueries({ queryKey: conversationQuery(workspaceId, id).queryKey }),
       // The credits left, in the top bar.
       queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
     ]);
@@ -87,18 +75,8 @@ export function useChat(workspaceId: string, conversationId: string | null) {
       setDraft({ content, pictures });
       const fileIds = pictures.flatMap((picture) => (picture.fileId ? [picture.fileId] : []));
       try {
-        if (conversationId) {
-          await sendMessage(workspaceId, conversationId, content, fileIds);
-          return conversationId;
-        }
-        const started = await startConversation(workspaceId, content, fileIds);
-        await queryClient.invalidateQueries({ queryKey: conversationsQuery(workspaceId).queryKey });
-        await navigate({
-          to: "/w/$workspaceId/chat",
-          params: { workspaceId },
-          search: { c: started.id },
-        });
-        return started.id;
+        await sendMessage(workspaceId, conversationId, content, fileIds);
+        return conversationId;
       } catch (caught) {
         setDraft(null);
         throw caught;
@@ -109,17 +87,7 @@ export function useChat(workspaceId: string, conversationId: string | null) {
     onError: (caught) => setError(caught instanceof ApiError ? caught.errorCode : "unknown"),
   });
 
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteConversation(workspaceId, id),
-    onSuccess: async (_, id) => {
-      await queryClient.invalidateQueries({ queryKey: conversationsQuery(workspaceId).queryKey });
-      if (id === conversationId)
-        await navigate({ to: "/w/$workspaceId/chat", params: { workspaceId }, search: {} });
-    },
-  });
-
   return {
-    list,
     conversation,
     /** The person's message while it is saved and answered. */
     draft,
@@ -138,8 +106,7 @@ export function useChat(workspaceId: string, conversationId: string | null) {
         { onSuccess: () => onResult?.(true), onError: () => onResult?.(false) },
       ),
     /** Asks again for the reply to the last message (after one failed). */
-    retry: () => conversationId && void answer(conversationId),
+    retry: () => void answer(conversationId),
     stop: () => stop.current?.abort(),
-    remove,
   };
 }

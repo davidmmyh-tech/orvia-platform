@@ -1,2 +1,3 @@
 /** Public surface of the chat module. Other code imports only from here. */
-export { chatRoutes } from "./routes";
+export { type ChatAccess, ChatPage } from "./features/conversation/chat.page";
+export { ReplyFeedback } from "./features/reply-feedback/reply-feedback";

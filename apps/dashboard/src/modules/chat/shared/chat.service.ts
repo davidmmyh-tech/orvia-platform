@@ -3,8 +3,7 @@ import { api, unwrap } from "@/lib/api";
 
 /** API calls of the chat module. Hooks and queries call these, never `api` directly. */
 
-export type ChatList = components["schemas"]["ChatListDto"];
-export type ChatConversation = components["schemas"]["ChatConversationDto"];
+export type ChatReplies = components["schemas"]["ChatReplies"];
 export type ChatDetail = components["schemas"]["ChatConversationDetailDto"];
 export type ChatMessage = components["schemas"]["ChatMessageDto"];
 export type ChatPicture = components["schemas"]["ChatPictureDto"];
@@ -16,22 +15,9 @@ export type FeedbackReason = components["schemas"]["FeedbackReason"];
 const bodyOf = (content: string, fileIds: string[]) =>
   fileIds.length > 0 ? { content, fileIds } : { content };
 
-const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 const inConversation = (workspaceId: string, conversationId: string) => ({
   params: { path: { workspaceId, conversationId } },
 });
-
-export async function listConversations(
-  workspaceId: string,
-  signal?: AbortSignal,
-): Promise<ChatList> {
-  return unwrap(
-    await api.GET("/v1/workspaces/{workspaceId}/chat/conversations", {
-      ...at(workspaceId),
-      signal,
-    }),
-  );
-}
 
 export async function getConversation(
   workspaceId: string,
@@ -46,20 +32,6 @@ export async function getConversation(
   );
 }
 
-/** A new conversation with its first message. */
-export async function startConversation(
-  workspaceId: string,
-  content: string,
-  fileIds: string[] = [],
-): Promise<ChatConversation> {
-  return unwrap(
-    await api.POST("/v1/workspaces/{workspaceId}/chat/conversations", {
-      ...at(workspaceId),
-      body: bodyOf(content, fileIds),
-    }),
-  );
-}
-
 export async function sendMessage(
   workspaceId: string,
   conversationId: string,
@@ -70,17 +42,6 @@ export async function sendMessage(
     await api.POST("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages", {
       ...inConversation(workspaceId, conversationId),
       body: bodyOf(content, fileIds),
-    }),
-  );
-}
-
-export async function deleteConversation(
-  workspaceId: string,
-  conversationId: string,
-): Promise<void> {
-  unwrap(
-    await api.DELETE("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}", {
-      ...inConversation(workspaceId, conversationId),
     }),
   );
 }

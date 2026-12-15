@@ -10,6 +10,7 @@ import { brandMessages } from "@/modules/brand/messages";
 import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
+import { campaignsMessages } from "@/modules/campaigns/messages";
 import { chatMessages } from "@/modules/chat/messages";
 import { libraryMessages } from "./files/library-messages";
 
@@ -24,7 +25,7 @@ const navMessages = defineMessages("nav", {
     label: "Main",
     home: "Home",
     approvals: "Approvals",
-    chat: "Chat",
+    campaigns: "Campaigns",
     brief: "Your business",
     brand: "Your brand",
     files: "Files",
@@ -59,7 +60,7 @@ const navMessages = defineMessages("nav", {
     label: "الرئيسية",
     home: "الرئيسية",
     approvals: "الموافقات",
-    chat: "المحادثة",
+    campaigns: "الحملات",
     brief: "نشاطك",
     brand: "علامتك",
     files: "الملفات",
@@ -164,6 +165,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   libraryMessages,
   accountMessages,
   approvalsMessages,
+  campaignsMessages,
   chatMessages,
   authMessages,
   billingMessages,

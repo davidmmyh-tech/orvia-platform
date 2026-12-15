@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { API_PORT } from "./env";
 import { emailTo, linkIn } from "./outbox";
 
 export const PASSWORD = "test-owner-password-1";
@@ -92,4 +93,52 @@ export const MENU_LABELS = MENU;
 export async function goFromMenu(page: Page, item: string, locale: "en" | "ar" = "en"): Promise<void> {
   await openUserMenu(page, locale);
   await page.getByRole("menuitem", { name: item }).click();
+}
+
+/**
+ * Prepares the open workspace (docs/features/workspace-brief.md) through the API, as the signed-in
+ * owner: the four required sections, so campaigns can start. The preparation screen itself is
+ * brief.spec.ts's subject.
+ */
+export async function prepareWorkspace(page: Page): Promise<void> {
+  const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  const refused = await page.evaluate(
+    async ({ brief }) => {
+      await fetch(new URL("/v1/csrf", brief), { credentials: "include" });
+      const token = decodeURIComponent(/(?:^|; )orvia_csrf=([^;]+)/.exec(document.cookie)?.[1] ?? "");
+      const send = async (method: string, path: string, body: object) => {
+        const response = await fetch(`${brief}${path}`, {
+          method,
+          credentials: "include",
+          headers: { "content-type": "application/json", "x-csrf-token": token },
+          body: JSON.stringify(body),
+        });
+        return response.ok ? [] : [`${method} ${path}: ${response.status}`];
+      };
+      return [
+        ...(await send("PUT", "/business", { offer: "Handmade leather bags", category: "handmade", sellsVia: ["social_pages"], customersIn: "Cairo" })),
+        ...(await send("PUT", "/audience", { who: "Gift buyers", why: "A gift that lasts", language: "both", dialect: "egyptian" })),
+        ...(await send("PUT", "/voice", { tones: ["warm", "premium"], wordsToUse: [], wordsToAvoid: [], emoji: "few", sample: null })),
+        ...(await send("POST", "/products", { name: "Classic tote", description: "A large leather tote", difference: "Stitched by hand", isKey: true })),
+      ];
+    },
+    { brief: `http://localhost:${API_PORT}/v1/workspaces/${workspaceId}/brief` },
+  );
+  expect(refused).toEqual([]);
+}
+
+const CAMPAIGN = {
+  en: { nav: "Campaigns", open: "New campaign", goal: "The goal", submit: "Start campaign" },
+  ar: { nav: "الحملات", open: "حملة جديدة", goal: "الهدف", submit: "ابدأ الحملة" },
+};
+
+/** Prepares the open workspace and starts a campaign from `goal`: the campaign's page is open, its chat empty. */
+export async function startCampaign(page: Page, goal: string, locale: "en" | "ar" = "en"): Promise<void> {
+  const labels = CAMPAIGN[locale];
+  await prepareWorkspace(page);
+  await page.getByRole("link", { name: labels.nav, exact: true }).click();
+  await page.getByRole("button", { name: labels.open }).click();
+  await page.getByRole("dialog").getByLabel(labels.goal).fill(goal);
+  await page.getByRole("dialog").getByRole("button", { name: labels.submit }).click();
+  await expect(page).toHaveURL(/\/campaigns\/[0-9a-f-]{36}$/);
 }
