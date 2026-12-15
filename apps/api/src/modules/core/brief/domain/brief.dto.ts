@@ -55,6 +55,12 @@ export class BriefBusinessDto {
   @Matches(NOT_BLANK)
   @MaxLength(BRIEF_CAPS.customersIn)
   customersIn: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: BRIEF_CAPS.sendTo, description: "Where a campaign sends people to buy: a store link, a shop address, a marketplace page. Null or empty: the team asks when a campaign needs it.", example: "https://testbusiness1.example/shop" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(BRIEF_CAPS.sendTo)
+  sendTo?: string | null;
 }
 
 /** 3. The audience. */

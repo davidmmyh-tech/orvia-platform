@@ -3,7 +3,10 @@ import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
-const NOT_HIRED = { hired: false, hiredAt: null, hiredByName: null };
+const NO_TASKS = { tasks: { inReview: 0, working: 0, queued: 0, waiting: 0, failed: 0 } };
+const NOT_HIRED = { hired: false, ...NO_TASKS };
+/** On the team since the workspace was made: nobody hired it. */
+const FROM_THE_START = { hired: true, ...NO_TASKS };
 
 /** docs/features/team-roles.md */
 describe("Team roles (integration)", () => {
@@ -32,46 +35,50 @@ describe("Team roles (integration)", () => {
     return { ...a, workspaceId, team: `/v1/workspaces/${workspaceId}/team` };
   }
 
-  describe("hiring", () => {
-    it("a workspace starts with no role hired; the owner hires and lets go, one role at a time", async () => {
+  describe("the team", () => {
+    it("a workspace starts with every role; the owner lets one go and hires it back", async () => {
       const a = await setUp();
       expect((await a.browser.get(a.team).expect(200)).body.data).toEqual({
         canHire: true,
         roles: [
-          { id: "strategist", ...NOT_HIRED },
-          { id: "copywriter", ...NOT_HIRED },
-          { id: "social", ...NOT_HIRED },
-          { id: "designer", ...NOT_HIRED },
+          { id: "strategist", ...FROM_THE_START },
+          { id: "copywriter", ...FROM_THE_START },
+          { id: "social", ...FROM_THE_START },
+          { id: "designer", ...FROM_THE_START },
         ],
       });
+      // Nothing is stored for a team nobody changed, and hiring a role already there changes nothing.
+      await a.browser.put(`${a.team}/roles/copywriter`).expect(200);
+      expect(await t.prisma.teamRole.count()).toBe(0);
 
-      const hired = (await a.browser.put(`${a.team}/roles/copywriter`).expect(200)).body.data;
-      expect(hired.roles[1]).toEqual({ id: "copywriter", hired: true, hiredAt: t.clock.now().toISOString(), hiredByName: "Test Owner" });
-      expect(hired.roles.filter((role: { hired: boolean }) => role.hired)).toHaveLength(1);
-
-      // Hiring again changes nothing: who hired it, and when, stay.
-      t.clock.advance(60_000);
-      const admin2 = await fx.member(a.accountId, [], "admin-1@example.test", "admin");
-      const again = (await admin2.browser.put(`${a.team}/roles/copywriter`).expect(200)).body.data;
-      expect(again.roles[1]).toEqual(hired.roles[1]);
+      const gone = (await a.browser.delete(`${a.team}/roles/copywriter`).expect(200)).body.data;
+      expect(gone.roles[1]).toEqual({ id: "copywriter", ...NOT_HIRED });
+      expect(gone.roles.filter((role: { hired: boolean }) => role.hired)).toHaveLength(3);
+      // Letting go again changes nothing.
+      await a.browser.delete(`${a.team}/roles/copywriter`).expect(200);
       expect(await t.prisma.teamRole.count()).toBe(1);
 
-      await admin2.browser.put(`${a.team}/roles/designer`).expect(200);
-      const gone = (await a.browser.delete(`${a.team}/roles/copywriter`).expect(200)).body.data;
-      expect(gone.roles.map((role: { id: string; hired: boolean }) => [role.id, role.hired])).toEqual([["strategist", false], ["copywriter", false], ["social", false], ["designer", true]]);
-      // Letting go a role not hired changes nothing.
-      await a.browser.delete(`${a.team}/roles/copywriter`).expect(200);
+      t.clock.advance(60_000);
+      const admin2 = await fx.member(a.accountId, [], "admin-1@example.test", "admin");
+      const back = (await admin2.browser.put(`${a.team}/roles/copywriter`).expect(200)).body.data;
+      // The answer says who is on the team, not who hired whom.
+      expect(back.roles[1]).toEqual({ id: "copywriter", hired: true, tasks: { inReview: 0, working: 0, queued: 0, waiting: 0, failed: 0 } });
+      // Hiring again changes nothing.
+      t.clock.advance(60_000);
+      expect((await a.browser.put(`${a.team}/roles/copywriter`).expect(200)).body.data.roles[1]).toEqual(back.roles[1]);
 
       // Another workspace of the account has its own team.
+      await a.browser.delete(`${a.team}/roles/designer`).expect(200);
       const other = (await a.browser.get(`/v1/workspaces/${a.workspaces[1]!.id}/team`).expect(200)).body.data;
-      expect(other.roles.every((role: { hired: boolean }) => !role.hired)).toBe(true);
+      expect(other.roles.every((role: { hired: boolean }) => role.hired)).toBe(true);
     });
 
-    it("no plan limits hiring: every role can be hired, also once the plan has ended", async () => {
+    it("no plan limits the team: every role is there, and can be hired back, once the plan has ended", async () => {
       const a = await setUp();
       await t.prisma.accountTrial.deleteMany();
-      for (const role of ["strategist", "copywriter", "social", "designer"]) await a.browser.put(`${a.team}/roles/${role}`).expect(200);
-      expect(await t.prisma.teamRole.count({ where: { workspaceId: a.workspaceId } })).toBe(4);
+      await a.browser.delete(`${a.team}/roles/social`).expect(200);
+      const team = (await a.browser.put(`${a.team}/roles/social`).expect(200)).body.data;
+      expect(team.roles.every((role: { hired: boolean }) => role.hired)).toBe(true);
     });
 
     it("refuses a role that does not exist", async () => {
@@ -85,43 +92,47 @@ describe("Team roles (integration)", () => {
   });
 
   describe("who may", () => {
-    it("a member sees the team and cannot hire; someone outside the workspace sees nothing", async () => {
+    it("a member sees the team and cannot change it; someone outside the workspace sees nothing", async () => {
       const a = await setUp();
-      await a.browser.put(`${a.team}/roles/social`).expect(200);
+      await a.browser.delete(`${a.team}/roles/social`).expect(200);
       const member = await fx.member(a.accountId, [a.workspaceId]);
       const outsider = await fx.member(a.accountId, [a.workspaces[1]!.id], "member-2@example.test");
 
       const seen = (await member.browser.get(a.team).expect(200)).body.data;
       expect(seen.canHire).toBe(false);
-      expect(seen.roles[2]).toMatchObject({ id: "social", hired: true, hiredByName: "Test Owner" });
-      expect((await member.browser.put(`${a.team}/roles/designer`).expect(403)).body.errorCode).toBe("forbidden");
-      expect((await member.browser.delete(`${a.team}/roles/social`).expect(403)).body.errorCode).toBe("forbidden");
+      expect(seen.roles[2]).toEqual({ id: "social", ...NOT_HIRED });
+      expect((await member.browser.put(`${a.team}/roles/social`).expect(403)).body.errorCode).toBe("forbidden");
+      expect((await member.browser.delete(`${a.team}/roles/designer`).expect(403)).body.errorCode).toBe("forbidden");
 
       await outsider.browser.get(a.team).expect(404);
-      await outsider.browser.put(`${a.team}/roles/designer`).expect(404);
+      await outsider.browser.delete(`${a.team}/roles/designer`).expect(404);
       await (await newBrowser(t)).get(a.team).expect(401);
       expect(await t.prisma.teamRole.count()).toBe(1);
     });
 
-    it("the flag off closes the team's routes; hired roles stay saved", async () => {
+    it("the flag off closes the team's routes; what was chosen stays saved", async () => {
       const a = await setUp();
-      await a.browser.put(`${a.team}/roles/strategist`).expect(200);
+      await a.browser.delete(`${a.team}/roles/strategist`).expect(200);
       await t.setFlag("agents", false);
       expect((await a.browser.get(a.team).expect(403)).body.errorCode).toBe("team_closed");
-      expect((await a.browser.put(`${a.team}/roles/designer`).expect(403)).body.errorCode).toBe("team_closed");
-      expect((await a.browser.delete(`${a.team}/roles/strategist`).expect(403)).body.errorCode).toBe("team_closed");
+      expect((await a.browser.put(`${a.team}/roles/strategist`).expect(403)).body.errorCode).toBe("team_closed");
+      expect((await a.browser.delete(`${a.team}/roles/designer`).expect(403)).body.errorCode).toBe("team_closed");
       await t.setFlag("agents", true);
-      expect((await a.browser.get(a.team).expect(200)).body.data.roles[0]).toMatchObject({ id: "strategist", hired: true });
+      expect((await a.browser.get(a.team).expect(200)).body.data.roles.map((role: { hired: boolean }) => role.hired)).toEqual([false, true, true, true]);
     });
   });
 
-  describe("a hired role's life", () => {
-    it("stays hired without the person who hired it, and goes with its workspace", async () => {
+  describe("a choice's life", () => {
+    it("stays without the person who made it, and goes with its workspace", async () => {
       const a = await setUp();
       const accountAdmin = await fx.member(a.accountId, [], "admin-1@example.test", "admin");
+      await accountAdmin.browser.delete(`${a.team}/roles/designer`).expect(200);
       await accountAdmin.browser.put(`${a.team}/roles/designer`).expect(200);
+      await accountAdmin.browser.delete(`${a.team}/roles/social`).expect(200);
       await t.prisma.user.delete({ where: { id: accountAdmin.userId } });
-      expect((await a.browser.get(a.team).expect(200)).body.data.roles[3]).toMatchObject({ id: "designer", hired: true, hiredByName: null });
+      const roles = (await a.browser.get(a.team).expect(200)).body.data.roles;
+      expect(roles[3]).toMatchObject({ id: "designer", hired: true });
+      expect(roles[2]).toMatchObject({ id: "social", hired: false });
 
       await t.prisma.workspace.delete({ where: { id: a.workspaceId } });
       expect(await t.prisma.teamRole.count()).toBe(0);
@@ -129,23 +140,28 @@ describe("Team roles (integration)", () => {
   });
 
   describe("staff", () => {
-    it("admins see how many workspaces hired a team and each role; editors do not", async () => {
+    it("admins see how many workspaces have a team and each role; editors do not", async () => {
       const a = await setUp();
-      await a.browser.put(`${a.team}/roles/strategist`).expect(200);
-      await a.browser.put(`${a.team}/roles/designer`).expect(200);
-      await a.browser.put(`/v1/workspaces/${a.workspaces[1]!.id}/team/roles/designer`).expect(200);
+      await a.browser.delete(`${a.team}/roles/copywriter`).expect(200);
+      await a.browser.delete(`${a.team}/roles/social`).expect(200);
+      await a.browser.delete(`${a.team}/roles/social`).expect(200);
+      const second = `/v1/workspaces/${a.workspaces[1]!.id}/team/roles`;
+      for (const role of ["strategist", "copywriter", "social", "designer"]) await a.browser.delete(`${second}/${role}`).expect(200);
       await fx.account("owner-2@example.test", ["Test Business 9"]);
 
       expect((await admin.get("/v1/admin/team-numbers").expect(200)).body.data).toEqual({
         workspaces: 3,
         withTeam: 2,
         byRole: [
-          { role: "strategist", workspaces: 1 },
-          { role: "copywriter", workspaces: 0 },
-          { role: "social", workspaces: 0 },
+          { role: "strategist", workspaces: 2 },
+          { role: "copywriter", workspaces: 1 },
+          { role: "social", workspaces: 1 },
           { role: "designer", workspaces: 2 },
         ],
       });
+      // Hired back: counted again.
+      await a.browser.put(`${second}/designer`).expect(200);
+      expect((await admin.get("/v1/admin/team-numbers").expect(200)).body.data).toMatchObject({ withTeam: 3, byRole: expect.arrayContaining([{ role: "designer", workspaces: 3 }]) });
       const editor = await newBrowser(t);
       await editor.signIn("test-editor-1");
       await editor.get("/v1/admin/team-numbers").expect(403);

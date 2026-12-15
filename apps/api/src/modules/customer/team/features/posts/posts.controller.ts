@@ -1,0 +1,56 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Put, Query } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { ListPostsDto, PostDto, Posts, PostsDto, SavePostDto, Team } from "@/modules/core/team/team.module";
+
+const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
+
+/**
+ * A workspace's posts and their calendar (docs/features/posts-and-calendar.md): reading a
+ * stretch of days, changing a post's text and date, removing one. Anyone who can open the workspace.
+ */
+@ApiTags("posts")
+@ApiCookieAuth("orvia_customer_session")
+@ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
+@ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
+@ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such post in this workspace, or a workspace the caller cannot open." })
+@Controller("workspaces/:workspaceId/posts")
+export class PostsController {
+  constructor(
+    private readonly team: Team,
+    private readonly posts: Posts,
+  ) {}
+
+  @Get()
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "posts_list", summary: "The workspace's posts for a stretch of days", description: "The posts planned from `from` to `to` (at most 62 days), earliest first. A picture is read from the workspace's files by `fileId`." })
+  @ApiDataResponse(PostsDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: a date is missing or not a date, or `to` is not after `from` or too far from it." })
+  async list(@CurrentMember() caller: Membership, @Query() query: ListPostsDto): Promise<PostsDto> {
+    await this.team.assertOpen();
+    return this.posts.list(caller.workspaceId!, query.from, query.to);
+  }
+
+  @Put(":postId")
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "posts_save", summary: "Change a post's text and when it is planned", description: "A post starts on the day the Social manager planned; this moves it. Nothing is published: the date is the plan." })
+  @ApiDataResponse(PostDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  async save(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("postId", ParseUUIDPipe) postId: string, @Body() body: SavePostDto): Promise<PostDto> {
+    await this.team.assertOpen();
+    return this.posts.save(caller.workspaceId!, postId, user.id, body);
+  }
+
+  @Delete(":postId")
+  @HttpCode(204)
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "posts_remove", summary: "Remove a post", description: "The draft it came from stays with its task." })
+  @ApiNoContentResponse({ description: "Removed." })
+  async remove(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("postId", ParseUUIDPipe) postId: string): Promise<void> {
+    await this.team.assertOpen();
+    await this.posts.remove(caller.workspaceId!, postId, user.id);
+  }
+}

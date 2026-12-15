@@ -22,6 +22,13 @@ const full: BriefSections = {
 const empty: BriefSections = { business: null, audience: null, voice: null, goals: null, channels: null, rules: null };
 
 describe("compileBrief", () => {
+  it("says where to send people when the business set it, right after where its customers are", () => {
+    const withLink = compileBrief({ ...full, business: { ...full.business!, sendTo: "https://testbusiness1.example/shop" } }, []);
+    expect(withLink).toContain("Customers are in: Cairo and Alexandria\nSend people to (where they buy): https://testbusiness1.example/shop\n");
+    expect(compileBrief(full, [])).not.toContain("Send people to");
+    expect(compileBrief({ ...full, business: { ...full.business!, sendTo: null } }, [])).not.toContain("Send people to");
+  });
+
   it("writes every section in a fixed order, with its labels", () => {
     expect(compileBrief(full, [product({ isKey: true })])).toBe(
       [

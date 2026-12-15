@@ -1,0 +1,495 @@
+import { getQueueToken } from "@nestjs/bullmq";
+import type { Queue } from "bullmq";
+import { Posts, RUN_TASKS_QUEUE, TASK_STUCK_MINUTES, TaskRunner } from "@/modules/core/team/team.module";
+import { accountsFixtures } from "./accounts-fixtures";
+import { prepareWorkspace, startCampaign } from "./chat-fixtures";
+import { createTestApp, newBrowser, type TestApp } from "./helpers";
+
+type Browser = Awaited<ReturnType<typeof newBrowser>>;
+
+/** The simulated text model costs a micro-dollar a token; a picture costs a cent. One credit covers $0.0001. */
+const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
+const PICTURE_CREDITS = 100;
+
+const TASKS = [
+  { role: "copywriter", what: "A landing page for the gift sets", products: ["Classic tote"], waitsFor: null },
+  { role: "designer", what: "A banner for the page", products: [], waitsFor: 1 },
+  { role: "social", what: "Three posts announcing it", products: [], waitsFor: null },
+];
+
+/** docs/features/plan-and-tasks.md */
+describe("Running a campaign's tasks (integration)", () => {
+  let t: TestApp;
+  let admin: Browser;
+  const fx = accountsFixtures(() => t, { trial: true });
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await t.reset();
+    for (const flag of ["ai_chat", "agents", "ai_media"]) await t.setFlag(flag, true);
+    await t.createStaff({ username: "test-admin-1", role: "admin" });
+    admin = await newBrowser(t);
+    await admin.signIn("test-admin-1");
+    await admin.put("/v1/admin/ai-settings", { revision: 0, ...SETTINGS }).expect(200);
+  });
+
+  afterAll(() => t.app.close());
+
+  const runner = () => t.app.get(TaskRunner, { strict: false });
+  const queue = () => t.app.get<Queue>(getQueueToken(RUN_TASKS_QUEUE), { strict: false });
+  const woken = async () => (await queue().getJobs(["waiting", "delayed", "prioritized"])).map((job) => job.data.workspaceId as string);
+
+  /** A prepared workspace with `credits`, the whole team hired, and a campaign whose plan (`tasks`) is approved. */
+  async function setUp(tasks: object[] = TASKS, credits = 2_000, email = "owner-1@example.test") {
+    const a = await fx.account(email);
+    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } } } });
+    const now = t.clock.now();
+    await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
+    const workspaceId = a.workspaces[0]!.id;
+    await prepareWorkspace(t, a.browser, workspaceId);
+    for (const role of ["strategist", "copywriter", "social", "designer"]) await a.browser.put(`/v1/workspaces/${workspaceId}/team/roles/${role}`).expect(200);
+    const { campaignId } = await startCampaign(a.browser, workspaceId, "Winter launch, push the gift sets");
+    const campaign = `/v1/workspaces/${workspaceId}/campaigns/${campaignId}`;
+    // The simulated model repeats the request, so a summary that is a plan in JSON comes back as the Strategist's answer.
+    await a.browser.put(`${campaign}/summary`, { summary: JSON.stringify({ tasks }) }).expect(200);
+    await a.browser.post(`${campaign}/plan`).expect(200);
+    await a.browser.put(`${campaign}/summary`, { summary: "Gift sets first, free delivery in December" }).expect(200);
+    const approved = (await a.browser.post(`${campaign}/plan/approve`).expect(200)).body.data;
+    return { ...a, workspaceId, campaignId, campaign, plan: `${campaign}/plan`, ids: approved.tasks.map((task: { id: string }) => task.id) as string[] };
+  }
+  const plan = async (a: { browser: Browser; plan: string }) => (await a.browser.get(a.plan).expect(200)).body.data.tasks as Array<{ id: string; status: string; error: string | null; credits: number }>;
+  const statuses = async (a: { browser: Browser; plan: string }) => (await plan(a)).map((task) => task.status);
+  const balance = async (accountId: string) => (await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId } })).monthly;
+  const setCredits = (accountId: string, monthly: number) => t.prisma.creditBalance.update({ where: { accountId }, data: { monthly } });
+
+  describe("running", () => {
+    it("approving asks the worker; a run makes each ready task's draft, charged, and leaves it in review", async () => {
+      const a = await setUp();
+      expect(await woken()).toEqual([a.workspaceId]);
+      expect(await statuses(a)).toEqual(["queued", "waiting", "queued"]);
+      const before = await balance(a.accountId);
+
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(2);
+      const tasks = await plan(a);
+      expect(tasks.map((task) => task.status)).toEqual(["in_review", "waiting", "in_review"]);
+      expect(tasks.map((task) => task.error)).toEqual([null, null, null]);
+      expect(tasks[0]!.credits).toBeGreaterThan(0);
+      expect(tasks[1]!.credits).toBe(0);
+
+      const drafts = await t.prisma.taskDraft.findMany({ orderBy: { createdAt: "asc" } });
+      expect(drafts.map((draft) => [draft.taskId, draft.version, draft.fileId])).toEqual([
+        [a.ids[0], 1, null],
+        [a.ids[2], 1, null],
+      ]);
+      // What the role was asked: the campaign, the summary, the product and the task. The system turn (role and brief) is not repeated.
+      expect(drafts[0]!.text).toContain("[Your task] A landing page for the gift sets");
+      expect(drafts[0]!.text).toContain("[Products this task is about] Classic tote");
+      expect(drafts[0]!.text).toContain("Gift sets first, free delivery in December");
+      const used = tasks[0]!.credits + tasks[2]!.credits;
+      expect(drafts.map((draft) => draft.credits)).toEqual([tasks[0]!.credits, tasks[2]!.credits]);
+      expect(before - (await balance(a.accountId))).toBe(used);
+      expect(await t.prisma.aiCall.count({ where: { action: "team.task", status: "complete" } })).toBe(2);
+      expect((await a.browser.get(a.campaign).expect(200)).body.data.state).toBe("preparing");
+
+      // Run twice: nothing is made twice.
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
+      expect(await t.prisma.taskDraft.count()).toBe(2);
+    });
+
+    it("a waiting task starts once what it waits for is approved, from that draft; the Designer's draft is a picture", async () => {
+      const a = await setUp();
+      await runner().runWorkspace(a.workspaceId);
+      await t.prisma.campaignTask.update({ where: { id: a.ids[0]! }, data: { status: "approved" } });
+      await t.prisma.taskDraft.updateMany({ where: { taskId: a.ids[0]! }, data: { text: "The approved page text" } });
+      await queue().drain();
+
+      expect(await runner().sweep()).toBe(1);
+      expect(await woken()).toEqual([a.workspaceId]);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      const banner = (await plan(a))[1]!;
+      expect(banner).toMatchObject({ status: "in_review", error: null });
+      const draft = await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } });
+      expect(draft.text).toContain("[Approved draft to start from] The approved page text");
+      const file = await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: draft.fileId! } });
+      expect(file).toMatchObject({ workspaceId: a.workspaceId, mimeType: "image/png", width: 1024, height: 1024, uploadedById: a.owner.id });
+      // Temporary until someone saves it, like every file the team makes.
+      expect(file.expiresAt).not.toBeNull();
+      expect(banner.credits).toBeGreaterThan(PICTURE_CREDITS);
+      expect(draft.credits).toBe(banner.credits);
+      expect(await t.prisma.aiCall.count({ where: { action: "team.design", kind: "image", status: "complete" } })).toBe(1);
+    });
+
+    it("one run at a time per workspace, and nothing while the flag is off", async () => {
+      const a = await setUp();
+      const [first, second] = await Promise.all([runner().runWorkspace(a.workspaceId), runner().runWorkspace(a.workspaceId)]);
+      expect([first, second].sort()).toEqual([0, 2]);
+
+      const b = await setUp(TASKS, 2_000, "owner-2@example.test");
+      await queue().drain();
+      await t.setFlag("agents", false);
+      expect(await runner().sweep()).toBe(0);
+      expect(await runner().runWorkspace(b.workspaceId)).toBe(0);
+      expect(await t.prisma.campaignTask.count({ where: { workspaceId: b.workspaceId, status: "queued" } })).toBe(2);
+      await t.setFlag("agents", true);
+      expect(await runner().sweep()).toBe(1);
+      expect(await runner().runWorkspace(b.workspaceId)).toBe(2);
+    });
+  });
+
+  describe("reviewing a draft", () => {
+    const task = (a: { workspaceId: string }, id: string) => `/v1/workspaces/${a.workspaceId}/team/tasks/${id}`;
+    const counts = async (a: { browser: Browser; workspaceId: string }) => Object.fromEntries(((await a.browser.get(`/v1/workspaces/${a.workspaceId}/team`).expect(200)).body.data.roles as Array<{ id: string; tasks: object }>).map((role) => [role.id, role.tasks]));
+    const none = { inReview: 0, working: 0, queued: 0, waiting: 0, failed: 0 };
+
+    it("the team says where each role's tasks are; approving a draft ends its task and starts the one that waited", async () => {
+      const a = await setUp();
+      expect(await counts(a)).toEqual({ strategist: none, copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 } });
+      // Nothing to review yet.
+      expect((await a.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(409)).body.errorCode).toBe("task_not_in_review");
+      await runner().runWorkspace(a.workspaceId);
+      expect(await counts(a)).toMatchObject({ copywriter: { ...none, inReview: 1 }, social: { ...none, inReview: 1 }, designer: { ...none, waiting: 1 } });
+
+      const read = (await a.browser.get(task(a, a.ids[0]!)).expect(200)).body.data;
+      expect(read).toMatchObject({ taskId: a.ids[0], role: "copywriter", campaignId: a.campaignId, status: "in_review", error: null, changeNote: null, draft: { version: 1, fileId: null } });
+      await queue().drain();
+      // Any member approves.
+      const member = await fx.member(a.accountId, [a.workspaceId], "member-1@example.test", "member");
+      expect((await member.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(200)).body.data).toMatchObject({ status: "approved", draft: { version: 1 } });
+      expect(await woken()).toEqual([a.workspaceId]);
+      // Twice: the second is refused, nothing changes.
+      expect((await a.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(409)).body.errorCode).toBe("task_not_in_review");
+      expect((await a.browser.post(`${task(a, a.ids[0]!)}/changes`, { note: "Shorter" }).expect(409)).body.errorCode).toBe("task_not_in_review");
+
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect(await statuses(a)).toEqual(["approved", "in_review", "in_review"]);
+      expect(await counts(a)).toMatchObject({ copywriter: none, designer: { ...none, inReview: 1 } });
+      // The role's list puts what waits for review first.
+      await a.browser.post(`${task(a, a.ids[2]!)}/approve`).expect(200);
+      expect((await a.browser.get(a.campaign).expect(200)).body.data.state).toBe("preparing");
+      await a.browser.post(`${task(a, a.ids[1]!)}/approve`).expect(200);
+      expect((await a.browser.get(a.campaign).expect(200)).body.data.state).toBe("created");
+    });
+
+    it("asking for changes sends the draft back with the note; the role writes it again from both, as the next version", async () => {
+      const a = await setUp();
+      await runner().runWorkspace(a.workspaceId);
+      await t.prisma.taskDraft.updateMany({ where: { taskId: a.ids[0]! }, data: { text: "The first page text" } });
+      const path = `/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[0]!}`;
+      expect((await a.browser.post(`${path}/changes`, { note: "  " }).expect(400)).body.details).toEqual([{ field: "note", rule: "minLength" }]);
+      expect((await a.browser.post(`${path}/changes`, { note: "x".repeat(1001) }).expect(400)).body.details).toEqual([{ field: "note", rule: "maxLength" }]);
+      await queue().drain();
+      const sent = (await a.browser.post(`${path}/changes`, { note: "  Shorter, open with free delivery " }).expect(200)).body.data;
+      expect(sent).toMatchObject({ status: "changes_requested", changeNote: "Shorter, open with free delivery", draft: { version: 1 } });
+      expect(await woken()).toEqual([a.workspaceId]);
+      // It counts as in line, and what waits for it still waits.
+      expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/team`).expect(200)).body.data.roles[1].tasks).toEqual({ inReview: 0, working: 0, queued: 1, waiting: 0, failed: 0 });
+
+      const before = (await plan(a))[0]!.credits;
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      const again = (await a.browser.get(path).expect(200)).body.data;
+      expect(again).toMatchObject({ status: "in_review", changeNote: null, draft: { version: 2 } });
+      expect(again.draft.text).toContain("[Your last draft] The first page text");
+      expect(again.draft.text).toContain("Shorter, open with free delivery");
+      expect((await plan(a))[0]!.credits).toBeGreaterThan(before);
+      expect(await statuses(a)).toEqual(["in_review", "waiting", "in_review"]);
+    });
+
+    it("is for the workspace's people only, and closed with the flag", async () => {
+      const a = await setUp();
+      await runner().runWorkspace(a.workspaceId);
+      const path = `/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[0]!}`;
+      const stranger = await fx.account("owner-2@example.test");
+      await stranger.browser.get(path).expect(404);
+      await stranger.browser.post(`${path}/approve`).expect(404);
+      // A task of another workspace is not found through one's own.
+      await stranger.browser.post(`/v1/workspaces/${stranger.workspaces[0]!.id}/team/tasks/${a.ids[0]!}/approve`).expect(404);
+      await a.browser.get(`/v1/workspaces/${a.workspaceId}/team/tasks/00000000-0000-4000-8000-000000000000`).expect(404);
+      await t.setFlag("agents", false);
+      expect((await a.browser.post(`${path}/approve`).expect(403)).body.errorCode).toBe("team_closed");
+    });
+  });
+
+  describe("posts (docs/features/posts-and-calendar.md)", () => {
+    const DRAFT = "Post these in launch week.\n\n### Post: instagram\n**Caption:** Gift sets are here.\n**Call to action:** Shop now.\n**Hashtags:** #gifts #winter\n\n### Post: facebook\nFree delivery in December.";
+    /** The same posts, with the Social manager's schedule; the third has none. */
+    const PLANNED = "### Post: instagram | day 1 | 18:30\nGift sets are here.\n\n### Post: facebook | day 3\nFree delivery in December.\n\n### Post: tiktok\nLast day to order.";
+    const approve = (a: { browser: Browser; workspaceId: string }, id: string) => a.browser.post(`/v1/workspaces/${a.workspaceId}/team/tasks/${id}/approve`).expect(200);
+    // The test's clock says 5 January 2026, 09:00 UTC.
+    const posts = (a: { workspaceId: string }, query = "?from=2026-01-01T00:00:00.000Z&to=2026-02-01T00:00:00.000Z") => `/v1/workspaces/${a.workspaceId}/posts${query}`;
+
+    /** A campaign with every task approved: the Social manager's draft holds two marked posts, and the Designer made a banner. */
+    async function created(draft = DRAFT, utcOffsetMinutes?: number, beforeLast: (a: Awaited<ReturnType<typeof setUp>>) => Promise<void> = async () => undefined) {
+      const a = await setUp([TASKS[2]!, { role: "designer", what: "A picture for the posts", products: [], waitsFor: 1 }]);
+      await runner().runWorkspace(a.workspaceId);
+      await t.prisma.taskDraft.updateMany({ where: { taskId: a.ids[0]! }, data: { text: draft } });
+      await approve(a, a.ids[0]!);
+      // Not created yet: the Designer's task is still open.
+      expect(await t.prisma.post.count()).toBe(0);
+      await runner().runWorkspace(a.workspaceId);
+      await beforeLast(a);
+      // The approval that creates the campaign carries the person's clock.
+      await a.browser.post(`/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[1]!}/approve`, utcOffsetMinutes === undefined ? undefined : { utcOffsetMinutes }).expect(200);
+      return a;
+    }
+
+    it("are stored once the campaign is created: each marked post of the Social manager's draft, with the linked picture", async () => {
+      const a = await created();
+      expect((await a.browser.get(a.campaign).expect(200)).body.data.state).toBe("created");
+      const picture = (await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } })).fileId;
+      const listed = (await a.browser.get(posts(a)).expect(200)).body.data;
+      // No day in the draft: one a day from tomorrow, at 9:00 (UTC here: no clock came with the approval).
+      expect(listed.posts.map((post: { channel: string; caption: string; fileId: string; campaignId: string; scheduledAt: string }) => [post.channel, post.caption, post.fileId, post.campaignId, post.scheduledAt])).toEqual([
+        ["instagram", "Gift sets are here.", picture, a.campaignId, "2026-01-06T09:00:00.000Z"],
+        ["facebook", "Free delivery in December.", picture, a.campaignId, "2026-01-07T09:00:00.000Z"],
+      ]);
+      // Each part on its own, as it will be published.
+      expect(listed.posts[0]).toMatchObject({ callToAction: "Shop now.", hashtags: ["gifts", "winter"] });
+      expect(listed.posts[1]).toMatchObject({ callToAction: null, hashtags: [] });
+      expect(listed.posts[0].campaignTitle).toBe("Winter launch, push the gift sets");
+      // Stored once.
+      expect(await t.app.get(Posts, { strict: false }).storeForCampaign(a.workspaceId, a.campaignId)).toBe(0);
+      expect(await t.prisma.post.count()).toBe(2);
+    });
+
+    it("a campaign created before posts existed gets them from the worker's sweep, once; a removed post does not come back", async () => {
+      const a = await created();
+      // As it was before posts existed: created, with none stored.
+      await t.prisma.post.deleteMany();
+      await t.prisma.campaignPlan.updateMany({ data: { postsStoredAt: null } });
+      // A campaign still being prepared is left alone.
+      const b = await setUp([TASKS[2]!], 2_000, "owner-3@example.test");
+      await runner().runWorkspace(b.workspaceId);
+      await runner().sweep();
+      expect((await t.prisma.post.findMany()).map((post) => post.campaignId)).toEqual([a.campaignId, a.campaignId]);
+      const [first] = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
+      await a.browser.delete(`/v1/workspaces/${a.workspaceId}/posts/${first.id}`).expect(204);
+      await runner().sweep();
+      expect(await t.prisma.post.count()).toBe(1);
+    });
+
+    it("each get their own picture from the Designer's set: the one that names the post, and none when no picture does", async () => {
+      // The Designer was given the posts, numbered, and its draft is a set: here its one picture is for post 2.
+      const a = await created(DRAFT, undefined, async (made) => {
+        const work = (await made.browser.get(`/v1/workspaces/${made.workspaceId}/team/tasks/${made.ids[1]!}`).expect(200)).body.data;
+        expect(work.draft.pictures).toEqual([{ fileId: work.draft.fileId, format: "square", forPosts: [] }]);
+        await t.prisma.taskDraftPicture.updateMany({ where: { draft: { taskId: made.ids[1]! } }, data: { forPosts: [2], format: "tall" } });
+      });
+      const picture = (await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } })).fileId;
+      const listed = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
+      expect(listed.map((post: { fileId: string | null }) => post.fileId)).toEqual([null, picture]);
+      // What the Designer worked from: the posts, not the draft around them.
+      const prompt = (await t.prisma.taskDraft.findFirstOrThrow({ where: { taskId: a.ids[1]! } })).text;
+      expect(prompt).toContain("[Posts to make pictures for] Post 1 (instagram): Gift sets are here. Shop now. Post 2 (facebook): Free delivery in December.");
+      expect(prompt).not.toContain("Post these in launch week.");
+    });
+
+    it("go straight onto the days the Social manager planned, from tomorrow on the approver's clock; one with no day follows the one before", async () => {
+      // 11:00 in UTC+2, so day 1 is the 6th there.
+      const a = await created(PLANNED, -120);
+      const listed = (await a.browser.get(posts(a)).expect(200)).body.data;
+      expect(listed.posts.map((post: { channel: string; scheduledAt: string }) => [post.channel, post.scheduledAt])).toEqual([
+        ["instagram", "2026-01-06T16:30:00.000Z"],
+        ["facebook", "2026-01-08T07:00:00.000Z"],
+        ["tiktok", "2026-01-09T07:00:00.000Z"],
+      ]);
+      // A clock that is not a clock is refused, and nothing is approved.
+      const b = await setUp([TASKS[2]!], 2_000, "owner-3@example.test");
+      await runner().runWorkspace(b.workspaceId);
+      expect((await b.browser.post(`/v1/workspaces/${b.workspaceId}/team/tasks/${b.ids[0]!}/approve`, { utcOffsetMinutes: 5000 }).expect(400)).body.details).toEqual([{ field: "utcOffsetMinutes", rule: "max" }]);
+      expect(await statuses(b)).toEqual(["in_review"]);
+    });
+
+    it("a person edits a post and moves it to another day; it shows in the days asked for, and always has a day", async () => {
+      const a = await created();
+      const [first] = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
+      const path = `/v1/workspaces/${a.workspaceId}/posts/${first.id}`;
+      const body = { channel: "tiktok", caption: "Gift sets", callToAction: null, hashtags: [], scheduledAt: "2026-01-15T09:30:00.000Z" };
+      expect((await a.browser.put(path, { ...body, caption: "  " }).expect(400)).body.details).toEqual([{ field: "caption", rule: "minLength" }]);
+      expect((await a.browser.put(path, { ...body, scheduledAt: null }).expect(400)).body.details).toEqual([{ field: "scheduledAt", rule: "isDate" }]);
+      expect((await a.browser.put(path, { ...body, channel: "fax" }).expect(400)).body.details).toEqual([{ field: "channel", rule: "isIn" }]);
+      expect((await a.browser.put(path, { ...body, hashtags: "gifts" }).expect(400)).body.details[0]).toMatchObject({ field: "hashtags" });
+      const saved = (await a.browser.put(path, { channel: "tiktok", caption: "  Gift sets are here, at last. ", callToAction: "  ", hashtags: ["#Gifts", "gifts", "new year"], scheduledAt: "2026-03-15T09:30:00.000Z" }).expect(200)).body.data;
+      expect(saved).toMatchObject({ id: first.id, channel: "tiktok", caption: "Gift sets are here, at last.", callToAction: null, hashtags: ["Gifts", "new", "year"], scheduledAt: "2026-03-15T09:30:00.000Z" });
+      expect((await a.browser.get(posts(a)).expect(200)).body.data.posts).toHaveLength(1);
+      const march = (await a.browser.get(posts(a, "?from=2026-03-01T00:00:00.000Z&to=2026-04-01T00:00:00.000Z")).expect(200)).body.data;
+      expect(march.posts.map((post: { id: string }) => post.id)).toEqual([first.id]);
+      await a.browser.delete(path).expect(204);
+      await a.browser.delete(path).expect(404);
+      expect(await t.prisma.post.count()).toBe(1);
+      // The draft it came from stays.
+      expect(await t.prisma.taskDraft.count({ where: { taskId: a.ids[0]! } })).toBe(1);
+    });
+
+    it("needs real days, at most 62 of them; is for the workspace's people, and closed with the flag", async () => {
+      const a = await created();
+      await a.browser.get(posts(a, "")).expect(400);
+      await a.browser.get(posts(a, "?from=nope&to=2027-02-01T00:00:00.000Z")).expect(400);
+      expect((await a.browser.get(posts(a, "?from=2027-02-01T00:00:00.000Z&to=2027-01-01T00:00:00.000Z")).expect(400)).body.details).toEqual([{ field: "to", rule: "range" }]);
+      await a.browser.get(posts(a, "?from=2027-01-01T00:00:00.000Z&to=2027-06-01T00:00:00.000Z")).expect(400);
+      const [first] = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
+      const stranger = await fx.account("owner-2@example.test");
+      await stranger.browser.get(posts(a)).expect(404);
+      await stranger.browser.put(`/v1/workspaces/${stranger.workspaces[0]!.id}/posts/${first.id}`, { channel: null, caption: "Mine now", callToAction: null, hashtags: [], scheduledAt: "2026-01-15T09:30:00.000Z" }).expect(404);
+      const member = await fx.member(a.accountId, [a.workspaceId], "member-1@example.test", "member");
+      await member.browser.put(`/v1/workspaces/${a.workspaceId}/posts/${first.id}`, { channel: "facebook", caption: "Edited by a member", callToAction: "Order today.", hashtags: [], scheduledAt: "2026-01-15T09:30:00.000Z" }).expect(200);
+      await t.setFlag("agents", false);
+      expect((await a.browser.get(posts(a)).expect(403)).body.errorCode).toBe("team_closed");
+    });
+
+    it("a draft with no marked posts is one post; a campaign with no Social manager task stores none", async () => {
+      const a = await setUp([TASKS[2]!]);
+      await runner().runWorkspace(a.workspaceId);
+      await approve(a, a.ids[0]!);
+      const one = (await a.browser.get(posts(a)).expect(200)).body.data.posts;
+      expect(one).toHaveLength(1);
+      expect(one[0]).toMatchObject({ channel: null, fileId: null, scheduledAt: "2026-01-06T09:00:00.000Z" });
+      const b = await setUp([TASKS[0]!], 2_000, "owner-3@example.test");
+      await runner().runWorkspace(b.workspaceId);
+      await approve(b, b.ids[0]!);
+      expect((await b.browser.get(posts(b)).expect(200)).body.data).toEqual({ posts: [] });
+    });
+  });
+
+  describe("pausing and failing", () => {
+    it("without credits a task stays queued with the reason, spends nothing, and runs once there are credits", async () => {
+      const a = await setUp();
+      await setCredits(a.accountId, 0);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
+      expect((await plan(a)).map((task) => [task.status, task.error, task.credits])).toEqual([
+        ["queued", "credits_exhausted", 0],
+        ["waiting", null, 0],
+        ["queued", "credits_exhausted", 0],
+      ]);
+      expect(await t.prisma.aiCall.count({ where: { action: "team.task" } })).toBe(0);
+
+      // A paused task is left alone for a while, then the sweep comes back to it.
+      await queue().drain();
+      expect(await runner().sweep()).toBe(0);
+      await setCredits(a.accountId, 500);
+      t.clock.advance(11 * 60_000);
+      expect(await runner().sweep()).toBe(1);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(2);
+      expect(await statuses(a)).toEqual(["in_review", "waiting", "in_review"]);
+    });
+
+    it("the Designer's task waits while pictures are off, and the writing it paid for is counted", async () => {
+      const a = await setUp([{ role: "designer", what: "A banner", products: [], waitsFor: null }]);
+      await t.setFlag("ai_media", false);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
+      const [paused] = await plan(a);
+      expect(paused).toMatchObject({ status: "queued", error: "ai_media_closed" });
+      expect(paused!.credits).toBeGreaterThan(0);
+      expect(await t.prisma.taskDraft.count()).toBe(0);
+
+      await t.setFlag("ai_media", true);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect((await plan(a))[0]).toMatchObject({ status: "in_review", error: null });
+    });
+
+    it("fails a task whose picture is not made or whose role was let go; a person runs it again", async () => {
+      const a = await setUp([
+        { role: "designer", what: "A banner +failed", products: [], waitsFor: null },
+        { role: "social", what: "Three posts", products: [], waitsFor: null },
+      ]);
+      await a.browser.delete(`/v1/workspaces/${a.workspaceId}/team/roles/social`).expect(200);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
+      expect((await plan(a)).map((task) => [task.status, task.error])).toEqual([
+        ["failed", "failed"],
+        ["failed", "role_not_hired"],
+      ]);
+      // A picture that was not made costs the person nothing; the prompt's writing does.
+      expect(await t.prisma.aiCall.count({ where: { action: "team.design", status: "failed", credits: 0 } })).toBe(1);
+      expect(await t.prisma.aiCall.count({ where: { action: "team.task" } })).toBe(1);
+
+      await a.browser.put(`/v1/workspaces/${a.workspaceId}/team/roles/social`).expect(200);
+      await queue().drain();
+      const again = (await a.browser.post(`${a.plan}/tasks/${a.ids[1]}/retry`).expect(200)).body.data;
+      expect(again.tasks[1]).toMatchObject({ status: "queued", error: null });
+      expect(await woken()).toEqual([a.workspaceId]);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect(await statuses(a)).toEqual(["failed", "in_review"]);
+
+      expect((await a.browser.post(`${a.plan}/tasks/${a.ids[1]}/retry`).expect(409)).body.errorCode).toBe("task_not_retryable");
+      const other = await fx.account("owner-2@example.test");
+      expect((await other.browser.post(`${a.plan}/tasks/${a.ids[0]}/retry`).expect(404)).body.errorCode).toBe("not_found");
+      await t.setFlag("agents", false);
+      expect((await a.browser.post(`${a.plan}/tasks/${a.ids[0]}/retry`).expect(403)).body.errorCode).toBe("team_closed");
+    });
+  });
+
+  describe("staff", () => {
+    it("see the numbers and the tasks that need someone, never a task's text", async () => {
+      const a = await setUp([
+        { role: "designer", what: "A banner +failed", products: [], waitsFor: null },
+        { role: "copywriter", what: "A secret page", products: [], waitsFor: null },
+        { role: "social", what: "Posts", products: [], waitsFor: 2 },
+      ]);
+      await runner().runWorkspace(a.workspaceId);
+      const data = (await admin.get("/v1/admin/team-tasks").expect(200)).body.data;
+      const count = (status: string) => data.byStatus.find((row: { status: string }) => row.status === status).tasks;
+      expect(data.byStatus).toHaveLength(8);
+      expect([count("failed"), count("in_review"), count("waiting"), count("queued")]).toEqual([1, 1, 1, 0]);
+      expect(data).toMatchObject({ stuck: 0, stuckMinutes: TASK_STUCK_MINUTES });
+      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["strategist", 0], ["copywriter", 1], ["social", 1], ["designer", 1]]);
+      expect(data.byRole[1].credits).toBeGreaterThan(0);
+      expect(data.attention).toEqual([expect.objectContaining({ id: a.ids[0], status: "failed", error: "failed", stuck: false, role: "designer", workspaceId: a.workspaceId, accountId: a.accountId })]);
+      expect(JSON.stringify(data)).not.toContain("secret");
+
+      const editor = await newBrowser(t);
+      await t.createStaff({ username: "test-editor-1", role: "editor" });
+      await editor.signIn("test-editor-1");
+      await editor.get("/v1/admin/team-tasks").expect(403);
+      await editor.post(`/v1/admin/team-tasks/${a.ids[0]}/retry`).expect(403);
+      await a.browser.get("/v1/admin/team-tasks").expect(401);
+    });
+
+    it("run a failed or stuck task again, and cancel one with what waits for it; both audited", async () => {
+      const a = await setUp([
+        { role: "copywriter", what: "A page", products: [], waitsFor: null },
+        { role: "social", what: "Posts", products: [], waitsFor: 1 },
+        { role: "designer", what: "A banner +failed", products: [], waitsFor: null },
+      ]);
+      // The worker died while the first task was working.
+      await t.prisma.campaignTask.update({ where: { id: a.ids[0]! }, data: { status: "working", startedAt: t.clock.now() } });
+      await runner().runWorkspace(a.workspaceId);
+      expect(await statuses(a)).toEqual(["working", "waiting", "failed"]);
+      expect((await admin.post(`/v1/admin/team-tasks/${a.ids[0]}/retry`).expect(409)).body.errorCode).toBe("task_not_retryable");
+
+      t.clock.advance((TASK_STUCK_MINUTES + 1) * 60_000);
+      const stuck = (await admin.get("/v1/admin/team-tasks").expect(200)).body.data;
+      expect(stuck.stuck).toBe(1);
+      expect(stuck.attention.map((task: { id: string; stuck: boolean }) => [task.id, task.stuck]).sort()).toEqual([[a.ids[0], true], [a.ids[2], false]].sort());
+
+      await queue().drain();
+      const retried = (await admin.post(`/v1/admin/team-tasks/${a.ids[0]}/retry`).expect(200)).body.data;
+      expect(retried.stuck).toBe(0);
+      expect(await woken()).toEqual([a.workspaceId]);
+      expect(await statuses(a)).toEqual(["queued", "waiting", "failed"]);
+
+      await admin.post(`/v1/admin/team-tasks/${a.ids[0]}/cancel`).expect(200);
+      expect(await statuses(a)).toEqual(["cancelled", "cancelled", "failed"]);
+      expect((await admin.post(`/v1/admin/team-tasks/${a.ids[0]}/cancel`).expect(409)).body.errorCode).toBe("task_not_cancellable");
+      await admin.post("/v1/admin/team-tasks/8a1d2c3b-4e5f-4a6b-9c7d-0e1f2a3b4c5d/cancel").expect(404);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
+
+      const events = await t.prisma.auditEvent.findMany({ where: { action: { in: ["task.retried", "task.cancelled"] } }, orderBy: { occurredAt: "asc" } });
+      expect(events.map((event) => [event.action, event.targetType, event.targetId, event.before, event.after])).toEqual([
+        ["task.retried", "campaign_task", a.ids[0], { status: "working" }, { status: "queued", workspaceId: a.workspaceId, role: "copywriter" }],
+        ["task.cancelled", "campaign_task", a.ids[0], { status: "queued" }, { status: "cancelled", workspaceId: a.workspaceId, role: "copywriter" }],
+      ]);
+    });
+
+    it("a draft that comes back after staff took the task back is dropped", async () => {
+      const a = await setUp([{ role: "copywriter", what: "A page", products: [], waitsFor: null }]);
+      const run = runner().runWorkspace(a.workspaceId);
+      // Not reachable in real time: the run above is on its way while staff cancel.
+      await admin.post(`/v1/admin/team-tasks/${a.ids[0]}/cancel`).expect(200);
+      await run;
+      expect(await statuses(a)).toEqual(["cancelled"]);
+      expect(await t.prisma.taskDraft.count()).toBe(0);
+    });
+  });
+});

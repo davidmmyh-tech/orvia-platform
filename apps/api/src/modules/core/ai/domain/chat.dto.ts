@@ -44,6 +44,9 @@ export class ChatMessageDto {
   @ApiProperty({ description: "What was written; a stopped reply keeps what was written so far.", example: "Three ideas for your spring campaign: …" })
   content: string;
 
+  @ApiProperty({ type: [String], description: "Replies: answers the person can pick with one click, when the reply ended by asking them to choose (two to five). Sending one is sending it as a message. Empty otherwise; `content` never holds them.", example: ["Quality first", "The new brand"] })
+  choices: string[];
+
   @ApiProperty({ type: [ChatPictureDto], description: "The pictures it was sent with, in the order they were added. Empty for replies." })
   pictures: ChatPictureDto[];
 

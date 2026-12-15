@@ -6,6 +6,7 @@ import { Briefs } from "./domain/briefs";
 /** Public surface for other modules (they import only this file). */
 export { briefIncomplete, Briefs } from "./domain/briefs";
 export { compileBrief } from "./domain/brief-compiler";
+export { BRIEF_CHANNELS, type BriefChannel } from "./domain/brief-rules";
 export { BriefEvent } from "./domain/brief.events";
 export { briefRules } from "./retention";
 export { DRAFT_MAX_TOKENS, DRAFT_SYSTEM, DRAFT_TEXT_MIN, draftFrom, draftIsEmpty, firstJsonObject } from "./domain/brief-draft-rules";

@@ -4,6 +4,7 @@ import { Transform } from "class-transformer";
 import { IsString, MaxLength, MinLength } from "class-validator";
 import { TASK_WHAT_MAX } from "./plan-rules";
 import { ROLE_IDS, type RoleId } from "./roles";
+import { TASK_ERRORS, type TaskError } from "./task-rules";
 
 export const PLAN_STATES = ["none", "draft", "approved"] as const;
 export type PlanState = (typeof PLAN_STATES)[number];
@@ -38,6 +39,17 @@ export class PlanTaskDto {
 
   @ApiProperty({ enum: TASK_STATUSES, enumName: "TaskStatus", nullable: true, description: "Null while the plan is a draft: nothing runs before it is approved." })
   status: TaskStatusName | null;
+
+  @ApiProperty({
+    enum: TASK_ERRORS,
+    enumName: "TaskError",
+    nullable: true,
+    description: "Why a failed task failed, or why a queued one is paused (it is tried again by itself). Null when nothing is wrong.",
+  })
+  error: TaskError | null;
+
+  @ApiProperty({ description: "The AI credits its drafts used so far. 0 before it ran.", example: 4 })
+  credits: number;
 }
 
 export class PlanDto {

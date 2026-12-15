@@ -76,6 +76,9 @@ model WorkspaceFile {
   product    BriefProduct?   @relation(fields: [productId], references: [id], onDelete: SetNull)
   /// The chat messages it was sent with.
   chatMessages ChatMessageFile[]
+  taskDrafts   TaskDraft[]
+  draftPictures TaskDraftPicture[]
+  posts        Post[]
 
   @@index([workspaceId, createdAt])
   @@index([parentId])

@@ -21,6 +21,7 @@ interface Labels {
   category: string;
   sellsVia: string;
   customersIn: string;
+  sendTo: string;
   audience: string;
   why: string;
   language: string;
@@ -66,6 +67,7 @@ const LABELS: Record<Lang, Labels> = {
     category: "Category",
     sellsVia: "Sells through",
     customersIn: "Customers are in",
+    sendTo: "Send people to (where they buy)",
     audience: "Audience",
     why: "Why they buy",
     language: "Content language",
@@ -108,7 +110,7 @@ const LABELS: Record<Lang, Labels> = {
     emojiUse: { none: "none", few: "a few", freely: "freely" },
     goals: { sales: "sales", awareness: "awareness", launch: "a launch", leads: "leads", returning_customers: "bringing customers back" },
     seasonNames: { ramadan: "Ramadan", eid: "Eid", valentines: "Valentine's", black_friday: "Black Friday", white_friday: "White Friday", back_to_school: "back to school" },
-    channelNames: { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", website: "Website", whatsapp_business: "WhatsApp Business", other: "Other" },
+    channelNames: { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn", website: "Website", whatsapp_business: "WhatsApp Business", other: "Other" },
     colors: "Brand colours",
     colorRoles: { main: "main", accent: "accent", background: "background", text: "text", other: "other" },
     fonts: "Fonts",
@@ -123,6 +125,7 @@ const LABELS: Record<Lang, Labels> = {
     category: "الفئة",
     sellsVia: "قنوات البيع",
     customersIn: "أماكن العملاء",
+    sendTo: "وجّه الناس إلى (حيث يشترون)",
     audience: "الجمهور",
     why: "سبب الشراء",
     language: "لغة المحتوى",
@@ -165,7 +168,7 @@ const LABELS: Record<Lang, Labels> = {
     emojiUse: { none: "بدون", few: "قليل", freely: "بحرية" },
     goals: { sales: "المبيعات", awareness: "التعريف بالعلامة", launch: "إطلاق", leads: "عملاء محتملون", returning_customers: "استعادة العملاء" },
     seasonNames: { ramadan: "رمضان", eid: "العيد", valentines: "عيد الحب", black_friday: "الجمعة السوداء", white_friday: "الجمعة البيضاء", back_to_school: "العودة للمدارس" },
-    channelNames: { instagram: "إنستغرام", facebook: "فيسبوك", tiktok: "تيك توك", website: "الموقع", whatsapp_business: "واتساب للأعمال", other: "أخرى" },
+    channelNames: { instagram: "إنستغرام", facebook: "فيسبوك", tiktok: "تيك توك", linkedin: "لينكد إن", website: "الموقع", whatsapp_business: "واتساب للأعمال", other: "أخرى" },
     colors: "ألوان العلامة",
     colorRoles: { main: "أساسي", accent: "مميز", background: "خلفية", text: "نص", other: "آخر" },
     fonts: "الخطوط",
@@ -200,6 +203,7 @@ export function compileBrief(sections: BriefSections, products: readonly BriefPr
     line(l.category, l.categories[business.category]);
     line(l.sellsVia, list(business.sellsVia.map((place) => l.places[place])));
     line(l.customersIn, business.customersIn);
+    if (business.sendTo) line(l.sendTo, business.sendTo);
   }
   if (audience) {
     line(l.audience, audience.who);

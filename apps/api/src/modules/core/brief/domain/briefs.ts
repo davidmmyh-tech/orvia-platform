@@ -101,6 +101,7 @@ export class Briefs {
       category: input.category,
       sellsVia: input.sellsVia,
       customersIn: required("customersIn", input.customersIn, problems),
+      sendTo: clean(input.sendTo),
     };
     return this.saveSection(workspaceId, userId, "business", value, problems);
   }

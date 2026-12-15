@@ -13,6 +13,8 @@ import { Briefs } from "@/modules/core/brief/brief.module";
 import type { PlanDto, PlanTaskDto } from "./plan.dto";
 import { canPlan, makersAmong, parsePlan, PLAN_RETRY_NOTE, type PlanLine, planRequest, planSystemTurn, startingStatus, withoutLine, withWhat } from "./plan-rules";
 import { type RoleId, ROLES } from "./roles";
+import type { TaskError } from "./task-rules";
+import { Tasks } from "./tasks";
 import { Team } from "./team";
 import { PlanEvent } from "./team.events";
 
@@ -35,19 +37,20 @@ const planSelect = {
   approvedAt: true,
   createdBy: { select: { name: true } },
   approvedBy: { select: { name: true } },
-  tasks: { orderBy: { position: "asc" }, select: { id: true, role: true, what: true, productIds: true, waitsForId: true, status: true } },
+  tasks: { orderBy: { position: "asc" }, select: { id: true, role: true, what: true, productIds: true, waitsForId: true, status: true, error: true, credits: true } },
 } as const;
 
 /**
  * A campaign's plan (docs/features/plan-and-tasks.md): the Strategist writes a task list in one
- * AI action, the person edits and approves it, and only then do tasks exist. Nothing here runs a
- * task. The goal, the messages and the tasks' text are never logged.
+ * AI action, the person edits and approves it, and only then do tasks exist. Approving asks the
+ * worker to run them (Tasks, TaskRunner). The goal, the messages and the tasks' text are never logged.
  */
 @Injectable()
 export class Plans {
   constructor(
     private readonly prisma: PrismaService,
     private readonly team: Team,
+    private readonly tasks: Tasks,
     private readonly campaigns: Campaigns,
     private readonly briefs: Briefs,
     private readonly runner: AiRunner,
@@ -159,7 +162,10 @@ export class Plans {
       await tx.campaignPlan.update({ where: { id: plan.id }, data: { status: "approved", lines: [], approvedAt: now, approvedById: userId }, select: { id: true } });
       return lines.length;
     });
-    if (approved > 0) this.logger.info({ event: PlanEvent.approved, accountId: caller.accountId, workspaceId, campaignId, userId, tasks: approved }, "Plan approved");
+    if (approved > 0) {
+      this.logger.info({ event: PlanEvent.approved, accountId: caller.accountId, workspaceId, campaignId, userId, tasks: approved }, "Plan approved");
+      await this.tasks.wake(workspaceId);
+    }
     return this.read(workspaceId, campaignId);
   }
 
@@ -193,8 +199,8 @@ export class Plans {
     const productsOf = (ids: readonly string[]) => ids.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
     const tasks: PlanTaskDto[] =
       plan.status === "approved"
-        ? plan.tasks.map((task) => ({ id: task.id, role: task.role as RoleId, what: task.what, products: productsOf(task.productIds), waitsForId: task.waitsForId, status: task.status }))
-        : (plan.lines as unknown as PlanLine[]).map((line) => ({ id: line.id, role: line.role, what: line.what, products: productsOf(line.productIds), waitsForId: line.waitsForId, status: null }));
+        ? plan.tasks.map((task) => ({ id: task.id, role: task.role as RoleId, what: task.what, products: productsOf(task.productIds), waitsForId: task.waitsForId, status: task.status, error: task.error as TaskError | null, credits: task.credits }))
+        : (plan.lines as unknown as PlanLine[]).map((line) => ({ id: line.id, role: line.role, what: line.what, products: productsOf(line.productIds), waitsForId: line.waitsForId, status: null, error: null, credits: 0 }));
     return { status: plan.status, planning, tasks, credits: plan.credits, askedByName: plan.createdBy?.name ?? null, approvedAt: plan.approvedAt, approvedByName: plan.approvedBy?.name ?? null };
   }
 }

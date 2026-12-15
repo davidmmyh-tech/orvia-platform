@@ -19,8 +19,9 @@ export function roleIdOf(value: string): RoleId {
 }
 
 /**
- * A workspace's team (docs/features/team-roles.md): which roles it hired. Hiring costs nothing
- * and no plan limits it; what a role's work costs is charged when it runs. Who may call what is
+ * A workspace's team (docs/features/team-roles.md). Every workspace starts with the whole team:
+ * a role is hired unless someone let it go, and can be hired back. Hiring costs nothing and no
+ * plan limits it; what a role's work costs is charged when it runs. Who may call what is
  * the controllers' job.
  */
 @Injectable()
@@ -41,41 +42,50 @@ export class Team {
 
   /** Every role, with whether the workspace hired it. */
   async roles(workspaceId: string): Promise<TeamRoleDto[]> {
-    const rows = await this.prisma.teamRole.findMany({ where: { workspaceId }, select: { role: true, hiredAt: true, hiredBy: { select: { name: true } } } });
-    const byRole = new Map(rows.map((row) => [row.role, row]));
-    return ROLE_IDS.map((id) => {
-      const row = byRole.get(id);
-      return { id, hired: row !== undefined, hiredAt: row?.hiredAt ?? null, hiredByName: row?.hiredBy?.name ?? null };
-    });
+    const [rows, counts] = await Promise.all([
+      this.prisma.teamRole.findMany({ where: { workspaceId }, select: { role: true, hired: true } }),
+      this.prisma.campaignTask.groupBy({ by: ["role", "status"], where: { workspaceId, status: { in: ["in_review", "working", "queued", "changes_requested", "waiting", "failed"] } }, _count: { _all: true } }),
+    ]);
+    const letGo = new Set(rows.filter((row) => !row.hired).map((row) => row.role));
+    const count = (role: string, ...statuses: string[]) => counts.filter((row) => row.role === role && statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
+    // No row: on the team from the start.
+    return ROLE_IDS.map((id) => ({
+      id,
+      hired: !letGo.has(id),
+      tasks: { inReview: count(id, "in_review"), working: count(id, "working"), queued: count(id, "queued", "changes_requested"), waiting: count(id, "waiting"), failed: count(id, "failed") },
+    }));
   }
 
   /** The roles a workspace hired, in the registry's order: who its work may be given to. */
   async hired(workspaceId: string): Promise<RoleId[]> {
-    const rows = await this.prisma.teamRole.findMany({ where: { workspaceId }, select: { role: true } });
-    const hired = new Set(rows.map((row) => row.role));
-    return ROLE_IDS.filter((id) => hired.has(id));
+    const rows = await this.prisma.teamRole.findMany({ where: { workspaceId, hired: false }, select: { role: true } });
+    const letGo = new Set(rows.map((row) => row.role));
+    return ROLE_IDS.filter((id) => !letGo.has(id));
   }
 
-  /** Hiring a role already hired changes nothing: who hired it first stays. */
+  /** Hires back a role that was let go. Hiring a role already on the team changes nothing. */
   async hire(accountId: string, workspaceId: string, userId: string, role: RoleId): Promise<void> {
-    const { count } = await this.prisma.teamRole.createMany({ data: [{ workspaceId, role, hiredAt: this.clock.now(), hiredById: userId }], skipDuplicates: true });
+    const { count } = await this.prisma.teamRole.updateMany({ where: { workspaceId, role, hired: false }, data: { hired: true, changedAt: this.clock.now(), changedById: userId } });
     if (count > 0) this.logger.info({ event: TeamEvent.roleHired, accountId, workspaceId, role }, "Role hired");
   }
 
-  /** Letting go a role not hired changes nothing. */
-  async letGo(accountId: string, workspaceId: string, role: RoleId): Promise<void> {
-    const { count } = await this.prisma.teamRole.deleteMany({ where: { workspaceId, role } });
+  /** Letting go a role already let go changes nothing. */
+  async letGo(accountId: string, workspaceId: string, userId: string, role: RoleId): Promise<void> {
+    const change = { hired: false, changedAt: this.clock.now(), changedById: userId };
+    const again = await this.prisma.teamRole.updateMany({ where: { workspaceId, role, hired: true }, data: change });
+    const count = again.count || (await this.prisma.teamRole.createMany({ data: [{ workspaceId, role, ...change }], skipDuplicates: true })).count;
     if (count > 0) this.logger.info({ event: TeamEvent.roleLetGo, accountId, workspaceId, role }, "Role let go");
   }
 
-  /** For staff: how many workspaces hired anyone, and how many hired each role. */
+  /** For staff: how many workspaces have anyone on the team, and how many have each role. */
   async numbers(): Promise<{ workspaces: number; withTeam: number; byRole: TeamRoleCountDto[] }> {
-    const [workspaces, withTeam, counts] = await Promise.all([
+    const [workspaces, withoutTeam, counts] = await Promise.all([
       this.prisma.workspace.count(),
-      this.prisma.workspace.count({ where: { teamRoles: { some: { role: { in: [...ROLE_IDS] } } } } }),
-      this.prisma.teamRole.groupBy({ by: ["role"], _count: { _all: true } }),
+      this.prisma.teamRole.groupBy({ by: ["workspaceId"], where: { hired: false, role: { in: [...ROLE_IDS] } }, _count: { _all: true }, having: { role: { _count: { gte: ROLE_IDS.length } } } }),
+      this.prisma.teamRole.groupBy({ by: ["role"], where: { hired: false }, _count: { _all: true } }),
     ]);
-    const byRole = new Map(counts.map((row) => [row.role, row._count._all]));
-    return { workspaces, withTeam, byRole: ROLE_IDS.map((role) => ({ role, workspaces: byRole.get(role) ?? 0 })) };
+    // A role is on the team unless it was let go, so each number is every workspace less those that let it go.
+    const letGo = new Map(counts.map((row) => [row.role, row._count._all]));
+    return { workspaces, withTeam: workspaces - withoutTeam.length, byRole: ROLE_IDS.map((role) => ({ role, workspaces: workspaces - (letGo.get(role) ?? 0) })) };
   }
 }

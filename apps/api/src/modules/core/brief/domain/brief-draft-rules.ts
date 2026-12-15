@@ -38,7 +38,7 @@ export const DRAFT_SYSTEM = [
   "Answer with one JSON object and nothing else. Use only what the description says: never invent a price, a claim, a name or a fact. Leave out any field you cannot fill from the description.",
   "Write each text in the language the description is written in. Keep every text short.",
   "The JSON object has these optional fields:",
-  `"business": { "name": the brand's name, only if they say it, "offer": what they sell in one line, "category": ${oneOf(BRIEF_CATEGORIES)}, "sellsVia": array of ${oneOf(BRIEF_SELLS_VIA)}, "customersIn": where their customers are }`,
+  `"business": { "name": the brand's name, only if they say it, "offer": what they sell in one line, "category": ${oneOf(BRIEF_CATEGORIES)}, "sellsVia": array of ${oneOf(BRIEF_SELLS_VIA)}, "customersIn": where their customers are, "sendTo": the link or place where people buy, only if they give it }`,
   `"products": array of up to ${DRAFT_PRODUCTS} { "name", "description", "difference": what makes it different, "priceRange": only if stated }`,
   `"audience": { "who": who buys, "why": why they buy, "language": ${oneOf(BRIEF_LANGUAGES)} (the language of their content), "dialect": ${oneOf(BRIEF_DIALECTS)} (only for Arabic content) }`,
   `"voice": { "tones": 2 or 3 of ${oneOf(BRIEF_TONES)}, "wordsToUse": array, "wordsToAvoid": array, "emoji": ${oneOf(BRIEF_EMOJI)} }`,
@@ -132,6 +132,7 @@ export function draftFrom(answer: string): BriefDraft | null {
       category: pick(business.category, BRIEF_CATEGORIES),
       sellsVia: pickMany(business.sellsVia, BRIEF_SELLS_VIA),
       customersIn: text(business.customersIn, BRIEF_CAPS.customersIn),
+      sendTo: text(business.sendTo, BRIEF_CAPS.sendTo),
     }),
     products,
     audience: filled({

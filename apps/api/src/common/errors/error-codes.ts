@@ -91,11 +91,15 @@ export const ErrorCode = {
   brief_incomplete: "brief_incomplete",
   // The team's roles (docs/features/team-roles.md)
   team_closed: "team_closed",
+  role_not_hired: "role_not_hired",
   // A campaign's plan (docs/features/plan-and-tasks.md)
   plan_needs_team: "plan_needs_team",
   plan_running: "plan_running",
   plan_approved: "plan_approved",
   plan_failed: "plan_failed",
+  task_not_retryable: "task_not_retryable",
+  task_not_cancellable: "task_not_cancellable",
+  task_not_in_review: "task_not_in_review",
   brief_products_full: "brief_products_full",
   brand_colors_full: "brand_colors_full",
   brief_draft_failed: "brief_draft_failed",

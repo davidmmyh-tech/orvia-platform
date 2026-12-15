@@ -64,6 +64,9 @@ export const AuditAction = {
   feedbackReviewed: "feedback.reviewed",
   feedbackRequestViewed: "feedback.request_viewed",
   feedbackDeleted: "feedback.deleted",
+  /** The team's tasks (docs/features/plan-and-tasks.md). Statuses and ids, never a task's text. */
+  taskRetried: "task.retried",
+  taskCancelled: "task.cancelled",
   /** Files and storage (docs/features/files-and-storage.md). Counts only. */
   storageCheckRequested: "storage.check_requested",
   storageDeletionsRetried: "storage.deletions_retried",
@@ -101,6 +104,7 @@ export const AuditTarget = {
   retentionRule: "retention_rule",
   staffAlert: "staff_alert",
   outputFeedback: "output_feedback",
+  campaignTask: "campaign_task",
   /** File storage as a whole (target id `storage`). */
   storage: "storage",
 } as const;

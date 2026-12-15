@@ -101,6 +101,31 @@ describe("AI and chat (integration)", () => {
       expect((await a.browser.get(`${a.campaigns}/${started.campaignId}`).expect(200)).body.data).toMatchObject({ creditsUsed: saved.credits, summary: "" });
     });
 
+    it("answers a reply's closing options apart from its text, and only for a complete reply", async () => {
+      await saveSettings();
+      const a = await account();
+      const started = await startChat(a.browser, a.workspaceId, { content: "Ideas for spring?" });
+      const asked = "What should lead?\n\n>> Quality\n>> The new brand";
+      const at = (ms: number) => new Date(t.clock.now().getTime() + ms);
+      await t.prisma.chatMessage.createMany({
+        data: [
+          { conversationId: started.id, role: "assistant", content: asked, status: "complete", createdAt: at(1) },
+          { conversationId: started.id, role: "user", content: "Pick.\n>> A\n>> B", createdAt: at(2) },
+          { conversationId: started.id, role: "assistant", content: asked, status: "stopped", createdAt: at(3) },
+        ],
+      });
+      const messages = (await a.browser.get(`${a.chat}/${started.id}`).expect(200)).body.data.messages;
+      expect(messages.map((m: { content: string; choices: string[] }) => [m.content, m.choices])).toEqual([
+        ["Ideas for spring?", []],
+        ["What should lead?", ["Quality", "The new brand"]],
+        // A person's own message, and a reply stopped half way, are shown as written.
+        ["Pick.\n>> A\n>> B", []],
+        [asked, []],
+      ]);
+      // The row keeps the options, so the model reads its own question.
+      expect((await t.prisma.chatMessage.findFirstOrThrow({ where: { status: "complete", role: "assistant" } })).content).toBe(asked);
+    });
+
     it("sends earlier messages with a new one, and refuses a second reply to the same message", async () => {
       await saveSettings();
       const a = await account();

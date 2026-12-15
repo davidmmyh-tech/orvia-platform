@@ -1,16 +1,21 @@
-/// A role a workspace hired (docs/features/team-roles.md): one row per workspace and role.
-/// The roles themselves are code (modules/core/team/domain/roles.ts); letting a role go deletes its row.
+/// A workspace's choice about a role (docs/features/team-roles.md). Every workspace starts with
+/// the whole team (decided 2026-12-15): a role with no row is hired. A row is written when a
+/// person lets a role go, and updated when they hire it back.
+/// The roles themselves are code (modules/core/team/domain/roles.ts).
 model TeamRole {
   id          String   @id @default(uuid()) @db.Uuid
   workspaceId String   @map("workspace_id") @db.Uuid
   /// A role id from the registry: strategist, copywriter, social, designer.
   role        String
-  hiredAt     DateTime @map("hired_at")
-  /// Null once the person is deleted.
-  hiredById   String?  @map("hired_by_id") @db.Uuid
+  /// False: the workspace let it go.
+  hired       Boolean  @default(true)
+  /// When it was last let go or hired back.
+  changedAt   DateTime @map("changed_at")
+  /// Who did. Null once the person is deleted.
+  changedById String?  @map("changed_by_id") @db.Uuid
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  hiredBy   User?     @relation("TeamRoleHiredBy", fields: [hiredById], references: [id], onDelete: SetNull)
+  changedBy User?     @relation("TeamRoleChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
 
   @@unique([workspaceId, role])
   @@index([role])
@@ -58,6 +63,8 @@ model CampaignPlan {
   createdById  String?    @map("created_by_id") @db.Uuid
   approvedAt   DateTime?  @map("approved_at")
   approvedById String?    @map("approved_by_id") @db.Uuid
+  /// When the campaign's posts were stored (docs/features/posts-and-calendar.md): once. Null: not yet.
+  postsStoredAt DateTime? @map("posts_stored_at")
 
   campaign   Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -87,6 +94,14 @@ model CampaignTask {
   /// Its place in the plan.
   position    Int
   status      TaskStatus
+  /// Why it failed, or why it is still queued (a key such as `credits_exhausted`). Null when nothing is wrong.
+  error       String?
+  /// The AI credits its drafts used.
+  credits     Int        @default(0)
+  /// The changes a person asked for on its draft, until the next draft is made from them.
+  changeNote  String?    @map("change_note")
+  /// When it last started working: a task working too long is stuck.
+  startedAt   DateTime?  @map("started_at")
   createdAt   DateTime   @map("created_at")
   updatedAt   DateTime   @map("updated_at")
 
@@ -95,9 +110,158 @@ model CampaignTask {
   workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   waitsFor  CampaignTask?  @relation("TaskWaitsFor", fields: [waitsForId], references: [id], onDelete: SetNull)
   waitedBy  CampaignTask[] @relation("TaskWaitsFor")
+  drafts    TaskDraft[]
+  posts     Post[]
 
   @@index([campaignId, position])
   @@index([workspaceId, status])
   @@index([status, updatedAt])
   @@map("campaign_tasks")
+}
+
+/// What a task made (docs/features/plan-and-tasks.md): a version of its draft, for the person to
+/// review. Text for the writing roles; for the Designer, the picture and the prompt it was made
+/// from. Never logged.
+model TaskDraft {
+  id          String   @id @default(uuid()) @db.Uuid
+  taskId      String   @map("task_id") @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  /// 1 for the first draft; a regeneration adds the next.
+  version     Int
+  /// The text written; for a picture, the prompt the picture was made from.
+  text        String
+  /// The first picture of the set made (pictures holds them all). Null for text, and once the file is gone (a made file is temporary until saved).
+  fileId      String?  @map("file_id") @db.Uuid
+  credits     Int      @default(0)
+  createdAt   DateTime @map("created_at")
+
+  task      CampaignTask   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  file      WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  pictures  TaskDraftPicture[]
+
+  @@unique([taskId, version])
+  @@index([workspaceId])
+  @@index([fileId])
+  @@map("task_drafts")
+}
+
+/// A campaign's post (docs/features/posts-and-calendar.md): one caption for one channel, stored
+/// once the campaign is created and scheduled by a person. Nothing is published from here. Never logged.
+/// The shapes a picture is made in (DESIGN_FORMATS; design-rules.ts fails to compile when the two lists differ).
+enum DesignFormat {
+  square
+  portrait
+  tall
+  wide
+}
+
+/// One picture of the set a Designer's draft made (docs/features/plan-and-tasks.md, The
+/// Designer's pictures).
+model TaskDraftPicture {
+  id          String       @id @default(uuid()) @db.Uuid
+  draftId     String       @map("draft_id") @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  /// Its place in the set, from 0.
+  position    Int
+  format      DesignFormat
+  /// The posts it goes with, numbered from 1 in the draft the task waited for. Empty: none named.
+  forPosts    Int[]        @default([]) @map("for_posts")
+  /// What the picture was made from.
+  prompt      String
+  /// Null once the file is gone (a made file is temporary until saved).
+  fileId      String?      @map("file_id") @db.Uuid
+  createdAt   DateTime     @map("created_at")
+
+  draft     TaskDraft      @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  file      WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@unique([draftId, position])
+  @@index([workspaceId])
+  @@index([fileId])
+  @@map("task_draft_pictures")
+}
+
+/// The social channels a post can be published on (POST_CHANNELS; post-rules.ts fails to compile
+/// when the two lists differ).
+enum PostChannel {
+  instagram
+  facebook
+  tiktok
+  linkedin
+}
+
+model Post {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  campaignId  String    @map("campaign_id") @db.Uuid
+  /// The Social manager's task whose approved draft it came from.
+  taskId      String?   @map("task_id") @db.Uuid
+  /// Its place in that draft, from 0: with the task, what makes storing twice add nothing.
+  position    Int
+  /// Where it is published. Null when the draft did not say.
+  channel     PostChannel?
+  /// The post in its parts, each used on its own when it is published.
+  caption       String
+  callToAction  String?  @map("call_to_action")
+  /// Without their #.
+  hashtags      String[] @default([])
+  /// Its picture: the linked Designer task's. Null for none, and once the file is gone.
+  fileId      String?   @map("file_id") @db.Uuid
+  /// When it is planned to go out: set from the Social manager's schedule when stored, then the person's to move.
+  scheduledAt DateTime  @map("scheduled_at")
+  createdAt   DateTime  @map("created_at")
+  updatedAt   DateTime  @map("updated_at")
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  task      CampaignTask?  @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  file      WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@unique([taskId, position])
+  @@index([workspaceId, scheduledAt])
+  @@index([campaignId])
+  @@map("posts")
+}
+
+/// A workspace's conversation with one role (docs/features/team-roles.md, Talking to a role): in
+/// general, or about one campaign. One per role and subject, shared by everyone in the workspace.
+model RoleChat {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  /// A role id from the registry (modules/core/team/domain/roles.ts).
+  role        String
+  /// What it is about: `general`, or the campaign's id. With the workspace and the role it names the one conversation.
+  scope       String
+  /// The campaign it is about. Null: general.
+  campaignId  String?  @map("campaign_id") @db.Uuid
+  createdAt   DateTime @map("created_at")
+  /// The last message's time.
+  updatedAt   DateTime @map("updated_at")
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  Campaign?         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  messages  RoleChatMessage[]
+
+  @@unique([workspaceId, role, scope])
+  @@index([campaignId])
+  @@map("role_chats")
+}
+
+/// One message of a conversation with a role: the person's question, or the role's answer with
+/// the credits it used. Never logged.
+model RoleChatMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  chatId    String   @map("chat_id") @db.Uuid
+  role      ChatRole
+  content   String
+  /// What an answer used. Null on the person's messages.
+  credits   Int?
+  createdAt DateTime @map("created_at")
+
+  chat RoleChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+  @@map("role_chat_messages")
 }

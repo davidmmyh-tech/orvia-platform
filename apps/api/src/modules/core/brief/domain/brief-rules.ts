@@ -11,7 +11,7 @@ export const BRIEF_TONES = ["warm", "playful", "premium", "direct", "expert", "c
 export const BRIEF_EMOJI = ["none", "few", "freely"] as const;
 export const BRIEF_GOALS = ["sales", "awareness", "launch", "leads", "returning_customers"] as const;
 export const BRIEF_SEASONS = ["ramadan", "eid", "valentines", "black_friday", "white_friday", "back_to_school"] as const;
-export const BRIEF_CHANNELS = ["instagram", "facebook", "tiktok", "website", "whatsapp_business", "other"] as const;
+export const BRIEF_CHANNELS = ["instagram", "facebook", "tiktok", "linkedin", "website", "whatsapp_business", "other"] as const;
 
 export type BriefCategory = (typeof BRIEF_CATEGORIES)[number];
 export type BriefSellsVia = (typeof BRIEF_SELLS_VIA)[number];
@@ -28,6 +28,7 @@ export const BRIEF_CAPS = {
   brandName: 80,
   offer: 200,
   customersIn: 120,
+  sendTo: 200,
   who: 200,
   why: 300,
   word: 30,
@@ -56,6 +57,8 @@ export interface BriefBusiness {
   category: BriefCategory;
   sellsVia: BriefSellsVia[];
   customersIn: string;
+  /** Where a campaign sends people to buy: a link, an address, a marketplace page. Asked once here, so the team does not ask in every campaign. */
+  sendTo?: string | null;
 }
 export interface BriefAudience {
   who: string;

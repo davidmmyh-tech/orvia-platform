@@ -6,6 +6,7 @@
 import { z } from "zod";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { firstJsonObject } from "@/modules/core/brief/brief.module";
+import { PICTURES_PLAN_NOTE } from "./design-rules";
 import { type RoleId, ROLES } from "./roles";
 
 /** The most tasks a plan holds. */
@@ -34,6 +35,7 @@ const PLAN_SHAPE = [
   "Answer with one JSON object and nothing else, in this shape:",
   `{"tasks": [{"role": a role from the list you are given, "what": what to make, in one or two sentences, "products": names of the products it is about, from the list you are given (may be empty), "waitsFor": the number of an earlier task whose approved result this one needs, or null}]}`,
   `At most ${PLAN_MAX_TASKS} tasks; fewer is better. Tasks are numbered from 1 in the order you give them. Give work only to the roles in the list. One task makes one thing.`,
+  PICTURES_PLAN_NOTE,
   `Write "what" in the language of the campaign's goal, in at most ${TASK_WHAT_MAX} characters.`,
 ].join("\n");
 

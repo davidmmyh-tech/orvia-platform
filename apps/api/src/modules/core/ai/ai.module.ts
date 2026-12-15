@@ -27,6 +27,8 @@ export { type ImageAction, type MediaAction, type MediaOutcome, type MediaRun, M
 export { AiSpendCheck } from "./domain/ai-spend-check";
 export { aiRules } from "./retention";
 export { Chats } from "./domain/chats";
+export { CHOICES_NOTE, splitChoices } from "./domain/reply-choices";
+export { MAKES_NOTE } from "./domain/team-makes";
 export { Campaigns } from "./domain/campaigns";
 export { FeedbackEvent } from "./domain/ai.events";
 

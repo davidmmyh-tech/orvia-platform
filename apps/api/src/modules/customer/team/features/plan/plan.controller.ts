@@ -6,7 +6,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { EditPlanTaskDto, PlanDto, Plans, Team } from "@/modules/core/team/team.module";
+import { EditPlanTaskDto, PlanDto, Plans, Tasks, Team } from "@/modules/core/team/team.module";
 
 const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 const notFound = "`not_found`: no such campaign in this workspace, no draft plan, or no such task in it.";
@@ -24,6 +24,7 @@ export class PlanController {
   constructor(
     private readonly team: Team,
     private readonly plans: Plans,
+    private readonly tasks: Tasks,
   ) {}
 
   @Get()
@@ -84,13 +85,26 @@ export class PlanController {
     return this.plans.removeTask(caller, campaignId, taskId);
   }
 
+  @Post("tasks/:taskId/retry")
+  @HttpCode(200)
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "plan_retryTask", summary: "Run a failed task again", description: "The task goes back in the queue and its role tries again. What it uses is charged like the first time." })
+  @ApiDataResponse(PlanDto)
+  @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`task_not_retryable`: the task did not fail." })
+  async retryTask(@CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string, @Param("taskId", ParseUUIDPipe) taskId: string): Promise<PlanDto> {
+    await this.team.assertOpen();
+    await this.tasks.retry(caller.workspaceId!, campaignId, taskId);
+    return this.plans.get(caller.workspaceId!, campaignId);
+  }
+
   @Post("approve")
   @HttpCode(200)
   @WorkspaceAccess("member")
   @ApiOperation({
     operationId: "plan_approve",
     summary: "Approve the plan",
-    description: "Each task of the draft becomes a task of the campaign: `queued`, or `waiting` when it starts from another task's approved draft. Approving an approved plan changes nothing.",
+    description: "Each task of the draft becomes a task of the campaign: `queued`, or `waiting` when it starts from another task's approved draft. The queued ones start running, one at a time per workspace. Approving an approved plan changes nothing.",
   })
   @ApiDataResponse(PlanDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })

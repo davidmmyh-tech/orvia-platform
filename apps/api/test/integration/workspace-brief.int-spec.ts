@@ -88,7 +88,12 @@ describe("Workspace brief (integration)", () => {
 
       // Texts are cleaned; lists lose their empty and repeated items.
       const saved = (await a.browser.put(`${a.brief}/business`, BUSINESS).expect(200)).body.data;
-      expect(saved.business).toEqual({ ...BUSINESS, name: null, offer: "Handmade leather bags" });
+      expect(saved.business).toEqual({ ...BUSINESS, name: null, sendTo: null, offer: "Handmade leather bags" });
+      // Where to send people: optional, kept as written, emptied by a blank, and capped.
+      const linked = (await a.browser.put(`${a.brief}/business`, { ...BUSINESS, sendTo: "  https://testbusiness1.example/shop " }).expect(200)).body.data;
+      expect(linked.business.sendTo).toBe("https://testbusiness1.example/shop");
+      expect((await a.browser.put(`${a.brief}/business`, { ...BUSINESS, sendTo: "   " }).expect(200)).body.data.business.sendTo).toBeNull();
+      expect((await a.browser.put(`${a.brief}/business`, { ...BUSINESS, sendTo: "x".repeat(201) }).expect(400)).body.details).toEqual([{ field: "sendTo", rule: "maxLength" }]);
       expect(saved).toMatchObject({ ready: false, done: { business: true, products: false } });
       await a.browser.put(`${a.brief}/audience`, AUDIENCE).expect(200);
       expect((await a.browser.put(`${a.brief}/voice`, VOICE).expect(200)).body.data.voice.wordsToUse).toEqual(["handmade"]);

@@ -163,6 +163,8 @@ model Campaign {
   conversation ChatConversation?
   plan         CampaignPlan?
   tasks        CampaignTask[]
+  roleChats    RoleChat[]
+  posts        Post[]
 
   @@index([workspaceId, updatedAt])
   @@map("campaigns")

@@ -17,6 +17,7 @@ import { ChatEvent } from "./ai.events";
 import { campaignContext, chatSystemTurn, chatWindow } from "./campaign-rules";
 import { CampaignSummaries } from "./campaign-summaries";
 import { OutputFeedbacks } from "./output-feedback";
+import { splitChoices } from "./reply-choices";
 import type { ChatConversationDetailDto, ChatMessageDto } from "./chat.dto";
 
 /** A reply writes at most this many tokens. */
@@ -45,10 +46,14 @@ type MessageRow = {
   files: Array<{ fileId: string | null; file: { originalName: string | null } | null }>;
 };
 
+/** A complete reply's closing options are answered apart from its text; the row keeps them, so the model reads its own question. */
+const shown = (row: MessageRow) => (row.role === "assistant" && row.status === "complete" ? splitChoices(row.content) : { text: row.content, choices: [] });
+
 const toMessage = (row: MessageRow): ChatMessageDto => ({
   id: row.id,
   role: row.role,
-  content: row.content,
+  content: shown(row).text,
+  choices: shown(row).choices,
   pictures: row.files.map((link) => ({ fileId: link.fileId, name: link.file?.originalName ?? null })),
   status: row.status,
   authorName: row.author?.name ?? null,

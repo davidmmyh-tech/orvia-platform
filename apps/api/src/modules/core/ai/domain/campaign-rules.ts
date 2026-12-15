@@ -4,6 +4,8 @@
  * tested alone.
  */
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
+import { CHOICES_NOTE } from "./reply-choices";
+import { MAKES_NOTE } from "./team-makes";
 
 export const MAX_GOAL_LENGTH = 500;
 const TITLE_LENGTH = 80;
@@ -57,6 +59,8 @@ const CHAT_INSTRUCTIONS = [
   "Be clear, practical and brief. Reply in the language of the last message, in the voice the brief asks for.",
   "State no price, result, number or claim unless it is in the brief or the person gave it in this chat. When one is needed and missing, say so and ask for it.",
   "You suggest and draft; the person decides and approves. Do not say that something was published, sent or scheduled.",
+  MAKES_NOTE,
+  CHOICES_NOTE,
 ].join("\n");
 
 /** The system turn of a campaign chat: the instructions, then the workspace's compiled brief. */

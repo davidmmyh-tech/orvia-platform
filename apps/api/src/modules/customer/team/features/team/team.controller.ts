@@ -46,13 +46,13 @@ export class TeamController {
   @Delete("roles/:roleId")
   @WorkspaceAccess("admin")
   @ApiParam({ name: "roleId", enum: ROLE_IDS })
-  @ApiOperation({ operationId: "team_letGo", summary: "Let a role go", description: "It can be hired again at any time. Letting go a role not hired changes nothing." })
+  @ApiOperation({ operationId: "team_letGo", summary: "Let a role go", description: "Every workspace starts with every role. A role let go gets no new work and can be hired back at any time. Letting go a role already let go changes nothing." })
   @ApiDataResponse(TeamDto)
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such role, or a workspace the caller cannot open." })
-  async letGo(@CurrentMember() caller: Membership, @Param("roleId") roleId: string): Promise<TeamDto> {
+  async letGo(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("roleId") roleId: string): Promise<TeamDto> {
     await this.team.assertOpen();
-    await this.team.letGo(caller.accountId, caller.workspaceId!, roleIdOf(roleId));
+    await this.team.letGo(caller.accountId, caller.workspaceId!, user.id, roleIdOf(roleId));
     return this.get(caller);
   }
 }
