@@ -8,6 +8,7 @@ import { parseFilter } from "./features/ai-feedback/ai-feedback.schema";
 import { AiSettingsPage } from "./features/ai-settings/ai-settings.page";
 import { BriefNumbers } from "./features/brief-numbers/brief-numbers";
 import { FeedbackItemDialog } from "./features/feedback-item/feedback-item.dialog";
+import { TeamNumbers } from "./features/team-numbers/team-numbers";
 import type { FeedbackFilter } from "./shared/ai-feedback.service";
 
 const aiRoute = createRoute({
@@ -29,6 +30,7 @@ const aiRoute = createRoute({
         }
       />
       <BriefNumbers />
+      <TeamNumbers />
     </div>
   ),
 });
