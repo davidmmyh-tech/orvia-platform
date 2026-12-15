@@ -7,9 +7,14 @@ export type ChatList = components["schemas"]["ChatListDto"];
 export type ChatConversation = components["schemas"]["ChatConversationDto"];
 export type ChatDetail = components["schemas"]["ChatConversationDetailDto"];
 export type ChatMessage = components["schemas"]["ChatMessageDto"];
+export type ChatPicture = components["schemas"]["ChatPictureDto"];
 export type ReplyFeedback = components["schemas"]["OutputFeedbackDto"];
 export type ReplyFeedbackBody = components["schemas"]["GiveOutputFeedbackDto"];
 export type FeedbackReason = components["schemas"]["FeedbackReason"];
+
+/** A message's body: its pictures go as the ids of workspace files, and only when it has some. */
+const bodyOf = (content: string, fileIds: string[]) =>
+  fileIds.length > 0 ? { content, fileIds } : { content };
 
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 const inConversation = (workspaceId: string, conversationId: string) => ({
@@ -45,11 +50,12 @@ export async function getConversation(
 export async function startConversation(
   workspaceId: string,
   content: string,
+  fileIds: string[] = [],
 ): Promise<ChatConversation> {
   return unwrap(
     await api.POST("/v1/workspaces/{workspaceId}/chat/conversations", {
       ...at(workspaceId),
-      body: { content },
+      body: bodyOf(content, fileIds),
     }),
   );
 }
@@ -58,11 +64,12 @@ export async function sendMessage(
   workspaceId: string,
   conversationId: string,
   content: string,
+  fileIds: string[] = [],
 ): Promise<ChatMessage> {
   return unwrap(
     await api.POST("/v1/workspaces/{workspaceId}/chat/conversations/{conversationId}/messages", {
       ...inConversation(workspaceId, conversationId),
-      body: { content },
+      body: bodyOf(content, fileIds),
     }),
   );
 }

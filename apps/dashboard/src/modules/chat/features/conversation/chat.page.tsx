@@ -1,3 +1,4 @@
+import { errorKeyOf } from "@orvia/api-client/form";
 import { LogoTile } from "@orvia/brand";
 import { formatNumber } from "@orvia/content";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
@@ -21,13 +22,26 @@ import {
 import { Textarea } from "@orvia/ui/ui/textarea";
 import { cn } from "@orvia/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArrowUp, History, MessageSquarePlus, Square, Trash2 } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { ArrowUp, History, ImagePlus, MessageSquarePlus, Square, Trash2 } from "lucide-react";
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import Markdown from "react-markdown";
+import { FileLibraryDialog } from "@/lib/files/file-library.dialog";
+import type { WorkspaceFile } from "@/lib/files/files.service";
+import { PictureTile } from "@/lib/files/picture-tile";
+import { ACCEPTED_TYPES } from "@/lib/files/upload-rules";
+import { useUploadPictures } from "@/lib/files/use-file-library";
 import { useT } from "@/lib/i18n";
-import { creditsLeft } from "@/lib/limits";
+import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
-import type { ChatMessage } from "../../shared/chat.service";
+import type { ChatMessage, ChatPicture } from "../../shared/chat.service";
 import { useChat } from "./use-chat";
 
 type Account = Me["accounts"][number];
@@ -53,6 +67,8 @@ export function ChatPage({
   const chat = useChat(workspaceId, conversationId);
   // What is being written; a starter fills it, and the person sends it when it reads right.
   const [text, setText] = useState("");
+  // The pictures added to the message being written: files of the workspace, by id.
+  const [pictures, setPictures] = useState<ChatPicture[]>([]);
   const composer = useRef<HTMLTextAreaElement>(null);
   const start = (starter: string) => {
     setText(starter);
@@ -63,6 +79,17 @@ export function ChatPage({
   const left = creditsLeft(account);
   const outOfCredits = left === 0;
   const canWrite = replies === "open" && !outOfCredits;
+  const send = (content: string) => {
+    const sent = pictures;
+    setText("");
+    setPictures([]);
+    // A message the API refused comes back to the composer as it was written.
+    chat.send(content, sent, (taken) => {
+      if (taken) return;
+      setText(content);
+      setPictures(sent);
+    });
+  };
   const messages = conversationId ? (chat.conversation.data?.messages ?? []) : [];
   const last = messages.at(-1);
   const failedLast = last?.role === "assistant" && last.status === "failed";
@@ -201,11 +228,16 @@ export function ChatPage({
             {messages.map((m) => (
               <Message
                 key={m.id}
+                workspaceId={workspaceId}
                 message={m}
                 actions={conversationId ? replyActions?.(m, conversationId) : undefined}
               />
             ))}
-            {chat.draft && !draftSaved && <Bubble mine>{chat.draft.content}</Bubble>}
+            {chat.draft && !draftSaved && (
+              <Bubble mine workspaceId={workspaceId} pictures={chat.draft.pictures}>
+                {chat.draft.content}
+              </Bubble>
+            )}
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
               <Reply
                 footer={!chat.reply && <p className="text-muted-foreground">{t("chat.writing")}</p>}
@@ -264,10 +296,23 @@ export function ChatPage({
             inputRef={composer}
             text={text}
             onText={setText}
+            pictures={pictures}
+            onPictures={setPictures}
+            attach={
+              canWrite && chat.list.data?.pictures
+                ? {
+                    workspaceId,
+                    max: chat.list.data.maxPictures,
+                    leftBytes: storageUse(account).leftBytes,
+                    // The API's rule: the account's owner and admins upload; a member chooses from the files.
+                    canUpload: account.role !== "member",
+                  }
+                : null
+            }
             disabled={!canWrite}
             busy={chat.busy}
             streaming={chat.streaming}
-            onSend={chat.send}
+            onSend={send}
             onStop={chat.stop}
           />
         </div>
@@ -276,9 +321,22 @@ export function ChatPage({
   );
 }
 
-function Message({ message, actions }: { message: ChatMessage; actions?: ReactNode }) {
+function Message({
+  workspaceId,
+  message,
+  actions,
+}: {
+  workspaceId: string;
+  message: ChatMessage;
+  actions?: ReactNode;
+}) {
   const { t, locale } = useT();
-  if (message.role === "user") return <Bubble mine>{message.content}</Bubble>;
+  if (message.role === "user")
+    return (
+      <Bubble mine workspaceId={workspaceId} pictures={message.pictures}>
+        {message.content}
+      </Bubble>
+    );
   return (
     <Reply
       footer={
@@ -301,11 +359,38 @@ function Message({ message, actions }: { message: ChatMessage; actions?: ReactNo
   );
 }
 
-function Bubble({ mine, children }: { mine?: boolean; children: string }) {
+function Bubble({
+  mine,
+  workspaceId,
+  pictures = [],
+  children,
+}: {
+  mine?: boolean;
+  workspaceId: string;
+  pictures?: ChatPicture[];
+  children: string;
+}) {
   const { t } = useT();
   return (
     <div className={cn("flex flex-col gap-1", mine && "items-end")}>
       <span className="sr-only">{t("chat.you")}</span>
+      {pictures.length > 0 && (
+        <ul
+          aria-label={t("chat.pictures")}
+          className={cn("flex max-w-[85%] flex-wrap gap-2", mine && "justify-end")}
+        >
+          {pictures.map((picture, index) => (
+            <li key={picture.fileId ?? `removed-${index}`}>
+              <PictureTile
+                workspaceId={workspaceId}
+                fileId={picture.fileId}
+                name={picture.name}
+                className="size-24"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <p
         dir="auto"
         className="max-w-[85%] rounded-2xl border bg-card px-4 py-2.5 text-start whitespace-pre-wrap"
@@ -351,6 +436,9 @@ function Composer({
   inputRef,
   text,
   onText,
+  pictures,
+  onPictures,
+  attach,
   disabled,
   busy,
   streaming,
@@ -360,6 +448,10 @@ function Composer({
   inputRef: React.Ref<HTMLTextAreaElement>;
   text: string;
   onText: (text: string) => void;
+  pictures: ChatPicture[];
+  onPictures: (pictures: ChatPicture[]) => void;
+  /** Pictures can be added: where from, and how many. Null: the composer takes text only. */
+  attach: { workspaceId: string; max: number; leftBytes: number | null; canUpload: boolean } | null;
   disabled: boolean;
   busy: boolean;
   streaming: boolean;
@@ -369,10 +461,37 @@ function Composer({
   const { t } = useT();
   const setText = onText;
   const content = text.trim();
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const upload = useUploadPictures(attach?.workspaceId ?? "", attach?.leftBytes ?? null);
+  const room = attach ? Math.max(0, attach.max - pictures.length) : 0;
+  const add = (files: WorkspaceFile[]) => {
+    const fresh = files.filter((file) => !pictures.some((picture) => picture.fileId === file.id));
+    onPictures([
+      ...pictures,
+      ...fresh.slice(0, room).map((file) => ({ fileId: file.id, name: file.name })),
+    ]);
+  };
+  /** Pictures pasted or dropped on the composer are saved to the workspace's files, then added. */
+  const take = (files: File[]): boolean => {
+    const taken = files.filter((file) => ACCEPTED_TYPES.photo.includes(file.type)).slice(0, room);
+    if (!attach?.canUpload || disabled || taken.length === 0) return false;
+    upload.send(taken, add);
+    return true;
+  };
+  const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (take(Array.from(event.clipboardData.files))) event.preventDefault();
+  };
+  const droppable = !!attach?.canUpload && !disabled && room > 0;
+  const onDrop = (event: DragEvent<HTMLFormElement>) => {
+    if (!droppable) return;
+    event.preventDefault();
+    setDragging(false);
+    take(Array.from(event.dataTransfer.files));
+  };
   const submit = () => {
-    if (!content || busy || disabled) return;
+    if (!content || busy || disabled || upload.pending) return;
     onSend(content);
-    setText("");
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -381,17 +500,66 @@ function Composer({
     }
   };
   return (
+    <>
     <form
       className={cn(
-        "flex items-end gap-2 rounded-2xl border border-input bg-card p-2 transition-[border-color,box-shadow]",
+        "flex flex-col gap-2 rounded-2xl border border-input bg-card p-2 transition-[border-color,box-shadow]",
         "focus-within:border-primary focus-within:inset-ring-1 focus-within:inset-ring-primary focus-within:ring-4 focus-within:ring-focus",
         disabled && "bg-subtle",
+        dragging && "border-primary bg-accent",
       )}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
+      onDragOver={(event) => {
+        if (!droppable) return;
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={onDrop}
     >
+      {dragging && <p className="px-2 pt-1 text-[13px] font-semibold">{t("chat.pictures.drop")}</p>}
+      {pictures.length > 0 && attach && (
+        <ul aria-label={t("chat.pictures")} className="flex flex-wrap gap-2 px-1 pt-1">
+          {pictures.map((picture) => (
+            <li key={picture.fileId}>
+              <PictureTile
+                workspaceId={attach.workspaceId}
+                fileId={picture.fileId}
+                name={picture.name}
+                onRemove={() => onPictures(pictures.filter((one) => one.fileId !== picture.fileId))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {upload.pending && (
+        <p role="status" className="px-2 text-[13px] font-semibold">
+          {t("chat.pictures.uploading")}
+        </p>
+      )}
+      {(upload.noSpace || upload.error != null) && (
+        <p role="alert" className="px-2 text-[13px] font-semibold text-error">
+          {upload.noSpace ? t("chat.pictures.noSpace") : t(errorKeyOf(upload.error))}
+        </p>
+      )}
+      <div className="flex items-end gap-2">
+      {attach && (
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          disabled={disabled || busy}
+          aria-label={t("library.open")}
+          onClick={() => setLibraryOpen(true)}
+        >
+          <ImagePlus aria-hidden />
+        </Button>
+      )}
       <Textarea
         ref={inputRef}
         dir="auto"
@@ -401,6 +569,7 @@ function Composer({
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
+        onPaste={onPaste}
         disabled={disabled}
         rows={1}
         maxLength={8000}
@@ -423,13 +592,26 @@ function Composer({
         <Button
           type="submit"
           size="icon"
-          disabled={disabled || busy || !content}
+          disabled={disabled || busy || !content || upload.pending}
           aria-label={t("chat.send")}
         >
           <ArrowUp aria-hidden />
         </Button>
       )}
+      </div>
     </form>
+    {attach && (
+      <FileLibraryDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
+        workspaceId={attach.workspaceId}
+        max={room}
+        alreadyAdded={pictures.flatMap((picture) => (picture.fileId ? [picture.fileId] : []))}
+        leftBytes={attach.leftBytes}
+        onAdd={add}
+      />
+    )}
+    </>
   );
 }
 

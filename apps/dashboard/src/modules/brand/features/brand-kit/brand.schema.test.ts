@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkspaceFile } from "../../shared/brand.service";
-import { fitsInSpace } from "../../shared/upload-rules";
+import { fitsInSpace } from "@/lib/files/upload-rules";
 import {
   colorSchema,
   colorTitle,

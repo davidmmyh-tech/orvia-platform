@@ -1,5 +1,9 @@
 import type { components } from "@orvia/api-client";
-import { api, API_URL, unwrap } from "@/lib/api";
+import { api, unwrap } from "@/lib/api";
+
+// A workspace's files are shared with the library picker: their calls live in lib/files.
+export { fileUrl, listFiles, uploadFile } from "@/lib/files/files.service";
+export type { FileKind, FilesPage, LogoSlot, PhotoLabel, UploadFields, UploadKind, WorkspaceFile } from "@/lib/files/files.service";
 
 /** API calls of the brand module. Hooks and queries call these, never `api` directly. */
 
@@ -9,30 +13,11 @@ export type BrandColor = Schemas["BrandColorDto"];
 export type BrandColorBody = Schemas["BrandColorInputDto"];
 export type BrandFonts = Schemas["BrandFontsDto"];
 export type ColorRole = Schemas["BrandColorRole"];
-export type WorkspaceFile = Schemas["WorkspaceFileDto"];
-export type FilesPage = Schemas["WorkspaceFilesPageDto"];
-/** The kinds a list can be narrowed to. */
-export type FileKind = Exclude<Schemas["WorkspaceFileKind"], "variant">;
-export type UploadKind = Schemas["UploadKind"];
-export type LogoSlot = Schemas["LogoSlot"];
-export type PhotoLabel = Schemas["PhotoLabel"];
 export type PhotoBody = Schemas["UpdateFileDto"];
-
-/** What goes with an uploaded file: a logo's slot, or a photo's label and product. */
-export type UploadFields = { kind: "logo"; slot: LogoSlot } | { kind: "photo"; label?: PhotoLabel; productId?: string };
 
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 const fileAt = (workspaceId: string, fileId: string) => ({ params: { path: { workspaceId, fileId } } });
 const colorAt = (workspaceId: string, colorId: string) => ({ params: { path: { workspaceId, colorId } } });
-
-/**
- * Where the browser reads a file from, for an `<img>`: the API checks the session again there.
- * `thumbnail` is the smaller version, when the file has one.
- */
-export function fileUrl(workspaceId: string, file: Pick<WorkspaceFile, "id" | "hasThumbnail">, thumbnail = true): string {
-  const variant = thumbnail && file.hasThumbnail ? "?variant=thumbnail" : "";
-  return `${API_URL}/v1/workspaces/${workspaceId}/files/${file.id}/content${variant}`;
-}
 
 export async function getBrand(workspaceId: string, signal?: AbortSignal): Promise<Brand> {
   return unwrap(await api.GET("/v1/workspaces/{workspaceId}/brand", { ...at(workspaceId), signal }));
@@ -52,35 +37,6 @@ export async function updateColor(workspaceId: string, colorId: string, body: Br
 
 export async function removeColor(workspaceId: string, colorId: string): Promise<void> {
   unwrap(await api.DELETE("/v1/workspaces/{workspaceId}/brand/colors/{colorId}", colorAt(workspaceId, colorId)));
-}
-
-export async function listFiles(
-  workspaceId: string,
-  query: { kind?: FileKind; page?: number },
-  signal?: AbortSignal,
-): Promise<FilesPage> {
-  return unwrap(
-    await api.GET("/v1/workspaces/{workspaceId}/files", { params: { path: { workspaceId }, query }, signal }),
-  );
-}
-
-/** Sends one file as a form: the API reads the bytes itself, whatever the browser says they are. */
-export async function uploadFile(workspaceId: string, fields: UploadFields, file: File): Promise<WorkspaceFile> {
-  return unwrap(
-    await api.POST("/v1/workspaces/{workspaceId}/files", {
-      ...at(workspaceId),
-      // The generated body type describes the form's parts; the bytes go as a File.
-      body: { ...fields, file } as unknown as Schemas["UploadFileBodyDto"],
-      bodySerializer: (body) => {
-        const form = new FormData();
-        for (const [name, value] of Object.entries(body as Record<string, string | File | undefined>))
-          if (value !== undefined && name !== "file") form.append(name, value);
-        // The file last: the API reads the fields before the bytes.
-        form.append("file", file);
-        return form;
-      },
-    }),
-  );
 }
 
 export async function updatePhoto(workspaceId: string, fileId: string, body: PhotoBody): Promise<void> {

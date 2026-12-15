@@ -11,6 +11,7 @@ import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
 import { workspaceMessages } from "@/modules/workspace/messages";
 import { chatMessages } from "@/modules/chat/messages";
+import { libraryMessages } from "./files/library-messages";
 
 /** App shell strings. Arabic copy needs native review before launch. */
 const appMessages = defineMessages("app", {
@@ -160,6 +161,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   navMessages,
   limitsMessages,
   statusMessages,
+  libraryMessages,
   accountMessages,
   approvalsMessages,
   chatMessages,

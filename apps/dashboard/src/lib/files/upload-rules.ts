@@ -2,7 +2,7 @@
  * What may be uploaded, checked before any byte is sent: the types, the size of one file, how many at
  * once, and whether they fit in the storage left. Mirrors the API's file rules. Pure.
  */
-import type { UploadKind } from "./brand.service";
+import type { UploadKind } from "./files.service";
 
 /**
  * What an upload must pass before it is sent (files-and-storage.md), so the reason shows at once.

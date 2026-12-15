@@ -15,7 +15,7 @@ import { cn } from "@orvia/ui/lib/utils";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { fileUrl, type UploadFields, type WorkspaceFile } from "./brand.service";
-import { ACCEPTED_TYPES, MAX_PHOTOS_AT_ONCE, MAX_UPLOAD_BYTES } from "./upload-rules";
+import { ACCEPTED_TYPES, MAX_PHOTOS_AT_ONCE, MAX_UPLOAD_BYTES } from "@/lib/files/upload-rules";
 import { useKeepFile, useRemoveFile, useUpload } from "./use-files";
 
 /** The pieces the brand page and the files page share. UI only; see use-files. */

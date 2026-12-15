@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api";
 import { meQuery } from "@/lib/session";
 import { conversationQuery, conversationsQuery } from "../../shared/chat-queries";
 import {
+  type ChatPicture,
   deleteConversation,
   sendMessage,
   startConversation,
@@ -14,6 +15,8 @@ import {
 /** The person's message, shown at once while it is saved and answered. */
 export interface Draft {
   content: string;
+  /** The pictures sent with it: workspace files, by id. */
+  pictures: ChatPicture[];
 }
 
 /**
@@ -79,15 +82,16 @@ export function useChat(workspaceId: string, conversationId: string | null) {
   };
 
   const send = useMutation({
-    mutationFn: async (content: string) => {
+    mutationFn: async ({ content, pictures }: Draft) => {
       setError(null);
-      setDraft({ content });
+      setDraft({ content, pictures });
+      const fileIds = pictures.flatMap((picture) => (picture.fileId ? [picture.fileId] : []));
       try {
         if (conversationId) {
-          await sendMessage(workspaceId, conversationId, content);
+          await sendMessage(workspaceId, conversationId, content, fileIds);
           return conversationId;
         }
-        const started = await startConversation(workspaceId, content);
+        const started = await startConversation(workspaceId, content, fileIds);
         await queryClient.invalidateQueries({ queryKey: conversationsQuery(workspaceId).queryKey });
         await navigate({
           to: "/w/$workspaceId/chat",
@@ -127,7 +131,12 @@ export function useChat(workspaceId: string, conversationId: string | null) {
     busy: send.isPending || streaming,
     /** A reply is being written now (Stop shows). */
     streaming,
-    send: (content: string) => send.mutate(content),
+    /** Whether the message was taken is told to `onResult`, so the composer keeps what a refusal sent back. */
+    send: (content: string, pictures: ChatPicture[] = [], onResult?: (sent: boolean) => void) =>
+      send.mutate(
+        { content, pictures },
+        { onSuccess: () => onResult?.(true), onError: () => onResult?.(false) },
+      ),
     /** Asks again for the reply to the last message (after one failed). */
     retry: () => conversationId && void answer(conversationId),
     stop: () => stop.current?.abort(),

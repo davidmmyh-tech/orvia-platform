@@ -18,6 +18,7 @@ const message = (extra: object) => ({
   content: "Ideas for spring?",
   status: "complete",
   authorName: "Test Owner",
+  pictures: [],
   credits: null,
   createdAt: "2026-01-10T09:00:00.000Z",
   ...extra,
@@ -38,10 +39,108 @@ const page = (conversationId: string | null = "c1", account = meAccount()) =>
     "/w/w1/chat",
   );
 
+const libraryFile = (id: string) => ({
+  id,
+  kind: "photo",
+  name: `${id}.jpg`,
+  mimeType: "image/jpeg",
+  sizeBytes: 1000,
+  width: 800,
+  height: 600,
+  hasThumbnail: true,
+  uploadedByName: "Test Owner",
+  createdAt: "2026-01-10T09:00:00.000Z",
+  expiresAt: null,
+  logoSlot: null,
+  photoLabel: null,
+  productId: null,
+});
+const library = (...ids: string[]) =>
+  ok({ items: ids.map(libraryFile), total: ids.length, page: 1, pageSize: 50, workspaceBytes: 0, canManage: true });
+const withPictures = { replies: "open", pictures: true, maxPictures: 4 };
+
 describe("ChatPage", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     window.localStorage.clear();
+  });
+
+  describe("pictures", () => {
+    it("adds pictures from the library, shows them in the composer, and sends their ids with the message", async () => {
+      let sent: unknown;
+      const saved = message({ id: "m9", content: "Which sells better?", pictures: [{ fileId: "tote", name: "tote.jpg" }, { fileId: "mug", name: "mug.jpg" }] });
+      const messages: object[] = [];
+      mockApi({
+        [`GET ${base}`]: () => ok({ ...withPictures, conversations: [conversation] }),
+        [`GET ${base}/c1`]: () => ok({ conversation, messages }),
+        "GET /v1/workspaces/w1/files": () => library("tote", "mug"),
+        [`POST ${base}/c1/messages`]: async (request) => {
+          sent = await request.json();
+          messages.push(saved);
+          return ok(saved, 201);
+        },
+        [`POST ${base}/c1/reply`]: () => ({ status: 200, raw: sse(["done", reply]) }),
+        "GET /v1/me": () => apiError(401, "unauthorized"),
+      });
+      await page();
+      fireEvent.click(await screen.findByRole("button", { name: "Add pictures" }));
+      fireEvent.click(await screen.findByRole("checkbox", { name: "tote.jpg" }));
+      fireEvent.click(await screen.findByRole("checkbox", { name: "mug.jpg" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add 2 pictures" }));
+
+      const added = await screen.findByRole("list", { name: "Pictures with this message" });
+      expect(added.querySelectorAll("img")).toHaveLength(2);
+      // One can be taken out again before sending.
+      fireEvent.click(screen.getByRole("button", { name: "Remove mug.jpg" }));
+      expect(added.querySelectorAll("img")).toHaveLength(1);
+
+      fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Which sells better?" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(sent).toEqual({ content: "Which sells better?", fileIds: ["tote"] }));
+      // The composer is empty again; the message shows its pictures.
+      await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(""));
+      expect(await screen.findByRole("link", { name: "Open tote.jpg" })).toHaveAttribute(
+        "href",
+        expect.stringContaining("/v1/workspaces/w1/files/tote/content"),
+      );
+    });
+
+    it("a message the API refuses comes back to the composer, with its pictures and the reason", async () => {
+      mockApi({
+        [`GET ${base}`]: () => ok({ ...withPictures, conversations: [conversation] }),
+        [`GET ${base}/c1`]: () => ok({ conversation, messages: [] }),
+        "GET /v1/workspaces/w1/files": () => library("tote"),
+        [`POST ${base}/c1/messages`]: () => apiError(409, "chat_pictures_unsupported"),
+      });
+      await page();
+      fireEvent.click(await screen.findByRole("button", { name: "Add pictures" }));
+      fireEvent.click(await screen.findByRole("checkbox", { name: "tote.jpg" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add 1 picture" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Look" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      expect(await screen.findByText(/can't read pictures right now/)).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Look");
+      expect(screen.getByRole("button", { name: "Remove tote.jpg" })).toBeInTheDocument();
+    });
+
+    it("a picture deleted since shows as removed", async () => {
+      mockApi({
+        [`GET ${base}`]: () => ok({ ...withPictures, conversations: [conversation] }),
+        [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({ pictures: [{ fileId: null, name: null }] })] }),
+      });
+      await page();
+      expect(await screen.findByRole("img", { name: "Picture removed" })).toBeInTheDocument();
+    });
+
+    it("no button to add pictures while the model reads none", async () => {
+      mockApi({
+        [`GET ${base}`]: () => ok({ replies: "open", pictures: false, maxPictures: 4, conversations: [conversation] }),
+        [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({})] }),
+      });
+      await page();
+      await screen.findByText("Ideas for spring?");
+      expect(screen.queryByRole("button", { name: "Add pictures" })).not.toBeInTheDocument();
+    });
   });
 
   it("lists the conversations and shows the open one, with the credits each reply used", async () => {

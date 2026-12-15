@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { filesChanged } from "./brand-queries";
 import { keepFile, removeFile, uploadFile, type UploadFields } from "./brand.service";
-import { fitsInSpace } from "./upload-rules";
+import { fitsInSpace } from "@/lib/files/upload-rules";
 
 /** Uploading and removing a workspace's files. No markup. */
 
