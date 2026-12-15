@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsUUID, Max, Min, ValidateIf } from "class-validator";
+import { Transform, Type } from "class-transformer";
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from "class-validator";
 import { LogoSlot, PhotoLabel, WorkspaceFileKind } from "@/generated/prisma/enums";
 import { FILE_VARIANTS, type FileVariant, LOGO_SLOTS, PHOTO_LABELS, UPLOAD_KINDS, type UploadKind } from "./file-rules";
 
@@ -64,6 +64,13 @@ export class ListFilesDto {
   @IsOptional()
   @IsUUID()
   productId?: string;
+
+  @ApiPropertyOptional({ maxLength: 100, description: "Only files whose name contains this, whatever the case. Files the team made have no name.", example: "tote" })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() || undefined : value))
+  @IsString()
+  @MaxLength(100)
+  q?: string;
 
   @ApiPropertyOptional({ minimum: 1, default: 1 })
   @IsOptional()

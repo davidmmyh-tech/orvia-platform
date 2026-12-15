@@ -51,6 +51,13 @@ export const aiRules = moduleRules("ai", [
     description: "The notes a person wrote on a report are removed 12 months after the feedback was given. The rating, the reason and the model stay, as counts.",
   }),
   withParent({
+    id: "ai.chat_message_files",
+    model: "ChatMessageFile",
+    parent: "ChatMessage",
+    personalData: false,
+    description: "Which files a chat message was sent with (ids only) goes with the message. When a file is deleted, the pointer stays without it.",
+  }),
+  withParent({
     id: "ai.feedback",
     model: "OutputFeedback",
     parent: "Workspace",

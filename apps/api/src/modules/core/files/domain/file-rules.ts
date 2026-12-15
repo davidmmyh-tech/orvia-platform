@@ -23,6 +23,9 @@ export const LOGO_SLOTS = ["main", "dark"] as const satisfies readonly LogoSlot[
 /** What a photo shows. */
 export const PHOTO_LABELS = ["product", "lifestyle", "team"] as const satisfies readonly PhotoLabel[];
 
+/** The kinds that are pictures: what a model can read and a message can carry. A 3D model is not one. */
+export const PICTURE_KINDS = ["logo", "photo", "generated_design"] as const;
+
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
 

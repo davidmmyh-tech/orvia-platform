@@ -78,6 +78,7 @@ export const errorMessages = defineMessages("error", {
     brief_draft_failed: "Your team couldn't draft from that. Add a little more detail and try again, or fill the sections in yourself.",
     chat_reply_running: "A reply is already being written in this conversation.",
     chat_nothing_to_answer: "There's no new message to reply to.",
+    chat_pictures_unsupported: "Your team can't read pictures right now. Send your message without them.",
     unknown: "Something went wrong. Try again.",
   },
   ar: {
@@ -153,6 +154,7 @@ export const errorMessages = defineMessages("error", {
     brief_draft_failed: "لم يستطع فريقك إعداد مسودة من ذلك. أضف تفاصيل أكثر وحاول مجددًا، أو املأ الأقسام بنفسك.",
     chat_reply_running: "يُكتب رد بالفعل في هذه المحادثة.",
     chat_nothing_to_answer: "لا توجد رسالة جديدة للرد عليها.",
+    chat_pictures_unsupported: "لا يستطيع فريقك قراءة الصور حاليًا. أرسل رسالتك بدونها.",
     unknown: "حدث خطأ. حاول مرة أخرى.",
   },
 });

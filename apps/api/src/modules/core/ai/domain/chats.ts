@@ -9,6 +9,8 @@ import { REDIS } from "@/infra/redis/redis.module";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import type { Membership } from "@/modules/core/accounts/accounts.module";
+import { Files } from "@/modules/core/files/files.module";
+import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
@@ -27,17 +29,32 @@ const REPLY_LOCK_MS = 10 * 60 * 1000;
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such conversation in this workspace");
 const closed = () => new AppException(ErrorCode.ai_chat_closed, HttpStatus.FORBIDDEN, "Chat is off (flag ai_chat)");
 
+const linksOf = (fileIds: string[]) => fileIds.map((fileId, position) => ({ fileId, position }));
+
 const titleOf = (content: string) => {
   const line = content.replace(/\s+/g, " ").trim();
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
 };
 
-type MessageRow = { id: string; role: "user" | "assistant"; content: string; status: "complete" | "stopped" | "failed"; credits: number | null; createdAt: Date; author: { name: string } | null };
+/** Said to the model on the message whose pictures are sent, so it knows which message they came with. */
+const PICTURES_NOTE = "\n\n[The pictures sent with this request came with this message.]";
+
+type MessageRow = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  status: "complete" | "stopped" | "failed";
+  credits: number | null;
+  createdAt: Date;
+  author: { name: string } | null;
+  files: Array<{ fileId: string | null; file: { originalName: string | null } | null }>;
+};
 
 const toMessage = (row: MessageRow): ChatMessageDto => ({
   id: row.id,
   role: row.role,
   content: row.content,
+  pictures: row.files.map((link) => ({ fileId: link.fileId, name: link.file?.originalName ?? null })),
   status: row.status,
   authorName: row.author?.name ?? null,
   credits: row.credits,
@@ -45,7 +62,16 @@ const toMessage = (row: MessageRow): ChatMessageDto => ({
   createdAt: row.createdAt,
 });
 
-const messageSelect = { id: true, role: true, content: true, status: true, credits: true, createdAt: true, author: { select: { name: true } } } as const;
+const messageSelect = {
+  id: true,
+  role: true,
+  content: true,
+  status: true,
+  credits: true,
+  createdAt: true,
+  author: { select: { name: true } },
+  files: { orderBy: { position: "asc" }, select: { fileId: true, file: { select: { originalName: true } } } },
+} as const;
 const conversationSelect = { id: true, title: true, createdAt: true, updatedAt: true } as const;
 
 /** A reply that can run: refusals already checked and credits held. */
@@ -63,6 +89,7 @@ export class Chats {
     private readonly prisma: PrismaService,
     private readonly runner: AiRunner,
     private readonly feedback: OutputFeedbacks,
+    private readonly files: Files,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
@@ -72,12 +99,14 @@ export class Chats {
   }
 
   async list(workspaceId: string): Promise<ChatListDto> {
-    const [open, available, conversations] = await Promise.all([
+    const [open, available, readsImages, conversations] = await Promise.all([
       this.flags.isEnabled("ai_chat"),
       this.runner.available(),
+      this.runner.readsImages(),
       this.prisma.chatConversation.findMany({ where: { workspaceId }, orderBy: { updatedAt: "desc" }, take: LIST_LIMIT, select: conversationSelect }),
     ]);
-    return { replies: !open ? "closed" : available ? "open" : "unavailable", conversations };
+    const replies = !open ? "closed" : available ? "open" : "unavailable";
+    return { replies, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT, conversations };
   }
 
   /** With the reader's own rating on each reply. */
@@ -90,11 +119,12 @@ export class Chats {
   }
 
   /** A new conversation with its first message; the reply is asked for next. */
-  async start(caller: Membership, userId: string, content: string): Promise<ChatConversationDto> {
+  async start(caller: Membership, userId: string, content: string, fileIds: string[] = []): Promise<ChatConversationDto> {
     await this.assertCanWrite();
+    await this.assertPictures(caller.workspaceId!, fileIds);
     const now = this.clock.now();
     const conversation = await this.prisma.chatConversation.create({
-      data: { workspaceId: caller.workspaceId!, title: titleOf(content), createdById: userId, createdAt: now, updatedAt: now, messages: { create: { role: "user", content, authorId: userId, createdAt: now } } },
+      data: { workspaceId: caller.workspaceId!, title: titleOf(content), createdById: userId, createdAt: now, updatedAt: now, messages: { create: { role: "user", content, authorId: userId, createdAt: now, files: { create: linksOf(fileIds) } } } },
       select: conversationSelect,
     });
     this.logger.info({ event: ChatEvent.conversationStarted, accountId: caller.accountId, workspaceId: caller.workspaceId, conversationId: conversation.id }, "Conversation started");
@@ -102,12 +132,13 @@ export class Chats {
   }
 
   /** A message in a conversation; the reply is asked for next. */
-  async send(caller: Membership, userId: string, conversationId: string, content: string): Promise<ChatMessageDto> {
+  async send(caller: Membership, userId: string, conversationId: string, content: string, fileIds: string[] = []): Promise<ChatMessageDto> {
     await this.assertCanWrite();
     await this.find(caller.workspaceId!, conversationId);
+    await this.assertPictures(caller.workspaceId!, fileIds);
     const now = this.clock.now();
     const [message] = await this.prisma.$transaction([
-      this.prisma.chatMessage.create({ data: { conversationId, role: "user", content, authorId: userId, createdAt: now }, select: messageSelect }),
+      this.prisma.chatMessage.create({ data: { conversationId, role: "user", content, authorId: userId, createdAt: now, files: { create: linksOf(fileIds) } }, select: messageSelect }),
       this.prisma.chatConversation.update({ where: { id: conversationId }, data: { updatedAt: now }, select: { id: true } }),
     ]);
     return toMessage(message);
@@ -134,15 +165,18 @@ export class Chats {
     const lock = `chat-reply:${conversationId}`;
     if ((await this.redis.set(lock, "1", "PX", REPLY_LOCK_MS, "NX")) !== "OK") throw new AppException(ErrorCode.chat_reply_running, HttpStatus.CONFLICT, "A reply is already running");
     try {
-      const history = await this.prisma.chatMessage.findMany({ where: { conversationId, NOT: { role: "assistant", status: "failed" } }, orderBy: { createdAt: "asc" }, select: { role: true, content: true } });
+      const history = await this.prisma.chatMessage.findMany({ where: { conversationId, NOT: { role: "assistant", status: "failed" } }, orderBy: { createdAt: "asc" }, select: { id: true, role: true, content: true, files: { where: { fileId: { not: null } }, orderBy: { position: "asc" }, select: { fileId: true } } } });
       if (history.at(-1)?.role !== "user") throw new AppException(ErrorCode.chat_nothing_to_answer, HttpStatus.CONFLICT, "The last message is not the person's");
       const system: TextTurn = {
         role: "system",
         content: `You are part of the marketing team of the business "${workspaceName}". Be clear, practical and brief. Reply in the language of the last message.`,
       };
-      const turns = fitContext(system, history.map((m) => ({ role: m.role, content: m.content })), MAX_CONTEXT_TOKENS);
+      // The model reads the pictures of the latest message that has any, so a follow-up question can still be about them.
+      const withPictures = history.findLast((m) => m.files.length > 0);
+      const images = withPictures ? await this.picturesOf(workspaceId, withPictures.files.map((link) => link.fileId!)) : [];
+      const turns = fitContext(system, history.map((m) => ({ role: m.role, content: images.length > 0 && m.id === withPictures?.id ? m.content + PICTURES_NOTE : m.content })), MAX_CONTEXT_TOKENS);
       // People come back to a chat within the hour, so its system turn is worth keeping in the provider's cache.
-      const started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: "chat.reply", turns, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h" });
+      const started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: "chat.reply", turns, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h", ...(images.length > 0 ? { images } : {}) });
       return {
         run: async (signal, onText) => {
           try {
@@ -178,6 +212,23 @@ export class Chats {
       await this.redis.del(lock);
       throw error;
     }
+  }
+
+  /**
+   * What may be sent with a message: pictures of this workspace, and only while the model in use
+   * reads pictures, so nobody attaches one that would then refuse every reply.
+   */
+  private async assertPictures(workspaceId: string, fileIds: string[]): Promise<void> {
+    if (fileIds.length === 0) return;
+    const found = await this.files.picturesAmong(workspaceId, fileIds);
+    if (found.size !== fileIds.length) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Not a picture of this workspace", [{ field: "fileIds", rule: "exists" }]);
+    if ((await this.runner.readsImages()) === false) throw new AppException(ErrorCode.chat_pictures_unsupported, HttpStatus.CONFLICT, "The model in use does not read pictures");
+  }
+
+  /** The bytes of a message's pictures. One deleted since, or that storage no longer has, is left out. */
+  private async picturesOf(workspaceId: string, fileIds: string[]): Promise<Buffer[]> {
+    const read = await Promise.all(fileIds.map((fileId) => this.files.pictureBytes(workspaceId, fileId)));
+    return read.flatMap((picture) => (picture ? [picture.bytes] : []));
   }
 
   private async assertCanWrite(): Promise<void> {

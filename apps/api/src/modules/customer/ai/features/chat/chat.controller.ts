@@ -18,6 +18,8 @@ import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, Chats, ChatTextEventDto, SendChatMessageDto } from "@/modules/core/ai/ai.module";
 
+const pictureRefusals = " With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).";
+
 const writeRefusals =
   "`ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 
@@ -40,10 +42,10 @@ export class ChatController {
 
   @Post()
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "chat_start", summary: "Start a conversation", description: `Saves the first message; ask for the reply next (\`chat_reply\`). Refused: ${writeRefusals}` })
+  @ApiOperation({ operationId: "chat_start", summary: "Start a conversation", description: `Saves the first message; ask for the reply next (\`chat_reply\`). Refused: ${writeRefusals}${pictureRefusals}` })
   @ApiDataResponse(ChatConversationDto, { status: HttpStatus.CREATED })
   start(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: SendChatMessageDto): Promise<ChatConversationDto> {
-    return this.chats.start(caller, user.id, body.content);
+    return this.chats.start(caller, user.id, body.content, body.fileIds);
   }
 
   @Get(":conversationId")
@@ -56,10 +58,10 @@ export class ChatController {
 
   @Post(":conversationId/messages")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "chat_send", summary: "Send a message", description: `Saves it; ask for the reply next (\`chat_reply\`). Refused: ${writeRefusals}` })
+  @ApiOperation({ operationId: "chat_send", summary: "Send a message", description: `Saves it; ask for the reply next (\`chat_reply\`). Refused: ${writeRefusals}${pictureRefusals}` })
   @ApiDataResponse(ChatMessageDto, { status: HttpStatus.CREATED })
   send(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string, @Body() body: SendChatMessageDto): Promise<ChatMessageDto> {
-    return this.chats.send(caller, user.id, conversationId, body.content);
+    return this.chats.send(caller, user.id, conversationId, body.content, body.fileIds);
   }
 
   @Post(":conversationId/reply")
@@ -69,6 +71,7 @@ export class ChatController {
     summary: "Stream the reply to the last message",
     description:
       "Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). " +
+      "The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. " +
       "Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. " +
       `Refused before the stream, as JSON: ${writeRefusals} Also \`credits_exhausted\` (403), \`ai_unavailable\` (503), \`chat_reply_running\` and \`chat_nothing_to_answer\` (409).`,
   })

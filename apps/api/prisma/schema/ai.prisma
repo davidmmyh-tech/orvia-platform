@@ -176,9 +176,28 @@ model ChatMessage {
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   author       User?            @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  files        ChatMessageFile[]
 
   @@index([conversationId, createdAt])
   @@map("chat_messages")
+}
+
+/// A picture sent with a chat message: a pointer to a workspace file, never a copy
+/// (files-and-storage.md, Pictures in chat and the library).
+model ChatMessageFile {
+  id        String  @id @default(uuid()) @db.Uuid
+  messageId String  @map("message_id") @db.Uuid
+  /// Null once the file is deleted: the message then shows a picture as removed.
+  fileId    String? @map("file_id") @db.Uuid
+  /// The order the person added them in.
+  position  Int
+
+  message ChatMessage    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  file    WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@index([messageId])
+  @@index([fileId])
+  @@map("chat_message_files")
 }
 
 /// What AI cost Orvia on one UTC day, all accounts together (ai-and-chat.md, The gate). No text, no account.

@@ -74,6 +74,8 @@ model WorkspaceFile {
   variants   WorkspaceFile[] @relation("FileVariants")
   uploadedBy User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   product    BriefProduct?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// The chat messages it was sent with.
+  chatMessages ChatMessageFile[]
 
   @@index([workspaceId, createdAt])
   @@index([parentId])

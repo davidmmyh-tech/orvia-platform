@@ -13,7 +13,7 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { ACCEPTED_TYPES, cleanFileName, downloadName, type FileVariant, GLB_TYPE, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
+import { ACCEPTED_TYPES, cleanFileName, downloadName, type FileVariant, GLB_TYPE, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
 import { FILES_PAGE_SIZE, type WorkspaceFileDto, type WorkspaceFilesPageDto } from "./files.dto";
 import { FilesEvent } from "./files.events";
 import { describeImage, processImage, UnreadableImage } from "./image-processing";
@@ -274,9 +274,16 @@ export class Files {
     return toDto(await this.prisma.workspaceFile.findUniqueOrThrow({ where: { id: fileId }, select: fileSelect }));
   }
 
+  /** Which of these ids are ready pictures of this workspace: what can be sent with a message. */
+  async picturesAmong(workspaceId: string, fileIds: string[]): Promise<Set<string>> {
+    if (fileIds.length === 0) return new Set();
+    const rows = await this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready", kind: { in: [...PICTURE_KINDS] } }, select: { id: true } });
+    return new Set(rows.map((row) => row.id));
+  }
+
   /** A ready picture's bytes, to send to a model with a request. Null: no such picture in this workspace. */
   async pictureBytes(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
-    const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: ["logo", "photo", "generated_design"] } }, select: { storageKey: true, mimeType: true } });
+    const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: [...PICTURE_KINDS] } }, select: { storageKey: true, mimeType: true } });
     if (!file) return null;
     try {
       const blob = await this.storage.get(file.storageKey);
@@ -289,9 +296,16 @@ export class Files {
     }
   }
 
-  async list(workspaceId: string, canManage: boolean, filter: { kind?: WorkspaceFileKind; label?: PhotoLabel; productId?: string; page?: number }): Promise<WorkspaceFilesPageDto> {
+  async list(workspaceId: string, canManage: boolean, filter: { kind?: WorkspaceFileKind; label?: PhotoLabel; productId?: string; q?: string; page?: number }): Promise<WorkspaceFilesPageDto> {
     const page = filter.page ?? 1;
-    const where: Prisma.WorkspaceFileWhereInput = { workspaceId, status: "ready", kind: filter.kind ?? { not: "variant" }, photoLabel: filter.label, productId: filter.productId };
+    const where: Prisma.WorkspaceFileWhereInput = {
+      workspaceId,
+      status: "ready",
+      kind: filter.kind ?? { not: "variant" },
+      photoLabel: filter.label,
+      productId: filter.productId,
+      ...(filter.q ? { originalName: { contains: filter.q, mode: "insensitive" } } : {}),
+    };
     const [rows, total, workspace] = await Promise.all([
       this.prisma.workspaceFile.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * FILES_PAGE_SIZE, take: FILES_PAGE_SIZE, select: fileSelect }),
       this.prisma.workspaceFile.count({ where }),

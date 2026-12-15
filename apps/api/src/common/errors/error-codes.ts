@@ -83,6 +83,7 @@ export const ErrorCode = {
   ai_media_closed: "ai_media_closed",
   chat_reply_running: "chat_reply_running",
   chat_nothing_to_answer: "chat_nothing_to_answer",
+  chat_pictures_unsupported: "chat_pictures_unsupported",
   // Feedback on outputs (docs/features/output-feedback.md)
   ai_feedback_closed: "ai_feedback_closed",
   // The workspace brief (docs/features/workspace-brief.md)

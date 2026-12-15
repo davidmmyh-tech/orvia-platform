@@ -27,7 +27,7 @@ export { Chats } from "./domain/chats";
 export { FeedbackEvent } from "./domain/ai.events";
 
 // For this module's features in the caller groups.
-export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
+export { ChatConversationDetailDto, ChatConversationDto, ChatListDto, ChatMessageDto, ChatPictureDto, ChatTextEventDto, SendChatMessageDto } from "./domain/chat.dto";
 export { GiveOutputFeedbackDto, OutputFeedbackDto } from "./domain/output-feedback.dto";
 export { OutputFeedbacks } from "./domain/output-feedback";
 

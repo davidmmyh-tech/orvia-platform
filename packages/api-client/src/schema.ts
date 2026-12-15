@@ -2663,7 +2663,7 @@ export interface paths {
         put?: never;
         /**
          * Start a conversation
-         * @description Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+         * @description Saves the first message; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).
          */
         post: operations["chat_start"];
         delete?: never;
@@ -2707,7 +2707,7 @@ export interface paths {
         put?: never;
         /**
          * Send a message
-         * @description Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+         * @description Saves it; ask for the reply next (`chat_reply`). Refused: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. With `fileIds`: `validation_failed` (one is not a picture of this workspace), `chat_pictures_unsupported` (409: the model in use reads no pictures).
          */
         post: operations["chat_send"];
         delete?: never;
@@ -2727,7 +2727,7 @@ export interface paths {
         put?: never;
         /**
          * Stream the reply to the last message
-         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
+         * @description Server-sent events: `text` events (`{ text }`, the reply as it is written), then one `done` event with the saved reply (`ChatMessageDto`: its status and the credits it used). The model reads the pictures of the latest message that has any (a smaller copy of each, ai-and-chat.md, Pictures); the hold covers them. Closing the connection stops the reply: what was written is saved as `stopped` and charged. A provider failure saves it as `failed`, charged nothing. Refused before the stream, as JSON: `ai_chat_closed` (flag `ai_chat` off), `plan_required` (a reply: no plan and no credits bought or given), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Also `credits_exhausted` (403), `ai_unavailable` (503), `chat_reply_running` and `chat_nothing_to_answer` (409).
          */
         post: operations["chat_reply"];
         delete?: never;
@@ -7115,6 +7115,18 @@ export interface components {
         };
         /** @enum {string} */
         ChatRole: "user" | "assistant";
+        ChatPictureDto: {
+            /**
+             * Format: uuid
+             * @description The workspace file. Null once it was deleted: the message then shows a picture as removed.
+             */
+            fileId: string | null;
+            /**
+             * @description The file's name, for people to recognise it. Null for a file the team made, and once deleted.
+             * @example classic-tote.jpg
+             */
+            name: string | null;
+        };
         /**
          * @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged).
          * @enum {string}
@@ -7136,6 +7148,8 @@ export interface components {
              * @example Three ideas for your spring campaign: …
              */
             content: string;
+            /** @description The pictures it was sent with, in the order they were added. Empty for replies. */
+            pictures: components["schemas"]["ChatPictureDto"][];
             /** @description `stopped`: stopped while it was written; `failed`: the provider failed (nothing charged). */
             status: components["schemas"]["ChatMessageStatus"];
             /**
@@ -7177,12 +7191,21 @@ export interface components {
         ChatListDto: {
             /** @description Whether replies can be asked for now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Conversations stay readable either way. */
             replies: components["schemas"]["ChatReplies"];
+            /** @description Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`. */
+            pictures: boolean;
+            /**
+             * @description The most pictures one message carries.
+             * @example 4
+             */
+            maxPictures: number;
             /** @description The workspace's conversations, newest first, up to 100. */
             conversations: components["schemas"]["ChatConversationDto"][];
         };
         SendChatMessageDto: {
             /** @example Give me three ideas for our spring campaign. */
             content: string;
+            /** @description Pictures of this workspace's files to send with the message, each once: a photo, a logo or a design (`files_list`). The message points to them; nothing is copied. */
+            fileIds?: string[];
         };
         ChatConversationDetailDto: {
             conversation: components["schemas"]["ChatConversationDto"];
@@ -17027,6 +17050,8 @@ export interface operations {
                 label?: components["schemas"]["PhotoLabel"];
                 /** @description Only photos of this product. */
                 productId?: string;
+                /** @description Only files whose name contains this, whatever the case. Files the team made have no name. */
+                q?: string;
                 page?: number;
             };
             header?: never;

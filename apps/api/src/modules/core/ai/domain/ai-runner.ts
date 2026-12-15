@@ -119,6 +119,12 @@ export class AiRunner {
     return ready.ok && (await this.gate.state()).closed === null;
   }
 
+  /** Whether the model in use reads pictures. Null: AI is not set up, so nothing is known. */
+  async readsImages(): Promise<boolean | null> {
+    const ready = await this.ready();
+    return ready.ok ? ready.rate.images : null;
+  }
+
   /**
    * Starts an action: refused with `ai_unavailable` (no provider, no prices, the gate closed, or pictures for a model that reads none),
    * `plan_required` or `credits_exhausted`, before anything is sent to the provider.

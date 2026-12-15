@@ -1,3 +1,6 @@
+import sharp from "sharp";
+import { SIMULATED_RATES, type SimulatedTextModel } from "@/infra/providers/ai/adapters/simulated-text-model.adapter";
+import { TEXT_MODEL } from "@/infra/providers/ai/text-model.port";
 import { Chats } from "@/modules/core/ai/ai.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -67,7 +70,7 @@ describe("AI and chat (integration)", () => {
     it("starts with a message, streams the reply, saves both and charges what the reply cost", async () => {
       await saveSettings();
       const a = await account();
-      expect((await a.browser.get(a.chat).expect(200)).body.data).toEqual({ replies: "open", conversations: [] });
+      expect((await a.browser.get(a.chat).expect(200)).body.data).toEqual({ replies: "open", pictures: true, maxPictures: 4, conversations: [] });
 
       const started = (await a.browser.post(a.chat, { content: "  Ideas for spring?  " }).expect(201)).body.data;
       expect(started.title).toBe("Ideas for spring?");
@@ -139,6 +142,124 @@ describe("AI and chat (integration)", () => {
       expect((await m.browser.delete(`${a.chat}/${id}`).expect(403)).body.errorCode).toBe("forbidden");
       await a.browser.delete(`${a.chat}/${id}`).expect(204);
       expect(await t.prisma.chatMessage.count()).toBe(0);
+    });
+  });
+
+  describe("pictures", () => {
+    const model = () => t.app.get<SimulatedTextModel>(TEXT_MODEL);
+    const png = (r: number) => sharp({ create: { width: 1_200, height: 600, channels: 3, background: { r, g: 60, b: 20 } } }).png().toBuffer();
+
+    beforeEach(async () => {
+      await t.setFlag("brand_assets", true);
+      model().ratesNow = SIMULATED_RATES;
+      model().requests.length = 0;
+    });
+
+    async function withFiles(count = 2) {
+      await saveSettings();
+      const a = await account();
+      const files = `/v1/workspaces/${a.workspaceId}/files`;
+      const ids: string[] = [];
+      for (let i = 0; i < count; i++) ids.push((await a.browser.upload(files, { kind: "photo" }, { bytes: await png(40 * i + 10), name: `tote-${i + 1}.png`, type: "image/png" }).expect(201)).body.data.id);
+      return { ...a, files, ids };
+    }
+
+    it("a message points to files of the workspace, and the model reads a smaller copy of each", async () => {
+      const a = await withFiles();
+      const started = (await a.browser.post(a.chat, { content: "Which one sells better?", fileIds: a.ids }).expect(201)).body.data;
+      const events = await reply(a.browser, `${a.chat}/${started.id}`);
+      expect(events.at(-1)?.data).toMatchObject({ status: "complete", pictures: [] });
+
+      const asked = model().requests.at(-1)!;
+      expect(asked.images).toHaveLength(2);
+      expect(await sharp(asked.images![0]!.data).metadata()).toMatchObject({ format: "jpeg", width: 1_024, height: 512 });
+      expect(asked.turns.at(-1)?.content).toContain("Which one sells better?");
+      expect(asked.turns.at(-1)?.content).toContain("pictures sent with this request");
+      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "chat.reply", imageCount: 2 });
+
+      const detail = (await a.browser.get(`${a.chat}/${started.id}`).expect(200)).body.data;
+      expect(detail.messages[0].content).toBe("Which one sells better?");
+      expect(detail.messages[0].pictures).toEqual([
+        { fileId: a.ids[0], name: "tote-1.png" },
+        { fileId: a.ids[1], name: "tote-2.png" },
+      ]);
+      // Nothing was copied: the files are the two that were uploaded.
+      expect(await t.prisma.workspaceFile.count({ where: { kind: "photo" } })).toBe(2);
+    });
+
+    it("a follow-up without pictures still reads the latest ones; a newer set replaces them", async () => {
+      const a = await withFiles(3);
+      const { id } = (await a.browser.post(a.chat, { content: "Look", fileIds: [a.ids[0]] }).expect(201)).body.data;
+      await reply(a.browser, `${a.chat}/${id}`);
+      await a.browser.post(`${a.chat}/${id}/messages`, { content: "And the colour?" }).expect(201);
+      await reply(a.browser, `${a.chat}/${id}`);
+      expect(model().requests.at(-1)!.images).toHaveLength(1);
+      expect(model().requests.at(-1)!.turns.at(-1)?.content).toBe("And the colour?");
+
+      const sent = (await a.browser.post(`${a.chat}/${id}/messages`, { content: "These instead", fileIds: [a.ids[1], a.ids[2]] }).expect(201)).body.data;
+      expect(sent.pictures).toHaveLength(2);
+      await reply(a.browser, `${a.chat}/${id}`);
+      expect(model().requests.at(-1)!.images).toHaveLength(2);
+    });
+
+    it("a file deleted later shows as removed, and the model no longer reads it", async () => {
+      const a = await withFiles();
+      const { id } = (await a.browser.post(a.chat, { content: "Compare", fileIds: a.ids }).expect(201)).body.data;
+      await a.browser.delete(`${a.files}/${a.ids[0]}`).expect(204);
+      const detail = (await a.browser.get(`${a.chat}/${id}`).expect(200)).body.data;
+      expect(detail.messages[0].pictures).toEqual([
+        { fileId: null, name: null },
+        { fileId: a.ids[1], name: "tote-2.png" },
+      ]);
+      await reply(a.browser, `${a.chat}/${id}`);
+      expect(model().requests.at(-1)!.images).toHaveLength(1);
+
+      // With every picture gone, the reply is plain text.
+      await a.browser.delete(`${a.files}/${a.ids[1]}`).expect(204);
+      await a.browser.post(`${a.chat}/${id}/messages`, { content: "Still there?" }).expect(201);
+      await reply(a.browser, `${a.chat}/${id}`);
+      expect(model().requests.at(-1)).not.toHaveProperty("images");
+    });
+
+    it("refuses what is not a picture of this workspace, a file twice, and more than four", async () => {
+      const a = await withFiles(1);
+      const other = await fx.account("owner-2@example.test", ["Other Business"]);
+      const theirs = (await other.browser.upload(`/v1/workspaces/${other.workspaces[0]!.id}/files`, { kind: "photo" }, { bytes: await png(5), name: "theirs.png", type: "image/png" }).expect(201)).body.data.id;
+      const thumbnail = await t.prisma.workspaceFile.findFirstOrThrow({ where: { parentId: a.ids[0] } });
+      const unknown = "0e1f2a3b-4c5d-4a6b-9c7d-8a1d2c3b4e5f";
+      for (const fileIds of [[theirs], [thumbnail.id], [unknown]]) {
+        const body = (await a.browser.post(a.chat, { content: "Look", fileIds }).expect(400)).body;
+        expect(body).toMatchObject({ errorCode: "validation_failed", details: [{ field: "fileIds", rule: "exists" }] });
+      }
+      expect((await a.browser.post(a.chat, { content: "Look", fileIds: [a.ids[0], a.ids[0]] }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await a.browser.post(a.chat, { content: "Look", fileIds: [unknown, unknown.replace("0e", "1e"), unknown.replace("0e", "2e"), unknown.replace("0e", "3e"), unknown.replace("0e", "4e")] }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await a.browser.post(a.chat, { content: "Look", fileIds: ["not-an-id"] }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect(await t.prisma.chatConversation.count()).toBe(0);
+    });
+
+    it("a model that reads no pictures: the list says so and a message with pictures is refused, nothing saved", async () => {
+      model().ratesNow = { ...SIMULATED_RATES, images: false };
+      const a = await withFiles(1);
+      expect((await a.browser.get(a.chat).expect(200)).body.data).toMatchObject({ replies: "open", pictures: false });
+      expect((await a.browser.post(a.chat, { content: "Look", fileIds: a.ids }).expect(409)).body.errorCode).toBe("chat_pictures_unsupported");
+      expect(await t.prisma.chatConversation.count()).toBe(0);
+      await a.browser.post(a.chat, { content: "Just words" }).expect(201);
+    });
+
+    it("a member sends pictures they can open; deleting the conversation leaves the files", async () => {
+      const a = await withFiles(1);
+      const member = await fx.member(a.accountId, [a.workspaceId]);
+      const { id } = (await member.browser.post(a.chat, { content: "Look", fileIds: a.ids }).expect(201)).body.data;
+      await member.browser.delete(`${a.chat}/${id}`).expect(204);
+      expect(await t.prisma.chatMessageFile.count()).toBe(0);
+      expect(await t.prisma.workspaceFile.count({ where: { id: a.ids[0] } })).toBe(1);
+    });
+
+    it("the files list finds a picture by part of its name", async () => {
+      const a = await withFiles(2);
+      const found = (await a.browser.get(`${a.files}?q=TOTE-2`).expect(200)).body.data;
+      expect(found.items.map((file: { name: string }) => file.name)).toEqual(["tote-2.png"]);
+      expect((await a.browser.get(`${a.files}?q=nothing`).expect(200)).body.data.total).toBe(0);
     });
   });
 
