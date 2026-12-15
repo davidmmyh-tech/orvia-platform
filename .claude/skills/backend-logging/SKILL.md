@@ -22,7 +22,7 @@ Logger: `nestjs-pino`. One-time logger setup (packages, env vars, module config)
 5. **Use the logger only.** No `console.*`.
 6. **One id follows the work.** Pass `req.id` into queued jobs and send it as `x-request-id` on calls to our own services, so one request can be traced across the whole system.
 7. **Event names are constants.** Each module keeps its event names in one file (for example `approvals.events.ts`). No string literals scattered through the code.
-8. **Every 5xx returns a `requestId`** and a generic message. Never return stack traces or internal messages.
+8. **Every error returns its key (`errorCode`) and a constant English message** (`api-documentation` skill, rule 6); the apps show their own text for the key. **Every 5xx returns a `requestId`** and a generic message. Never return stack traces or internal messages.
 
 ## Levels
 

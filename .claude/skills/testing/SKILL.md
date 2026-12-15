@@ -54,7 +54,8 @@ Write these tests before the feature is called done:
 - every state change in an approval or task flow;
 - payment and webhook handling: signature check, and idempotency (the same event twice is applied once);
 - audit events for every staff change;
-- redaction: no secret or personal data in the logs.
+- redaction: no secret or personal data in the logs;
+- server states in the apps: each page that reads data is tested loading, failed and empty next to the filled case, and not found or refused where it can happen (`frontend` skill, Server state).
 
 Do not set a global coverage percentage yet. Review coverage on these areas instead.
 

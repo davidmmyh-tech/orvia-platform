@@ -80,6 +80,15 @@ See the CLAUDE.md decision. In practice:
 - **Calls:** `unwrap()` returns `data` from `{ data }`, and throws `ApiError` (`status`, `errorCode`, `details`) otherwise.
 - **Error text:** show `errorCode` translated (`errors.*`), never the API's message. The admin uses `errorText(error)` (`lib/error-text.ts`), the same catalog in English.
 - **After a mutation:** invalidate or update the queries it changes, in the hook, not the component.
+- **Every state of a read is shown.** Before calling a screen done, go through this list for each query on it. A blank area, an endless loader or a silent failure is a bug.
+  - *Loading:* `PageLoader` for a page's first load, `Loader` in a panel, `TableLoadingRows` in a table. Never text alone. A refetch keeps the old data on screen.
+  - *Failed:* say what happened in the error's translated text, with a Retry button (`refetch`). The rest of the page stays usable.
+  - *Not found* (`404`, or an id that is gone): its own message and a link back to the list, not the generic failure.
+  - *Empty:* say that there is nothing yet and what to do next (the action that adds the first item). An empty result of a search or filter says so and offers to clear it.
+  - *Refused* (`403`, a limit, no plan, a flag that is off): the reason and who can change it, not a failure.
+  - *Partly there:* a list that has more says so (Load more, or the count shown of the total).
+- **Every state of an action is shown.** The button is `loading` while it runs and cannot be pressed twice; success is visible (the changed data, a toast, or the dialog closing); a failure appears under its field or on the form's root line, and what the person typed stays. A dialog cannot close while it saves.
+- **Tests cover the states:** each page's test has at least loading, failed and empty next to the filled case (`testing` skill).
 - **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvia/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.
 
 ## Client state
@@ -92,6 +101,7 @@ See the CLAUDE.md decision. In practice:
 The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): it writes its text in place, with no `messages.ts` and no `useT`, and runs inside `EnglishOnlyProvider` (from `@orvia/i18n/react`) so the shared components read English and hide the language switch. Its form rules may give English text as the message. The rest of this section is for the dashboard and landing.
 
 - **Text:** every visible string comes from a messages catalog, in English and Arabic, in the same change. The module's `messages.ts` holds feature text; `@orvia/i18n` holds shared text.
+- **The frontend owns all display text.** The API sends keys, enums and numbers, never a sentence for a person. Map each to text here: an `errorCode` through `errors.*`, a status or kind through a message per value (a lookup typed on the enum, so a new value fails the type check until it has text). Never show an API `message`, a raw enum value or a raw key, and never build a sentence in the API to save a catalog entry. A value the app does not know yet falls back to a general text, not to the raw value.
 - **Direction:** logical classes only (`ms-`, `pe-`, `start-`, `end-`, `text-start`). Icons that point a direction flip with `rtl:rotate-180`.
 - **Formatting:** dates, numbers and sizes use `Intl` with the current locale, never a hand-written format.
 - **Checking:** look at each new screen in Arabic before calling it done.
