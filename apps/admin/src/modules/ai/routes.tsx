@@ -1,4 +1,4 @@
-/** The admin's AI pages: the settings (`/ai`, admins) and feedback on outputs (`/ai/feedback`, admins and editors). */
+/** The admin's AI pages: the settings, the team's numbers and social publishing (`/ai`, admins) and feedback on outputs (`/ai/feedback`, admins and editors). */
 import { Button } from "@orvia/ui/ui/button";
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, MessageSquareWarning } from "lucide-react";
@@ -8,9 +8,15 @@ import { parseFilter } from "./features/ai-feedback/ai-feedback.schema";
 import { AiSettingsPage } from "./features/ai-settings/ai-settings.page";
 import { BriefNumbers } from "./features/brief-numbers/brief-numbers";
 import { FeedbackItemDialog } from "./features/feedback-item/feedback-item.dialog";
-import { TeamNumbers } from "./features/team-numbers/team-numbers";
+import { SocialPublishing } from "./features/social-publishing/social-publishing";
 import { TeamTasks } from "./features/team-tasks/team-tasks";
 import type { FeedbackFilter } from "./shared/ai-feedback.service";
+
+const accountLink = (accountId: string) => (
+  <Link to="/accounts/$accountId" params={{ accountId }} className="text-[13px] font-semibold text-brand-text underline underline-offset-4">
+    Open account
+  </Link>
+);
 
 const aiRoute = createRoute({
   getParentRoute: () => signedInRoute,
@@ -31,14 +37,8 @@ const aiRoute = createRoute({
         }
       />
       <BriefNumbers />
-      <TeamNumbers />
-      <TeamTasks
-        accountLink={(accountId) => (
-          <Link to="/accounts/$accountId" params={{ accountId }} className="text-[13px] font-semibold text-brand-text underline underline-offset-4">
-            Open account
-          </Link>
-        )}
-      />
+      <TeamTasks accountLink={accountLink} />
+      <SocialPublishing accountLink={accountLink} />
     </div>
   ),
 });

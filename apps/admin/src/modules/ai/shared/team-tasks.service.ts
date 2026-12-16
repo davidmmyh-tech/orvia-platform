@@ -6,6 +6,7 @@ export type TeamTasks = components["schemas"]["TeamTasksDto"];
 export type TeamTask = components["schemas"]["TeamTaskDto"];
 export type TaskStatus = components["schemas"]["TaskStatus"];
 export type TaskError = components["schemas"]["TaskError"];
+export type RoleId = components["schemas"]["RoleId"];
 
 /** The team's tasks (plan-and-tasks.md): numbers, and the tasks that need someone. Never a task's text. */
 export async function getTeamTasks(signal?: AbortSignal): Promise<TeamTasks> {

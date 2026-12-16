@@ -206,7 +206,7 @@ export function ViewLogsPage() {
           <Label htmlFor={liveId}>Live</Label>
         </div>
         {!logs.live && (
-          <Button variant="outline" onClick={logs.refresh} loading={logs.refreshing}>
+          <Button variant="outline" onClick={logs.refresh} loading={logs.refreshing} spinIcon>
             <RefreshCw aria-hidden />
             Refresh
           </Button>

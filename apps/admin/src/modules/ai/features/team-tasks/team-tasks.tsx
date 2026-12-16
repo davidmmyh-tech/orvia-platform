@@ -9,14 +9,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
 import { RefreshCw, RotateCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { RoleId } from "../../shared/team-numbers.service";
-import type { TaskError, TaskStatus, TeamTask } from "../../shared/team-tasks.service";
+import type { RoleId, TaskError, TaskStatus, TeamTask } from "../../shared/team-tasks.service";
 import { useTeamTasks } from "./use-team-tasks";
 
 const n = (value: number) => value.toLocaleString("en");
 const time = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
-const ROLE_NAMES: Record<RoleId, string> = { strategist: "Strategist", copywriter: "Copywriter", social: "Social manager", designer: "Designer" };
+const ROLE_NAMES: Record<RoleId, string> = { strategist: "Strategist", copywriter: "Copywriter", social: "Social manager", designer: "Designer", product: "Product designer" };
 const STATUS: Record<TaskStatus, string> = {
   queued: "Queued",
   waiting: "Waiting",
@@ -34,7 +33,7 @@ const WHY: Record<TaskError, string> = {
   ai_unavailable: "Paused: AI is unavailable (provider, prices, daily cap or balance)",
   ai_media_closed: "Paused: the flag ai_media is off",
   brief_incomplete: "Paused: the workspace's brief is not complete",
-  role_not_hired: "The role was let go",
+  photo_missing: "The product's photos were deleted before it ran",
   failed: "The model gave nothing usable",
 };
 
