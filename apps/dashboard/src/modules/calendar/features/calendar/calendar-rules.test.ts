@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, instantOf, monthOf, partsOf, rangeOf, shiftMonth, weeksOf, weekStartOf } from "./calendar-rules";
+import { dayKey, instantOf, monthOf, movedTo, partsOf, rangeOf, shiftMonth, weeksOf, weekStartOf } from "./calendar-rules";
+
+describe("moving a post to another day", () => {
+  const now = new Date(2027, 0, 15, 12, 0);
+  const at = (day: number, hours: number) => new Date(2027, 0, day, hours, 30).toISOString();
+
+  it("keeps its time of day on the new day", () => {
+    expect(movedTo(at(20, 9), "2027-01-22", now)).toBe(at(22, 9));
+    // A post whose own day has passed (failed or missed) moves the same way.
+    expect(movedTo(at(10, 18), "2027-01-16", now)).toBe(at(16, 18));
+  });
+
+  it("goes to today only while its time is still to come", () => {
+    expect(movedTo(at(20, 18), "2027-01-15", now)).toBe(at(15, 18));
+    expect(movedTo(at(20, 9), "2027-01-15", now)).toBeNull();
+  });
+
+  it("never goes to a day before today, or to its own day", () => {
+    expect(movedTo(at(20, 18), "2027-01-14", now)).toBeNull();
+    expect(movedTo(at(20, 9), "2027-01-20", now)).toBeNull();
+  });
+});
 
 describe("calendar rules", () => {
   it("starts the week on Saturday in Arabic and on Monday otherwise", () => {

@@ -1,19 +1,45 @@
+import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { Loader, PageLoader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvia/ui/ui/tooltip";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
 import type { Post } from "../../shared/posts.service";
-import { dayKey, monthOf, shiftMonth, weeksOf, weekStartOf } from "./calendar-rules";
+import { dayKey, monthOf, movedTo, shiftMonth, weeksOf, weekStartOf } from "./calendar-rules";
+import { usePostMark } from "./post-status";
 import { PostDialog } from "./post.dialog";
-import { useCalendar } from "./use-calendar";
+import { useCalendar, useMovePost } from "./use-calendar";
+
+/** A post that went out, or is going out, stays on its day. */
+const canMove = (post: Post) => post.publish.state !== "published" && post.publish.state !== "publishing";
+
+/** A post on the month's grid that can be dragged to another day. A short press still opens it. */
+function Movable({ post, children }: { post: Post; children: (drag: { ref: (node: HTMLElement | null) => void; listeners: object; dragging: boolean }) => ReactNode }) {
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id: post.id, data: { post }, disabled: !canMove(post) });
+  return children({ ref: setNodeRef, listeners: listeners ?? {}, dragging: isDragging });
+}
+
+/** A day of the month's grid. While a post is dragged, the days it can go to take it and the others fade. */
+function DayCell({ day, label, moving, className, children }: { day: string; label: string; moving: Post | null; className: string; children: ReactNode }) {
+  const open = moving !== null && movedTo(moving.scheduledAt, day, new Date()) !== null;
+  const { setNodeRef, isOver } = useDroppable({ id: day, disabled: !open });
+  const closed = moving !== null && !open && dayKey(new Date(moving.scheduledAt)) !== day;
+  return (
+    <div ref={setNodeRef} role="gridcell" aria-label={label} className={`${className} ${isOver ? "bg-nav-active" : ""} ${closed ? "opacity-50" : ""}`}>
+      {children}
+    </div>
+  );
+}
 
 /**
  * A workspace's calendar (posts-and-calendar.md, The calendar): a month of its posts, on the
- * days the Social manager planned. Opening a post shows it in full, to change and move. On a narrow page the month is a list of its days that have posts. UI only; see
- * useCalendar.
+ * days the Social manager planned. Opening a post shows it in full, to change and move; on the
+ * month's grid a post is also dragged to another day. On a narrow page the month is a list of its
+ * days that have posts. UI only; see useCalendar.
  */
 export function CalendarPage({ workspaceId }: { workspaceId: string }) {
   const { t, locale } = useT();
@@ -21,13 +47,25 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
   const [month, setMonth] = useState(() => monthOf(new Date()));
   const [open, setOpen] = useState<string | null>(null);
   const posts = useCalendar(workspaceId, month, weekStart);
+  const publishing = useFlag("social_publishing");
+  const mark = usePostMark();
+  const { move, moveError, clearMoveError } = useMovePost(workspaceId, month, weekStart);
+  const [moving, setMoving] = useState<Post | null>(null);
+  // A press that moves under 6px is a click, which opens the post; a touch drags after a short hold, so the page still scrolls.
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }));
+  const dropped = ({ over }: DragEndEvent) => {
+    const post = moving;
+    setMoving(null);
+    const scheduledAt = post && over ? movedTo(post.scheduledAt, String(over.id), new Date()) : null;
+    if (post && scheduledAt) move(post, scheduledAt);
+  };
 
   const title = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", numberingSystem: "latn" }).format(new Date(month.year, month.month, 1));
   const header = (
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">{t("calendar.title")}</h1>
-        <p className="max-w-xl text-muted-foreground">{t("calendar.intro")}</p>
+        <p className="max-w-xl text-muted-foreground">{t(publishing ? "calendar.intro.sent" : "calendar.intro")}</p>
       </div>
       <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={() => setMonth(monthOf(new Date()))}>
@@ -77,13 +115,25 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
   const opened = scheduled.find((post) => post.id === open) ?? null;
   const nothing = scheduled.length === 0;
 
-  /** A post on its day: where it goes out and when. The rest is one click away, in its window. */
-  const chip = (post: Post) => (
-    <Button key={post.id} variant="secondary" size="sm" aria-label={t("calendar.post.open", { text: post.caption.slice(0, 60) })} onClick={() => setOpen(post.id)} className="h-9 w-full justify-between gap-1.5 px-2.5">
-      <span className="truncate font-semibold">{post.channel ? t(`brief.channel.${post.channel}`) : t("calendar.post.channel.none")}</span>
-      <span className="shrink-0 text-xs font-normal text-muted-foreground">{times.format(new Date(post.scheduledAt))}</span>
-    </Button>
-  );
+  /** A post on its day: where it goes out and when; its border says how that went, and its tooltip why. The rest is one click away, in its window. */
+  const chip = (post: Post, drag?: { ref: (node: HTMLElement | null) => void; listeners: object; dragging: boolean }) => {
+    const { border, word, tip } = mark(post);
+    const button = (
+      <Button key={post.id} ref={drag?.ref} {...drag?.listeners} variant="secondary" size="sm" aria-label={t("calendar.post.open", { text: post.caption.slice(0, 60) })} onClick={() => setOpen(post.id)} className={`w-full justify-between gap-1.5 border-2 px-2.5 ${border} ${drag?.dragging ? "opacity-40" : ""}`}>
+        <span className="truncate font-semibold">{post.channel ? t(`brief.channel.${post.channel}`) : t("calendar.post.channel.none")}</span>
+        <span className="shrink-0 text-xs font-normal text-muted-foreground">{times.format(new Date(post.scheduledAt))}</span>
+        {word && <span className="sr-only">{word}</span>}
+      </Button>
+    );
+    // No tooltip while a post is dragged: it would follow the pointer over every post it passes.
+    if (!tip || moving) return button;
+    return (
+      <Tooltip key={post.id}>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent className="max-w-64">{tip}</TooltipContent>
+      </Tooltip>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -107,7 +157,17 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
               <Loader label={t("calendar.loading")} />
             </div>
           )}
-          {/* A wide page: the month as weeks. */}
+          {/* A refused move, in a place of its own: nothing on the page moves for it. */}
+          {moveError && (
+            <div role="alert" className="absolute inset-x-0 bottom-3 z-20 mx-auto flex w-fit max-w-[90%] items-center gap-2 rounded-xl bg-tone-bad py-1.5 ps-4 pe-1.5 text-sm text-tone-bad-foreground">
+              {t("calendar.move.failed")} {t(`error.${moveError}` as never)}
+              <Button variant="ghost" size="icon-sm" aria-label={t("calendar.move.dismiss")} onClick={clearMoveError} className="text-tone-bad-foreground">
+                <X aria-hidden />
+              </Button>
+            </div>
+          )}
+          {/* A wide page: the month as weeks. A post is dragged to another day; its window moves it too, by keyboard. Only the day under the pointer takes it: let go over a day it cannot go to, and it stays. */}
+          <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active }) => setMoving((active.data.current as { post: Post }).post)} onDragEnd={dropped} onDragCancel={() => setMoving(null)}>
           <div role="grid" aria-label={title} className="hidden overflow-hidden rounded-2xl border bg-card md:block">
             <div role="row" className="grid grid-cols-7 border-b bg-subtle text-center text-[13px] font-semibold text-muted-foreground">
               {weeks[0]!.map((day) => (
@@ -122,15 +182,21 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
                   const key = dayKey(day);
                   const outside = day.getMonth() !== month.month;
                   return (
-                    <div key={key} role="gridcell" aria-label={longDay.format(day)} className={`min-h-28 space-y-1 border-e p-1.5 last:border-e-0 ${outside ? "bg-subtle/50" : ""}`}>
+                    <DayCell key={key} day={key} label={longDay.format(day)} moving={moving} className={`min-h-28 space-y-1 border-e p-1.5 last:border-e-0 ${outside ? "bg-subtle/50" : ""}`}>
                       <span className={`inline-flex size-7 items-center justify-center rounded-full text-[13px] ${key === today ? "bg-primary font-semibold text-primary-foreground" : outside ? "text-muted-foreground" : ""}`}>{day.getDate()}</span>
-                      {(byDay.get(key) ?? []).map(chip)}
-                    </div>
+                      {(byDay.get(key) ?? []).map((post) => (
+                        <Movable key={post.id} post={post}>
+                          {(drag) => chip(post, drag)}
+                        </Movable>
+                      ))}
+                    </DayCell>
                   );
                 })}
               </div>
             ))}
           </div>
+          <DragOverlay dropAnimation={null}>{moving && <div className="pointer-events-none">{chip(moving)}</div>}</DragOverlay>
+          </DndContext>
           {/* A narrow page: the days that have posts, in order. */}
           <div className="space-y-3 md:hidden">
             {scheduled.length === 0 ? (
@@ -139,7 +205,7 @@ export function CalendarPage({ workspaceId }: { workspaceId: string }) {
               [...byDay.entries()].map(([key, dayPosts]) => (
                 <div key={key} className="space-y-1.5 rounded-2xl border bg-card p-3">
                   <h3 className="text-[13px] font-semibold">{longDay.format(new Date(dayPosts[0]!.scheduledAt))}</h3>
-                  {dayPosts.map(chip)}
+                  {dayPosts.map((post) => chip(post))}
                 </div>
               ))
             )}

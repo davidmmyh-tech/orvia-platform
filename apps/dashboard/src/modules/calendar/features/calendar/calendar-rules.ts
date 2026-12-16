@@ -49,6 +49,18 @@ export function partsOf(instant: string): { day: string; time: string } {
 /** The time a post gets when a day is chosen and no time is. */
 export const DEFAULT_TIME = "09:00";
 
+/**
+ * Where a post lands when it is dragged to another day (posts-and-calendar.md, The calendar): the
+ * same time of day there. Null when it cannot go there: its own day, a day before today, or today
+ * once that time has passed.
+ */
+export function movedTo(instant: string, day: string, now: Date): string | null {
+  const from = partsOf(instant);
+  if (from.day === day) return null;
+  const moved = instantOf(day, from.time);
+  return new Date(moved).getTime() > now.getTime() ? moved : null;
+}
+
 /** A day and time of the person's own clock as an instant. */
 export function instantOf(day: string, time: string): string {
   const [year, month, date] = day.split("-").map(Number) as [number, number, number];

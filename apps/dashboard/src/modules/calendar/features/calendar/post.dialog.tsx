@@ -12,22 +12,28 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { PictureTile } from "@/lib/files/picture-tile";
+import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
 import { type Post, POST_CHANNELS } from "../../shared/posts.service";
+import { PostStatus } from "./post-status";
 import { NO_CHANNEL, POST_CAPTION_MAX, POST_CTA_MAX } from "./post.schema";
 import { usePostForm } from "./use-calendar";
 
 /**
  * One post in full (posts-and-calendar.md, The calendar): its picture, its channel and its parts
  * (caption, call to action, hashtags) to change, and the day and time it is planned for, to move it.
- * Removing asks once more. UI only; see usePostForm.
+ * Its way out to its channel stands above them (PostStatus); a post that went out, or is going
+ * out, can no longer be changed. Removing asks once more. UI only; see usePostForm.
  */
 export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string; post: Post; onClose: () => void }) {
   const { t } = useT();
-  const { form, submit, saving, remove, removing, removeError } = usePostForm(workspaceId, post, onClose);
+  const { form, submit, saving, remove, removing, removeError, sendAgain, sending, sendError } = usePostForm(workspaceId, post, onClose);
+  const publishing = useFlag("social_publishing");
+  /** Out, or on its way: nothing of it can be changed any more. */
+  const locked = post.publish.state === "published" || post.publish.state === "publishing";
   const [confirming, setConfirming] = useState(false);
   const { errors } = form.formState;
-  const busy = saving || removing;
+  const busy = saving || removing || sending;
   const captionHint = t("calendar.post.caption.hint", { max: String(POST_CAPTION_MAX) });
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -41,6 +47,7 @@ export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string
           </DialogDescription>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" onSubmit={submit} noValidate>
+          <PostStatus workspaceId={workspaceId} post={post} sending={sending} sendError={sendError} onSendAgain={sendAgain} />
           <FormError error={errors.root} />
           {removeError && (
             <Alert variant="destructive">
@@ -53,7 +60,7 @@ export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string
               control={form.control}
               name="channel"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select value={field.value} onValueChange={field.onChange} disabled={locked}>
                   <SelectTrigger {...fieldAria("post-channel", { hint: t("calendar.post.channel.hint"), error: errors.channel })} onBlur={field.onBlur} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -70,31 +77,31 @@ export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string
             />
           </Field>
           <Field id="post-caption" label={t("calendar.post.caption")} hint={captionHint} error={errors.caption}>
-            <Textarea {...fieldAria("post-caption", { hint: captionHint, error: errors.caption })} rows={7} dir="auto" maxLength={POST_CAPTION_MAX} {...form.register("caption")} />
+            <Textarea {...fieldAria("post-caption", { hint: captionHint, error: errors.caption })} rows={7} dir="auto" maxLength={POST_CAPTION_MAX} readOnly={locked} {...form.register("caption")} />
           </Field>
           <Field id="post-cta" label={t("calendar.post.cta")} hint={t("calendar.post.cta.hint")} error={errors.callToAction}>
-            <Input {...fieldAria("post-cta", { hint: t("calendar.post.cta.hint"), error: errors.callToAction })} dir="auto" maxLength={POST_CTA_MAX} {...form.register("callToAction")} />
+            <Input {...fieldAria("post-cta", { hint: t("calendar.post.cta.hint"), error: errors.callToAction })} dir="auto" maxLength={POST_CTA_MAX} readOnly={locked} {...form.register("callToAction")} />
           </Field>
           <Field id="post-hashtags" label={t("calendar.post.hashtags")} hint={t("calendar.post.hashtags.hint")} error={errors.hashtags}>
-            <Input {...fieldAria("post-hashtags", { hint: t("calendar.post.hashtags.hint"), error: errors.hashtags })} dir="auto" {...form.register("hashtags")} />
+            <Input {...fieldAria("post-hashtags", { hint: t("calendar.post.hashtags.hint"), error: errors.hashtags })} dir="auto" readOnly={locked} {...form.register("hashtags")} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="post-day" label={t("calendar.post.day")} error={errors.day}>
               <Controller
                 control={form.control}
                 name="day"
-                render={({ field }) => <DatePicker {...fieldAria("post-day", { error: errors.day })} value={field.value} onChange={field.onChange} onBlur={field.onBlur} />}
+                render={({ field }) => <DatePicker {...fieldAria("post-day", { error: errors.day })} value={field.value} onChange={field.onChange} onBlur={field.onBlur} disabled={locked} />}
               />
             </Field>
             <Field id="post-time" label={t("calendar.post.time")} hint={t("calendar.post.time.hint")} error={errors.time}>
               <Controller
                 control={form.control}
                 name="time"
-                render={({ field }) => <TimePicker {...fieldAria("post-time", { hint: t("calendar.post.time.hint"), error: errors.time })} value={field.value} onChange={field.onChange} onBlur={field.onBlur} />}
+                render={({ field }) => <TimePicker {...fieldAria("post-time", { hint: t("calendar.post.time.hint"), error: errors.time })} value={field.value} onChange={field.onChange} onBlur={field.onBlur} disabled={locked} />}
               />
             </Field>
           </div>
-          <p className="text-[13px] text-muted-foreground">{t("calendar.post.note")}</p>
+          {!locked && <p className="text-[13px] text-muted-foreground">{t(publishing ? "calendar.post.note.sent" : "calendar.post.note")}</p>}
           {confirming ? (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
               <p className="min-w-0 flex-1 text-sm">{t("calendar.post.remove.confirm")}</p>
@@ -116,9 +123,11 @@ export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string
                 <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
                   {t("calendar.post.cancel")}
                 </Button>
-                <Button type="submit" loading={saving}>
-                  {t("calendar.post.save")}
-                </Button>
+                {!locked && (
+                  <Button type="submit" loading={saving}>
+                    {t("calendar.post.save")}
+                  </Button>
+                )}
               </div>
             </div>
           )}
