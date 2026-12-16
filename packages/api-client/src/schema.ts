@@ -1438,26 +1438,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/team-numbers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Team numbers
-         * @description Staff admins. How many workspaces hired a team, and how many hired each role.
-         */
-        get: operations["teamNumbers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/team-tasks": {
         parameters: {
             query?: never;
@@ -1512,6 +1492,46 @@ export interface paths {
          * @description Staff admins. A task that has not ended is cancelled, and so are the tasks waiting for it. Recorded as `task.cancelled`.
          */
         post: operations["teamTasks_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Publishing numbers and posts that need someone
+         * @description Staff admins. Posts in each state, failed and missed posts by reason, posts stuck publishing, connected accounts by channel, and the failed, missed and stuck posts.
+         */
+        get: operations["socialNumbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/social/posts/{postId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a post again
+         * @description Staff admins. A failed or missed post is sent to its channel at once. Recorded as `post.retried`.
+         */
+        post: operations["socialNumbers_retry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3089,36 +3109,12 @@ export interface paths {
         };
         /**
          * The workspace's team
-         * @description Every role with whether the workspace hired it, and whether the caller may hire.
+         * @description Every role, with where its tasks are.
          */
         get: operations["team_get"];
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspaceId}/team/roles/{roleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Hire a role
-         * @description Costs nothing and no plan limits it; a role's work is charged when it runs. Hiring a role already hired changes nothing.
-         */
-        put: operations["team_hire"];
-        post?: never;
-        /**
-         * Let a role go
-         * @description Every workspace starts with every role. A role let go gets no new work and can be hired back at any time. Letting go a role already let go changes nothing.
-         */
-        delete: operations["team_letGo"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3139,7 +3135,7 @@ export interface paths {
         put?: never;
         /**
          * Ask the Strategist for a plan
-         * @description One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles the workspace hired; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
+         * @description One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.
          */
         post: operations["plan_draft"];
         delete?: never;
@@ -3223,8 +3219,8 @@ export interface paths {
         get: operations["roleChat_get"];
         put?: never;
         /**
-         * Ask a role
-         * @description The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. The question and the answer are saved together; when no answer comes, nothing is saved.
+         * Ask a role, and stream its answer
+         * @description The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. Server-sent events, as the campaign chat's reply: `text` events (`{ text }`, the answer as it is written), then one `done` event with the saved question and answer (`RoleChatExchangeDto`), or one `failed` event (`{ errorCode }`) when no answer came: nothing is saved then, and the question can be asked again. Closing the connection stops the answer; nothing is saved. Refusals before the stream are JSON errors.
          */
         post: operations["roleChat_ask"];
         delete?: never;
@@ -3247,6 +3243,46 @@ export interface paths {
         get: operations["roleOutputs_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/product-work/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the Product designer can be asked for now
+         * @description Whether shots and 3D models can be made now, and how many photos of the product the models in use take (staff choose the models). The page offers no more photos than this.
+         */
+        get: operations["productWork_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/product-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the Product designer for shots or a 3D model
+         * @description Queues a task of no campaign; the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).
+         */
+        post: operations["productWork_ask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3284,7 +3320,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a task's draft
-         * @description The task is `approved`. A task that waited for it starts, from this draft. When it was the campaign's last open task the campaign is created, and its posts are stored on the days the Social manager planned (posts-and-calendar.md).
+         * @description The task is `approved`. A task that waited for it starts, from this draft. When it was the campaign's last open task the campaign is created, and its posts are stored on the days the Social manager planned (posts-and-calendar.md). Work asked of the Product designer: approving a 3D model's preview (`draft.preview`) queues the full model, which comes back to review; approving anything else keeps it, saving its files to the workspace's files, which only the account's owner and admins may do.
          */
         post: operations["task_approve"];
         delete?: never;
@@ -3304,9 +3340,69 @@ export interface paths {
         put?: never;
         /**
          * Ask for changes to a task's draft
-         * @description The task is `changes_requested` and its role writes the draft again from its last draft and the note: a new version, charged like the first. The note stays on the task until that draft is made.
+         * @description The task is `changes_requested` and its role writes the draft again from its last draft and the note: a new version, charged like the first. The note stays on the task until that draft is made. For a Designer's set, `picture` makes only that picture again, with the note: the others are kept, and only the one picture is charged.
          */
         post: operations["task_askChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for another preview of a 3D model
+         * @description In place of the preview in review: made again from the same photos, as a new version, charged like the first. With a note, the product is first drawn again from the photos with that change. Only for a 3D model whose preview waits for review.
+         */
+        post: operations["task_previewAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run again work asked for directly that failed
+         * @description Only for a task of no campaign (asked of the Product designer) that failed: it is queued again. A campaign's task is run again from its plan (`plan_retryTask`).
+         */
+        post: operations["task_retryOwn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard work asked for directly
+         * @description Only for a task of no campaign (asked of the Product designer) that has not ended: it is `cancelled`, whatever it made. Files it made that nobody saved are deleted on their day.
+         */
+        post: operations["task_discard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3322,7 +3418,7 @@ export interface paths {
         };
         /**
          * The workspace's posts for a stretch of days
-         * @description The posts planned from `from` to `to` (at most 62 days), earliest first. A picture is read from the workspace's files by `fileId`.
+         * @description The posts planned from `from` to `to` (at most 62 days), earliest first, each with its way out to its channel (`publish`). A picture is read from the workspace's files by `fileId`.
          */
         get: operations["posts_list"];
         put?: never;
@@ -3343,7 +3439,7 @@ export interface paths {
         get?: never;
         /**
          * Change a post's text and when it is planned
-         * @description A post starts on the day the Social manager planned; this moves it. Nothing is published: the date is the plan.
+         * @description A post starts on the day the Social manager planned; this moves it. It goes out at that time when publishing is on. A failed or missed post moved to a time still to come is scheduled again.
          */
         put: operations["posts_save"];
         post?: never;
@@ -3352,6 +3448,186 @@ export interface paths {
          * @description The draft it came from stays with its task.
          */
         delete: operations["posts_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/posts/{postId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a failed or missed post again, now
+         * @description The post is sent to its channel at once and answered as it stands after: `published`, still `publishing`, or `failed` with the reason. Recorded as `post.sent_again`.
+         */
+        post: operations["posts_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/social/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's connected social accounts
+         * @description At most one per channel, and whether publishing is on. Answered while it is off too.
+         */
+        get: operations["socialAccounts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/social/accounts/tiktok/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who may see a TikTok post
+         * @description The audiences the connected TikTok account allows, read from TikTok through the provider.
+         */
+        get: operations["socialAccounts_tiktokOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/social/accounts/tiktok/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose who may see TikTok posts
+         * @description Made once and sent with every TikTok post; no TikTok post goes out before. Recorded as `social_account.choices_set`.
+         */
+        put: operations["socialAccounts_setTiktokChoices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start connecting a channel's account
+         * @description Answers the channel's own sign-in address. The person signs in there and comes back to the channels page, which reads the connection. Connecting a channel that has an account replaces it.
+         */
+        post: operations["socialAccounts_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where connecting a channel stands
+         * @description `connected`: the account is kept (recorded as `social_account.connected`). `awaiting_choice`: one sign-in reaches several places and one of `options` must be chosen. `none`: nothing was started, or it ended.
+         */
+        get: operations["socialAccounts_connection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}/connection/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose the Page or profile to connect
+         * @description Ends a connection that is `awaiting_choice` with one of its options: a Facebook Page, a LinkedIn profile or company page.
+         */
+        post: operations["socialAccounts_choose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect a channel's account
+         * @description Removes it here and at the provider. Its posts stay on the calendar and are not sent. Works while publishing is off. Recorded as `social_account.disconnected`.
+         */
+        delete: operations["socialAccounts_disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Social provider events
+         * @description Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again. Repeated events change nothing.
+         */
+        post: operations["webhooks_social"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4260,7 +4536,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -6218,36 +6494,14 @@ export interface components {
             days: number;
         };
         /** @enum {string} */
-        RoleId: "strategist" | "copywriter" | "social" | "designer";
-        TeamRoleCountDto: {
-            role: components["schemas"]["RoleId"];
-            /**
-             * @description Workspaces that have it on the team.
-             * @example 12
-             */
-            workspaces: number;
-        };
-        TeamNumbersDto: {
-            /**
-             * @description Every workspace.
-             * @example 40
-             */
-            workspaces: number;
-            /**
-             * @description Workspaces that hired at least one role.
-             * @example 22
-             */
-            withTeam: number;
-            /** @description Workspaces that hired each role, in the roles' order. */
-            byRole: components["schemas"]["TeamRoleCountDto"][];
-        };
-        /** @enum {string} */
         TaskStatus: "queued" | "waiting" | "working" | "in_review" | "approved" | "changes_requested" | "failed" | "cancelled";
         TaskStatusCountDto: {
             status: components["schemas"]["TaskStatus"];
             /** @example 12 */
             tasks: number;
         };
+        /** @enum {string} */
+        RoleId: "strategist" | "copywriter" | "social" | "designer" | "product";
         TaskRoleNumbersDto: {
             role: components["schemas"]["RoleId"];
             /**
@@ -6265,7 +6519,7 @@ export interface components {
          * @description Why it failed, or why it is paused in the queue.
          * @enum {string}
          */
-        TaskError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "brief_incomplete" | "role_not_hired" | "failed";
+        TaskError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "ai_media_closed" | "brief_incomplete" | "photo_missing" | "failed";
         TeamTaskDto: {
             /** Format: uuid */
             id: string;
@@ -6275,8 +6529,11 @@ export interface components {
             workspaceId: string;
             /** @example Tote House */
             workspaceName: string;
-            /** Format: uuid */
-            campaignId: string;
+            /**
+             * Format: uuid
+             * @description Null for work a person asked of the Product designer directly: it belongs to no campaign.
+             */
+            campaignId: string | null;
             role: components["schemas"]["RoleId"];
             status: components["schemas"]["TaskStatus"];
             /** @description Why it failed, or why it is paused in the queue. */
@@ -6310,6 +6567,73 @@ export interface components {
             byRole: components["schemas"]["TaskRoleNumbersDto"][];
             /** @description Tasks that need someone: failed, stuck, or paused in the queue. The latest 100, newest first. */
             attention: components["schemas"]["TeamTaskDto"][];
+        };
+        /** @enum {string} */
+        PostPublishState: "scheduled" | "publishing" | "published" | "failed" | "missed";
+        PostStateCountDto: {
+            state: components["schemas"]["PostPublishState"];
+            /** @example 12 */
+            posts: number;
+        };
+        /** @enum {string} */
+        PostPublishReason: "no_channel" | "no_account" | "choices_needed" | "reconnect_needed" | "text_too_long" | "picture_needed" | "picture_shape" | "duplicate" | "channel_refused" | "channel_limit" | "service_down" | "missed";
+        PostReasonCountDto: {
+            reason: components["schemas"]["PostPublishReason"];
+            /** @example 3 */
+            posts: number;
+        };
+        /** @enum {string} */
+        PostChannel: "instagram" | "facebook" | "tiktok" | "linkedin";
+        ChannelAccountsDto: {
+            channel: components["schemas"]["PostChannel"];
+            /**
+             * @description Connected accounts on the channel.
+             * @example 8
+             */
+            accounts: number;
+            /**
+             * @description Of them, how many must be connected again.
+             * @example 1
+             */
+            reconnectNeeded: number;
+        };
+        SocialPostDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            /** Format: uuid */
+            workspaceId: string;
+            /** @example Tote House */
+            workspaceName: string;
+            channel: components["schemas"]["PostChannel"] | null;
+            state: components["schemas"]["PostPublishState"];
+            reason: components["schemas"]["PostPublishReason"] | null;
+            /** @description Publishing longer than the stuck limit. */
+            stuck: boolean;
+            /** Format: date-time */
+            scheduledAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SocialNumbersDto: {
+            /** @description A provider is configured. False: nothing can be connected or sent, whatever the flag says. */
+            providerConfigured: boolean;
+            /** @description Posts in each state, in the states' order. */
+            byState: components["schemas"]["PostStateCountDto"][];
+            /** @description Failed and missed posts by reason, most first. */
+            byReason: components["schemas"]["PostReasonCountDto"][];
+            /**
+             * @description Posts publishing longer than the stuck limit.
+             * @example 0
+             */
+            stuck: number;
+            /** @example 15 */
+            stuckMinutes: number;
+            /** @description Connected accounts by channel. */
+            byChannel: components["schemas"]["ChannelAccountsDto"][];
+            /** @description The failed, missed and stuck posts, latest first, at most 100. Never a post's text. */
+            attention: components["schemas"]["SocialPostDto"][];
         };
         StorageSettingsDto: {
             /**
@@ -8159,14 +8483,10 @@ export interface components {
         TeamRoleDto: {
             /** @description The apps hold each role's name and summary under this id. */
             id: components["schemas"]["RoleId"];
-            /** @description It is on the workspace's team: every role is, until someone lets it go. */
-            hired: boolean;
             /** @description Its tasks that have not ended, counted by where they are. */
             tasks: components["schemas"]["RoleTasksDto"];
         };
         TeamDto: {
-            /** @description The caller may hire and let go: the account's owner and admins. */
-            canHire: boolean;
             /** @description Every role, in the order they are shown. */
             roles: components["schemas"]["TeamRoleDto"][];
         };
@@ -8175,11 +8495,6 @@ export interface components {
          * @enum {string}
          */
         PlanState: "none" | "draft" | "approved";
-        /**
-         * @description Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things.
-         * @enum {string}
-         */
-        PlanningState: "open" | "needs_team";
         PlanProductDto: {
             /** Format: uuid */
             id: string;
@@ -8219,8 +8534,6 @@ export interface components {
         PlanDto: {
             /** @description `none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks. */
             status: components["schemas"]["PlanState"];
-            /** @description Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things. */
-            planning: components["schemas"]["PlanningState"];
             /** @description In the plan's order. */
             tasks: components["schemas"]["PlanTaskDto"][];
             /**
@@ -8267,15 +8580,22 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        RoleChatDto: {
-            /** @description The latest messages, oldest first. Empty until someone asks. */
-            messages: components["schemas"]["RoleChatMessageDto"][];
-        };
         RoleChatExchangeDto: {
             /** @description The person's message, as saved. */
             message: components["schemas"]["RoleChatMessageDto"];
             /** @description The role's answer. */
             reply: components["schemas"]["RoleChatMessageDto"];
+        };
+        RoleChatFailedEventDto: {
+            /**
+             * @description The app shows its own text for the key.
+             * @enum {string}
+             */
+            errorCode: "ai_unavailable";
+        };
+        RoleChatDto: {
+            /** @description The latest messages, oldest first. Empty until someone asks. */
+            messages: components["schemas"]["RoleChatMessageDto"][];
         };
         AskRoleDto: {
             /** @example What would you post in the week before the winter offer? */
@@ -8286,6 +8606,11 @@ export interface components {
              */
             campaignId?: string;
         };
+        /**
+         * @description Asked of the Product designer: product shots, or a 3D model. Null for a plan's task.
+         * @enum {string}
+         */
+        ProductMake: "shots" | "model3d";
         /**
          * @description Its shape: square, portrait (4:5), tall (9:16) or wide (16:9).
          * @enum {string}
@@ -8314,15 +8639,20 @@ export interface components {
              * @example 1
              */
             version: number;
-            /** @description The text written; for a picture, what the picture was made from. */
+            /** @description The text written; for a picture, what the picture was made from. Empty for a 3D model. */
             text: string;
             /**
              * Format: uuid
-             * @description The first picture of the set made. Null for text, and once the file is gone.
+             * @description The first picture of the set made, or the 3D model made (`make` is `model3d`). Null for text, and once the file is gone.
              */
             fileId: string | null;
             /** @description Every picture the draft made, in order. Empty for text. */
             pictures: components["schemas"]["TaskPictureDto"][];
+            /**
+             * @description A 3D model's cheap preview, made to judge the shape: approving it asks for the full model. False for everything else.
+             * @example false
+             */
+            preview: boolean;
             /** Format: date-time */
             createdAt: string;
         };
@@ -8331,14 +8661,33 @@ export interface components {
             taskId: string;
             /** @description The role that makes it. */
             role: components["schemas"]["RoleId"];
-            /** Format: uuid */
-            campaignId: string;
             /**
-             * @description The campaign's name in lists.
+             * Format: uuid
+             * @description The campaign it is part of. Null for work asked for directly.
+             */
+            campaignId: string | null;
+            /**
+             * @description The campaign's name in lists. Null for work asked for directly.
              * @example Sell the winter gift sets
              */
-            campaignTitle: string;
-            /** @description What the task asked for. */
+            campaignTitle: string | null;
+            /** @description Asked of the Product designer: product shots, or a 3D model. Null for a plan's task. */
+            make: components["schemas"]["ProductMake"] | null;
+            /** @description Asked of the Product designer: the photos of the product, workspace files, the main one first; for a 3D model asked for in words, the picture it was drawn as, once drawn. Empty for a plan's task. A file may have been deleted since. */
+            sourceFileIds: string[];
+            /** @description A 3D model: the product alone on a plain ground, as it was drawn from each photo or from the words; what the model is made from. Empty until drawn. */
+            cleanFileIds: string[];
+            /**
+             * @description A 3D model whose preview a person approved: the full model is being made, or is the draft.
+             * @example false
+             */
+            full: boolean;
+            /**
+             * @description While changes are asked for on one picture of a set: its place in the set, from 1. Null otherwise.
+             * @example 2
+             */
+            changePicture: number | null;
+            /** @description What the task asked for. For work asked for directly, the person's note: empty when a 3D model was asked for without one. */
             what: string;
             /** @description Where the task is now. `in_review`: its draft waits for a person to approve it or ask for changes. */
             status: components["schemas"]["TaskStatus"];
@@ -8358,6 +8707,37 @@ export interface components {
             /** @description The role's tasks, cancelled ones left out: the ones to review first, then the latest changed. */
             outputs: components["schemas"]["TaskWorkDto"][];
         };
+        ProductMakeOptionsDto: {
+            /** @description It can be made now: the switch is on, a model is set and priced, and the AI gate is open. An ask is still taken when false, and waits. */
+            available: boolean;
+            /**
+             * @description The most photos of the product one ask may send: what the model in use takes, six at most. 0: the model takes none.
+             * @example 4
+             */
+            maxPhotos: number;
+            /**
+             * @description How many photos give the model enough to work from: four, or fewer when the model takes fewer.
+             * @example 4
+             */
+            recommendedPhotos: number;
+        };
+        ProductOptionsDto: {
+            shots: components["schemas"]["ProductMakeOptionsDto"];
+            model3d: components["schemas"]["ProductMakeOptionsDto"];
+            /** @description A 3D model can be asked for in words alone: the product is drawn first, then modelled from that picture. */
+            model3dFromWords: boolean;
+        };
+        AskProductDto: {
+            /** @description `shots`: pictures of the product in the setting the note describes. `model3d`: a 3D model of the product, made from the photo alone. */
+            make: components["schemas"]["ProductMake"];
+            /** @description Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides. Needed for shots. For a 3D model, left out or empty: the product is drawn from the note first. The model in use may take fewer (`productWork_options`); the first ones are used. */
+            fileIds?: string[];
+            /**
+             * @description For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model with no photos, the product described, and needed. Otherwise it may be left out.
+             * @example On a marble counter in morning light, three shots
+             */
+            note?: string;
+        };
         ApproveTaskDto: {
             /**
              * @description How far the person's clock is behind UTC, in minutes: what a browser's `getTimezoneOffset` gives (-120 for UTC+2). When this approval creates the campaign, its posts are scheduled on this clock. Left out: UTC.
@@ -8371,12 +8751,28 @@ export interface components {
              * @example Shorter, and open with the free delivery.
              */
             note: string;
+            /**
+             * @description For a Designer's set: the one picture to make again, by its place in the set from 1. The others are kept as they are. Left out: the whole draft is made again.
+             * @example 2
+             */
+            picture?: number;
         };
-        /**
-         * @description The channel it is published on. Null when the draft did not say; a post needs one before it can be published.
-         * @enum {string}
-         */
-        PostChannel: "instagram" | "facebook" | "tiktok" | "linkedin";
+        PreviewAgainDto: {
+            /**
+             * @description What to change in the product before the next preview. With a note the product is drawn again from the photos; without one only the model is made again.
+             * @example Without the price tag, lid closed.
+             */
+            note?: string;
+        };
+        PostPublishDto: {
+            state: components["schemas"]["PostPublishState"];
+            /** @description `failed`, `missed`: why. `scheduled`: what stands in its way now, so it can be fixed before its time; null when nothing does, and while publishing is off. */
+            reason: components["schemas"]["PostPublishReason"] | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** @description Its address on the channel, when the channel gave one. */
+            url: string | null;
+        };
         PostDto: {
             /** Format: uuid */
             id: string;
@@ -8416,6 +8812,8 @@ export interface components {
             scheduledAt: string;
             /** Format: date-time */
             createdAt: string;
+            /** @description Its way out to its channel (docs/features/social-publishing.md). */
+            publish: components["schemas"]["PostPublishDto"];
         };
         PostsDto: {
             /** @description The posts planned between `from` and `to`, earliest first. */
@@ -8441,6 +8839,101 @@ export interface components {
              * @description The day and time it is moved to.
              */
             scheduledAt: string;
+        };
+        /**
+         * @description `reconnect_needed`: the channel no longer accepts the sign-in; nothing goes out until it is connected again.
+         * @enum {string}
+         */
+        SocialAccountState: "connected" | "reconnect_needed";
+        TiktokChoicesDto: {
+            /**
+             * @description Who may see a post, in TikTok's own value.
+             * @example PUBLIC_TO_EVERYONE
+             */
+            audience: string;
+            /** @description Whether people may comment. */
+            allowComments: boolean;
+        };
+        SocialAccountDto: {
+            channel: components["schemas"]["PostChannel"];
+            /** @description `reconnect_needed`: the channel no longer accepts the sign-in; nothing goes out until it is connected again. */
+            state: components["schemas"]["SocialAccountState"];
+            /**
+             * @description The account's handle on the channel.
+             * @example totehouse
+             */
+            handle: string | null;
+            /**
+             * @description The account's or the Page's name.
+             * @example Tote House
+             */
+            name: string | null;
+            /** @description TikTok only: what the person chose for every post. Null on TikTok: not chosen yet, and nothing goes out before. */
+            tiktok: components["schemas"]["TiktokChoicesDto"] | null;
+            /** Format: date-time */
+            connectedAt: string;
+        };
+        SocialAccountsDto: {
+            /** @description Publishing is on. False: nothing can be connected and nothing is sent; connected accounts stay and can still be disconnected. */
+            open: boolean;
+            /** @description The connected accounts, at most one per channel. A channel that is not here has none. */
+            accounts: components["schemas"]["SocialAccountDto"][];
+        };
+        TiktokOptionsDto: {
+            /**
+             * @description Who may see a post, as this TikTok account allows it, in TikTok's own values.
+             * @example [
+             *       "PUBLIC_TO_EVERYONE",
+             *       "MUTUAL_FOLLOW_FRIENDS",
+             *       "SELF_ONLY"
+             *     ]
+             */
+            audiences: string[];
+        };
+        SetTiktokChoicesDto: {
+            /**
+             * @description One of the account's audiences.
+             * @example PUBLIC_TO_EVERYONE
+             */
+            audience: string;
+            allowComments: boolean;
+            /**
+             * @description The person agrees that their posts go to TikTok under its terms. Must be true.
+             * @example true
+             */
+            agreed: boolean;
+        };
+        SocialSignInDto: {
+            /**
+             * @description Where to send the person: the channel's own sign-in. They come back to the channels page.
+             * @example https://www.facebook.com/dialog/oauth?…
+             */
+            signInUrl: string;
+        };
+        /** @enum {string} */
+        SocialConnectionState: "none" | "awaiting_sign_in" | "awaiting_choice" | "connected" | "failed" | "expired";
+        /** @enum {string} */
+        SocialOptionKind: "page" | "profile" | "organization";
+        SocialOptionDto: {
+            /** @example 1029384756 */
+            id: string;
+            /** @example Tote House */
+            name: string;
+            kind: components["schemas"]["SocialOptionKind"];
+        };
+        SocialConnectionDto: {
+            state: components["schemas"]["SocialConnectionState"];
+            /** @description With `awaiting_choice`: the places the sign-in reaches; one is chosen. */
+            options: components["schemas"]["SocialOptionDto"][];
+            /** @description With `connected`: the account. */
+            account: components["schemas"]["SocialAccountDto"] | null;
+        };
+        ChooseSocialOptionDto: {
+            /**
+             * @description One of the connection's options.
+             * @example 1029384756
+             */
+            optionId: string;
         };
         /** @enum {string} */
         WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model";
@@ -8648,7 +9141,12 @@ export interface components {
              */
             ai_media: boolean;
             /**
-             * @description The team's roles can be hired and given work. Off: the team page is hidden.
+             * @description Posts are published to the workspace's social channels. Off: the channels page says it is closed; nothing is sent.
+             * @example true
+             */
+            social_publishing: boolean;
+            /**
+             * @description The team's roles can be given work. Off: the team page is hidden.
              * @example true
              */
             agents: boolean;
@@ -13163,45 +13661,6 @@ export interface operations {
             };
         };
     };
-    teamNumbers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["TeamNumbersDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden` (editors) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     teamTasks_get: {
         parameters: {
             query?: never;
@@ -13349,6 +13808,104 @@ export interface operations {
                 };
             };
             /** @description `task_not_cancellable`: it is in review, approved or already cancelled. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialNumbers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors), `csrf_invalid`, or `social_closed` (retrying with the flag `social_publishing` off) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialNumbers_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors), `csrf_invalid`, or `social_closed` (retrying with the flag `social_publishing` off) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `post_not_sendable`: it neither failed nor was missed. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18314,126 +18871,6 @@ export interface operations {
             };
         };
     };
-    team_hire: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer";
-                /** @description A workspace the caller can open. */
-                workspaceId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["TeamDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /**
-             * @description `team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
-             *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
-             */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /**
-             * @description `not_found`: no such role, or a workspace the caller cannot open.
-             *
-             *     `not_found`: no such workspace, or the caller cannot open it.
-             */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    team_letGo: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer";
-                /** @description A workspace the caller can open. */
-                workspaceId: unknown;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["TeamDto"];
-                    };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /**
-             * @description `team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
-             *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
-             */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /**
-             * @description `not_found`: no such role, or a workspace the caller cannot open.
-             *
-             *     `not_found`: no such workspace, or the caller cannot open it.
-             */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     plan_get: {
         parameters: {
             query?: never;
@@ -18548,7 +18985,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `plan_approved`, `plan_needs_team` (the Strategist and one more role must be hired), `plan_running`, `brief_incomplete`. */
+            /** @description `plan_approved`, `plan_running`, `brief_incomplete`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18833,15 +19270,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `plan_needs_team`: a task is for a role that is no longer hired. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     roleChat_get: {
@@ -18852,7 +19280,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -18904,7 +19332,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -18916,14 +19344,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The stream. Each event's data is JSON. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        data: components["schemas"]["RoleChatExchangeDto"];
-                    };
+                    "text/event-stream": components["schemas"]["ChatTextEventDto"] | components["schemas"]["RoleChatExchangeDto"] | components["schemas"]["RoleChatFailedEventDto"];
                 };
             };
             /** @description `unauthorized` */
@@ -18953,7 +19380,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `role_not_hired` (the role was let go), `brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation). */
+            /** @description `brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18962,7 +19389,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `ai_unavailable`: no AI provider is configured, staff have not set the AI prices, or the role gave no answer. */
+            /** @description `ai_unavailable`: no AI provider is configured, or staff have not set the AI prices. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -18981,7 +19408,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -19028,6 +19455,130 @@ export interface operations {
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    productWork_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductOptionsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    productWork_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskProductDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: shots with no photo or no note, a 3D model with neither photos nor a note (`isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `role_not_hired`: the Product designer was let go. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19125,6 +19676,84 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /**
+             * @description `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Keeping work asked of the Product designer: `forbidden` for a member, and `plan_required` with no plan.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made). Keeping work: `storage_full` (it does not fit the account's storage; the draft stays in review). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_askChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskChangesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: the note, or a `picture` the draft does not hold (`max`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
             403: {
                 headers: {
@@ -19154,7 +19783,7 @@ export interface operations {
             };
         };
     };
-    task_askChanges: {
+    task_previewAgain: {
         parameters: {
             query?: never;
             header?: never;
@@ -19167,7 +19796,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AskChangesDto"];
+                "application/json": components["schemas"]["PreviewAgainDto"];
             };
         };
         responses: {
@@ -19208,7 +19837,129 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made). */
+            /** @description `task_not_in_review`: not a 3D model's preview waiting for review. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_retryOwn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_retryable`: it did not fail, or it is a campaign's task. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    task_discard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaskWorkDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `task_not_cancellable`: it already ended, or it is a campaign's task. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19347,6 +20098,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description `post_published`: it went out, or is going out, and can no longer be changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     posts_remove: {
@@ -19388,6 +20148,595 @@ export interface operations {
                 };
             };
             /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    posts_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PostDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `post_not_sendable`: it neither failed nor was missed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAccounts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialAccountsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAccounts_tiktokOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TiktokOptionsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no TikTok account is connected.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `social_unavailable`: the social provider did not answer; nothing changed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAccounts_setTiktokChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTiktokChoicesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialAccountDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: `audience` is not one the account allows, or `agreed` is not true. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no TikTok account is connected.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `social_unavailable`: the social provider did not answer; nothing changed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAccounts_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["PostChannel"];
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialSignInDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `social_unavailable`: the social provider did not answer; nothing changed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAccounts_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["PostChannel"];
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialConnectionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `social_unavailable`: the social provider did not answer; nothing changed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAccounts_choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["PostChannel"];
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseSocialOptionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialConnectionDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `social_no_connection`: no connection is waiting on this channel (it ended, or an hour passed). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `social_unavailable`: the social provider did not answer; nothing changed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAccounts_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["PostChannel"];
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: the channel has no account.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `social_unavailable`: the social provider did not answer; nothing changed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    webhooks_social: {
+        parameters: {
+            query?: never;
+            header: {
+                "webhook-signature": string;
+                "webhook-timestamp": string;
+                "webhook-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Received (also for events Orvia ignores). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `bad_request`: no body. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: signature missing, wrong or too old. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no social provider is configured. */
             404: {
                 headers: {
                     [name: string]: unknown;

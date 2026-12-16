@@ -6653,63 +6653,6 @@
         ]
       }
     },
-    "/v1/admin/team-numbers": {
-      "get": {
-        "description": "Staff admins. How many workspaces hired a team, and how many hired each role.",
-        "operationId": "teamNumbers_get",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TeamNumbersDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`forbidden` (editors)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvia_staff_session": []
-          }
-        ],
-        "summary": "Team numbers",
-        "tags": [
-          "team",
-          "admin"
-        ]
-      }
-    },
     "/v1/admin/team-tasks": {
       "get": {
         "description": "Staff admins. Tasks in each status, how many are stuck, tasks and credits by role, and the failed, stuck and paused tasks.",
@@ -6937,6 +6880,150 @@
         "summary": "Cancel a task",
         "tags": [
           "team",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/social": {
+      "get": {
+        "description": "Staff admins. Posts in each state, failed and missed posts by reason, posts stuck publishing, connected accounts by channel, and the failed, missed and stuck posts.",
+        "operationId": "socialNumbers_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors), `csrf_invalid`, or `social_closed` (retrying with the flag `social_publishing` off)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Publishing numbers and posts that need someone",
+        "tags": [
+          "social",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/social/posts/{postId}/retry": {
+      "post": {
+        "description": "Staff admins. A failed or missed post is sent to its channel at once. Recorded as `post.retried`.",
+        "operationId": "socialNumbers_retry",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors), `csrf_invalid`, or `social_closed` (retrying with the flag `social_publishing` off)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`post_not_sendable`: it neither failed nor was missed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Send a post again",
+        "tags": [
+          "social",
           "admin"
         ]
       }
@@ -13752,7 +13839,7 @@
     },
     "/v1/workspaces/{workspaceId}/team": {
       "get": {
-        "description": "Every role with whether the workspace hired it, and whether the caller may hire.",
+        "description": "Every role, with where its tasks are.",
         "operationId": "team_get",
         "parameters": [
           {
@@ -13821,184 +13908,6 @@
           }
         ],
         "summary": "The workspace's team",
-        "tags": [
-          "team"
-        ]
-      }
-    },
-    "/v1/workspaces/{workspaceId}/team/roles/{roleId}": {
-      "put": {
-        "description": "Costs nothing and no plan limits it; a role's work is charged when it runs. Hiring a role already hired changes nothing.",
-        "operationId": "team_hire",
-        "parameters": [
-          {
-            "name": "roleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "enum": [
-                "strategist",
-                "copywriter",
-                "social",
-                "designer"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "description": "A workspace the caller can open.",
-            "schema": {
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TeamDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: no such role, or a workspace the caller cannot open.\n\n`not_found`: no such workspace, or the caller cannot open it.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvia_customer_session": []
-          }
-        ],
-        "summary": "Hire a role",
-        "tags": [
-          "team"
-        ]
-      },
-      "delete": {
-        "description": "Every workspace starts with every role. A role let go gets no new work and can be hired back at any time. Letting go a role already let go changes nothing.",
-        "operationId": "team_letGo",
-        "parameters": [
-          {
-            "name": "roleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "enum": [
-                "strategist",
-                "copywriter",
-                "social",
-                "designer"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "workspaceId",
-            "required": true,
-            "in": "path",
-            "description": "A workspace the caller can open.",
-            "schema": {
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TeamDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`team_closed` (flag `agents` off), `forbidden` (a member: only the owner and admins hire), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: no such role, or a workspace the caller cannot open.\n\n`not_found`: no such workspace, or the caller cannot open it.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvia_customer_session": []
-          }
-        ],
-        "summary": "Let a role go",
         "tags": [
           "team"
         ]
@@ -14088,7 +13997,7 @@
         ]
       },
       "post": {
-        "description": "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles the workspace hired; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
+        "description": "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
         "operationId": "plan_draft",
         "parameters": [
           {
@@ -14159,7 +14068,7 @@
             }
           },
           "409": {
-            "description": "`plan_approved`, `plan_needs_team` (the Strategist and one more role must be hired), `plan_running`, `brief_incomplete`.",
+            "description": "`plan_approved`, `plan_running`, `brief_incomplete`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14584,16 +14493,6 @@
                 }
               }
             }
-          },
-          "409": {
-            "description": "`plan_needs_team`: a task is for a role that is no longer hired.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -14621,7 +14520,8 @@
                 "strategist",
                 "copywriter",
                 "social",
-                "designer"
+                "designer",
+                "product"
               ],
               "type": "string"
             }
@@ -14707,7 +14607,7 @@
         ]
       },
       "post": {
-        "description": "The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. The question and the answer are saved together; when no answer comes, nothing is saved.",
+        "description": "The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. Server-sent events, as the campaign chat's reply: `text` events (`{ text }`, the answer as it is written), then one `done` event with the saved question and answer (`RoleChatExchangeDto`), or one `failed` event (`{ errorCode }`) when no answer came: nothing is saved then, and the question can be asked again. Closing the connection stops the answer; nothing is saved. Refusals before the stream are JSON errors.",
         "operationId": "roleChat_ask",
         "parameters": [
           {
@@ -14719,7 +14619,8 @@
                 "strategist",
                 "copywriter",
                 "social",
-                "designer"
+                "designer",
+                "product"
               ],
               "type": "string"
             }
@@ -14746,19 +14647,21 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "The stream. Each event's data is JSON.",
             "content": {
-              "application/json": {
+              "text/event-stream": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatTextEventDto"
+                    },
+                    {
                       "$ref": "#/components/schemas/RoleChatExchangeDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RoleChatFailedEventDto"
                     }
-                  }
+                  ]
                 }
               }
             }
@@ -14794,7 +14697,7 @@
             }
           },
           "409": {
-            "description": "`role_not_hired` (the role was let go), `brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation).",
+            "description": "`brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation).",
             "content": {
               "application/json": {
                 "schema": {
@@ -14804,7 +14707,7 @@
             }
           },
           "503": {
-            "description": "`ai_unavailable`: no AI provider is configured, staff have not set the AI prices, or the role gave no answer.",
+            "description": "`ai_unavailable`: no AI provider is configured, or staff have not set the AI prices.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14819,7 +14722,7 @@
             "orvia_customer_session": []
           }
         ],
-        "summary": "Ask a role",
+        "summary": "Ask a role, and stream its answer",
         "tags": [
           "team"
         ]
@@ -14839,7 +14742,8 @@
                 "strategist",
                 "copywriter",
                 "social",
-                "designer"
+                "designer",
+                "product"
               ],
               "type": "string"
             }
@@ -14934,6 +14838,188 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/team/product-work/options": {
+      "get": {
+        "description": "Whether shots and 3D models can be made now, and how many photos of the product the models in use take (staff choose the models). The page offers no more photos than this.",
+        "operationId": "productWork_options",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductOptionsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "What the Product designer can be asked for now",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/team/product-work": {
+      "post": {
+        "description": "Queues a task of no campaign; the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).",
+        "operationId": "productWork_ask",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskWorkDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: shots with no photo or no note, a 3D model with neither photos nor a note (`isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`role_not_hired`: the Product designer was let go.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Ask the Product designer for shots or a 3D model",
+        "tags": [
+          "team"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/team/tasks/{taskId}": {
       "get": {
         "description": "What a person reads before approving. A picture is read from the workspace's files by `draft.fileId`.",
@@ -15020,7 +15106,7 @@
     },
     "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/approve": {
       "post": {
-        "description": "The task is `approved`. A task that waited for it starts, from this draft. When it was the campaign's last open task the campaign is created, and its posts are stored on the days the Social manager planned (posts-and-calendar.md).",
+        "description": "The task is `approved`. A task that waited for it starts, from this draft. When it was the campaign's last open task the campaign is created, and its posts are stored on the days the Social manager planned (posts-and-calendar.md). Work asked of the Product designer: approving a 3D model's preview (`draft.preview`) queues the full model, which comes back to review; approving anything else keeps it, saving its files to the workspace's files, which only the account's owner and admins may do.",
         "operationId": "task_approve",
         "parameters": [
           {
@@ -15081,7 +15167,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Keeping work asked of the Product designer: `forbidden` for a member, and `plan_required` with no plan.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -15101,7 +15187,7 @@
             }
           },
           "409": {
-            "description": "`task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made).",
+            "description": "`task_not_in_review`: its draft is not waiting for review (someone decided already, or it is being made). Keeping work: `storage_full` (it does not fit the account's storage; the draft stays in review).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15124,7 +15210,7 @@
     },
     "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/changes": {
       "post": {
-        "description": "The task is `changes_requested` and its role writes the draft again from its last draft and the note: a new version, charged like the first. The note stays on the task until that draft is made.",
+        "description": "The task is `changes_requested` and its role writes the draft again from its last draft and the note: a new version, charged like the first. The note stays on the task until that draft is made. For a Designer's set, `picture` makes only that picture again, with the note: the others are kept, and only the one picture is charged.",
         "operationId": "task_askChanges",
         "parameters": [
           {
@@ -15170,6 +15256,16 @@
                       "$ref": "#/components/schemas/TaskWorkDto"
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: the note, or a `picture` the draft does not hold (`max`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -15226,9 +15322,301 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/again": {
+      "post": {
+        "description": "In place of the preview in review: made again from the same photos, as a new version, charged like the first. With a note, the product is first drawn again from the photos with that change. Only for a 3D model whose preview waits for review.",
+        "operationId": "task_previewAgain",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskWorkDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`task_not_in_review`: not a 3D model's preview waiting for review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Ask for another preview of a 3D model",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/retry": {
+      "post": {
+        "description": "Only for a task of no campaign (asked of the Product designer) that failed: it is queued again. A campaign's task is run again from its plan (`plan_retryTask`).",
+        "operationId": "task_retryOwn",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskWorkDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`task_not_retryable`: it did not fail, or it is a campaign's task.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Run again work asked for directly that failed",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/team/tasks/{taskId}/discard": {
+      "post": {
+        "description": "Only for a task of no campaign (asked of the Product designer) that has not ended: it is `cancelled`, whatever it made. Files it made that nobody saved are deleted on their day.",
+        "operationId": "task_discard",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskWorkDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`task_not_cancellable`: it already ended, or it is a campaign's task.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Discard work asked for directly",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/posts": {
       "get": {
-        "description": "The posts planned from `from` to `to` (at most 62 days), earliest first. A picture is read from the workspace's files by `fileId`.",
+        "description": "The posts planned from `from` to `to` (at most 62 days), earliest first, each with its way out to its channel (`publish`). A picture is read from the workspace's files by `fileId`.",
         "operationId": "posts_list",
         "parameters": [
           {
@@ -15334,7 +15722,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}": {
       "put": {
-        "description": "A post starts on the day the Social manager planned; this moves it. Nothing is published: the date is the plan.",
+        "description": "A post starts on the day the Social manager planned; this moves it. It goes out at that time when publishing is on. A failed or missed post moved to a time still to come is scheduled again.",
         "operationId": "posts_save",
         "parameters": [
           {
@@ -15423,6 +15811,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`post_published`: it went out, or is going out, and can no longer be changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -15500,6 +15898,830 @@
         "summary": "Remove a post",
         "tags": [
           "posts"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/posts/{postId}/publish": {
+      "post": {
+        "description": "The post is sent to its channel at once and answered as it stands after: `published`, still `publishing`, or `failed` with the reason. Recorded as `post.sent_again`.",
+        "operationId": "posts_publish",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PostDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`post_not_sendable`: it neither failed nor was missed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Send a failed or missed post again, now",
+        "tags": [
+          "posts"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/social/accounts": {
+      "get": {
+        "description": "At most one per channel, and whether publishing is on. Answered while it is off too.",
+        "operationId": "socialAccounts_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialAccountsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The workspace's connected social accounts",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/social/accounts/tiktok/options": {
+      "get": {
+        "description": "The audiences the connected TikTok account allows, read from TikTok through the provider.",
+        "operationId": "socialAccounts_tiktokOptions",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TiktokOptionsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no TikTok account is connected.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`social_unavailable`: the social provider did not answer; nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Who may see a TikTok post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/social/accounts/tiktok/choices": {
+      "put": {
+        "description": "Made once and sent with every TikTok post; no TikTok post goes out before. Recorded as `social_account.choices_set`.",
+        "operationId": "socialAccounts_setTiktokChoices",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTiktokChoicesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: `audience` is not one the account allows, or `agreed` is not true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no TikTok account is connected.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`social_unavailable`: the social provider did not answer; nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Choose who may see TikTok posts",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}/connect": {
+      "post": {
+        "description": "Answers the channel's own sign-in address. The person signs in there and comes back to the channels page, which reads the connection. Connecting a channel that has an account replaces it.",
+        "operationId": "socialAccounts_connect",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialSignInDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`social_unavailable`: the social provider did not answer; nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Start connecting a channel's account",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}/connection": {
+      "get": {
+        "description": "`connected`: the account is kept (recorded as `social_account.connected`). `awaiting_choice`: one sign-in reaches several places and one of `options` must be chosen. `none`: nothing was started, or it ended.",
+        "operationId": "socialAccounts_connection",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialConnectionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`social_unavailable`: the social provider did not answer; nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Where connecting a channel stands",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}/connection/choose": {
+      "post": {
+        "description": "Ends a connection that is `awaiting_choice` with one of its options: a Facebook Page, a LinkedIn profile or company page.",
+        "operationId": "socialAccounts_choose",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseSocialOptionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialConnectionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`social_no_connection`: no connection is waiting on this channel (it ended, or an hour passed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`social_unavailable`: the social provider did not answer; nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Choose the Page or profile to connect",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/social/accounts/{channel}": {
+      "delete": {
+        "description": "Removes it here and at the provider. Its posts stay on the calendar and are not sent. Works while publishing is off. Recorded as `social_account.disconnected`.",
+        "operationId": "socialAccounts_disconnect",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Disconnected."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the channel has no account.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`social_unavailable`: the social provider did not answer; nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Disconnect a channel's account",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/webhooks/social": {
+      "post": {
+        "description": "Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again. Repeated events change nothing.",
+        "operationId": "webhooks_social",
+        "parameters": [
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Received (also for events Orvia ignores)."
+          },
+          "400": {
+            "description": "`bad_request`: no body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: signature missing, wrong or too old.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no social provider is configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Social provider events",
+        "tags": [
+          "webhooks"
         ]
       }
     },
@@ -18103,6 +19325,7 @@
           "brand_assets",
           "ai_media",
           "agents",
+          "social_publishing",
           "retention_paused"
         ],
         "description": "The admin translates it to a name and description."
@@ -23133,63 +24356,6 @@
           "days"
         ]
       },
-      "RoleId": {
-        "type": "string",
-        "enum": [
-          "strategist",
-          "copywriter",
-          "social",
-          "designer"
-        ]
-      },
-      "TeamRoleCountDto": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RoleId"
-              }
-            ]
-          },
-          "workspaces": {
-            "type": "number",
-            "description": "Workspaces that have it on the team.",
-            "example": 12
-          }
-        },
-        "required": [
-          "role",
-          "workspaces"
-        ]
-      },
-      "TeamNumbersDto": {
-        "type": "object",
-        "properties": {
-          "workspaces": {
-            "type": "number",
-            "description": "Every workspace.",
-            "example": 40
-          },
-          "withTeam": {
-            "type": "number",
-            "description": "Workspaces that hired at least one role.",
-            "example": 22
-          },
-          "byRole": {
-            "description": "Workspaces that hired each role, in the roles' order.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TeamRoleCountDto"
-            }
-          }
-        },
-        "required": [
-          "workspaces",
-          "withTeam",
-          "byRole"
-        ]
-      },
       "TaskStatus": {
         "type": "string",
         "enum": [
@@ -23221,6 +24387,16 @@
         "required": [
           "status",
           "tasks"
+        ]
+      },
+      "RoleId": {
+        "type": "string",
+        "enum": [
+          "strategist",
+          "copywriter",
+          "social",
+          "designer",
+          "product"
         ]
       },
       "TaskRoleNumbersDto": {
@@ -23258,7 +24434,7 @@
           "ai_unavailable",
           "ai_media_closed",
           "brief_incomplete",
-          "role_not_hired",
+          "photo_missing",
           "failed"
         ],
         "description": "Why it failed, or why it is paused in the queue."
@@ -23284,7 +24460,9 @@
           },
           "campaignId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null for work a person asked of the Product designer directly: it belongs to no campaign."
           },
           "role": {
             "allOf": [
@@ -23383,6 +24561,232 @@
           "stuck",
           "stuckMinutes",
           "byRole",
+          "attention"
+        ]
+      },
+      "PostPublishState": {
+        "type": "string",
+        "enum": [
+          "scheduled",
+          "publishing",
+          "published",
+          "failed",
+          "missed"
+        ]
+      },
+      "PostStateCountDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostPublishState"
+              }
+            ]
+          },
+          "posts": {
+            "type": "number",
+            "example": 12
+          }
+        },
+        "required": [
+          "state",
+          "posts"
+        ]
+      },
+      "PostPublishReason": {
+        "type": "string",
+        "enum": [
+          "no_channel",
+          "no_account",
+          "choices_needed",
+          "reconnect_needed",
+          "text_too_long",
+          "picture_needed",
+          "picture_shape",
+          "duplicate",
+          "channel_refused",
+          "channel_limit",
+          "service_down",
+          "missed"
+        ]
+      },
+      "PostReasonCountDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostPublishReason"
+              }
+            ]
+          },
+          "posts": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "reason",
+          "posts"
+        ]
+      },
+      "PostChannel": {
+        "type": "string",
+        "enum": [
+          "instagram",
+          "facebook",
+          "tiktok",
+          "linkedin"
+        ]
+      },
+      "ChannelAccountsDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "accounts": {
+            "type": "number",
+            "description": "Connected accounts on the channel.",
+            "example": 8
+          },
+          "reconnectNeeded": {
+            "type": "number",
+            "description": "Of them, how many must be connected again.",
+            "example": 1
+          }
+        },
+        "required": [
+          "channel",
+          "accounts",
+          "reconnectNeeded"
+        ]
+      },
+      "SocialPostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceName": {
+            "type": "string",
+            "example": "Tote House"
+          },
+          "channel": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostPublishState"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostPublishReason"
+              }
+            ]
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "Publishing longer than the stuck limit."
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "workspaceId",
+          "workspaceName",
+          "channel",
+          "state",
+          "reason",
+          "stuck",
+          "scheduledAt",
+          "updatedAt"
+        ]
+      },
+      "SocialNumbersDto": {
+        "type": "object",
+        "properties": {
+          "providerConfigured": {
+            "type": "boolean",
+            "description": "A provider is configured. False: nothing can be connected or sent, whatever the flag says."
+          },
+          "byState": {
+            "description": "Posts in each state, in the states' order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostStateCountDto"
+            }
+          },
+          "byReason": {
+            "description": "Failed and missed posts by reason, most first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostReasonCountDto"
+            }
+          },
+          "stuck": {
+            "type": "number",
+            "description": "Posts publishing longer than the stuck limit.",
+            "example": 0
+          },
+          "stuckMinutes": {
+            "type": "number",
+            "example": 15
+          },
+          "byChannel": {
+            "description": "Connected accounts by channel.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelAccountsDto"
+            }
+          },
+          "attention": {
+            "description": "The failed, missed and stuck posts, latest first, at most 100. Never a post's text.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialPostDto"
+            }
+          }
+        },
+        "required": [
+          "providerConfigured",
+          "byState",
+          "byReason",
+          "stuck",
+          "stuckMinutes",
+          "byChannel",
           "attention"
         ]
       },
@@ -27475,10 +28879,6 @@
               }
             ]
           },
-          "hired": {
-            "type": "boolean",
-            "description": "It is on the workspace's team: every role is, until someone lets it go."
-          },
           "tasks": {
             "description": "Its tasks that have not ended, counted by where they are.",
             "allOf": [
@@ -27490,17 +28890,12 @@
         },
         "required": [
           "id",
-          "hired",
           "tasks"
         ]
       },
       "TeamDto": {
         "type": "object",
         "properties": {
-          "canHire": {
-            "type": "boolean",
-            "description": "The caller may hire and let go: the account's owner and admins."
-          },
           "roles": {
             "description": "Every role, in the order they are shown.",
             "type": "array",
@@ -27510,7 +28905,6 @@
           }
         },
         "required": [
-          "canHire",
           "roles"
         ]
       },
@@ -27522,14 +28916,6 @@
           "approved"
         ],
         "description": "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks."
-      },
-      "PlanningState": {
-        "type": "string",
-        "enum": [
-          "open",
-          "needs_team"
-        ],
-        "description": "Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things."
       },
       "PlanProductDto": {
         "type": "object",
@@ -27629,14 +29015,6 @@
               }
             ]
           },
-          "planning": {
-            "description": "Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlanningState"
-              }
-            ]
-          },
           "tasks": {
             "description": "In the plan's order.",
             "type": "array",
@@ -27668,7 +29046,6 @@
         },
         "required": [
           "status",
-          "planning",
           "tasks",
           "credits",
           "askedByName",
@@ -27739,21 +29116,6 @@
           "createdAt"
         ]
       },
-      "RoleChatDto": {
-        "type": "object",
-        "properties": {
-          "messages": {
-            "description": "The latest messages, oldest first. Empty until someone asks.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RoleChatMessageDto"
-            }
-          }
-        },
-        "required": [
-          "messages"
-        ]
-      },
       "RoleChatExchangeDto": {
         "type": "object",
         "properties": {
@@ -27779,6 +29141,36 @@
           "reply"
         ]
       },
+      "RoleChatFailedEventDto": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "enum": [
+              "ai_unavailable"
+            ],
+            "description": "The app shows its own text for the key."
+          }
+        },
+        "required": [
+          "errorCode"
+        ]
+      },
+      "RoleChatDto": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "description": "The latest messages, oldest first. Empty until someone asks.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleChatMessageDto"
+            }
+          }
+        },
+        "required": [
+          "messages"
+        ]
+      },
       "AskRoleDto": {
         "type": "object",
         "properties": {
@@ -27797,6 +29189,14 @@
         "required": [
           "content"
         ]
+      },
+      "ProductMake": {
+        "type": "string",
+        "enum": [
+          "shots",
+          "model3d"
+        ],
+        "description": "Asked of the Product designer: product shots, or a 3D model. Null for a plan's task."
       },
       "DesignFormat": {
         "type": "string",
@@ -27853,13 +29253,13 @@
           },
           "text": {
             "type": "string",
-            "description": "The text written; for a picture, what the picture was made from."
+            "description": "The text written; for a picture, what the picture was made from. Empty for a 3D model."
           },
           "fileId": {
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The first picture of the set made. Null for text, and once the file is gone."
+            "description": "The first picture of the set made, or the 3D model made (`make` is `model3d`). Null for text, and once the file is gone."
           },
           "pictures": {
             "description": "Every picture the draft made, in order. Empty for text.",
@@ -27867,6 +29267,11 @@
             "items": {
               "$ref": "#/components/schemas/TaskPictureDto"
             }
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "A 3D model's cheap preview, made to judge the shape: approving it asks for the full model. False for everything else.",
+            "example": false
           },
           "createdAt": {
             "type": "string",
@@ -27878,6 +29283,7 @@
           "text",
           "fileId",
           "pictures",
+          "preview",
           "createdAt"
         ]
       },
@@ -27898,16 +29304,55 @@
           },
           "campaignId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true,
+            "description": "The campaign it is part of. Null for work asked for directly."
           },
           "campaignTitle": {
             "type": "string",
-            "description": "The campaign's name in lists.",
+            "nullable": true,
+            "description": "The campaign's name in lists. Null for work asked for directly.",
             "example": "Sell the winter gift sets"
+          },
+          "make": {
+            "nullable": true,
+            "description": "Asked of the Product designer: product shots, or a 3D model. Null for a plan's task.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductMake"
+              }
+            ]
+          },
+          "sourceFileIds": {
+            "description": "Asked of the Product designer: the photos of the product, workspace files, the main one first; for a 3D model asked for in words, the picture it was drawn as, once drawn. Empty for a plan's task. A file may have been deleted since.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "cleanFileIds": {
+            "description": "A 3D model: the product alone on a plain ground, as it was drawn from each photo or from the words; what the model is made from. Empty until drawn.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "full": {
+            "type": "boolean",
+            "description": "A 3D model whose preview a person approved: the full model is being made, or is the draft.",
+            "example": false
+          },
+          "changePicture": {
+            "type": "number",
+            "nullable": true,
+            "description": "While changes are asked for on one picture of a set: its place in the set, from 1. Null otherwise.",
+            "example": 2
           },
           "what": {
             "type": "string",
-            "description": "What the task asked for."
+            "description": "What the task asked for. For work asked for directly, the person's note: empty when a 3D model was asked for without one."
           },
           "status": {
             "description": "Where the task is now. `in_review`: its draft waits for a person to approve it or ask for changes.",
@@ -27952,6 +29397,11 @@
           "role",
           "campaignId",
           "campaignTitle",
+          "make",
+          "sourceFileIds",
+          "cleanFileIds",
+          "full",
+          "changePicture",
           "what",
           "status",
           "error",
@@ -27975,6 +29425,81 @@
           "outputs"
         ]
       },
+      "ProductMakeOptionsDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "It can be made now: the switch is on, a model is set and priced, and the AI gate is open. An ask is still taken when false, and waits."
+          },
+          "maxPhotos": {
+            "type": "number",
+            "description": "The most photos of the product one ask may send: what the model in use takes, six at most. 0: the model takes none.",
+            "example": 4
+          },
+          "recommendedPhotos": {
+            "type": "number",
+            "description": "How many photos give the model enough to work from: four, or fewer when the model takes fewer.",
+            "example": 4
+          }
+        },
+        "required": [
+          "available",
+          "maxPhotos",
+          "recommendedPhotos"
+        ]
+      },
+      "ProductOptionsDto": {
+        "type": "object",
+        "properties": {
+          "shots": {
+            "$ref": "#/components/schemas/ProductMakeOptionsDto"
+          },
+          "model3d": {
+            "$ref": "#/components/schemas/ProductMakeOptionsDto"
+          },
+          "model3dFromWords": {
+            "type": "boolean",
+            "description": "A 3D model can be asked for in words alone: the product is drawn first, then modelled from that picture."
+          }
+        },
+        "required": [
+          "shots",
+          "model3d",
+          "model3dFromWords"
+        ]
+      },
+      "AskProductDto": {
+        "type": "object",
+        "properties": {
+          "make": {
+            "description": "`shots`: pictures of the product in the setting the note describes. `model3d`: a 3D model of the product, made from the photo alone.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductMake"
+              }
+            ]
+          },
+          "fileIds": {
+            "maxItems": 6,
+            "description": "Photos of the product, pictures of the workspace's files, the main one first: the same product from several sides. Needed for shots. For a 3D model, left out or empty: the product is drawn from the note first. The model in use may take fewer (`productWork_options`); the first ones are used.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "For shots, the setting, and needed: where the product stands, the mood, how many. For a 3D model with no photos, the product described, and needed. Otherwise it may be left out.",
+            "example": "On a marble counter in morning light, three shots"
+          }
+        },
+        "required": [
+          "make"
+        ]
+      },
       "ApproveTaskDto": {
         "type": "object",
         "properties": {
@@ -27996,21 +29521,66 @@
             "maxLength": 1000,
             "description": "What to change in the draft.",
             "example": "Shorter, and open with the free delivery."
+          },
+          "picture": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "For a Designer's set: the one picture to make again, by its place in the set from 1. The others are kept as they are. Left out: the whole draft is made again.",
+            "example": 2
           }
         },
         "required": [
           "note"
         ]
       },
-      "PostChannel": {
-        "type": "string",
-        "enum": [
-          "instagram",
-          "facebook",
-          "tiktok",
-          "linkedin"
-        ],
-        "description": "The channel it is published on. Null when the draft did not say; a post needs one before it can be published."
+      "PreviewAgainDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "What to change in the product before the next preview. With a note the product is drawn again from the photos; without one only the model is made again.",
+            "example": "Without the price tag, lid closed."
+          }
+        }
+      },
+      "PostPublishDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostPublishState"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "`failed`, `missed`: why. `scheduled`: what stands in its way now, so it can be fixed before its time; null when nothing does, and while publishing is off.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostPublishReason"
+              }
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its address on the channel, when the channel gave one."
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "publishedAt",
+          "url"
+        ]
       },
       "PostDto": {
         "type": "object",
@@ -28074,6 +29644,14 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "publish": {
+            "description": "Its way out to its channel (docs/features/social-publishing.md).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostPublishDto"
+              }
+            ]
           }
         },
         "required": [
@@ -28086,7 +29664,8 @@
           "hashtags",
           "fileId",
           "scheduledAt",
-          "createdAt"
+          "createdAt",
+          "publish"
         ]
       },
       "PostsDto": {
@@ -28152,6 +29731,253 @@
           "callToAction",
           "hashtags",
           "scheduledAt"
+        ]
+      },
+      "SocialAccountState": {
+        "type": "string",
+        "enum": [
+          "connected",
+          "reconnect_needed"
+        ],
+        "description": "`reconnect_needed`: the channel no longer accepts the sign-in; nothing goes out until it is connected again."
+      },
+      "TiktokChoicesDto": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "type": "string",
+            "description": "Who may see a post, in TikTok's own value.",
+            "example": "PUBLIC_TO_EVERYONE"
+          },
+          "allowComments": {
+            "type": "boolean",
+            "description": "Whether people may comment."
+          }
+        },
+        "required": [
+          "audience",
+          "allowComments"
+        ]
+      },
+      "SocialAccountDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "state": {
+            "description": "`reconnect_needed`: the channel no longer accepts the sign-in; nothing goes out until it is connected again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialAccountState"
+              }
+            ]
+          },
+          "handle": {
+            "type": "string",
+            "nullable": true,
+            "description": "The account's handle on the channel.",
+            "example": "totehouse"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The account's or the Page's name.",
+            "example": "Tote House"
+          },
+          "tiktok": {
+            "nullable": true,
+            "description": "TikTok only: what the person chose for every post. Null on TikTok: not chosen yet, and nothing goes out before.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TiktokChoicesDto"
+              }
+            ]
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "channel",
+          "state",
+          "handle",
+          "name",
+          "tiktok",
+          "connectedAt"
+        ]
+      },
+      "SocialAccountsDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "Publishing is on. False: nothing can be connected and nothing is sent; connected accounts stay and can still be disconnected."
+          },
+          "accounts": {
+            "description": "The connected accounts, at most one per channel. A channel that is not here has none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialAccountDto"
+            }
+          }
+        },
+        "required": [
+          "open",
+          "accounts"
+        ]
+      },
+      "TiktokOptionsDto": {
+        "type": "object",
+        "properties": {
+          "audiences": {
+            "description": "Who may see a post, as this TikTok account allows it, in TikTok's own values.",
+            "example": [
+              "PUBLIC_TO_EVERYONE",
+              "MUTUAL_FOLLOW_FRIENDS",
+              "SELF_ONLY"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "audiences"
+        ]
+      },
+      "SetTiktokChoicesDto": {
+        "type": "object",
+        "properties": {
+          "audience": {
+            "type": "string",
+            "description": "One of the account's audiences.",
+            "example": "PUBLIC_TO_EVERYONE"
+          },
+          "allowComments": {
+            "type": "boolean"
+          },
+          "agreed": {
+            "type": "boolean",
+            "description": "The person agrees that their posts go to TikTok under its terms. Must be true.",
+            "example": true
+          }
+        },
+        "required": [
+          "audience",
+          "allowComments",
+          "agreed"
+        ]
+      },
+      "SocialSignInDto": {
+        "type": "object",
+        "properties": {
+          "signInUrl": {
+            "type": "string",
+            "description": "Where to send the person: the channel's own sign-in. They come back to the channels page.",
+            "example": "https://www.facebook.com/dialog/oauth?…"
+          }
+        },
+        "required": [
+          "signInUrl"
+        ]
+      },
+      "SocialConnectionState": {
+        "type": "string",
+        "enum": [
+          "none",
+          "awaiting_sign_in",
+          "awaiting_choice",
+          "connected",
+          "failed",
+          "expired"
+        ]
+      },
+      "SocialOptionKind": {
+        "type": "string",
+        "enum": [
+          "page",
+          "profile",
+          "organization"
+        ]
+      },
+      "SocialOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1029384756"
+          },
+          "name": {
+            "type": "string",
+            "example": "Tote House"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialOptionKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ]
+      },
+      "SocialConnectionDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialConnectionState"
+              }
+            ]
+          },
+          "options": {
+            "description": "With `awaiting_choice`: the places the sign-in reaches; one is chosen.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialOptionDto"
+            }
+          },
+          "account": {
+            "nullable": true,
+            "description": "With `connected`: the account.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialAccountDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "options",
+          "account"
+        ]
+      },
+      "ChooseSocialOptionDto": {
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "description": "One of the connection's options.",
+            "example": "1029384756"
+          }
+        },
+        "required": [
+          "optionId"
         ]
       },
       "WorkspaceFileKind": {
@@ -28614,9 +30440,14 @@
             "description": "The team can make designs and 3D models. Off: nothing new is made; files already made stay.",
             "example": true
           },
+          "social_publishing": {
+            "type": "boolean",
+            "description": "Posts are published to the workspace's social channels. Off: the channels page says it is closed; nothing is sent.",
+            "example": true
+          },
           "agents": {
             "type": "boolean",
-            "description": "The team's roles can be hired and given work. Off: the team page is hidden.",
+            "description": "The team's roles can be given work. Off: the team page is hidden.",
             "example": true
           }
         },
@@ -28631,6 +30462,7 @@
           "workspace_brief",
           "brand_assets",
           "ai_media",
+          "social_publishing",
           "agents"
         ]
       },
