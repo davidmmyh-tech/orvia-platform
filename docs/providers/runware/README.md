@@ -55,6 +55,7 @@ Write each result here.
 - Media: what `getResponse` answers for an id Runware does not know (the adapter looks for `notFound` in the code).
 - Media: that a 3D task sent twice with the same `taskUUID` is refused like an image task is (the reference names images and video only).
 - Media: a task that ends after our wait is over is billed; check it shows in the daily bill check.
+- 3D, preview and full on the model in use: that the settings `detailsOf` picks from the model's schema are accepted, what each costs against the hold, and how close a full model with the preview's seed is to its preview.
 
 ## Models
 

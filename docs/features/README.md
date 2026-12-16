@@ -16,9 +16,10 @@ How each Orvia feature works: its purpose, flow and rules. One file per feature,
 | Staff alerts | api, admin | [staff-alerts.md](staff-alerts.md) |
 | Feedback on outputs | api, dashboard, admin | [output-feedback.md](output-feedback.md) |
 | Workspace brief | api, dashboard, admin | [workspace-brief.md](workspace-brief.md) |
-| Team roles (hiring built; the plan and tasks are next) | api, dashboard, admin | [team-roles.md](team-roles.md) |
+| Team roles (the room, talking to a role, the Product designer's studio) | api, dashboard, admin | [team-roles.md](team-roles.md) |
 | Plan and tasks (the plan and its approval built; running the tasks is next) | api, dashboard | [plan-and-tasks.md](plan-and-tasks.md) |
 | Posts and calendar (stored when a campaign is created, scheduled by a person; nothing published yet) | api, dashboard | [posts-and-calendar.md](posts-and-calendar.md) |
+| Social publishing (built behind `social_publishing`; not yet run against the real provider) | api, dashboard, admin | [social-publishing.md](social-publishing.md) |
 | Files and storage | api, dashboard, admin | [files-and-storage.md](files-and-storage.md) |
 | Brand assets | api, dashboard | [brand-assets.md](brand-assets.md) |
 | AI media: images and 3D models (parts 1 and 2 of 3 built; no customer screen yet) | api, admin | [ai-media.md](ai-media.md) |

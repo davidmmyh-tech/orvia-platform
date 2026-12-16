@@ -38,7 +38,7 @@ A config change and a restart. Adding one:
 ## Simulators
 
 Every capability has a simulator. It needs two switches, both on: its own
-`<CAPABILITY>_PROVIDER_SIMULATION_ENABLED=true` (email, payments, AI) and `SIMULATIONS_ENABLED=true`, which is off by default and
+`<CAPABILITY>_PROVIDER_SIMULATION_ENABLED=true` (email, payments, AI, storage, social) and `SIMULATIONS_ENABLED=true`, which is off by default and
 refused in production. Local development and the tests use it.
 
 `SIMULATIONS_DELAY_MS` makes every simulator wait before each call answers, to see loading states.
@@ -63,6 +63,7 @@ Media (images, 3D) is priced per output, from the same published prices.
 | Text model | Runware text models | built 2026-12-14 (plan 08, step 2); not yet run against the live service | [runware](runware/README.md) |
 | AI account (balance, daily bill) | Runware | built 2026-12-13 and 2026-12-14 | [runware](runware/README.md) |
 | Media: images and 3D | Runware | decided 2026-12-13, not built | [runware](runware/README.md) |
+| Social: connecting accounts and publishing posts | Zernio first, Outstand planned after it | port, simulator and adapter built 2026-12-15; not yet run against the live service (`docs/features/social-publishing.md`) | [zernio](zernio/README.md) |
 | Email | Resend | built (plan 04) | `apps/api/src/infra/providers/email/` |
 | Payments | Simulator; real gateways open | simulated (plan 05) | `apps/api/src/infra/providers/payments/` |
 | File storage | Local disk | planned (plan 07, part B) | not yet |

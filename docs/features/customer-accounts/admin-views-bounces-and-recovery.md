@@ -138,7 +138,7 @@ erDiagram
 | `/recovery/{requestId}` (answers beside the linked account's records; Link, Unlink, Approve and Reject for admins) | staff, any role | unknown id: an error on the page |
 | `/emails/suppressions?email=` | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 
-While an account is suspended, the dashboard shows a full-page notice in place of its pages (workspaces, approvals, members): the translated reason, staff's message as written, and links to the account settings (owner: export, delete) and the user's own accounts (leave). `/settings/*`, `/accounts/{id}/settings` and `/accounts/{id}/deletion` stay open.
+While an account is suspended, the dashboard shows a full-page notice in place of its pages (workspaces, members): the translated reason, staff's message as written, and links to the account settings (owner: export, delete) and the user's own accounts (leave). `/settings/*`, `/accounts/{id}/settings` and `/accounts/{id}/deletion` stay open.
 
 Editors gain only the recovery pages, read-only. A linked request shows the records the review needs (owner, members, workspaces, recent actions) on the request itself, so editors never browse accounts.
 

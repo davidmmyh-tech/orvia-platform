@@ -88,6 +88,12 @@ See the CLAUDE.md decision. In practice:
   - *Refused* (`403`, a limit, no plan, a flag that is off): the reason and who can change it, not a failure.
   - *Partly there:* a list that has more says so (Load more, or the count shown of the total).
 - **Every state of an action is shown.** The button is `loading` while it runs and cannot be pressed twice; success is visible (the changed data, a toast, or the dialog closing); a failure appears under its field or on the form's root line, and what the person typed stays. A dialog cannot close while it saves.
+- **A change of state moves nothing else** (decided 2026-12-16). When something goes from one state to another (idle to loading, loading to loaded, valid to invalid, a message appearing), what is around it stays where it was. No jump of the page, no control sliding from under the pointer.
+  - *Same box in every state:* a control keeps its width and height. A button's label stays while it is `loading` (the spinner takes the icon's place); never swap its text for a longer or shorter one, or give it a fixed or minimum width for the longest.
+  - *Loading takes the room of what is coming:* a table loads with as many `TableLoadingRows` as a page has, a panel's `Loader` sits in a box of the panel's usual height, a picture has its `width` and `height` (or an aspect ratio) before it arrives. A refetch keeps the old data on screen, under a loader, instead of emptying the area.
+  - *Messages have their place:* a field's error takes the place of its hint, not a new line that pushes the form down. A notice or error of an action appears in a place kept for it, or above content the person is not acting on; never between the pointer and the button it just pressed.
+  - *What comes and goes does not push its neighbours:* an action that exists only in some states (Retry, Cancel, a count) sits at the end of its row, or keeps its place when hidden (`invisible`, not removed) when others follow it. Numbers that change use `tabular-nums`.
+  - *Checking:* watch the screen while each state changes (slow the network, make the call fail); a test that only reads the final text does not show a shift.
 - **Tests cover the states:** each page's test has at least loading, failed and empty next to the filled case (`testing` skill).
 - **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvia/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.
 
@@ -110,4 +116,6 @@ The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): 
 
 - **Labels:** every control has a label (`Field` does it). Icon-only buttons need an `aria-label`.
 - **Errors:** errors are tied to their control (`aria-invalid`, `aria-describedby`). Messages that appear after an action use `role="alert"`.
+- **A box that scrolls is `relative`** (decided 2026-12-16). An `sr-only` label is absolutely placed: inside an `overflow-auto` box that is not positioned it escapes the box's scrolling and makes the whole page as tall as the box's content (seen in the chat: an empty page to scroll into).
+- **Keeping the newest in view** (a chat, a log) goes through `useStickToBottom` (`lib/use-stick-to-bottom.ts`), never `scrollIntoView`, which also scrolls the page and the shell around the box.
 - **Keyboard:** everything works by keyboard. Drag and drop always has a button alternative.

@@ -1,11 +1,11 @@
 # Team roles
 
 **Apps:** api, dashboard, admin
-**Status:** built 2026-12-15 (plan 08, step 7), behind `agents`. Changed the same day: every workspace starts with the whole team. A campaign's plan gives the team its tasks, and the worker runs them (plan-and-tasks.md).
+**Status:** built 2026-12-15 (plan 08, step 7), behind `agents`. A campaign's plan gives the team its tasks, and the worker runs them (plan-and-tasks.md). Changed 2026-12-16: letting a role go and hiring it back were removed; the Product designer and its studio were built. Owed: native review of the Arabic copy, and the live 3D checks (docs/providers/runware/README.md, Live checks owed).
 
 ## Purpose
 
-Your team is a set of roles, and every workspace has all of them from the start. A role is instructions plus an output shape, not an agent that acts on its own: it runs no loop and decides no next step. A workspace that does not want a role lets it go; who is on the team says who work may be given to.
+Your team is a set of roles, and every workspace has all of them. A role is instructions plus an output shape, not an agent that acts on its own: it runs no loop and decides no next step.
 
 ## Main flow
 
@@ -14,47 +14,77 @@ sequenceDiagram
     participant D as dashboard
     participant A as API (Team)
     D->>A: team_get
-    A-->>D: the four roles (all on the team unless let go), whether the caller may change it
-    D->>A: team_letGo (a role)
-    A->>A: save the choice (letting go again changes nothing)
-    A-->>D: the team as saved
-    D->>A: team_hire (a role that was let go)
-    A-->>D: the team as saved
+    A-->>D: the five roles, each with where its tasks are
+    D->>A: roleChat_ask (a role, about a campaign or nothing in particular)
+    A-->>D: the answer, as it is written
+    D->>A: roleOutputs_list (a role)
+    A-->>D: its work, to review or to look back on
 ```
 
-- **Four roles** (decided 2026-12-13): Strategist, Copywriter, Social manager and Designer.
+- **Five roles**: Strategist, Copywriter, Social manager and Designer (decided 2026-12-13), and the Product designer (decided 2026-12-16).
   - The Strategist turns a campaign's goal into a plan.
   - The Copywriter writes long copy.
   - The Social manager writes and plans posts; it posts nothing.
-  - The Designer makes designs, product shots and 3D models (ai-media.md).
+  - The Designer makes the designs for a campaign's posts (ai-media.md).
+  - The Product designer makes product shots and 3D models of a product. It is asked directly and is never part of a plan (below).
 - **There is no Analyst role:** analysis is asked in a campaign's chat (ai-and-chat.md), and the team page says so. The Web builder is later and is shown nowhere.
 - **Roles are code**, in `roles.ts`: an id, the instructions said to the model after the brief, what a task of it ends as (a plan, a text, or a picture or 3D model) and the most tokens it writes. Every role is told the same limits as the campaign chat: work from the brief and the task, state no fact it was not given, and never say something was published. A missing fact is left as a `[bracketed]` placeholder for the person.
-- **The landing and the sign-in panel show the same four.** The landing's team section adds one more card, "Analysis, in the chat", which is not a role. Its role ids are limited to these five in `@orvia/content`.
+- **The landing and the sign-in panel show the first four.** The Product designer is not on the landing until its copy is decided. The landing's team section adds one more card, "Analysis, in the chat", which is not a role. Its role ids are limited to these five in `@orvia/content`.
 - **The apps hold the names and summaries**, keyed by the role's id (dashboard: `roles.*` in English and Arabic; admin: in place).
-- **Hiring costs nothing and no package limits it** (decided 2026-12-13). A role's work is charged in AI credits when it runs. It is open also once a plan has ended, like editing anything else in the workspace.
-- **The team comes hired** (decided 2026-12-15, in place of hiring role by role): a new workspace has every role, with nothing to do first. Hiring had no cost and no limit, so it was a step with no decision in it, and it stood between a person and their first draft.
-- **Each workspace has its own team.** Letting a role go stops new work being given to it: the Strategist leaves it out of plans, and a task already given to it fails with `role_not_hired` until it is hired back.
-- **Hiring back and letting go are safe to repeat.** The page shows who is on the team, never who hired whom (decided 2026-12-15).
+- **Every workspace has every role, and nobody chooses** (decided 2026-12-16, in place of letting a role go and hiring it back). A role costs nothing until it works, and no package limits the team, so the choice changed nothing a person wanted and stood in the way. Nothing about who is on a team is stored. A role's work is charged in AI credits when it runs.
 
 ## The room
 
-- **The team page is a room in 3D** (decided 2026-12-15), edge to edge in the shell: a desk for every role and the people on the team walking between them. Choosing a person is how someone reaches that role.
+- **The team page is a room in 3D** (decided 2026-12-15), edge to edge in the shell: a desk for every role and the people walking between them. Choosing a person is how someone reaches that role.
 - **People are drawn in code** from simple shapes (react-three-fiber), with no model files. The shirt and the screen are the role's colour from `@orvia/brand`; skin and hair are natural tones kept in `room-rules.ts`, which are not brand colours.
-- **Every person and empty desk has a name tag that is a real button**, so the room works by keyboard and screen reader. Where 3D cannot be drawn, or drawing fails, the same buttons stand as a plain list and nothing is missing.
+- **Every person has a name tag that is a real button**, so the room works by keyboard and screen reader. Where 3D cannot be drawn, or drawing fails, the same buttons stand as a plain list and nothing is missing.
 - **The room fits the page:** one row of desks on a wide page, two columns on a phone, and the camera stands back until everyone is in view. With reduced motion nobody walks.
-- **A role that was let go leaves an empty desk** with its name on it, which is where it is hired back.
 - **Each name tag says where that person's tasks are** (built 2026-12-15). Only drafts waiting for review ask for attention: a framed marker with a soft beat (still under reduced motion). Being made, queued, waiting for another task and failed are one quiet line under it. Someone who is making a draft stays at their desk. The API counts them (`tasks` on each role); the room reads again every 5 seconds while anyone is working or has work in line.
 - The 3D library is fetched only when the room opens.
 
 ## Talking to a role
 
-- **Each role can be worked with alone** (decided 2026-12-15): choosing a person offers **Talk to** and **See their work**.
+- **Each role can be worked with alone** (decided 2026-12-15): choosing a person offers **Talk to**, **See their work** and **View work history** (on the first window since 2026-12-16). For the Product designer, the work is its studio.
 - **A conversation is about one campaign, or about nothing in particular.** There is one per role and subject, shared by everyone in the workspace.
 - **The role answers as a specialist** in its own craft, from the brief and, for a campaign, its goal and working summary. It names the role that does a piece of work that is not its own, and works under the team's limits (no fact it was not given, nothing said to be published).
 - **An answer is an AI action** (`team.talk`) charged by what it cost; about a campaign, it adds to that campaign's credits. It reads the last ten messages.
-- **The question and the answer are saved together.** When no answer comes nothing is saved, and the question stays in the box to ask again. The answer is not streamed.
-- **A role that was let go is not talked to** (`role_not_hired`); what was said and made before stays readable.
+- **The question and the answer are saved together.** When no answer comes nothing is saved, and the question stays in the box to ask again. The answer is streamed as it is written (decided 2026-12-16).
 - **A role's work window shows only what waits for review** (decided 2026-12-15): each draft is approved or sent back right there (plan-and-tasks.md, Reviewing a draft). **View work history** opens a page with every task the role was given across campaigns, cancelled ones left out: its state and its latest draft once there is one. The Strategist's work is each campaign's plan, so its list points there.
+
+## The Product designer
+
+```mermaid
+flowchart TD
+    ask[productWork_ask: shots or a 3D model, photos or words] --> queued[a task of no campaign, queued]
+    queued --> kind{what to make}
+    kind -->|shots| shots[the role describes the shots; each is drawn from the product's photos] --> review
+    kind -->|3D model| alone[the product alone: cut out of each photo, or drawn from the words]
+    alone --> preview[a preview: least detail, low cost]
+    preview --> previewReview[in review, marked a preview]
+    previewReview -->|task_previewAgain, no note| preview
+    previewReview -->|task_previewAgain, with a note| alone
+    previewReview -->|task_approve| full[the full model: most detail, with its textures, from the same pictures]
+    full --> review[in review]
+    review -->|task_approve, owner and admins| kept[approved: its files are saved to Files]
+    review -->|task_askChanges, shots only| shots
+    review -->|task_discard| gone[cancelled; unsaved files go on their date]
+```
+
+- **Asked directly, never planned** (decided 2026-12-16): the Strategist is never offered this role, and the campaign chat does not start it. Its work is a task with no plan and no campaign, run by the same worker under the same rules as a plan's tasks (plan-and-tasks.md, Running the tasks).
+- **It has a page of its own, the product studio** (decided 2026-12-16): the form to ask on one side, everything asked on the other, each request with where it stands. A request opens in a window to review.
+- **The product comes from the workspace's files:** any pictures (PNG, JPEG, WebP), up to 6, four recommended. How many are used is what the model in use takes; `productWork_options` answers the real numbers and the page shows them. Photos are named by id, not held: one deleted before the work runs fails it with `photo_missing`.
+- **A 3D model is of the product, not of the photo** (decided 2026-12-16). Before any model is made, the image model draws the product alone from each photo: the same product, with the background, hands, props, shadows and reflections removed, on a plain ground in even studio light. The 3D model is made from those pictures, so its shape and its textures are the product's own. They are drawn once and used for every preview and for the full model. With an image model that takes no picture, the photos are used as they are.
+- **A 3D model can be asked for in words alone**, when the 3D model in use reads pictures and the image model can be used: the product is drawn from the words in the same way, once.
+- **A 3D model is made twice on purpose** (decided 2026-12-16): a preview at the least detail the model offers, then, only once a person approves the preview, the full model at its most detail with textures. Nothing costly runs for an attempt nobody approved.
+- **Another preview takes a note** (decided 2026-12-16), which may be empty. With a note, the product is drawn again from the photos with that change, then modelled; without one, only the model is made again.
+- **The full model is a new run from the same pictures**, with the preview's seed where the model has one. It can differ a little from the preview, and the review says so.
+- **What is made on the way is not a file of the workspace** (decided 2026-12-16): a preview and the pictures of the product alone are never listed in Files and cannot be saved. They are shown in the review, and go on their date like any unsaved made file.
+- **Shots are made once**, as a set of up to 4 (3 unless the note asks otherwise), and reviewed like the Designer's set: one picture or all can be sent back with a note.
+- **Approving keeps.** Approving shots or a full model saves its files to Files, so it needs the right to save a made file (owner and admins) and room in storage; a refusal leaves the work in review. Approving a preview keeps nothing and is open to members.
+- **Discarding** cancels the work at any point. Its files were never saved, so they go on their date.
+- **Downloading is on the Files page only** (decided 2026-12-16). A 3D model is a GLB; USDZ, OBJ, STL and PLY are written from it in the browser when asked for, so they exist whatever model made the file. OBJ, STL and PLY carry the shape without textures.
+- **The viewer** stands the model in a photo studio's light, with a soft shadow under it, so its materials show as they are. It turns and zooms by dragging, scrolling or pinching, and by buttons for the keyboard. It is fetched only when a model is shown. Where 3D cannot be drawn it says so.
+- **Credits:** each shot, each picture of the product alone, the preview and the full model are separate AI actions (`team.product_shot`, `team.product_concept`, `team.product_preview`, `team.product_model`), each charged what it cost.
 
 ## Routes
 
@@ -62,69 +92,76 @@ sequenceDiagram
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| dashboard | `/w/{workspaceId}/team/{roleId}/work` | anyone who can open the workspace | as the team page; a role that does not exist: said on the page |
 | dashboard | `/w/{workspaceId}/team` | anyone who can open the workspace | signed out: `/sign-in`; a workspace they cannot open: home; flag off: a notice in its place |
-| admin | `/ai` (the card "The team's roles") | staff, `admin` | `editor`: `/cms` |
+| dashboard | `/w/{workspaceId}/team/product` (the product studio) | anyone who can open the workspace | as the team page |
+| dashboard | `/w/{workspaceId}/team/{roleId}/work` | anyone who can open the workspace | as the team page; a role that does not exist: said on the page |
 
 **API**
 
 | Endpoint | operationId | Who may call it |
 | --- | --- | --- |
 | `GET /v1/workspaces/{workspaceId}/team` | `team_get` | anyone who can open the workspace |
-| `PUT /v1/workspaces/{workspaceId}/team/roles/{roleId}` | `team_hire` | the account's owner and admins |
-| `DELETE /v1/workspaces/{workspaceId}/team/roles/{roleId}` | `team_letGo` | the account's owner and admins |
 | `GET /v1/workspaces/{workspaceId}/team/roles/{roleId}/chat` | `roleChat_get` | anyone who can open the workspace |
-| `POST /v1/workspaces/{workspaceId}/team/roles/{roleId}/chat` | `roleChat_ask` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/team/roles/{roleId}/chat` (server-sent events, as the campaign chat's reply, decided 2026-12-16: `text` pieces, then `done` with the saved question and answer, or `failed`) | `roleChat_ask` | anyone who can open the workspace |
 | `GET /v1/workspaces/{workspaceId}/team/roles/{roleId}/outputs` (`?status=in_review` for what waits for review) | `roleOutputs_list` | anyone who can open the workspace |
-| `GET /v1/admin/team-numbers` | `teamNumbers_get` | staff, `admin` |
+| `GET /v1/workspaces/{workspaceId}/team/product-work/options` | `productWork_options` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/team/product-work` | `productWork_ask` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/team/tasks/{taskId}/again` (another preview, with a note or none) | `task_previewAgain` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/team/tasks/{taskId}/retry` (failed work that was asked directly) | `task_retryOwn` | anyone who can open the workspace |
+| `POST /v1/workspaces/{workspaceId}/team/tasks/{taskId}/discard` | `task_discard` | anyone who can open the workspace |
 
-Every customer route answers `team_closed` while the flag is off. A role id that is not one of the four answers `not_found`.
+Every customer route answers `team_closed` while the flag is off. A role id that is not one of the five answers `not_found`. The three task routes above refuse a task that belongs to a plan (`not_found`).
 
 ## Actions
 
 ```mermaid
 flowchart LR
     nav[side bar: Your team] --> room[/w/id/team: the room]
-    room --> person[a person or an empty desk]
+    room --> person[a person]
     person --> talk[Talk to] --> ask[ask, about a campaign or nothing in particular] --> talk
     person --> work[See their work] --> plan[/w/id/campaigns/id/plan]
-    person --> go[Let go / Hire back] --> person
+    person --> history[View work history]
+    person --> studio[Product designer: the product studio]
+    studio --> request[ask for shots or a 3D model] --> review[a request, in a window]
+    review --> files[/w/id/files: view and download]
 ```
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| See the team | side bar, **Your team** (shown while `agents` is on); members | `team_get` | the page's loader | the room, with a name tag on every person and empty desk. Failed: what happened and **Try again** |
-| Choose someone | a person or their name tag; members | none | — | their name, what they do, **On your team** or **Let go**, and what can be done with them |
-| Talk to a role | **Talk to**; members | `roleChat_get`, then `roleChat_ask` | the conversation's loader; then the question shows at once with "is writing" | the answer under the question. No answer: why, above the box, and the question stays. Not loaded: **Try again**. Empty: what this role is good at |
+| See the team | side bar, **Your team** (shown while `agents` is on); members | `team_get` | the page's loader | the room, with a name tag on every person. Failed: what happened and **Try again** |
+| Choose someone | a person or their name tag; members | none | — | their name, what they do, where their tasks are, and what can be done with them |
+| Talk to a role | **Talk to**; members | `roleChat_get`, then `roleChat_ask` | the conversation's loader; then the question shows at once with the mark and "Thinking…", and the answer as it is written | the answer under the question, as saved. No answer, or one that broke off: why, above the box, and the question stays. Not loaded: **Try again**. Empty: what this role is good at |
 | Choose what it is about | **About**, in the conversation; members | `roleChat_get` | the conversation's loader | that subject's own conversation |
-| See a role's work | **See their work**; members | `roleOutputs_list` | a loader | the drafts in review, each with **Approve** and **Ask for changes**; a picture with what it was made from; **View work history** (`/w/{workspaceId}/team/{roleId}/work`, every task). None: what brings work here, and **Open campaigns** |
-| Let a role go | **Let … go**; owner and admins | `team_letGo` | the button is busy | **Let go**, and their desk stands empty. A refusal shows in the same window |
-| Hire a role back | an empty desk, **Hire … back**; owner and admins | `team_hire` | as letting go | **On your team**, and they are back in the room |
-
-A member sees no button to change the team, and is told who chooses it.
+| See a role's work | **See their work**; members | `roleOutputs_list` | a loader | the drafts in review, each with **Approve** and **Ask for changes**; a picture with what it was made from. None: what brings work here, and **Open campaigns** |
+| See a role's history | **View work history**, on the person and in their work; members | `roleOutputs_list` | the page's loader | `/w/{workspaceId}/team/{roleId}/work`: every task, with its state and latest draft |
+| Open the product studio | **Open the product studio** on the Product designer (**Review in the product studio** when something waits); members | `productWork_options`, `roleOutputs_list` | a loader in each part | the form, and every request with where it stands. None: what to ask for. Failed: **Try again** |
+| Ask the Product designer | the studio's form, **Ask the Product designer**; members | `productWork_ask` | the button is busy | the request joins the list, and the form is empty again. No photo for shots, or neither photo nor words for a 3D model: said under the field. What cannot be made now is said, and can still be asked |
+| Review a preview | a request in the list, then **Make the full model**, **Try another preview** (a note, or none), **Discard**; members | `task_approve`, `task_previewAgain`, `task_discard` | the button is busy; "Making the full model" | the full model in review, a new preview, or the request gone |
+| Keep a result | **Keep**; owner and admins | `task_approve` | the button is busy | **Approved**, and where to download it. `forbidden`, `storage_full`, `plan_required`: said in the window, and the work stays in review |
+| Look at a set of pictures | a picture of a set; members | none | — | the picture large, with **Previous** and **Next** (and the arrow keys) |
+| Download a 3D model | Files, **Download** on a 3D model; members | the file | the button is busy | the file in the format chosen. Failed: said by the button |
 
 ## Data
 
 ```mermaid
 erDiagram
-    Workspace ||--o{ TeamRole : hired
-    User ||--o{ TeamRole : "changed by, cleared when the person is deleted"
     Workspace ||--o{ RoleChat : has
     Campaign |o--o{ RoleChat : "is about"
     RoleChat ||--o{ RoleChatMessage : has
 ```
 
-A `TeamRole` is a workspace's choice about one role: let go or hired back, when and by whom. A role with no row is on the team: nothing is stored for a team nobody changed, so there is one place that says who is hired (`Team.hired`) and nothing to seed when a workspace is made. Rule `team.roles` deletes the rows with the workspace.
+Nothing is stored about who is on a team: every workspace has every role.
 
 A `RoleChat` is a workspace's conversation with one role about one subject (`scope`: `general`, or a campaign's id), and a `RoleChatMessage` a question or an answer with the credits it used. Rules `team.role_chats` and `team.role_chat_messages`: they go with the workspace, and a conversation about a campaign goes with that campaign. Message text is never logged.
 
+The Product designer's work is a `CampaignTask` of no campaign (plan-and-tasks.md, Data).
+
 ## Admin monitoring and controls
 
-- **Kill switch:** the flag `agents`. Off: the team page is hidden and its routes refuse; each workspace's choices stay saved, and no new task starts.
-- **Numbers** on `/ai`: workspaces with at least one role on the team, of all workspaces, and how many have each role.
-- **Log:** `team.role_hired` and `team.role_let_go`, with the account, the workspace and the role; `role_chat.answered` and `role_chat.failed`, with the role, whether it was about a campaign, and the credits.
-- **Talking is stopped** by the same flag, and by the AI switches every AI action obeys (the daily cap, the provider balance). Its calls are in the AI records as `team.talk`.
-- No recovery action and no limit: hiring runs no job and costs nothing.
+- **Kill switch:** the flag `agents`. Off: the team page is hidden and its routes refuse, and no new task starts.
+- **Numbers and recovery** are the tasks' (plan-and-tasks.md): the Product designer's work is counted, run again and cancelled there like any task. There are no numbers about who is on a team, since every workspace has everyone.
+- **Log:** `role_chat.answered` and `role_chat.failed`, with the role, whether it was about a campaign, and the credits.
+- **Talking and making are stopped** by the same flag, and by the AI switches every AI action obeys (the daily cap, the provider balance, `ai_media` for pictures and 3D models). Calls are in the AI records as `team.talk` and `team.product_*`.
 
 ## Release
 
@@ -152,6 +189,8 @@ files:
   !apps/api/src/modules/admin/team/features/tasks/**
   apps/api/test/integration/team.int-spec.ts
   apps/api/test/integration/role-chats.int-spec.ts
+  apps/api/test/integration/product-designer.int-spec.ts
+  apps/dashboard/src/lib/model/**
   apps/dashboard/src/modules/team/**
   !apps/dashboard/src/modules/team/features/plan/**
   !apps/dashboard/src/modules/team/shared/task*
@@ -165,76 +204,74 @@ files:
 uses:
   core/flags: `agents` turns the team on
   core/accounts: who is a member of the workspace, and with which role
-  core/auth: the signed-in person who hires
+  core/auth: the signed-in person who asks
   core/ai: a role's answer is an AI action, and a conversation may be about a campaign
   core/brief: every answer starts from the workspace's brief
   providers/ai: the turns a role is sent
+  core/files: the product's photos are the workspace's pictures
 -->
 _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
 
-**Start here:** `apps/api/src/modules/core/team/domain/team.ts`. A workspace's team (docs/features/team-roles.md). Every workspace starts with the whole team: a role is hired unless someone let it go, and can be hired back.
-
-**`apps/admin/src/modules/ai/features/`**
-
-| File | What it is for |
-| --- | --- |
-| `team-numbers/team-numbers.tsx` | The teams, for staff (team-roles.md): how many workspaces have anyone on the team, and each role. Counts only. |
-
-**`apps/admin/src/modules/ai/shared/`**
-
-| File | What it is for |
-| --- | --- |
-| `team-numbers.service.ts` | How many workspaces hired a team, and each role (team-roles.md). Counts only. |
+**Start here:** `apps/api/src/modules/core/team/domain/team.ts`. A workspace's team (docs/features/team-roles.md). Every workspace has every role, and nothing about that is stored or chosen; what a role's work costs is charged when it runs.
 
 **`apps/api/prisma/schema/`**
 
 | File | What it is for |
 | --- | --- |
-| `team.prisma` | A workspace's choice about a role (docs/features/team-roles.md). Every workspace starts with the whole team (decided 2026-12-15): a role with no row is hired. |
+| `team.prisma` | ---- The team's work (docs/features/team-roles.md, docs/features/plan-and-tasks.md): a campaign's plan, the tasks and their drafts, the posts, and the conversations with a role. |
 
 **`apps/api/src/modules/admin/team/`**
 
 | File | What it is for |
 | --- | --- |
-| `team.module.ts` | Staff's view of hiring (docs/features/team-roles.md) and of the tasks (docs/features/plan-and-tasks.md): numbers, and recovery of failed and stuck tasks. The kill switch is the `agents` flag. |
-
-**`apps/api/src/modules/admin/team/features/`**
-
-| File | What it is for |
-| --- | --- |
-| `team-numbers/team-numbers.controller.ts` | Hiring's numbers for staff (docs/features/team-roles.md). Counts only. |
+| `team.module.ts` | Staff's view of the team's tasks (docs/features/plan-and-tasks.md): numbers, and recovery of failed and stuck tasks. The kill switch is the `agents` flag. |
 
 **`apps/api/src/modules/core/team/`**
 
 | File | What it is for |
 | --- | --- |
-| `retention.ts` | The roles a workspace hired (docs/features/team-roles.md). |
+| `retention.ts` | What the team keeps (docs/features/team-roles.md, plan-and-tasks.md). |
 | `team.module.ts` | Public surface for other modules (they import only this file). |
 
 **`apps/api/src/modules/core/team/domain/`**
 
 | File | What it is for | Writes |
 | --- | --- | --- |
+| `product-rules.ts` | The rules of the Product designer's work (docs/features/team-roles.md, The Product designer): what it can be asked to make, what an ask needs, and what it is told about its shots. |  |
+| `product-work.ts` | Asking the Product designer for work (docs/features/team-roles.md, The Product designer): a person picks photos of the product, or describes it, and says what to make. | `CampaignTask` |
 | `role-chat-rules.ts` | The rules of talking to one role (docs/features/team-roles.md, Talking to a role): what the role is told, what it reads of the conversation, and the limits. Pure, so each is tested alone. |  |
 | `role-chat.dto.ts` | What the routes of one role answer (docs/features/team-roles.md, Routes): its conversation. |  |
 | `role-chats.ts` | Working with one role alone (docs/features/team-roles.md, Talking to a role): a conversation with it, in general or about one campaign, where it answers as a specialist in its craft, and the work it made. | `RoleChat`, `RoleChatMessage` |
 | `roles.ts` | The roles of the marketing team (docs/features/team-roles.md): what each is told, what it gives back and the most it writes. A role is instructions plus an output shape; it runs no loop and decides no next step. |  |
 | `team.dto.ts` | What the team routes answer (docs/features/team-roles.md, Routes). |  |
-| `team.events.ts` | Log event names for hiring (backend-logging skill). Ids and the role only. |  |
-| `team.ts` | A workspace's team (docs/features/team-roles.md). Every workspace starts with the whole team: a role is hired unless someone let it go, and can be hired back. | `TeamRole` |
+| `team.events.ts` | Log event names for a campaign's plan. Ids, counts and credits only: never the goal or a task's text. |  |
+| `team.ts` | A workspace's team (docs/features/team-roles.md). Every workspace has every role, and nothing about that is stored or chosen; what a role's work costs is charged when it runs. |  |
 
 **`apps/api/src/modules/customer/team/`**
 
 | File | What it is for |
 | --- | --- |
-| `team.module.ts` | Dashboard routes for a workspace's team: its roles, hiring and letting go, a campaign's plan, and working with one role alone. |
+| `team.module.ts` | Dashboard routes for a workspace's team: its roles, hiring and letting go, a campaign's plan, working with one role alone, and asking the Product designer for work. |
 
 **`apps/api/src/modules/customer/team/features/`**
 
 | File | What it is for |
 | --- | --- |
+| `product/product.controller.ts` | Asking the Product designer for work (docs/features/team-roles.md, The Product designer): product shots, or a 3D model, from photos of the product or a description. No plan gives this role work: a person asks here. |
 | `roles/roles.controller.ts` | Working with one role alone (docs/features/team-roles.md, Talking to a role): its conversation and its work. Anyone who can open the workspace may ask and read. |
-| `team/team.controller.ts` | A workspace's team (docs/features/team-roles.md). Anyone who can open the workspace sees it; the account's owner and admins hire and let go. |
+| `team/team.controller.ts` | A workspace's team (docs/features/team-roles.md). Anyone who can open the workspace sees it. |
+
+**`apps/dashboard/src/lib/model/`**
+
+| File | What it is for |
+| --- | --- |
+| `load-model.ts` | Reads a GLB from the workspace's files and parses it. Three.js is large: it is fetched here, only when a model is opened. |
+| `model-download.tsx` | Downloading a 3D model in the format the person needs (files-and-storage.md): the file as the team made it (GLB), or written from it in the browser for the others. |
+| `model-export.ts` | A loaded model written in `format`: the file itself for GLB, and Three.js's exporters for the rest (each fetched when asked for). OBJ, STL and PLY carry the shape only, without textures. |
+| `model-formats.ts` | The formats a 3D model is downloaded in. The team makes a GLB; the others are written from it in the browser, so they exist whatever model made the file. |
+| `model-messages.ts` | The 3D model viewer's strings (`model.*`). Arabic copy needs native review before launch. |
+| `model-panel.tsx` | A 3D model to look at (team-roles.md, The Product designer): a stage the person turns and zooms by dragging, scrolling or pinching, with the same moves as buttons. |
+| `model-stage.tsx` | A 3D model on a stage the person turns and zooms (drag, scroll, pinch, or the buttons beside it). The default export of its own file: Three.js is fetched only when a model is shown. |
 
 **`apps/dashboard/src/lib/roles/`**
 
@@ -256,11 +293,15 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for |
 | --- | --- |
 | `history/role-history.page.tsx` | One role's work history (team-roles.md, The room): every task it was given across the workspace's campaigns, with where each stands and its latest draft. |
+| `product/product-ask.schema.ts` | The form rules of asking the Product designer. |
+| `product/product-ask.tsx` | Asking the Product designer, as a form on the studio's page (team-roles.md, The Product designer): what to make (product shots, or a 3D model), the photos of the product from the workspace's files, and a note. |
+| `product/product.page.tsx` | The product studio (team-roles.md, The Product designer): the page where the Product designer is asked for product shots or a 3D model, with everything that was asked under it. |
+| `product/use-product-ask.ts` | Asking the Product designer (team-roles.md, The Product designer): what can be asked for now, the form (what to make, the photos, the note) and sending it. |
 | `room/human.tsx` | A person, built from simple shapes: head with hair and eyes, neck, shirt, arms with hands, trousers and shoes. Walks its loop (room-rules) with the arms and legs swinging, and stands at its desk in between. |
 | `room/role-talk.dialog.tsx` | Talking to one role (team-roles.md, Talking to a role): choose what it is about (a campaign, or nothing in particular), read the conversation and ask. UI only; see useRoleTalk. |
 | `room/role-work.dialog.tsx` | One role's work (team-roles.md, The room): the drafts that wait for review, each with Approve and Ask for changes, and the way to its whole work history. UI only; see useRoleWork. |
 | `room/room-rules.ts` | The team room's layout and motion (team-roles.md, The room): where each role's desk stands, the loop each person walks, and where a person is at a moment. Pure, so each rule is tested alone; nothing here draws. |
-| `room/room-scene.tsx` | The team room in 3D (team-roles.md, The room): a floor, a back wall, a desk for every role and the people on the team walking between their desks. |
+| `room/room-scene.tsx` | The team room in 3D (team-roles.md, The room): a floor, a back wall, a desk for every role and the people on the team walking between their desks. A person, or their name tag, opens their role. |
 | `room/room.page.tsx` | Your team as a room (team-roles.md, The room): the page is the room, edge to edge, with the people on the team at their desks and walking. |
 | `room/use-role-talk.ts` | A conversation with one role (team-roles.md, Talking to a role): what it is about (a campaign, or nothing in particular), its messages, and asking. |
 | `room/use-role-work.ts` | What one role made (team-roles.md, Talking to a role): the drafts that wait for a person's review. No markup. |
@@ -269,33 +310,37 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
+| `product.service.ts` | API calls for asking the Product designer (team-roles.md, The Product designer): what can be asked for now, and the ask itself. |
 | `role-queries.ts` | The reads for one role, with their cache keys: its conversation (general, or about a campaign) and its work (what needs review, or all of it). |
 | `role-tasks.tsx` | Where a role's open tasks are (team-roles.md, The room). Only what waits for the person asks for attention: a framed marker with a soft beat (still under reduced motion). |
 | `role.service.ts` | API calls for working with one role alone (team-roles.md, Talking to a role): its conversation and its work. |
-| `team-queries.ts` | The team's read, with its cache key: a workspace's roles, which are hired and where each one's tasks are. |
+| `team-queries.ts` | The team's read, with its cache key: a workspace's roles and where each one's tasks are. |
 | `team.service.ts` | API calls of the team module. Hooks and queries call these, never `api` directly. |
-| `use-team.ts` | A workspace's team (team-roles.md): its roles, and hiring or letting one go. The API answers the whole team after each change, so the page shows what was saved. |
 
 **Uses**
 
 | Module | Why | What |
 | --- | --- | --- |
-| `core/accounts` | who is a member of the workspace, and with which role | `CurrentMember`, `Membership`, `WorkspaceAccess`, `manages` |
-| `core/ai` | a role's answer is an AI action, and a conversation may be about a campaign | `AiRunner`, `CHOICES_NOTE`, `Campaigns`, `MAKES_NOTE`, `splitChoices` |
-| `core/auth` | the signed-in person who hires | `AuthenticatedUser`, `CurrentUser` |
+| `core/accounts` | who is a member of the workspace, and with which role | `CurrentMember`, `Membership`, `WorkspaceAccess` |
+| `core/ai` | a role's answer is an AI action, and a conversation may be about a campaign | `AiRunner`, `CHOICES_NOTE`, `Campaigns`, `ChatTextEventDto`, `MAKES_NOTE`, `MediaRunner`, `splitChoices` |
+| `core/auth` | the signed-in person who asks | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | every answer starts from the workspace's brief | `Briefs` |
+| `core/files` | the product's photos are the workspace's pictures | `Files` |
 | `core/flags` | `agents` turns the team on | `FeatureFlags` |
 | `providers/ai` | the turns a role is sent | `TextTurn` |
 
 **Tests**
 
-- `apps/admin/src/modules/ai/features/team-numbers/team-numbers.test.tsx`
+- `apps/api/src/modules/core/team/domain/product-rules.spec.ts`
 - `apps/api/src/modules/core/team/domain/role-chat-rules.spec.ts`
 - `apps/api/src/modules/core/team/domain/roles.spec.ts`
+- `apps/api/test/integration/product-designer.int-spec.ts`
 - `apps/api/test/integration/role-chats.int-spec.ts`
 - `apps/api/test/integration/team.int-spec.ts`
 - `apps/dashboard/e2e/team.spec.ts`
+- `apps/dashboard/src/lib/model/model-export.test.ts`
 - `apps/dashboard/src/modules/team/features/history/role-history.page.test.tsx`
+- `apps/dashboard/src/modules/team/features/product/product.page.test.tsx`
 - `apps/dashboard/src/modules/team/features/room/room-rules.test.ts`
 - `apps/dashboard/src/modules/team/features/room/room.page.test.tsx`
 <!-- /code-map -->
