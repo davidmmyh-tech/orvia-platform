@@ -227,3 +227,45 @@ test.describe("campaigns and their chat (docs/features/ai-and-chat.md)", () => {
     await expect(page.getByRole("dialog").getByRole("combobox", { name: "ما الخطأ" })).toBeVisible();
   });
 });
+
+test.describe("the chat keeps its newest writing in view (docs/features/ai-and-chat.md)", () => {
+  /** Elements that are scrolled although they are not meant to scroll: the page or its frame pushed away from its place. */
+  const pushed = (page: Page) =>
+    page.evaluate(() =>
+      [document.scrollingElement as Element, ...document.querySelectorAll("body *")]
+        .filter((el) => el.scrollTop > 0 && (el === document.scrollingElement || !["auto", "scroll"].includes(getComputedStyle(el).overflowY)))
+        .map((el) => `${el.tagName.toLowerCase()}.${el.className}`.slice(0, 80)),
+    );
+
+  for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 800 }]) {
+    test(`a long conversation follows the reply to its end and never pushes the page (${String(size.width)}px)`, async ({ page }, testInfo) => {
+      await page.setViewportSize(size);
+      await signUpAndVerify(page, uniqueEmail(testInfo, `owner-${String(size.width)}`), "Test Business 45");
+      await startCampaign(page, "Spring launch for the gift sets");
+      const box = page.getByRole("textbox", { name: "Message" });
+      // The simulated model repeats the message a word at a time: a reply several screens long.
+      const lines = Array.from({ length: 60 }, (_, index) => `Point ${String(index + 1)} of the plan`);
+      await box.fill(lines.join("\n\n"));
+      await box.press("Enter");
+      // While it is written, and once it ends, its last words are in view without anyone scrolling.
+      await expect(page.getByText("Point 30 of the plan").last()).toBeInViewport({ timeout: 30_000 });
+      await expect(page.getByText(/^Credits used: [1-9]\d*$/).last()).toBeInViewport({ timeout: 30_000 });
+      await expect(page.getByText("Point 60 of the plan").last()).toBeInViewport();
+      // Only the conversation scrolled: the page and its frame are where they were, and the composer is still on screen.
+      if (size.width >= 1024) expect(await pushed(page)).toEqual([]);
+      // The page itself is no taller than the window: there is no empty space to scroll into under the chat.
+      expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
+      await expect(box).toBeInViewport();
+      await page.screenshot({ path: testInfo.outputPath("long-chat.png") });
+
+      // Scrolled up to read, the person is left there when more arrives.
+      const first = page.getByText("Point 1 of the plan").first();
+      await first.scrollIntoViewIfNeeded();
+      await box.fill("One more thing");
+      await box.press("Enter");
+      // Sending goes back to the end.
+      await expect(page.getByText("Test reply: One more thing")).toBeInViewport({ timeout: 30_000 });
+      if (size.width >= 1024) expect(await pushed(page)).toEqual([]);
+    });
+  }
+});

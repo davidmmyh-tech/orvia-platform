@@ -13,7 +13,6 @@ import {
   type DragEvent,
   type KeyboardEvent,
   type ReactNode,
-  useEffect,
   useRef,
   useState,
 } from "react";
@@ -25,6 +24,7 @@ import { ACCEPTED_TYPES } from "@/lib/files/upload-rules";
 import { useUploadPictures } from "@/lib/files/use-file-library";
 import { useT } from "@/lib/i18n";
 import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
+import { useStickToBottom } from "@/lib/use-stick-to-bottom";
 import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
 import type { ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
@@ -71,6 +71,8 @@ export function ChatPage({
   // The pictures added to the message being written: files of the workspace, by id.
   const [pictures, setPictures] = useState<ChatPicture[]>([]);
   const composer = useRef<HTMLTextAreaElement>(null);
+  // The newest writing stays in view as it grows, unless the person scrolled up to read.
+  const { scroller, content: log, follow } = useStickToBottom();
   const start = (starter: string) => {
     setText(starter);
     composer.current?.focus();
@@ -81,6 +83,7 @@ export function ChatPage({
   const canWrite = replies === "open" && access.briefReady && !outOfCredits;
   const send = (content: string) => {
     const sent = pictures;
+    follow();
     setText("");
     setPictures([]);
     // A message the API refused comes back to the composer as it was written.
@@ -101,8 +104,9 @@ export function ChatPage({
 
   return (
     <section className="flex min-h-96 min-w-0 flex-1 flex-col lg:min-h-0">
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8" aria-live="polite">
-          <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
+        {/* relative: the labels kept for screen readers (sr-only) are placed inside this box. Without it they sit outside its scrolling, and the whole page grows as long as the conversation. */}
+        <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 lg:px-8" aria-live="polite">
+          <div ref={log} className="mx-auto flex min-h-full max-w-3xl flex-col gap-6">
             {chat.conversation.isPending && <Loader className="my-auto" />}
             {chat.conversation.isError && (
               <Alert variant="destructive">
@@ -152,7 +156,7 @@ export function ChatPage({
             )}
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
               <Reply
-                footer={!chat.reply && <p className="text-muted-foreground">{t("chat.writing")}</p>}
+                footer={!chat.reply && <Loader inline label={t("chat.thinking")} />}
               >
                 {chat.reply ? <RichText>{chat.reply}</RichText> : null}
               </Reply>
@@ -167,9 +171,6 @@ export function ChatPage({
                 </Button>
               </div>
             )}
-            <ScrollAnchor
-              watch={`${messages.length}:${chat.reply?.length ?? 0}:${chat.draft ? 1 : 0}`}
-            />
           </div>
         </div>
 
@@ -349,15 +350,6 @@ function Reply({ children, footer }: { children: ReactNode; footer?: ReactNode }
       {footer && <div className="space-y-2">{footer}</div>}
     </div>
   );
-}
-
-/** Keeps the newest message in view as the conversation grows. */
-function ScrollAnchor({ watch }: { watch: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.scrollIntoView?.({ block: "end" });
-  }, [watch]);
-  return <div ref={ref} />;
 }
 
 function Composer({

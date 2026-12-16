@@ -2,7 +2,7 @@ import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { meAccount, meUsage } from "@/test/me-fixtures";
-import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
+import { apiError, mockApi, ok, renderWithRouter, sse } from "@/test/render";
 import { type ChatAccess, ChatPage } from "./chat.page";
 
 const base = "/v1/workspaces/w1/chat/conversations";
@@ -31,8 +31,6 @@ const reply = message({
   authorName: null,
   credits: 3,
 });
-const sse = (...events: [string, object][]) =>
-  events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join("");
 
 const open: ChatAccess = { replies: "open", briefReady: true, pictures: false, maxPictures: 4 };
 const withPictures: ChatAccess = { ...open, pictures: true };

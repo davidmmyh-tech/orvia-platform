@@ -1,5 +1,6 @@
 import type { components } from "@orvia/api-client";
 import { api, unwrap } from "@/lib/api";
+import { readEvents } from "@/lib/sse";
 
 /** API calls of the chat module. Hooks and queries call these, never `api` directly. */
 
@@ -75,22 +76,10 @@ export async function streamReply(
     { ...inConversation(workspaceId, conversationId), parseAs: "stream", signal },
   );
   if (!result.response.ok || !result.response.body) unwrap(result);
-  const reader = result.response.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
   let done: ChatMessage | null = null;
-  for (;;) {
-    const { value, done: ended } = await reader.read();
-    if (ended) break;
-    buffer += value;
-    const events = buffer.split("\n\n");
-    buffer = events.pop() ?? "";
-    for (const block of events) {
-      const event = /^event: (.+)$/m.exec(block)?.[1];
-      const data = /^data: (.+)$/m.exec(block)?.[1];
-      if (!event || !data) continue;
-      if (event === "text") onText((JSON.parse(data) as { text: string }).text);
-      if (event === "done") done = JSON.parse(data) as ChatMessage;
-    }
-  }
+  await readEvents(result.response, (event, data) => {
+    if (event === "text") onText((data as { text: string }).text);
+    if (event === "done") done = data as ChatMessage;
+  });
   return done;
 }
