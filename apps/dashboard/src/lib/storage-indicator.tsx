@@ -34,9 +34,9 @@ export function StorageIndicator({
           <Link to="/w/$workspaceId/files" params={{ workspaceId }} aria-label={label}>
             <HardDrive aria-hidden />
             {use.limitBytes === null ? (
-              <span>{used}</span>
+              <span className="hidden sm:inline">{used}</span>
             ) : (
-              <Progress value={use.percent} tone={use.tone} className="w-16" aria-hidden />
+              <Progress value={use.percent} tone={use.tone} className="hidden w-16 sm:block" aria-hidden />
             )}
           </Link>
         </Button>

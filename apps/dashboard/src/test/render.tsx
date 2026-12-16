@@ -51,6 +51,9 @@ export function mockApi(handlers: Record<string, Handler>) {
   return requests;
 }
 
+/** A body of server-sent events, as the API writes them: `raw` of a reply. */
+export const sse = (...events: [string, object][]) => events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join("");
+
 export const apiError = (status: number, errorCode: string): Reply => ({
   status,
   body: { errorCode, message: errorCode, requestId: "test-request-1" },

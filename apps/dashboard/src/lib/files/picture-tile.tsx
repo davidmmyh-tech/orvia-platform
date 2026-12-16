@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n";
 import { fileUrl } from "./files.service";
 
 /**
- * A small picture of a workspace file, where one was added or sent: it opens the full picture, and
+ * A small picture of a workspace file, where one was added or sent: it opens the full picture (in a new tab, or through `onOpen`), and
  * `onRemove` adds a remove button. A file deleted since shows as removed: the API says so
  * (`fileId` null), or the picture no longer loads (deleted after the page read it). UI only.
  */
@@ -14,6 +14,7 @@ export function PictureTile({
   fileId,
   name,
   onRemove,
+  onOpen,
   className,
 }: {
   workspaceId: string;
@@ -21,6 +22,8 @@ export function PictureTile({
   fileId: string | null;
   name: string | null;
   onRemove?: () => void;
+  /** Opens the picture where the page shows it large, in place of a new tab. */
+  onOpen?: () => void;
   className?: string;
 }) {
   const { t } = useT();
@@ -40,25 +43,19 @@ export function PictureTile({
       </span>
     );
   const file = { id: fileId, hasThumbnail: true };
+  const opener = "block size-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+  const picture = <img src={fileUrl(workspaceId, file)} alt="" loading="lazy" decoding="async" onError={() => setGone(true)} className="size-full object-cover" />;
   return (
     <span className={box}>
-      <a
-        href={fileUrl(workspaceId, file, false)}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={t("library.view", { name: label })}
-        title={label}
-        className="block size-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-      >
-        <img
-          src={fileUrl(workspaceId, file)}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setGone(true)}
-          className="size-full object-cover"
-        />
-      </a>
+      {onOpen ? (
+        <button type="button" onClick={onOpen} aria-label={t("library.view", { name: label })} title={label} className={opener}>
+          {picture}
+        </button>
+      ) : (
+        <a href={fileUrl(workspaceId, file, false)} target="_blank" rel="noreferrer" aria-label={t("library.view", { name: label })} title={label} className={opener}>
+          {picture}
+        </a>
+      )}
       {onRemove && (
         <button
           type="button"

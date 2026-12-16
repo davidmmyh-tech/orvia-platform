@@ -7,7 +7,7 @@ import type { Plan } from "../../shared/plan.service";
 import { PlanPage } from "./plan.page";
 
 const base = "/v1/workspaces/w1/campaigns/k1/plan";
-const none = { status: "none", planning: "open", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
+const none = { status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
 const task = (id: string, role: string, what: string, extra: object = {}) => ({ id, role, what, products: [], waitsForId: null, status: null, error: null, credits: 0, ...extra });
 const tasks = [
   task("t1", "copywriter", "A landing page for the gift sets", { products: [{ id: "p1", name: "Classic tote" }] }),
@@ -46,14 +46,6 @@ describe("PlanPage", () => {
     expect(screen.getByText("Credits used for the plan: 3")).toBeInTheDocument();
     // Nothing runs before approval: a draft's tasks have no status.
     expect(screen.queryByText("Queued")).not.toBeInTheDocument();
-  });
-
-  it("says who must be hired first, with the way to the team", async () => {
-    mockApi({ [`GET ${base}`]: () => ok({ ...none, planning: "needs_team" }) });
-    await page();
-    expect(await screen.findByText("Hire your Strategist back first")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open your team" })).toHaveAttribute("href", "/w/w1/team");
-    expect(screen.queryByRole("button", { name: "Ask for a plan" })).not.toBeInTheDocument();
   });
 
   it("edits one task at a time and removes a task, showing what the API saved", async () => {
@@ -100,13 +92,13 @@ describe("PlanPage", () => {
     mockApi({
       [`GET ${base}`]: () => ok(draft),
       [`POST ${base}`]: () => apiError(422, "plan_failed"),
-      [`POST ${base}/approve`]: () => apiError(409, "plan_needs_team"),
+      [`POST ${base}/approve`]: () => apiError(403, "forbidden"),
     });
     await page();
     fireEvent.click(await screen.findByRole("button", { name: "Ask again" }));
     expect(await screen.findByText("Your Strategist didn't return a plan this time. Try again.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Approve the plan" }));
-    expect(await screen.findByText(/A plan needs the Strategist and at least one more role on your team/)).toBeInTheDocument();
+    expect(await screen.findByText("You don't have access to this.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "1. Copywriter" })).toBeInTheDocument();
   });
 
@@ -130,7 +122,7 @@ describe("PlanPage", () => {
   it("opens a task's draft from its row, and approves it there", async () => {
     let status = "in_review";
     const plan = () => ({ ...approved, tasks: [{ ...tasks[0], status }, { ...tasks[1], status: "waiting" }] });
-    const work = () => ({ taskId: "t1", role: "copywriter", campaignId: "k1", campaignTitle: "Winter launch", what: tasks[0]!.what, status, error: null, changeNote: null, draft: { version: 1, text: "Give warmth this winter.", fileId: null, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" }, updatedAt: "2026-01-12T09:00:00.000Z" });
+    const work = () => ({ taskId: "t1", role: "copywriter", campaignId: "k1", campaignTitle: "Winter launch", what: tasks[0]!.what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft: { version: 1, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" }, updatedAt: "2026-01-12T09:00:00.000Z" });
     mockApi({
       [`GET ${base}`]: () => ok(plan()),
       "GET /v1/workspaces/w1/team/tasks/t1": () => ok(work()),
@@ -178,10 +170,10 @@ describe("PlanPage", () => {
   });
 
   it("says when running a task again was refused, and leaves it as it was", async () => {
-    const failed = { ...approved, tasks: [{ ...tasks[0], status: "failed", error: "role_not_hired" }] };
+    const failed = { ...approved, tasks: [{ ...tasks[0], status: "failed", error: "failed" }] };
     mockApi({ [`GET ${base}`]: () => ok(failed), [`POST ${base}/tasks/t1/retry`]: () => apiError(409, "task_not_retryable") });
     await page();
-    expect(await screen.findByText(/This role is no longer on your team/)).toBeInTheDocument();
+    expect(await screen.findByText(/This didn.t work this time/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Run task 1. Copywriter again" }));
     expect(await screen.findByText("This task didn't fail, so there is nothing to run again.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Run task 1. Copywriter again" })).toBeEnabled();

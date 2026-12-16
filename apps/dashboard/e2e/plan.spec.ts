@@ -20,8 +20,8 @@ const TEXT = {
   ar: { team: "فريقك", campaigns: "الحملات", summary: "الملخص", dialog: "ملخص العمل", write: "اكتب ملخصًا", save: "حفظ الملخص", close: "إغلاق" },
 };
 
-/** A campaign whose summary is the plan the simulated Strategist will answer. Every workspace starts with the whole team; each of `letGo` is let go in the team room first. */
-async function campaignWithTeam(page: Page, goal: string, letGo: string[], locale: "en" | "ar" = "en", plan = PLAN) {
+/** A campaign whose summary is the plan the simulated Strategist will answer. Every workspace has the whole team. */
+async function campaignWithTeam(page: Page, goal: string, locale: "en" | "ar" = "en", plan = PLAN) {
   const text = TEXT[locale];
   await startCampaign(page, goal, locale);
   const campaign = page.url();
@@ -32,15 +32,7 @@ async function campaignWithTeam(page: Page, goal: string, letGo: string[], local
   await summary.getByRole("button", { name: text.save }).click();
   await expect(summary.getByRole("textbox")).toHaveCount(0);
   await page.keyboard.press("Escape");
-
-  await page.getByRole("link", { name: text.team, exact: true }).click();
-  for (const role of letGo) {
-    await page.getByRole("button", { name: `Open the ${role}`, exact: true }).click();
-    await page.getByRole("button", { name: `Let the ${role} go` }).click();
-    await expect(page.getByRole("button", { name: `Hire the ${role} back` })).toBeVisible();
-    await page.keyboard.press("Escape");
-  }
-  await page.goto(campaign);
+  await expect(page).toHaveURL(campaign);
 }
 
 test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
@@ -48,19 +40,11 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
     // One journey with three waits on the worker (a first draft, a draft written again, the next task): more than the usual minute.
     test.setTimeout(180_000);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 70");
-    await campaignWithTeam(page, "Winter launch for the gift sets", ["Strategist"]);
+    await campaignWithTeam(page, "Winter launch for the gift sets");
     await expect(page.getByText("Draft", { exact: true })).toBeVisible();
 
-    // Without a Strategist there is nobody to plan: the page says who to hire back.
     await page.getByRole("link", { name: "Plan", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible();
-    await expect(page.getByText("Hire your Strategist back first")).toBeVisible();
-    await page.getByRole("link", { name: "Open your team" }).click();
-    await page.getByRole("button", { name: "Open the Strategist, who was let go" }).click();
-    await page.getByRole("button", { name: "Hire the Strategist back" }).click();
-    await expect(page.getByRole("button", { name: "Let the Strategist go" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.goBack();
 
     await expect(page.getByRole("heading", { level: 2, name: "No plan yet" })).toBeVisible();
     await page.getByRole("button", { name: "Ask for a plan" }).click();
@@ -136,7 +120,7 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
     await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await expect(page.getByRole("heading", { level: 2, name: "No posts yet" })).toBeVisible();
 
-    await campaignWithTeam(page, "Winter launch for the gift sets", [], "en", JSON.stringify({ tasks: [{ role: "social", what: "A post announcing the gift sets", products: [], waitsFor: null }] }));
+    await campaignWithTeam(page, "Winter launch for the gift sets", "en", JSON.stringify({ tasks: [{ role: "social", what: "A post announcing the gift sets", products: [], waitsFor: null }] }));
     await page.getByRole("link", { name: "Plan", exact: true }).click();
     await page.getByRole("button", { name: "Ask for a plan" }).click();
     await page.getByRole("button", { name: "Approve the plan" }).click();
@@ -175,7 +159,7 @@ test.describe("a campaign's plan (docs/features/plan-and-tasks.md)", () => {
   test("works in Arabic", async ({ page }, testInfo) => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 71", "ar");
-    await campaignWithTeam(page, "إطلاق الشتاء لأطقم الهدايا", [], "ar");
+    await campaignWithTeam(page, "إطلاق الشتاء لأطقم الهدايا", "ar");
     await page.getByRole("link", { name: "الخطة", exact: true }).click();
     await page.getByRole("button", { name: "اطلب خطة" }).click();
     await expect(page.getByRole("heading", { level: 3, name: "2. المصمم" })).toBeVisible();

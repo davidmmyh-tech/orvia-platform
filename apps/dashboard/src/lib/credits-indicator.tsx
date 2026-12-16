@@ -21,15 +21,19 @@ export function CreditsIndicator({ account }: { account: Me["accounts"][number] 
   const owner = left !== null && account.role === "owner";
   // "Buy more" only while credit packs are on sale to the account.
   const buys = useOnSale(account.id, "aiCredits", owner) && owner;
+  const text = left === null ? t("nav.credits.unlimited") : t("nav.credits", { count: n(left) });
   const link = (
     <Button asChild variant="ghost" size="sm" className={left === 0 ? "text-error" : undefined}>
       <Link
         to="/accounts/$accountId/billing"
         params={{ accountId: account.id }}
         search={buys ? { buy: "aiCredits" } : {}}
+        aria-label={text}
       >
         <Sparkles aria-hidden />
-        {left === null ? t("nav.credits.unlimited") : t("nav.credits", { count: n(left) })}
+        {/* On a phone the bar has room for the number only; the link keeps its full name. */}
+        <span className="sm:hidden">{left === null ? "∞" : n(left)}</span>
+        <span className="hidden sm:inline">{text}</span>
       </Link>
     </Button>
   );

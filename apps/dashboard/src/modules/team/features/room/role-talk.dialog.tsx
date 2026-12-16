@@ -6,10 +6,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
 import { Textarea } from "@orvia/ui/ui/textarea";
 import { SendHorizontal } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
 import { ReplyChoices } from "@/lib/reply-choices";
+import { useStickToBottom } from "@/lib/use-stick-to-bottom";
 import type { RoleId } from "../../shared/team.service";
 import { useRoleTalk } from "./use-role-talk";
 
@@ -23,19 +24,17 @@ const GENERAL = "general";
  */
 export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: string; roleId: RoleId; onClose: () => void }) {
   const { t } = useT();
-  const { campaigns, campaignId, about, chat, ask, asking, error } = useRoleTalk(workspaceId, roleId);
+  const { campaigns, campaignId, about, chat, ask, asking, writing, error } = useRoleTalk(workspaceId, roleId);
   const [text, setText] = useState("");
   const role = t(`roles.${roleId}.name`);
-  const end = useRef<HTMLDivElement>(null);
   const count = chat.data?.messages.length ?? 0;
-  // The newest message stays in view.
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [count, asking]);
+  // The newest writing stays in view as it grows, unless the person scrolled up to read.
+  const { scroller, content: log, follow } = useStickToBottom();
 
   const content = text.trim();
   const send = () => {
     if (!content || asking !== null) return;
+    follow();
     ask(content, () => setText(""));
   };
   /** The role's last answer ended by asking for a choice: its options, until the next question is asked. */
@@ -80,9 +79,10 @@ export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: 
           </Select>
         </div>
 
-        <div role="log" aria-label={t("team.talk.log")} className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border bg-background p-3">
+        <div ref={scroller} role="log" aria-label={t("team.talk.log")} className="relative min-h-0 flex-1 overflow-y-auto rounded-xl border bg-background p-3">
+          <div ref={log} className="flex min-h-full flex-col gap-3">
           {chat.isPending ? (
-            <div className="flex h-full items-center justify-center">
+            <div className="flex flex-1 items-center justify-center">
               <Loader label={t("team.talk.loading")} />
             </div>
           ) : chat.isError ? (
@@ -95,7 +95,7 @@ export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: 
               </AlertDescription>
             </Alert>
           ) : count === 0 && asking === null ? (
-            <p className="flex h-full items-center justify-center px-6 text-center text-muted-foreground">{t(`team.talk.empty.${roleId}`)}</p>
+            <p className="flex flex-1 items-center justify-center px-6 text-center text-muted-foreground">{t(`team.talk.empty.${roleId}`)}</p>
           ) : (
             chat.data.messages.map((message) =>
               message.role === "user" ? (
@@ -113,14 +113,27 @@ export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: 
           {asking !== null && (
             <>
               <Said text={asking} />
-              <div className="flex items-center gap-2.5 text-muted-foreground">
+              <div className="flex items-start gap-2.5">
                 <AgentAvatar id={roleId} size={28} />
-                <Loader label={t("team.talk.writing", { role })} />
+                {writing ? (
+                  <div dir="auto" className={`min-w-0 flex-1 ${RICH_TEXT_CLASS}`}>
+                    <RichText>{writing}</RichText>
+                  </div>
+                ) : (
+                  <Loader inline label={t("team.talk.thinking")} className="min-h-7" />
+                )}
               </div>
             </>
           )}
-          <ReplyChoices choices={choices} label={t("team.talk.choices")} onPick={(choice) => ask(choice, () => undefined)} />
-          <div ref={end} />
+          <ReplyChoices
+            choices={choices}
+            label={t("team.talk.choices")}
+            onPick={(choice) => {
+              follow();
+              ask(choice, () => undefined);
+            }}
+          />
+          </div>
         </div>
 
         {error && (

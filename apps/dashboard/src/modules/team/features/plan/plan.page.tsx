@@ -1,6 +1,6 @@
 import { formatNumber } from "@orvia/content";
 import { PageLoader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription, AlertTitle } from "@orvia/ui/ui/alert";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, ListChecks, RefreshCw } from "lucide-react";
@@ -52,7 +52,7 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
     );
   }
 
-  const { status, planning, tasks, credits, approvedAt, approvedByName } = plan.data;
+  const { status, tasks, credits, approvedAt, approvedByName } = plan.data;
   const busy = drafting || approving || removing !== null || retrying !== null;
   const nameOf = (id: string | null) => {
     const at = tasks.findIndex((task) => task.id === id);
@@ -74,21 +74,7 @@ export function PlanPage({ workspaceId, campaignId }: { workspaceId: string; cam
         </Alert>
       )}
 
-      {status === "none" && planning === "needs_team" && (
-        <Alert>
-          <AlertTitle>{t("team.plan.needsTeam.title")}</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            {t("team.plan.needsTeam.body")}
-            <Button asChild variant="outline" size="sm">
-              <Link to="/w/$workspaceId/team" params={{ workspaceId }}>
-                {t("team.plan.needsTeam.open")}
-              </Link>
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {status === "none" && planning === "open" && (
+      {status === "none" && (
         <div className="rounded-2xl border bg-card px-6 py-10 text-center">
           <h2 className="text-lg font-semibold">{t("team.plan.empty.title")}</h2>
           <p className="mx-auto mt-1 max-w-md text-muted-foreground">{t("team.plan.empty.body")}</p>

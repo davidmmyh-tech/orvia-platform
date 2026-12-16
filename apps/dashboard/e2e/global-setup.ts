@@ -7,7 +7,7 @@ import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL, OUTBOX_DIR } from "./env";
  * emptied, its Redis db flushed, the outbox emptied, and the `customer_signup` and `customer_invites`
  * flags turned on (they are off on a new install), add-ons open (`add_ons`) with test prices, chat
  * open (`ai_chat`) with test AI prices on the simulated model, workspace preparation open
- * (`workspace_brief`), the team open (`agents`), and a
+ * (`workspace_brief`), the team open (`agents`) and making pictures and 3D models (`ai_media`, through the simulated provider), publishing to social channels on (`social_publishing`, through the simulated provider), and a
  * trial setting roomy enough for every journey: new accounts work on their trial until they subscribe.
  * Limits are always enforced.
  * Needs local services up (`pnpm services:up`); playwright.config.ts builds the API and the dashboard.
@@ -43,7 +43,7 @@ export default async function globalSetup(): Promise<void> {
   await resetE2eStores(stores);
   runSql(
     stores,
-    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('agents', true, now()), ('ai_feedback', true, now()), ('workspace_brief', true, now()), ('brand_assets', true, now());`,
+    `INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('customer_signup', true, now()), ('customer_invites', true, now()), ('customer_subscriptions', true, now()), ('add_ons', true, now()), ('ai_chat', true, now()), ('agents', true, now()), ('ai_media', true, now()), ('ai_feedback', true, now()), ('workspace_brief', true, now()), ('brand_assets', true, now()), ('social_publishing', true, now());`,
   );
   runSql(stores, TEST_PACKAGE);
   runSql(stores, TEST_TRIAL);

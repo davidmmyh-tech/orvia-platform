@@ -43,9 +43,9 @@ describe("currentAccountId", () => {
 
 describe("currentWorkspaceId", () => {
   it("is the path's workspace, else the last opened, only when the user can open it", () => {
-    expect(currentWorkspaceId(me, "/w/w2/approvals", "w1")).toBe("w2");
-    expect(currentWorkspaceId(me, "/approvals", "w1")).toBe("w1");
+    expect(currentWorkspaceId(me, "/w/w2/calendar", "w1")).toBe("w2");
+    expect(currentWorkspaceId(me, "/settings/profile", "w1")).toBe("w1");
     expect(currentWorkspaceId(me, "/w/w9", "w8")).toBeNull();
-    expect(currentWorkspaceId(me, "/approvals")).toBeNull();
+    expect(currentWorkspaceId(me, "/settings/profile")).toBeNull();
   });
 });

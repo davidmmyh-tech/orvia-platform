@@ -5,4 +5,4 @@ import type { components } from "@orvia/api-client";
  * the screens shown before sign-in, which cannot ask the API. Signed in, a page shows the roles
  * the API answers.
  */
-export const ROLE_IDS = ["strategist", "copywriter", "social", "designer"] as const satisfies readonly components["schemas"]["RoleId"][];
+export const ROLE_IDS = ["strategist", "copywriter", "social", "designer", "product"] as const satisfies readonly components["schemas"]["RoleId"][];

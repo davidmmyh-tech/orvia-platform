@@ -13,7 +13,9 @@ export const roleMessages = defineMessages("roles", {
     "social.name": "Social manager",
     "social.summary": "Writes and plans your posts for the channels you use. You decide what goes out.",
     "designer.name": "Designer",
-    "designer.summary": "Makes designs for posts and ads, product shots and 3D models of your products, in your brand's look.",
+    "designer.summary": "Makes the pictures your posts and ads need, in your brand's look.",
+    "product.name": "Product designer",
+    "product.summary": "Makes product shots and 3D models of your products, from your photos or a description. You ask here, not through a campaign.",
   },
   ar: {
     "strategist.name": "المخطط الاستراتيجي",
@@ -23,6 +25,8 @@ export const roleMessages = defineMessages("roles", {
     "social.name": "مدير السوشيال ميديا",
     "social.summary": "يكتب منشوراتك ويخطط لها على القنوات التي تستخدمها. وأنت تقرر ما يُنشر.",
     "designer.name": "المصمم",
-    "designer.summary": "يعدّ تصاميم المنشورات والإعلانات وصور المنتجات ونماذجها ثلاثية الأبعاد، بهوية علامتك.",
+    "designer.summary": "يعدّ الصور التي تحتاجها منشوراتك وإعلاناتك، بهوية علامتك.",
+    "product.name": "مصمم المنتجات",
+    "product.summary": "يعدّ صور المنتجات ونماذجها ثلاثية الأبعاد، من صورك أو من وصف تكتبه. تطلب منه هنا، لا عبر حملة.",
   },
 });

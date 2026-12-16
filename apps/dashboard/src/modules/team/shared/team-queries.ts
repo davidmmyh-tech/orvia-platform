@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { WORK_REFRESH_MS } from "./task-queries";
 import { getTeam } from "./team.service";
 
-/** The team's read, with its cache key: a workspace's roles, which are hired and where each one's tasks are. */
+/** The team's read, with its cache key: a workspace's roles and where each one's tasks are. */
 export const teamQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: ["workspaces", workspaceId, "team"],

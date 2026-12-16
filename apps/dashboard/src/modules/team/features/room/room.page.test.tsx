@@ -1,14 +1,14 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
+import { apiError, mockApi, ok, renderWithRouter, sse } from "@/test/render";
 import { RoomPage } from "./room.page";
 
 const base = "/v1/workspaces/w1/team";
-const IDS = ["strategist", "copywriter", "social", "designer"] as const;
-/** The team as the API answers it: everyone, but those let go. */
+const IDS = ["strategist", "copywriter", "social", "designer", "product"] as const;
+/** The team as the API answers it: everyone, with where their tasks are. */
 const NONE = { inReview: 0, working: 0, queued: 0, waiting: 0, failed: 0 };
-const team = (gone: string[] = [], canHire = true, tasks: Record<string, object> = {}) => ok({ canHire, roles: IDS.map((id) => ({ id, hired: !gone.includes(id), tasks: { ...NONE, ...tasks[id] } })) });
+const team = (tasks: Record<string, object> = {}) => ok({ roles: IDS.map((id) => ({ id, tasks: { ...NONE, ...tasks[id] } })) });
 const campaigns = () => ok({ replies: "open", briefReady: true, pictures: false, maxPictures: 4, campaigns: [] });
 const said = (id: string, role: "user" | "assistant", content: string, choices: string[] = []) => ({ id, role, content, choices, credits: role === "user" ? null : 2, createdAt: "2026-01-12T09:00:00.000Z" });
 
@@ -22,18 +22,18 @@ describe("RoomPage", () => {
     window.localStorage.clear();
   });
 
-  it("shows everyone on the team, and marks who was let go", async () => {
-    mockApi({ [`GET ${base}`]: () => team(["designer"]) });
+  it("shows everyone on the team", async () => {
+    mockApi({ [`GET ${base}`]: () => team() });
     await page();
     const room = await screen.findByRole("region", { name: "The team room" });
-    expect(within(room).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Open the Strategist", "Open the Copywriter", "Open the Social manager", "Open the Designer, who was let go"]);
+    expect(within(room).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Open the Strategist", "Open the Copywriter", "Open the Social manager", "Open the Designer", "Open the Product designer"]);
     // Neither role that does not exist is shown.
     expect(screen.queryByText("Web builder")).not.toBeInTheDocument();
     expect(screen.queryByText("Analyst")).not.toBeInTheDocument();
   });
 
   it("says on each person where their tasks are, and offers the review first", async () => {
-    mockApi({ [`GET ${base}`]: () => team([], true, { copywriter: { inReview: 2, queued: 1 }, social: { working: 1 }, designer: { waiting: 1, failed: 1 } }) });
+    mockApi({ [`GET ${base}`]: () => team({ copywriter: { inReview: 2, queued: 1 }, social: { working: 1 }, designer: { waiting: 1, failed: 1 } }) });
     await page();
     const room = await screen.findByRole("region", { name: "The team room" });
     expect(within(room).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
@@ -41,6 +41,7 @@ describe("RoomPage", () => {
       "Open the Copywriter: 2 to review, 1 queued",
       "Open the Social manager: Working on 1",
       "Open the Designer: 1 waiting, 1 failed",
+      "Open the Product designer",
     ]);
     const copywriter = within(room).getByRole("button", { name: /Open the Copywriter/ });
     expect(within(copywriter).getByText("2 to review")).toBeInTheDocument();
@@ -51,42 +52,27 @@ describe("RoomPage", () => {
     expect(within(dialog).getByRole("button", { name: "Review the Copywriter's work" })).toBeInTheDocument();
   });
 
-  it("choosing someone offers to talk to them, see their work, and let them go", async () => {
-    const requests = mockApi({ [`GET ${base}`]: () => team(), [`DELETE ${base}/roles/social`]: () => team(["social"]), [`PUT ${base}/roles/social`]: () => team() });
+  it("choosing someone offers to talk to them, see their work and open their work history; nobody is let go", async () => {
+    const requests = mockApi({ [`GET ${base}`]: () => team() });
     await page();
     await open("Open the Social manager");
     const person = await screen.findByRole("dialog", { name: "Social manager" });
-    expect(within(person).getByText("On your team")).toBeInTheDocument();
     expect(within(person).getByRole("button", { name: "Talk to the Social manager" })).toBeInTheDocument();
     expect(within(person).getByRole("button", { name: "See the Social manager's work" })).toBeInTheDocument();
-
-    fireEvent.click(within(person).getByRole("button", { name: "Let the Social manager go" }));
-    // Let go: nobody to talk to, their work stays readable, and they can be hired back.
-    fireEvent.click(await within(person).findByRole("button", { name: "Hire the Social manager back" }));
-    expect(within(person).queryByRole("button", { name: "Talk to the Social manager" })).not.toBeInTheDocument();
-    await within(person).findByRole("button", { name: "Let the Social manager go" });
-    expect(requests.filter((r) => r.method !== "GET").map((r) => r.method)).toEqual(["DELETE", "PUT"]);
+    expect(within(person).getByRole("link", { name: "View work history" })).toHaveAttribute("href", "/w/w1/team/social/work");
+    expect(within(person).queryByRole("button", { name: /Let .* go|Hire/ })).not.toBeInTheDocument();
+    expect(requests.every((r) => r.method === "GET")).toBe(true);
   });
 
-  it("a member sees who is on the team but cannot change it", async () => {
-    mockApi({ [`GET ${base}`]: () => team([], false) });
+  it("the Product designer's work is its studio: the way there, talking, and its history", async () => {
+    mockApi({ [`GET ${base}`]: () => team({ product: { inReview: 1 } }) });
     await page();
-    await open("Open the Designer");
-    const person = await screen.findByRole("dialog", { name: "Designer" });
-    expect(within(person).queryByRole("button", { name: "Let the Designer go" })).not.toBeInTheDocument();
-    expect(within(person).getByText(/owner and admins choose/)).toBeInTheDocument();
-    // They can still talk to them and see their work.
-    expect(within(person).getByRole("button", { name: "Talk to the Designer" })).toBeInTheDocument();
-  });
-
-  it("says why when letting someone go was refused", async () => {
-    mockApi({ [`GET ${base}`]: () => team(), [`DELETE ${base}/roles/designer`]: () => apiError(403, "forbidden") });
-    await page();
-    await open("Open the Designer");
-    const person = await screen.findByRole("dialog", { name: "Designer" });
-    fireEvent.click(within(person).getByRole("button", { name: "Let the Designer go" }));
-    expect(await within(person).findByRole("alert")).toBeInTheDocument();
-    expect(within(person).getByRole("button", { name: "Let the Designer go" })).toBeInTheDocument();
+    await open("Open the Product designer: 1 to review");
+    const person = await screen.findByRole("dialog", { name: "Product designer" });
+    expect(within(person).getByRole("link", { name: "Review in the product studio" })).toHaveAttribute("href", "/w/w1/team/product");
+    expect(within(person).getByRole("button", { name: "Talk to the Product designer" })).toBeInTheDocument();
+    expect(within(person).getByRole("link", { name: "View work history" })).toHaveAttribute("href", "/w/w1/team/product/work");
+    expect(within(person).queryByRole("button", { name: /See the Product designer's work/ })).not.toBeInTheDocument();
   });
 
   it("says when the team did not load, and reads it again on request", async () => {
@@ -108,7 +94,7 @@ describe("RoomPage", () => {
     };
 
     it("starts empty, saying what they are good at; a question shows at once and the answer follows", async () => {
-      let answer: (value: ReturnType<typeof ok>) => void = () => undefined;
+      let answer: (value: { status: number; raw: string }) => void = () => undefined;
       const requests = mockApi({
         [`GET ${base}`]: () => team(),
         "GET /v1/workspaces/w1/campaigns": campaigns,
@@ -124,11 +110,13 @@ describe("RoomPage", () => {
       fireEvent.keyDown(box, { key: "Enter" });
       const log = within(dialog).getByRole("log", { name: "The conversation" });
       expect(await within(log).findByText("A headline for the winter sets?")).toBeInTheDocument();
-      expect(within(log).getByText("The Copywriter is writing")).toBeInTheDocument();
+      // Until the first words arrive: the mark and "Thinking…".
+      expect(within(within(log).getByRole("status")).getByText("Thinking…")).toBeInTheDocument();
 
-      answer(ok({ message: said("m1", "user", "A headline for the winter sets?"), reply: said("m2", "assistant", "**Warm hands**, warm hearts.") }));
+      // The answer comes as it is written, then as saved.
+      answer({ status: 200, raw: sse(["text", { text: "**Warm hands**, " }], ["text", { text: "warm hearts." }], ["done", { message: said("m1", "user", "A headline for the winter sets?"), reply: said("m2", "assistant", "**Warm hands**, warm hearts.") }]) });
       expect(await within(log).findByText("Warm hands")).toBeInTheDocument();
-      expect(within(log).queryByText("The Copywriter is writing")).not.toBeInTheDocument();
+      await waitFor(() => expect(within(log).queryByText("Thinking…")).not.toBeInTheDocument());
       expect(within(log).getAllByText("A headline for the winter sets?")).toHaveLength(1);
       await waitFor(() => expect(box).toHaveValue(""));
       // The general conversation: no campaign was sent.
@@ -149,7 +137,23 @@ describe("RoomPage", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
       expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
       expect(box).toHaveValue("One more");
-      expect(within(dialog).queryByText("The Copywriter is writing")).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("Thinking…")).not.toBeInTheDocument();
+    });
+
+    it("an answer that breaks off while it is written is taken back: the page says why and keeps the question", async () => {
+      mockApi({
+        [`GET ${base}`]: () => team(),
+        "GET /v1/workspaces/w1/campaigns": campaigns,
+        [`GET ${base}/roles/copywriter/chat`]: () => ok({ messages: [] }),
+        [`POST ${base}/roles/copywriter/chat`]: () => ({ status: 200, raw: sse(["text", { text: "Half an" }], ["failed", { errorCode: "ai_unavailable" }]) }),
+      });
+      const dialog = await talk();
+      const box = await within(dialog).findByRole("textbox", { name: "Your message" });
+      fireEvent.change(box, { target: { value: "One more" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+      expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+      expect(box).toHaveValue("One more");
+      expect(within(dialog).queryByText("Half an")).not.toBeInTheDocument();
     });
 
     it("an answer that asks for a choice offers its answers; picking one asks it", async () => {
@@ -157,7 +161,7 @@ describe("RoomPage", () => {
         [`GET ${base}`]: () => team(),
         "GET /v1/workspaces/w1/campaigns": campaigns,
         [`GET ${base}/roles/copywriter/chat`]: () => ok({ messages: [said("m1", "user", "A page for the sets"), said("m2", "assistant", "Long or short?", ["A long page", "A short page"])] }),
-        [`POST ${base}/roles/copywriter/chat`]: () => ok({ message: said("m3", "user", "A short page"), reply: said("m4", "assistant", "Short it is.") }),
+        [`POST ${base}/roles/copywriter/chat`]: () => ({ status: 200, raw: sse(["done", { message: said("m3", "user", "A short page"), reply: said("m4", "assistant", "Short it is.") }]) }),
       });
       const dialog = await talk();
       const answers = await within(dialog).findByRole("list", { name: "Quick answers" });
@@ -185,8 +189,8 @@ describe("RoomPage", () => {
       fireEvent.click(await screen.findByRole("button", { name: `See the ${role}'s work` }));
       return screen.findByRole("dialog", { name: `The ${role}'s work` });
     };
-    const draft = { version: 1, text: "Give warmth this winter.", fileId: null, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" };
-    const output = { taskId: "t1", role: "copywriter", campaignId: "c1", campaignTitle: "Winter launch", what: "A landing page for the gift sets", status: "in_review", error: null, changeNote: null, draft, updatedAt: "2026-01-12T09:00:00.000Z" };
+    const draft = { version: 1, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" };
+    const output = { taskId: "t1", role: "copywriter", campaignId: "c1", campaignTitle: "Winter launch", what: "A landing page for the gift sets", status: "in_review", error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z" };
     const tasks = `${base}/tasks`;
 
     it("lists each draft with its task, campaign and where it stands", async () => {
@@ -202,7 +206,7 @@ describe("RoomPage", () => {
     it("approves a draft in review, and the list and the room are read again", async () => {
       let status = "in_review";
       const requests = mockApi({
-        [`GET ${base}`]: () => team([], true, { copywriter: { inReview: status === "in_review" ? 1 : 0 } }),
+        [`GET ${base}`]: () => team({ copywriter: { inReview: status === "in_review" ? 1 : 0 } }),
         [`GET ${base}/roles/copywriter/outputs`]: () => ok({ outputs: [{ ...output, status }] }),
         [`POST ${tasks}/t1/approve`]: () => {
           status = "approved";
@@ -260,9 +264,35 @@ describe("RoomPage", () => {
       mockApi({ [`GET ${base}`]: () => team(), [`GET ${base}/roles/designer/outputs`]: () => ok({ outputs: [{ ...output, role: "designer", what: "A banner", draft: { ...draft, fileId: "f1", pictures, text: "A blue banner" } }] }) });
       const dialog = await work("Designer");
       const set = await within(dialog).findByRole("list", { name: "Pictures (3)" });
-      expect(within(set).getByRole("link", { name: /Picture 1: A banner/ })).toHaveAttribute("href", expect.stringContaining("/v1/workspaces/w1/files/f1/content"));
+      // A picture opens large, in the page.
+      fireEvent.click(within(set).getByRole("button", { name: "Open Picture 2: A banner" }));
+      const viewer = await screen.findByRole("dialog", { name: "Picture 2: A banner" });
+      expect(within(viewer).getByRole("img", { name: "Picture 2: A banner" })).toHaveAttribute("src", expect.stringContaining("/v1/workspaces/w1/files/f2/content"));
+      fireEvent.click(within(viewer).getByRole("button", { name: "Close" }));
       expect(within(set).getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual(["For posts 1, 4 · Portrait", "For post 2 · Tall", "Wide"]);
       expect(within(dialog).getByText("Made from these descriptions")).toBeInTheDocument();
+    });
+
+    it("one picture of a set is sent back alone with its note; the whole set with the other button", async () => {
+      const pictures = [
+        { fileId: "f1", format: "portrait", forPosts: [1] },
+        { fileId: "f2", format: "tall", forPosts: [2] },
+      ];
+      const sent: object[] = [];
+      mockApi({
+        [`GET ${base}`]: () => team(),
+        [`GET ${base}/roles/designer/outputs`]: () => ok({ outputs: [{ ...output, role: "designer", what: "A banner", status: "in_review", draft: { ...draft, fileId: "f1", pictures, text: "A blue banner" } }] }),
+        [`POST ${base}/tasks/${output.taskId}/changes`]: async (request) => {
+          sent.push((await request.json()) as object);
+          return ok({ ...output, role: "designer", status: "changes_requested", changeNote: "At night", changePicture: 2, draft: { ...draft, pictures } });
+        },
+      });
+      const dialog = await work("Designer");
+      fireEvent.click(await within(dialog).findByRole("button", { name: "Redo picture 2 with a note" }));
+      fireEvent.change(within(dialog).getByLabelText("What should change in picture 2?"), { target: { value: "At night" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Send back" }));
+      await waitFor(() => expect(sent).toEqual([{ note: "At night", picture: 2 }]));
+      expect(within(dialog).getByRole("button", { name: /^Ask for changes: A banner/ })).toHaveTextContent("Redo all with a note");
     });
 
     it("asks only for what waits for review; with none it says so, and the history is one step away", async () => {

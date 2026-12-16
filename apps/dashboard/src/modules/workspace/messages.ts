@@ -4,8 +4,7 @@ import { defineMessages } from "@orvia/i18n";
 export const workspaceMessages = defineMessages("workspace", {
   en: {
     "home.intro":
-      "This is where your marketing team works for {name}. When they finish a draft, it waits in Approvals for you.",
-    "home.approvals": "Open approvals",
+      "This is where your marketing team works for {name}. When they finish a draft, you approve it before anything goes out.",
     "none.title": "No workspace yet",
     "none.start": "Start your own account",
     "deleting.title": "Your account is being deleted",
@@ -15,8 +14,7 @@ export const workspaceMessages = defineMessages("workspace", {
       "You're signed in, but no workspace is open to you. When someone invites you or gives you access, it appears here.",
   },
   ar: {
-    "home.intro": "هنا يعمل فريق التسويق لصالح {name}. عندما ينتهي من مسودة، تنتظرك في الموافقات.",
-    "home.approvals": "افتح الموافقات",
+    "home.intro": "هنا يعمل فريق التسويق لصالح {name}. عندما ينتهي من مسودة، توافق عليها قبل أن يُنشر أي شيء.",
     "none.title": "لا توجد مساحة عمل بعد",
     "none.start": "ابدأ حسابك الخاص",
     "deleting.title": "حسابك قيد الحذف",

@@ -42,6 +42,9 @@ export const libraryMessages = defineMessages("library", {
     remove: "Remove {name}",
     removed: "Picture removed",
     view: "Open {name}",
+    "viewer.count": "Picture {n} of {count}",
+    "viewer.previous": "Previous",
+    "viewer.next": "Next",
   },
   ar: {
     open: "إضافة صور",
@@ -82,5 +85,8 @@ export const libraryMessages = defineMessages("library", {
     remove: "إزالة {name}",
     removed: "أُزيلت الصورة",
     view: "فتح {name}",
+    "viewer.count": "الصورة {n} من {count}",
+    "viewer.previous": "السابقة",
+    "viewer.next": "التالية",
   },
 });

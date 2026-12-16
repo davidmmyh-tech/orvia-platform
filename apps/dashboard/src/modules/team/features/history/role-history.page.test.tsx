@@ -5,8 +5,8 @@ import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { RoleHistoryPage } from "./role-history.page";
 
 const outputs = "/v1/workspaces/w1/team/roles/copywriter/outputs";
-const draft = { version: 2, text: "Give warmth this winter.", fileId: null, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" };
-const task = (taskId: string, what: string, status: string, extra: object = {}) => ({ taskId, role: "copywriter", campaignId: "c1", campaignTitle: "Winter launch", what, status, error: null, changeNote: null, draft, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
+const draft = { version: 2, text: "Give warmth this winter.", fileId: null, preview: false, pictures: [], createdAt: "2026-01-12T09:00:00.000Z" };
+const task = (taskId: string, what: string, status: string, extra: object = {}) => ({ taskId, role: "copywriter", campaignId: "c1", campaignTitle: "Winter launch", what, status, error: null, changeNote: null, make: null, sourceFileIds: [], cleanFileIds: [], full: false, changePicture: null, draft, updatedAt: "2026-01-12T09:00:00.000Z", ...extra });
 const page = (roleId = "copywriter") => renderWithRouter(<RoleHistoryPage workspaceId="w1" roleId={roleId} />, `/w/w1/team/${roleId}/work`);
 
 describe("RoleHistoryPage", () => {

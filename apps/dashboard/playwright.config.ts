@@ -33,6 +33,9 @@ const apiEnv = {
   AI_ACCOUNT_PROVIDER: "simulated",
   AI_MEDIA_PROVIDER: "simulated",
   // Files go to a folder of this suite's own: the API and the worker are two programs (files-and-storage.md).
+  SOCIAL_PROVIDER: "simulated",
+  SOCIAL_PROVIDER_SIMULATION_ENABLED: "true",
+  SOCIAL_PROVIDER_API_KEY: "",
   STORAGE_PROVIDER: "local",
   STORAGE_PROVIDER_SIMULATION_ENABLED: "false",
   STORAGE_LOCAL_DIR: ".storage-e2e-dashboard",

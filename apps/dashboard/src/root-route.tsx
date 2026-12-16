@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { CalendarDays, Files, House, Inbox, Megaphone, Palette, Store, Users } from "lucide-react";
+import { CalendarDays, Files, House, Megaphone, Palette, Share2, Store, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -36,7 +36,7 @@ export const rootRoute = createRootRoute({ component: Outlet });
 
 /**
  * The signed-in layout (design/UserDashboard.dc.html): a top bar with the workspace being worked
- * in, the account's AI credits left and the light/dark switch, a side bar with the work (home, campaigns, approvals), and the person's menu at its foot, which also
+ * in, the account's AI credits left and the light/dark switch, a side bar with the work (home, campaigns, the team, the calendar), and the person's menu at its foot, which also
  * holds managing the account: Members and Workspaces for the owner and admins of the workspace's
  * account, its settings for its owner.
  */
@@ -56,6 +56,7 @@ function AppShell() {
   // Preparing the workspace (workspace-brief.md): its link goes with its flag.
   const briefOpen = useFlag("workspace_brief");
   const teamOpen = useFlag("agents");
+  const publishingOpen = useFlag("social_publishing");
   // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
   const brandOpen = useFlag("brand_assets");
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
@@ -133,6 +134,12 @@ function AppShell() {
               {t("nav.calendar")}
             </Link>
           )}
+          {workspaceId && teamOpen && publishingOpen && (
+            <Link to="/w/$workspaceId/channels" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <Share2 aria-hidden />
+              {t("nav.channels")}
+            </Link>
+          )}
           {workspaceId && briefOpen && (
             <Link
               to="/w/$workspaceId/brief"
@@ -163,10 +170,6 @@ function AppShell() {
               {t("nav.files")}
             </Link>
           )}
-          <Link to="/approvals" className={sideNavLinkClassName}>
-            <Inbox aria-hidden />
-            {t("nav.approvals")}
-          </Link>
         </>
       }
       user={(placement) => (

@@ -3,7 +3,6 @@ import { createI18n } from "@orvia/i18n/react";
 // messages.ts is a module's second public entry (eslint module-boundaries): a leaf file, so
 // importing it never puts this file in an import cycle with the module's pages.
 import { accountMessages } from "@/modules/account/messages";
-import { approvalsMessages } from "@/modules/approvals/messages";
 import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
 import { brandMessages } from "@/modules/brand/messages";
@@ -13,9 +12,11 @@ import { workspaceMessages } from "@/modules/workspace/messages";
 import { campaignsMessages } from "@/modules/campaigns/messages";
 import { chatMessages } from "@/modules/chat/messages";
 import { calendarMessages } from "@/modules/calendar/messages";
+import { channelsMessages } from "@/modules/channels/messages";
 import { teamMessages } from "@/modules/team/messages";
 import { roleMessages } from "./roles/role-messages";
 import { libraryMessages } from "./files/library-messages";
+import { modelMessages } from "./model/model-messages";
 
 /** App shell strings. Arabic copy needs native review before launch. */
 const appMessages = defineMessages("app", {
@@ -27,10 +28,10 @@ const navMessages = defineMessages("nav", {
   en: {
     label: "Main",
     home: "Home",
-    approvals: "Approvals",
     campaigns: "Campaigns",
     team: "Your team",
     calendar: "Calendar",
+    channels: "Channels",
     brief: "Your business",
     brand: "Your brand",
     files: "Files",
@@ -64,10 +65,10 @@ const navMessages = defineMessages("nav", {
   ar: {
     label: "الرئيسية",
     home: "الرئيسية",
-    approvals: "الموافقات",
     campaigns: "الحملات",
     team: "فريقك",
     calendar: "التقويم",
+    channels: "القنوات",
     brief: "نشاطك",
     brand: "علامتك",
     files: "الملفات",
@@ -170,12 +171,13 @@ export const { I18nProvider, useT, messages } = createI18n(
   limitsMessages,
   statusMessages,
   libraryMessages,
+  modelMessages,
   accountMessages,
-  approvalsMessages,
   campaignsMessages,
   roleMessages,
   teamMessages,
   calendarMessages,
+  channelsMessages,
   chatMessages,
   authMessages,
   billingMessages,

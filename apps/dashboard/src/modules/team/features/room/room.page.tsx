@@ -2,15 +2,16 @@ import { agents } from "@orvia/brand";
 import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
 import { Loader, PageLoader } from "@orvia/ui/app/loader";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
-import { FolderOpen, MessageCircle, UserMinus, UserPlus } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Box, FolderOpen, History, MessageCircle } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RoleTasks, useRoleTasksText } from "../../shared/role-tasks";
+import { teamQuery } from "../../shared/team-queries";
 import type { TeamRole } from "../../shared/team.service";
-import { useTeam } from "../../shared/use-team";
 import type { RoomColors } from "./room-scene";
 import { RoleTalkDialog } from "./role-talk.dialog";
 import { RoleWorkDialog } from "./role-work.dialog";
@@ -68,13 +69,13 @@ type Doing = { roleId: TeamRole["id"]; what: "choose" | "talk" | "work" };
 /**
  * Your team as a room (team-roles.md, The room): the page is the room, edge to edge, with the
  * people on the team at their desks and walking. Choosing a person offers what can be done with
- * them: talk to them, see and review their work, and for those who manage the team, let them go or hire
- * them back. Every person and empty desk has a name tag that is a real button; where 3D cannot
- * be drawn the same buttons stand as a plain list. UI only; see useTeam.
+ * them: talk to them, see and review their work, and open their work history. The Product
+ * designer's work is a page of its own, the product studio. Every person has a name tag that is
+ * a real button; where 3D cannot be drawn the same buttons stand as a plain list. UI only.
  */
 export function RoomPage({ workspaceId }: { workspaceId: string }) {
   const { t } = useT();
-  const { team, hire, letGo, changing, error } = useTeam(workspaceId);
+  const team = useQuery(teamQuery(workspaceId));
   const colors = useRoomColors();
   const still = useReducedMotion();
   const [doing, setDoing] = useState<Doing | null>(null);
@@ -96,7 +97,7 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
     );
   }
 
-  const { canHire, roles } = team.data;
+  const { roles } = team.data;
   const chosen = doing ? (roles.find((role) => role.id === doing.roleId) ?? null) : null;
   const choose = (roleId: string) => setDoing({ roleId: roleId as TeamRole["id"], what: "choose" });
   const shown = roles.map((role) => {
@@ -105,17 +106,15 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
       id: role.id,
       name,
       // What a screen reader hears: the role, then where its tasks are.
-      label: [t(role.hired ? "team.room.open" : "team.room.open.away", { role: name }), tasksText(role.tasks)].filter(Boolean).join(": "),
+      label: [t("team.room.open", { role: name }), tasksText(role.tasks)].filter(Boolean).join(": "),
       tasks: role.tasks,
       working: role.tasks.working > 0,
       status: <RoleTasks tasks={role.tasks} />,
       color: agents.find((agent) => agent.id === role.id)?.color ?? colors.screen,
-      hired: role.hired,
-      away: t("team.room.away"),
     };
   });
   const plain = (
-    <ul className="grid content-start gap-3 overflow-y-auto p-6 pt-24 sm:grid-cols-2 lg:px-8">
+    <ul className="relative grid content-start gap-3 overflow-y-auto p-6 pt-24 sm:grid-cols-2 lg:px-8">
       {shown.map((role) => (
         <li key={role.id}>
           <Button variant="outline" size="lg" aria-label={role.label} onClick={() => choose(role.id)} className="h-auto w-full justify-start gap-3 py-3 text-start">
@@ -124,7 +123,6 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
               <span className="block">{role.name}</span>
               <RoleTasks tasks={role.tasks} />
             </span>
-            {!role.hired && <Badge variant="off">{t("team.notHired")}</Badge>}
           </Button>
         </li>
       ))}
@@ -157,7 +155,7 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
         plain
       )}
 
-      <Dialog open={doing?.what === "choose" && chosen !== null} onOpenChange={(open) => !open && changing === null && setDoing(null)}>
+      <Dialog open={doing?.what === "choose" && chosen !== null} onOpenChange={(open) => !open && setDoing(null)}>
         {chosen && (
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
@@ -165,42 +163,37 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
                 <AgentAvatar id={chosen.id} size={44} />
                 <div className="min-w-0 space-y-1 text-start">
                   <DialogTitle>{t(`roles.${chosen.id}.name`)}</DialogTitle>
-                  <Badge variant={chosen.hired ? "ok" : "off"}>{t(chosen.hired ? "team.hired" : "team.notHired")}</Badge>
                 </div>
               </div>
               <DialogDescription className="text-start">{t(`roles.${chosen.id}.summary`)}</DialogDescription>
               <RoleTasks tasks={chosen.tasks} />
             </DialogHeader>
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{t(`error.${error}` as never)}</AlertDescription>
-              </Alert>
-            )}
             <div className="grid gap-2">
-              {chosen.hired && (
-                <Button size="lg" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
-                  <MessageCircle aria-hidden />
-                  {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
+              {chosen.id === "product" ? (
+                <Button asChild size="lg" className="justify-start">
+                  <Link to="/w/$workspaceId/team/product" params={{ workspaceId }}>
+                    <Box aria-hidden />
+                    {t(chosen.tasks.inReview > 0 ? "team.product.studio.review" : "team.product.studio.open")}
+                  </Link>
+                </Button>
+              ) : null}
+              <Button size="lg" variant={chosen.id === "product" ? "outline" : "default"} className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
+                <MessageCircle aria-hidden />
+                {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
+              </Button>
+              {chosen.id !== "product" && (
+                <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
+                  <FolderOpen aria-hidden />
+                  {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
                 </Button>
               )}
-              <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
-                <FolderOpen aria-hidden />
-                {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
+              <Button asChild size="lg" variant="outline" className="justify-start">
+                <Link to="/w/$workspaceId/team/$roleId/work" params={{ workspaceId, roleId: chosen.id }}>
+                  <History aria-hidden />
+                  {t("team.work.history")}
+                </Link>
               </Button>
-              {canHire &&
-                (chosen.hired ? (
-                  <Button size="lg" variant="ghost" className="justify-start" loading={changing === chosen.id} onClick={() => letGo(chosen.id)}>
-                    <UserMinus aria-hidden />
-                    {t("team.letGo.role", { role: t(`roles.${chosen.id}.name`) })}
-                  </Button>
-                ) : (
-                  <Button size="lg" className="justify-start" loading={changing === chosen.id} onClick={() => hire(chosen.id)}>
-                    <UserPlus aria-hidden />
-                    {t("team.hire.role", { role: t(`roles.${chosen.id}.name`) })}
-                  </Button>
-                ))}
             </div>
-            {!canHire && <p className="text-[13px] text-muted-foreground">{t("team.intro.member")}</p>}
           </DialogContent>
         )}
       </Dialog>

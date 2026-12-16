@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
 import { FilesPage } from "./files.page";
 
+// No file is parsed here: a loaded model stands in, and what is saved is looked at.
+const loadModel = vi.hoisted(() => vi.fn());
+const saveBlob = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/model/load-model", () => ({ modelQuery: (url: string) => ({ queryKey: ["model", url], queryFn: () => loadModel(url) as Promise<unknown>, retry: false, staleTime: Number.POSITIVE_INFINITY }) }));
+vi.mock("@/lib/model/model-export", async (original) => ({ ...(await original<typeof import("@/lib/model/model-export")>()), saveBlob }));
+
 const FILES = "/v1/workspaces/w1/files";
 const file = (id: string, extra: object = {}) => ({
   id,
@@ -106,6 +112,36 @@ describe("FilesPage", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("This workspace uses 2 MB.");
     expect(screen.queryByText("tote.jpg")).not.toBeInTheDocument();
     expect(requests.filter((request) => request.method === "DELETE")).toHaveLength(2);
+  });
+
+  it("a 3D model is viewed and downloaded in the format chosen; a picture has its one download", async () => {
+    const { Group } = await import("three");
+    loadModel.mockResolvedValue({ scene: new Group(), bytes: new Uint8Array([103, 108, 84, 70]).buffer });
+    mockApi({ [`GET ${FILES}`]: () => ok(page([file("jar", { kind: "generated_model", name: "Candle jar", mimeType: "model/gltf-binary", hasThumbnail: false }), file("tote")])) });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+
+    expect(await screen.findByRole("link", { name: "Download tote.jpg" })).toHaveAttribute("href", expect.stringContaining("/files/tote/content?download=1"));
+    expect(screen.getByText("3D model")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View Candle jar in 3D" })).toBeInTheDocument();
+
+    const menu = screen.getByRole("button", { name: "Download Candle jar" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    const formats = await screen.findAllByRole("menuitem");
+    expect(formats.map((item) => item.querySelector("span")?.textContent)).toEqual(["glb", "usdz", "obj", "stl", "ply"]);
+    expect(within(formats[3]!).getByText("The shape only. For 3D printing.")).toBeInTheDocument();
+    fireEvent.click(formats[3]!);
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
+    expect(saveBlob.mock.calls[0]![1]).toBe("Candle-jar.stl");
+    expect((saveBlob.mock.calls[0]![0] as Blob).type).toBe("model/stl");
+    expect(loadModel.mock.calls[0]![0]).toContain("/v1/workspaces/w1/files/jar/content");
+
+    // A model that cannot be read says so, by the button.
+    loadModel.mockRejectedValue(new Error("gone"));
+    const { queryClient } = await import("@/lib/api");
+    queryClient.removeQueries({ queryKey: ["model"] });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    fireEvent.click((await screen.findAllByRole("menuitem"))[0]!);
+    expect(await screen.findByText("The download did not work. Try again.")).toBeInTheDocument();
   });
 
   it("a member sees the files and cannot remove them", async () => {

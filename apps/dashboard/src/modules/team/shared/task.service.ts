@@ -16,6 +16,19 @@ export async function approveTask(workspaceId: string, taskId: string): Promise<
   return unwrap(await api.POST("/v1/workspaces/{workspaceId}/team/tasks/{taskId}/approve", { ...forTask(workspaceId, taskId), body: { utcOffsetMinutes: new Date().getTimezoneOffset() } }));
 }
 
-export async function askTaskChanges(workspaceId: string, taskId: string, note: string): Promise<TaskWork> {
-  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/team/tasks/{taskId}/changes", { ...forTask(workspaceId, taskId), body: { note } }));
+const post = async (workspaceId: string, taskId: string, what: "retry" | "discard"): Promise<TaskWork> =>
+  unwrap(await api.POST(`/v1/workspaces/{workspaceId}/team/tasks/{taskId}/${what}`, forTask(workspaceId, taskId)));
+
+/** Another preview of a 3D model, in place of the one in review. With a note, the product is drawn again with that change first. */
+export async function previewAgain(workspaceId: string, taskId: string, note: string): Promise<TaskWork> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/team/tasks/{taskId}/again", { ...forTask(workspaceId, taskId), body: note ? { note } : {} }));
+}
+/** Runs again work asked for directly that failed. */
+export const retryOwnTask = (workspaceId: string, taskId: string) => post(workspaceId, taskId, "retry");
+/** Drops work asked for directly, whatever it made. */
+export const discardTask = (workspaceId: string, taskId: string) => post(workspaceId, taskId, "discard");
+
+/** Sends a draft back with a note. With `picture` (its place in the set, from 1), only that picture of a Designer's set is made again. */
+export async function askTaskChanges(workspaceId: string, taskId: string, note: string, picture?: number): Promise<TaskWork> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/team/tasks/{taskId}/changes", { ...forTask(workspaceId, taskId), body: { note, picture } }));
 }

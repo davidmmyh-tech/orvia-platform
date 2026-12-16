@@ -11,7 +11,7 @@ import type { RoleId } from "./team.service";
 
 /**
  * One task's draft in a window (plan-and-tasks.md, Reviewing a draft), opened from a campaign's
- * plan: read it, approve it or ask for changes. The window stays open after a decision, showing
+ * plan or from the product studio: read it, approve it or ask for changes. The window stays open after a decision, showing
  * where the task is now.
  */
 export function TaskReviewDialog({ workspaceId, taskId, roleId, onClose }: { workspaceId: string; taskId: string; roleId: RoleId; onClose: () => void }) {
@@ -19,7 +19,7 @@ export function TaskReviewDialog({ workspaceId, taskId, roleId, onClose }: { wor
   const work = useQuery(taskWorkQuery(workspaceId, taskId));
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[min(44rem,calc(100dvh-2rem))] flex-col gap-4 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[min(48rem,calc(100dvh-2rem))] flex-col gap-4 sm:max-w-2xl">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <AgentAvatar id={roleId} size={44} />

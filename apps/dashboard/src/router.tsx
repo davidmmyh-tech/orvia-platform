@@ -3,7 +3,6 @@ import { createRouter } from "@tanstack/react-router";
 import { queryClient, setOnSessionLost } from "./lib/api";
 import { meQuery } from "./lib/session";
 import { accountRoutes } from "./modules/account";
-import { approvalsRoutes } from "./modules/approvals";
 import { authRoutes } from "./modules/auth";
 import { billingRoutes } from "./modules/billing";
 import { brandRoutes } from "./modules/brand";
@@ -11,6 +10,7 @@ import { briefRoutes } from "./modules/brief";
 import { campaignsRoutes } from "./modules/campaigns";
 import { settingsRoutes } from "./modules/settings";
 import { calendarRoutes } from "./modules/calendar";
+import { channelsRoutes } from "./modules/channels";
 import { teamRoutes } from "./modules/team";
 import { workspaceRoutes } from "./modules/workspace";
 import { rootRoute, signedInRoute } from "./root-route";
@@ -22,7 +22,7 @@ const routeTree = rootRoute.addChildren([
     ...accountRoutes,
     ...teamRoutes,
     ...calendarRoutes,
-    ...approvalsRoutes,
+    ...channelsRoutes,
     ...campaignsRoutes,
     ...briefRoutes,
     ...brandRoutes,

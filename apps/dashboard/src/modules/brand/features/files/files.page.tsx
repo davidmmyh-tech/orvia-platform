@@ -4,13 +4,15 @@ import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
+import { ModelDownloadMenu, ModelViewDialog } from "@/lib/model/model-download";
 import { fileUrl } from "../../shared/brand.service";
 import { FilePicture, KeepFileButton, Pager, RemoveFileDialog } from "../../shared/file-parts";
 import { useFilesPage } from "./use-files-page";
 
 /**
- * Every file the workspace keeps, with its size, and removing one (files-and-storage.md). Adding
- * files is on Your brand. UI only; see use-files-page.
+ * Every file the workspace keeps, with its size, and removing one (files-and-storage.md). A 3D
+ * model is viewed here and downloaded in the format the person needs. Adding files is on Your
+ * brand. UI only; see use-files-page.
  */
 export function FilesPage({ workspaceId }: { workspaceId: string }) {
   const { t, locale } = useT();
@@ -85,14 +87,21 @@ export function FilesPage({ workspaceId }: { workspaceId: string }) {
                   {file.expiresAt && data.canManage && (
                     <KeepFileButton workspaceId={workspaceId} file={file} name={name} />
                   )}
-                  <Button asChild variant="outline" size="sm">
-                    <a
-                      href={`${fileUrl(workspaceId, file, false)}?download=1`}
-                      aria-label={t("brand.files.download.label", { name })}
-                    >
-                      {t("brand.files.download")}
-                    </a>
-                  </Button>
+                  {file.kind === "generated_model" ? (
+                    <>
+                      <ModelViewDialog url={fileUrl(workspaceId, file, false)} name={name} />
+                      <ModelDownloadMenu url={fileUrl(workspaceId, file, false)} name={name} />
+                    </>
+                  ) : (
+                    <Button asChild variant="outline" size="sm">
+                      <a
+                        href={`${fileUrl(workspaceId, file, false)}?download=1`}
+                        aria-label={t("brand.files.download.label", { name })}
+                      >
+                        {t("brand.files.download")}
+                      </a>
+                    </Button>
+                  )}
                   {data.canManage && <RemoveFileDialog workspaceId={workspaceId} file={file} name={name} />}
                 </div>
               </li>

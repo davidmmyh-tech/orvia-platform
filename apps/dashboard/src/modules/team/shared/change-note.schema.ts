@@ -11,3 +11,6 @@ export const changeNoteSchema = z.object({
 });
 
 export type ChangeNoteValues = z.infer<typeof changeNoteSchema>;
+
+/** The note sent with "try another preview" of a 3D model: it may be empty. Mirrors the API's PreviewAgainDto. */
+export const previewNoteSchema = z.object({ note: z.string().trim().max(CHANGE_NOTE_MAX, { error: "validation.tooLong" }) });

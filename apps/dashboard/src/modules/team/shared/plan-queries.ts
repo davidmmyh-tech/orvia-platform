@@ -15,7 +15,6 @@ export const planQuery = (workspaceId: string, campaignId: string) =>
   queryOptions({
     queryKey: ["workspaces", workspaceId, "campaigns", campaignId, "plan"],
     queryFn: ({ signal }) => getPlan(workspaceId, campaignId, signal),
-    // Whether the Strategist can be asked follows who is hired, which changes on another page: read again on every visit.
     staleTime: 0,
     // The worker moves the tasks: the page follows without a reload, and stops asking once nothing can move.
     refetchInterval: (query) => planRefreshMs(query.state.data),

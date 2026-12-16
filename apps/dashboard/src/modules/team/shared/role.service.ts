@@ -1,5 +1,6 @@
 import type { components } from "@orvia/api-client";
-import { api, unwrap } from "@/lib/api";
+import { api, ApiError, unwrap } from "@/lib/api";
+import { readEvents } from "@/lib/sse";
 import type { RoleId } from "./team.service";
 
 /** API calls for working with one role alone (team-roles.md, Talking to a role): its conversation and its work. */
@@ -19,14 +20,28 @@ export async function getRoleChat(workspaceId: string, roleId: RoleId, campaignI
   );
 }
 
-/** Asks and waits for the answer: both come back, saved. */
-export async function askRole(workspaceId: string, roleId: RoleId, content: string, campaignId: string | null): Promise<RoleChatExchange> {
-  return unwrap(
-    await api.POST("/v1/workspaces/{workspaceId}/team/roles/{roleId}/chat", {
-      params: { path: { workspaceId, roleId } },
-      body: campaignId ? { content, campaignId } : { content },
-    }),
-  );
+/**
+ * Asks a role and reads its answer as it is written: `onText` gets each piece, and the saved
+ * question and answer come back at the end. A refusal before the stream throws an ApiError, like
+ * any call; so does an answer that never came (nothing was saved, and the question can be asked again).
+ */
+export async function askRole(workspaceId: string, roleId: RoleId, content: string, campaignId: string | null, onText: (text: string) => void): Promise<RoleChatExchange> {
+  const result = await api.POST("/v1/workspaces/{workspaceId}/team/roles/{roleId}/chat", {
+    params: { path: { workspaceId, roleId } },
+    body: campaignId ? { content, campaignId } : { content },
+    parseAs: "stream",
+  });
+  if (!result.response.ok || !result.response.body) unwrap(result);
+  let done: RoleChatExchange | null = null;
+  let failed: string | null = null;
+  await readEvents(result.response, (event, data) => {
+    if (event === "text") onText((data as { text: string }).text);
+    if (event === "done") done = data as RoleChatExchange;
+    if (event === "failed") failed = (data as { errorCode: string }).errorCode;
+  });
+  // A stream that ended with neither was cut on its way: the same to the person as no answer.
+  if (!done) throw new ApiError(503, failed ?? "ai_unavailable");
+  return done;
 }
 
 /** A role's tasks with their latest drafts: only those in review, or every one but the cancelled. */

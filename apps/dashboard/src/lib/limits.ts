@@ -50,3 +50,10 @@ export function storageUse(account: Account): {
     tone: leftBytes === 0 ? "error" : percent >= 80 ? "warn" : "default",
   };
 }
+
+/** The storage the workspace's account has left, for uploads; null when it has no limit. */
+export function workspaceLeftBytes(me: Me, workspaceId: string): number | null {
+  const accountId = me.workspaces.find((w) => w.id === workspaceId)?.accountId;
+  const account = me.accounts.find((a) => a.id === accountId);
+  return account ? storageUse(account).leftBytes : null;
+}

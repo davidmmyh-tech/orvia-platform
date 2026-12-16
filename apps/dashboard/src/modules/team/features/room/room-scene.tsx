@@ -14,10 +14,6 @@ export interface RoomRole {
   label: string;
   /** The role's colour (@orvia/brand): the shirt and the screen. */
   color: string;
-  /** On the team: off, the desk stands empty with its name tag. */
-  hired: boolean;
-  /** Shown after the name on an empty desk, for example "let go". */
-  away: string;
   /** Making a draft now: they stay at their desk, at work, until it is done. */
   working?: boolean;
   /** Shown under the name: where the role's tasks are. Nothing when it has none. */
@@ -44,9 +40,8 @@ type Props = {
 const WALL_HEIGHT = 3.4;
 /** The floor and the wall reach past every page's edge. */
 const FAR = 80;
-/** How far above the floor a name tag floats: over a person's head (for someone 1.75 m), and over an empty desk. */
+/** How far above the floor a name tag floats: over a person's head (for someone 1.75 m). */
 const TAG_OVER_HEAD = 2.14;
-const TAG_OVER_DESK = 1.7;
 /** Seconds between two people's rounds, so the team does not move in step. */
 const PHASE = 5.3;
 const TAG =
@@ -87,7 +82,7 @@ function Desk({ x, z, colors, glow }: { x: number; z: number; colors: RoomColors
 /**
  * The team room in 3D (team-roles.md, The room): a floor, a back wall, a desk for every role and
  * the people on the team walking between their desks. A person, or their name tag, opens their
- * role; a role that was let go leaves its name on an empty desk. The name tags are real buttons
+ * role. The name tags are real buttons
  * over the picture, so the room works by keyboard and screen reader. Drawing only: where things
  * stand and how people move is room-rules.
  */
@@ -114,16 +109,15 @@ export default function RoomScene({ roles, colors, still, onOpen }: Props) {
             type="button"
             aria-label={role.label}
             onClick={() => onOpen(role.id)}
-            onPointerEnter={() => setHovered(role.hired ? role.id : null)}
+            onPointerEnter={() => setHovered(role.id)}
             onPointerLeave={() => setHovered(null)}
             // Off the page until the scene places it, so it never flashes in a corner.
             style={{ transform: "translate3d(-200vw, 0, 0)" }}
-            className={`${TAG} pointer-events-auto absolute top-0 left-0 will-change-transform ${role.hired ? "" : "text-muted-foreground"}`}
+            className={`${TAG} pointer-events-auto absolute top-0 left-0 will-change-transform`}
           >
             <span className="flex items-center gap-1.5">
-              {role.hired ? <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: role.color }} /> : null}
+              <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: role.color }} />
               {role.name}
-              {role.hired ? null : <span className="font-normal">{role.away}</span>}
             </span>
             {role.status}
           </button>
@@ -165,11 +159,10 @@ function Stage({ roles, colors, still, hovered, onHover, onOpen, tags }: StagePr
 
       {roles.map((role, index) => {
         const [x, z] = deskAt(index, layout);
-        return <Desk key={role.id} x={x} z={z} colors={colors} glow={role.hired ? role.color : null} />;
+        return <Desk key={role.id} x={x} z={z} colors={colors} glow={role.color} />;
       })}
 
-      {roles.map((role, index) =>
-        role.hired ? (
+      {roles.map((role, index) => (
           <group
             key={role.id}
             onClick={(event) => {
@@ -184,27 +177,21 @@ function Stage({ roles, colors, still, hovered, onHover, onOpen, tags }: StagePr
           >
             <Human look={lookOf(index)} shirt={role.color} path={role.working ? atDesk(index, layout) : pathOf(index, layout)} phase={index * PHASE} still={still} lifted={hovered === role.id} />
           </group>
-        ) : null,
-      )}
+      ))}
       <TagSync roles={roles} layout={layout} still={still} tags={tags} />
     </>
   );
 }
 
-/** Keeps each name tag over its person (who walks) or its empty desk. Runs inside the scene, draws nothing. */
+/** Keeps each name tag over its person, who walks. Runs inside the scene, draws nothing. */
 function TagSync({ roles, layout, still, tags }: { roles: RoomRole[]; layout: Layout; still: boolean; tags: RefObject<Map<string, HTMLElement>> }) {
   const at = useRef(new Vector3());
   useFrame(({ camera, size, clock }) => {
     roles.forEach((role, index) => {
       const tag = tags.current.get(role.id);
       if (!tag) return;
-      if (role.hired) {
-        const pose = poseAt(role.working ? atDesk(index, layout) : pathOf(index, layout), still ? 0 : clock.elapsedTime + index * PHASE);
-        at.current.set(pose.x, TAG_OVER_HEAD * lookOf(index).height, pose.z);
-      } else {
-        const [x, z] = deskAt(index, layout);
-        at.current.set(x, TAG_OVER_DESK, z);
-      }
+      const pose = poseAt(role.working ? atDesk(index, layout) : pathOf(index, layout), still ? 0 : clock.elapsedTime + index * PHASE);
+      at.current.set(pose.x, TAG_OVER_HEAD * lookOf(index).height, pose.z);
       at.current.project(camera);
       // A tag stays whole on the page, also when its person walks near an edge.
       const half = tag.offsetWidth / 2 + 8;
