@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { InjectQueue } from "@nestjs/bullmq";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Queue } from "bullmq";
@@ -11,6 +12,8 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import type { JobData } from "@/infra/queue/queue.module";
 import type { TaskStatusName } from "./plan.dto";
 import { Posts } from "./posts";
+import { Files } from "@/modules/core/files/files.module";
+import { PRODUCT_SEED_MAX } from "./product-rules";
 import { ROLE_IDS, type RoleId } from "./roles";
 import { TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError } from "./task-rules";
 import type { RoleOutputsDto, TaskWorkDto } from "./task-work.dto";
@@ -31,33 +34,43 @@ const OPEN = ["queued", "waiting", "working", "changes_requested", "failed"] as 
 /** The most tasks listed for a role. */
 const WORK_SHOWN = 50;
 
-const workSelect = { id: true, role: true, campaignId: true, what: true, status: true, error: true, changeNote: true, updatedAt: true, campaign: { select: { title: true } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { version: true, text: true, fileId: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { fileId: true, format: true, forPosts: true } } } } } as const;
+const workSelect = { id: true, role: true, campaignId: true, make: true, sourceFileIds: true, cleanFileIds: true, full: true, what: true, status: true, error: true, changeNote: true, changePicture: true, updatedAt: true, campaign: { select: { title: true } }, drafts: { orderBy: { version: "desc" }, take: 1, select: { version: true, text: true, fileId: true, preview: true, createdAt: true, pictures: { orderBy: { position: "asc" }, select: { fileId: true, format: true, forPosts: true } } } } } as const;
 type WorkRow = Prisma.CampaignTaskGetPayload<{ select: typeof workSelect }>;
 const toWork = (task: WorkRow): TaskWorkDto => ({
   taskId: task.id,
   role: task.role as RoleId,
   campaignId: task.campaignId,
-  campaignTitle: task.campaign.title,
+  campaignTitle: task.campaign?.title ?? null,
+  make: task.make,
+  sourceFileIds: task.sourceFileIds,
+  cleanFileIds: task.cleanFileIds,
+  full: task.full,
   what: task.what,
   status: task.status,
   error: (TASK_ERRORS as readonly string[]).includes(task.error ?? "") ? (task.error as TaskError) : null,
   changeNote: task.changeNote,
+  changePicture: task.changePicture,
   draft: task.drafts[0] ?? null,
   updatedAt: task.updatedAt,
 });
 
+/** A seed for a 3D model's task: the same for its preview and its full model. */
+export const newSeed = (): number => randomInt(1, PRODUCT_SEED_MAX + 1);
+
 export interface TaskChange {
   id: string;
   workspaceId: string;
-  campaignId: string;
+  /** Null for a task asked for directly. */
+  campaignId: string | null;
   role: string;
   /** The status it had before. */
   from: string;
 }
 
 /**
- * A campaign's tasks once its plan is approved (docs/features/plan-and-tasks.md): asking the
- * worker to run them, running a failed one again, cancelling. Running itself is TaskRunner's job.
+ * A campaign's tasks once its plan is approved, and the ones asked for directly
+ * (docs/features/plan-and-tasks.md): asking the worker to run them, reviewing their drafts,
+ * running a failed one again, cancelling. Running itself is TaskRunner's job.
  * A task's text is never logged.
  */
 @Injectable()
@@ -66,6 +79,7 @@ export class Tasks {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly posts: Posts,
+    private readonly files: Files,
     @InjectQueue(RUN_TASKS_QUEUE) private readonly queue: Queue<RunTasksJob>,
     private readonly logger: PinoLogger,
   ) {
@@ -103,11 +117,35 @@ export class Tasks {
 
   /**
    * A person approves a draft in review: the task is done, and a task that waited for it starts
-   * from this draft. `task_not_in_review` otherwise.
+   * from this draft. `task_not_in_review` otherwise. Approving a 3D model's preview asks for the
+   * full model: the task is queued again and comes back to review with it. Approving any other
+   * work asked for directly keeps it: its files are saved to the workspace's files first, which
+   * only those who manage the workspace's files may do (`forbidden`) and which storage may refuse
+   * (`storage_full`, `plan_required`); the draft then stays in review.
    */
-  async approve(workspaceId: string, taskId: string, userId: string, utcOffsetMinutes = 0): Promise<TaskWorkDto> {
+  async approve(caller: { workspaceId: string; accountId: string; managesFiles: boolean }, taskId: string, userId: string, utcOffsetMinutes = 0): Promise<TaskWorkDto> {
+    const { workspaceId } = caller;
+    const made = await this.prisma.campaignTask.findFirst({
+      where: { id: taskId, workspaceId, status: "in_review", campaignId: null },
+      select: { role: true, drafts: { orderBy: { version: "desc" }, take: 1, select: { fileId: true, preview: true, pictures: { select: { fileId: true } } } } },
+    });
+    if (made?.drafts[0]?.preview) {
+      // Only a task still in review, so two people deciding at once cannot both win.
+      const { count } = await this.prisma.campaignTask.updateMany({ where: { id: taskId, workspaceId, status: "in_review" }, data: { status: "queued", full: true, error: null, updatedAt: this.clock.now() } });
+      if (count === 0) throw notInReview();
+      this.logger.info({ event: TaskEvent.fullAsked, workspaceId, taskId, role: made.role, userId }, "Preview approved: the full model is asked for");
+      await this.wake(workspaceId);
+      return this.work(workspaceId, taskId);
+    }
+    if (made) {
+      if (!caller.managesFiles) throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, "Only those who manage the workspace's files keep what was made");
+      const draft = made.drafts[0];
+      const fileIds = [...new Set([draft?.fileId, ...(draft?.pictures.map((picture) => picture.fileId) ?? [])].filter((id): id is string => !!id))];
+      for (const fileId of fileIds) await this.files.keep(workspaceId, caller.accountId, fileId, userId);
+    }
     const task = await this.review(workspaceId, taskId, { status: "approved", changeNote: null });
     this.logger.info({ event: TaskEvent.approved, workspaceId, campaignId: task.campaignId, taskId, role: task.role, userId }, "Draft approved");
+    if (!task.campaignId) return task;
     await this.wake(workspaceId);
     // The last approval creates the campaign: its posts are stored, on the days the Social manager planned.
     await this.posts.storeForCampaign(workspaceId, task.campaignId, utcOffsetMinutes);
@@ -115,18 +153,66 @@ export class Tasks {
   }
 
   /**
+   * A person asks for another preview of a 3D model, in place of the one in review: made again
+   * from the same photos with a new seed, charged like the first. `task_not_in_review` for
+   * anything else.
+   */
+  async again(workspaceId: string, taskId: string, userId: string, note = ""): Promise<TaskWorkDto> {
+    const task = await this.prisma.campaignTask.findFirst({ where: { id: taskId, workspaceId }, select: { role: true, make: true, full: true } });
+    if (!task) throw notFound();
+    const { count } = task.make !== "model3d" || task.full ? { count: 0 } : await this.prisma.campaignTask.updateMany({ where: { id: taskId, workspaceId, status: "in_review", full: false }, data: { status: "changes_requested", seed: newSeed(), changeNote: note || null, changePicture: null, ...(note ? { cleanFileIds: [] } : {}), updatedAt: this.clock.now() } });
+    if (count === 0) throw notInReview();
+    this.logger.info({ event: TaskEvent.changesAsked, workspaceId, campaignId: null, taskId, role: task.role, userId, onePicture: false }, "Another preview asked for");
+    await this.wake(workspaceId);
+    return this.work(workspaceId, taskId);
+  }
+
+  /** A person runs again work they asked for directly that failed. `task_not_retryable` for a plan's task (its campaign's plan runs it again) and for one that did not fail. */
+  async retryOwn(workspaceId: string, taskId: string): Promise<TaskWorkDto> {
+    const task = await this.prisma.campaignTask.findFirst({ where: { id: taskId, workspaceId }, select: { campaignId: true } });
+    if (!task) throw notFound();
+    if (task.campaignId) throw notRetryable();
+    await this.requeue(taskId, false);
+    return this.work(workspaceId, taskId);
+  }
+
+  /**
+   * A person drops work they asked for directly, whatever it made: the task is cancelled, and
+   * what it made is deleted on its day like any file nobody saved. `task_not_cancellable` for a
+   * plan's task (it is part of its campaign) and for one that already ended.
+   */
+  async discard(workspaceId: string, taskId: string, userId: string): Promise<TaskWorkDto> {
+    const task = await this.prisma.campaignTask.findFirst({ where: { id: taskId, workspaceId }, select: { campaignId: true, role: true, status: true } });
+    if (!task) throw notFound();
+    const { count } = task.campaignId ? { count: 0 } : await this.prisma.campaignTask.updateMany({ where: { id: taskId, workspaceId, campaignId: null, status: { in: [...OPEN, "in_review"] } }, data: { status: "cancelled", error: null, changeNote: null, changePicture: null, updatedAt: this.clock.now() } });
+    if (count === 0) throw notCancellable();
+    this.logger.info({ event: TaskEvent.discarded, workspaceId, taskId, role: task.role, from: task.status, userId }, "Work asked for directly was discarded");
+    return this.work(workspaceId, taskId);
+  }
+
+  /**
    * A person sends a draft in review back with what to change: the role writes it again from its
    * last draft and the note, charged like the first time. The note is never logged.
    */
-  async askChanges(workspaceId: string, taskId: string, userId: string, note: string): Promise<TaskWorkDto> {
-    const task = await this.review(workspaceId, taskId, { status: "changes_requested", changeNote: note });
-    this.logger.info({ event: TaskEvent.changesAsked, workspaceId, campaignId: task.campaignId, taskId, role: task.role, userId }, "Changes asked for on a draft");
+  async askChanges(workspaceId: string, taskId: string, userId: string, note: string, picture?: number): Promise<TaskWorkDto> {
+    // One picture of a set: it must be in the draft being reviewed.
+    if (picture !== undefined) {
+      if (picture > (await this.latestPictures(workspaceId, taskId))) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Invalid request", [{ field: "picture", rule: "max" }]);
+    }
+    const task = await this.review(workspaceId, taskId, { status: "changes_requested", changeNote: note, changePicture: picture ?? null });
+    this.logger.info({ event: TaskEvent.changesAsked, workspaceId, campaignId: task.campaignId, taskId, role: task.role, userId, onePicture: picture !== undefined }, "Changes asked for on a draft");
     await this.wake(workspaceId);
     return task;
   }
 
+  /** How many pictures the task's latest draft holds. */
+  private async latestPictures(workspaceId: string, taskId: string): Promise<number> {
+    const draft = await this.prisma.taskDraft.findFirst({ where: { taskId, workspaceId }, orderBy: { version: "desc" }, select: { _count: { select: { pictures: true } } } });
+    return draft?._count.pictures ?? 0;
+  }
+
   /** Ends a review: only a task in review, so two people deciding at once cannot both win. */
-  private async review(workspaceId: string, taskId: string, data: { status: "approved" | "changes_requested"; changeNote: string | null }): Promise<TaskWorkDto> {
+  private async review(workspaceId: string, taskId: string, data: { status: "approved" | "changes_requested"; changeNote: string | null; changePicture?: number | null }): Promise<TaskWorkDto> {
     if (!(await this.prisma.campaignTask.findFirst({ where: { id: taskId, workspaceId }, select: { id: true } }))) throw notFound();
     const { count } = await this.prisma.campaignTask.updateMany({ where: { id: taskId, workspaceId, status: "in_review" }, data: { ...data, updatedAt: this.clock.now() } });
     if (count === 0) throw notInReview();
@@ -167,7 +253,7 @@ export class Tasks {
     }
     this.logger.info({ event: TaskEvent.cancelled, workspaceId: task.workspaceId, campaignId: task.campaignId, taskId, role: task.role, from: task.status }, "Task cancelled");
     // Cancelling the last open task also creates the campaign.
-    await this.posts.storeForCampaign(task.workspaceId, task.campaignId);
+    if (task.campaignId) await this.posts.storeForCampaign(task.workspaceId, task.campaignId);
     return { id: task.id, workspaceId: task.workspaceId, campaignId: task.campaignId, role: task.role, from: task.status };
   }
 

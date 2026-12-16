@@ -45,12 +45,12 @@ export class PlanController {
     operationId: "plan_draft",
     summary: "Ask the Strategist for a plan",
     description:
-      "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles the workspace hired; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
+      "One AI action writes a task list from the brief, the campaign's goal, its working summary and its latest messages, for the roles that take a plan's work; an answer that is not a valid plan is asked for once more. It replaces a draft plan. Nothing runs until the plan is approved. It uses credits, also when no valid plan comes back.",
   })
   @ApiDataResponse(PlanDto)
   @ApiForbiddenResponse({ type: ErrorResponse, description: `\`plan_required\`, \`credits_exhausted\`, ${refusals}` })
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`plan_approved`, `plan_needs_team` (the Strategist and one more role must be hired), `plan_running`, `brief_incomplete`." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`plan_approved`, `plan_running`, `brief_incomplete`." })
   @ApiUnprocessableEntityResponse({ type: ErrorResponse, description: "`plan_failed`: no valid plan came back." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`ai_unavailable`" })
   async draft(@Req() req: Request, @CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string): Promise<PlanDto> {
@@ -108,7 +108,6 @@ export class PlanController {
   })
   @ApiDataResponse(PlanDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`plan_needs_team`: a task is for a role that is no longer hired." })
   async approve(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("campaignId", ParseUUIDPipe) campaignId: string): Promise<PlanDto> {
     await this.team.assertOpen();
     return this.plans.approve(caller, user.id, campaignId);

@@ -23,25 +23,11 @@ export class TeamRoleDto {
   @ApiProperty({ enum: ROLE_IDS, enumName: "RoleId", description: "The apps hold each role's name and summary under this id." })
   id: RoleId;
 
-  @ApiProperty({ description: "It is on the workspace's team: every role is, until someone lets it go." })
-  hired: boolean;
-
   @ApiProperty({ type: RoleTasksDto, description: "Its tasks that have not ended, counted by where they are." })
   tasks: RoleTasksDto;
 }
 
 export class TeamDto {
-  @ApiProperty({ description: "The caller may hire and let go: the account's owner and admins." })
-  canHire: boolean;
-
   @ApiProperty({ type: [TeamRoleDto], description: "Every role, in the order they are shown." })
   roles: TeamRoleDto[];
-}
-
-export class TeamRoleCountDto {
-  @ApiProperty({ enum: ROLE_IDS, enumName: "RoleId" })
-  role: RoleId;
-
-  @ApiProperty({ description: "Workspaces that have it on the team.", example: 12 })
-  workspaces: number;
 }

@@ -23,8 +23,8 @@ export const SIMULATED_MEDIA_MODELS: Record<MediaKind, string> = { image: "simul
 /** A second image model, priced by quality and size, with a price for each picture sent after the first. */
 export const SIMULATED_TIERED_IMAGE_MODEL = "simulated-image-tiered";
 
-/** What the simulator charges: a cent a picture (four at high quality), 20 cents a 3D model and 15 more with materials. */
-export const SIMULATED_MEDIA_COST = { image: 10_000, imageHigh: 40_000, model3d: 200_000, materials: 150_000 } as const;
+/** What the simulator charges: a cent a picture (four at high quality), 20 cents a 3D model (5 for a preview) and 15 more with materials. */
+export const SIMULATED_MEDIA_COST = { image: 10_000, imageHigh: 40_000, model3d: 200_000, model3dPreview: 50_000, materials: 150_000 } as const;
 
 const price = (microUsd: number, more: Partial<MediaPrice> = {}): MediaPrice => ({ microUsd, unit: "output", extra: false, measured: false, mode: null, quality: null, maxMegapixels: null, aboveMegapixels: null, megapixels: null, after: null, label: null, ...more });
 
@@ -88,7 +88,7 @@ export class SimulatedMediaModel implements MediaProvider {
   factsFailWith: Error | null = null;
   /** Replaces what a model's facts say, by model. */
   readonly factsNow = new Map<string, Omit<MediaModelFacts, "model">>();
-  readonly requests: Array<{ kind: MediaKind; model: string; prompt: string | null; width?: number; height?: number; format?: string; quality?: string; inputs: number; materials?: boolean }> = [];
+  readonly requests: Array<{ kind: MediaKind; model: string; prompt: string | null; width?: number; height?: number; format?: string; quality?: string; inputs: number; materials?: boolean; detail?: string; seed?: number }> = [];
 
   /** `callDelayMs`: the wait before any call answers (SIMULATIONS_DELAY_MS). */
   constructor(private readonly options: { log: ProviderLog; callDelayMs?: number }) {}
@@ -103,9 +103,9 @@ export class SimulatedMediaModel implements MediaProvider {
   }
 
   async generate3d(request: Model3dRequest): Promise<MediaResult> {
-    this.requests.push({ kind: "model3d", model: request.model, prompt: request.prompt ?? null, inputs: request.inputs?.length ?? 0, materials: request.materials ?? false });
+    this.requests.push({ kind: "model3d", model: request.model, prompt: request.prompt ?? null, inputs: request.inputs?.length ?? 0, materials: request.materials ?? false, detail: request.detail, seed: request.seed });
     await this.take(MediaOperation.model3d, request.prompt ?? "", request.signal);
-    return this.done(MediaOperation.model3d, { bytes: emptyGlb(), ...GLB_MIME }, request.prompt ?? "", SIMULATED_MEDIA_COST.model3d + (request.materials ? SIMULATED_MEDIA_COST.materials : 0));
+    return this.done(MediaOperation.model3d, { bytes: emptyGlb(), ...GLB_MIME }, request.prompt ?? "", (request.detail === "preview" ? SIMULATED_MEDIA_COST.model3dPreview : SIMULATED_MEDIA_COST.model3d) + (request.materials ? SIMULATED_MEDIA_COST.materials : 0));
   }
 
   async facts(model: string): Promise<MediaModelFacts> {

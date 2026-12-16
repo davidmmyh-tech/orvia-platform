@@ -2,16 +2,18 @@ import { Module } from "@nestjs/common";
 import { AccountsModule } from "@/modules/core/accounts/accounts.module";
 import { CustomerAuthModule } from "@/modules/core/auth/auth.module";
 import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
+import { SocialModule } from "@/modules/core/social/social.module";
 import { TeamModule } from "@/modules/core/team/team.module";
 import { PlanController } from "./features/plan/plan.controller";
 import { PostsController } from "./features/posts/posts.controller";
+import { ProductController } from "./features/product/product.controller";
 import { RolesController } from "./features/roles/roles.controller";
 import { TasksController } from "./features/tasks/tasks.controller";
 import { TeamController } from "./features/team/team.controller";
 
-/** Dashboard routes for a workspace's team: its roles, hiring and letting go, a campaign's plan, and working with one role alone. */
+/** Dashboard routes for a workspace's team: its roles, hiring and letting go, a campaign's plan, working with one role alone, and asking the Product designer for work. */
 @Module({
-  imports: [TeamModule, AccountsModule, CustomerAuthModule, EntitlementsModule],
-  controllers: [TeamController, PlanController, RolesController, TasksController, PostsController],
+  imports: [TeamModule, SocialModule, AccountsModule, CustomerAuthModule, EntitlementsModule],
+  controllers: [TeamController, PlanController, RolesController, ProductController, TasksController, PostsController],
 })
 export class CustomerTeamModule {}

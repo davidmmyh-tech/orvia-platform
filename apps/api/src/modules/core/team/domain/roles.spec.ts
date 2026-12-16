@@ -1,8 +1,8 @@
 import { isRoleId, ROLE_IDS, ROLES } from "./roles";
 
 describe("roles", () => {
-  it("are the four the team has at launch, in the order they are shown", () => {
-    expect(ROLE_IDS).toEqual(["strategist", "copywriter", "social", "designer"]);
+  it("are the five the team has, in the order they are shown", () => {
+    expect(ROLE_IDS).toEqual(["strategist", "copywriter", "social", "designer", "product"]);
     expect(Object.keys(ROLES)).toEqual([...ROLE_IDS]);
     expect(isRoleId("designer")).toBe(true);
     expect(isRoleId("analyst")).toBe(false);
@@ -18,6 +18,6 @@ describe("roles", () => {
       expect(role.instructions).toContain("the person reviews and approves it");
     }
     expect(new Set(ROLE_IDS.map((id) => ROLES[id].instructions)).size).toBe(ROLE_IDS.length);
-    expect(ROLE_IDS.map((id) => ROLES[id].output)).toEqual(["plan", "text", "text", "media"]);
+    expect(ROLE_IDS.map((id) => ROLES[id].output)).toEqual(["plan", "text", "text", "media", "media"]);
   });
 });

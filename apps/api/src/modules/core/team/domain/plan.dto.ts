@@ -8,8 +8,6 @@ import { TASK_ERRORS, type TaskError } from "./task-rules";
 
 export const PLAN_STATES = ["none", "draft", "approved"] as const;
 export type PlanState = (typeof PLAN_STATES)[number];
-export const PLANNING_STATES = ["open", "needs_team"] as const;
-export type PlanningState = (typeof PLANNING_STATES)[number];
 export const TASK_STATUSES = ["queued", "waiting", "working", "in_review", "approved", "changes_requested", "failed", "cancelled"] as const;
 export type TaskStatusName = (typeof TASK_STATUSES)[number];
 
@@ -55,13 +53,6 @@ export class PlanTaskDto {
 export class PlanDto {
   @ApiProperty({ enum: PLAN_STATES, enumName: "PlanState", description: "`none`: no plan was asked for yet. `draft`: the person can edit it, ask again or approve it. `approved`: its lines are tasks." })
   status: PlanState;
-
-  @ApiProperty({
-    enum: PLANNING_STATES,
-    enumName: "PlanningState",
-    description: "Whether the Strategist can be asked: `needs_team` until the workspace hired the Strategist and at least one role that makes things.",
-  })
-  planning: PlanningState;
 
   @ApiProperty({ type: [PlanTaskDto], description: "In the plan's order." })
   tasks: PlanTaskDto[];

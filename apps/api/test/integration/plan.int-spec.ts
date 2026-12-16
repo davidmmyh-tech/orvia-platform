@@ -40,15 +40,13 @@ describe("A campaign's plan (integration)", () => {
   afterAll(() => t.app.close());
 
   /** A prepared workspace with 100 credits, the whole team (or only `roles`), and a campaign whose summary is `answer`. */
-  async function setUp(answer: string = planOf(TASKS), roles: string[] = ["strategist", "copywriter", "social", "designer"]) {
+  async function setUp(answer: string = planOf(TASKS)) {
     const a = await fx.account();
     await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 } } } });
     const now = t.clock.now();
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: 100, packs: 0, allowance: 100, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
     await prepareWorkspace(t, a.browser, workspaceId);
-    // Every workspace starts with the whole team: the others are let go.
-    for (const role of ["strategist", "copywriter", "social", "designer"].filter((each) => !roles.includes(each))) await a.browser.delete(`/v1/workspaces/${workspaceId}/team/roles/${role}`).expect(200);
     const { campaignId } = await startCampaign(a.browser, workspaceId, "Winter launch, push the gift sets");
     const campaign = `/v1/workspaces/${workspaceId}/campaigns/${campaignId}`;
     if (answer) await a.browser.put(`${campaign}/summary`, { summary: answer }).expect(200);
@@ -58,16 +56,15 @@ describe("A campaign's plan (integration)", () => {
   const balance = async (accountId: string) => (await t.prisma.creditBalance.findUniqueOrThrow({ where: { accountId } })).monthly;
 
   describe("asking the Strategist", () => {
-    it("writes a draft plan from the brief and the campaign, for the hired roles; nothing runs", async () => {
+    it("writes a draft plan from the brief and the campaign, for the roles a plan is for; nothing runs", async () => {
       const a = await setUp();
-      expect((await a.browser.get(a.plan).expect(200)).body.data).toEqual({ ...NONE, planning: "open" });
+      expect((await a.browser.get(a.plan).expect(200)).body.data).toEqual(NONE);
 
       const plan = (await a.browser.post(a.plan).expect(200)).body.data;
       const [page, banner, posts] = plan.tasks;
       const tote = await t.prisma.briefProduct.findFirstOrThrow();
       expect(plan).toEqual({
         status: "draft",
-        planning: "open",
         tasks: [
           { id: expect.any(String), role: "copywriter", what: "A landing page for the gift sets", products: [{ id: tote.id, name: "Classic tote" }], waitsForId: null, status: null, error: null, credits: 0 },
           { id: expect.any(String), role: "designer", what: "A banner for the page", products: [], waitsForId: page.id, status: null, error: null, credits: 0 },
@@ -95,18 +92,18 @@ describe("A campaign's plan (integration)", () => {
       expect(request!.maxOutputTokens).toBe(1_500);
     });
 
-    it("reads the chat's latest messages, and gives work only to the roles hired", async () => {
-      const a = await setUp(planOf([TASKS[0]]), ["strategist", "copywriter"]);
+    it("reads the chat's latest messages, and offers the roles a plan is for", async () => {
+      const a = await setUp(planOf([TASKS[0]]));
       const { conversationId } = (await a.browser.get(a.campaign).expect(200)).body.data;
       await a.browser.post(`/v1/workspaces/${a.workspaceId}/chat/conversations/${conversationId}/messages`, { content: "Keep it warm and short" }).expect(201);
       expect((await a.browser.post(a.plan).expect(200)).body.data.tasks).toMatchObject([{ role: "copywriter" }]);
       const turn = (t.app.get(TEXT_MODEL) as SimulatedTextModel).requests.at(-1)!.turns[1]!.content;
-      expect(turn).toContain("[Latest messages]\nBusiness: Keep it warm and short\n\n[Roles you may give work to]\ncopywriter\n\n");
+      expect(turn).toContain("[Latest messages]\nBusiness: Keep it warm and short\n\n[Roles you may give work to]\ncopywriter, social, designer\n\n");
     });
 
     it("asks once more when the answer is not a plan, then gives up; both are charged and nothing is saved", async () => {
-      // A task for a role that is not hired is not a valid plan.
-      const a = await setUp(planOf(TASKS), ["strategist", "copywriter"]);
+      // A task for a role that is never planned is not a valid plan.
+      const a = await setUp(planOf([{ ...TASKS[0]!, role: "product" }]));
       expect((await a.browser.post(a.plan).expect(422)).body.errorCode).toBe("plan_failed");
       expect(await t.prisma.aiCall.count({ where: { action: "team.plan" } })).toBe(2);
       expect(await t.prisma.campaignPlan.count()).toBe(0);
@@ -126,17 +123,8 @@ describe("A campaign's plan (integration)", () => {
       expect(await t.prisma.campaignPlan.count()).toBe(1);
     });
 
-    it("is refused before anything is sent without the team, the brief, credits or an open flag", async () => {
-      // The Strategist alone, or makers without the Strategist, cannot plan.
-      const a = await setUp(planOf(TASKS), []);
-      const role = (id: string) => `/v1/workspaces/${a.workspaceId}/team/roles/${id}`;
-      for (const hire of [[], ["strategist"], ["copywriter", "designer"]]) {
-        await t.prisma.teamRole.updateMany({ data: { hired: false } });
-        for (const id of hire) await a.browser.put(role(id)).expect(200);
-        expect((await a.browser.get(a.plan).expect(200)).body.data).toEqual({ ...NONE, planning: "needs_team" });
-        expect((await a.browser.post(a.plan).expect(409)).body.errorCode).toBe("plan_needs_team");
-      }
-      await a.browser.put(role("strategist")).expect(200);
+    it("is refused before anything is sent without the brief, credits or an open flag", async () => {
+      const a = await setUp();
       await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { monthly: 0 } });
       expect((await a.browser.post(a.plan).expect(403)).body.errorCode).toBe("credits_exhausted");
       await t.prisma.creditBalance.update({ where: { accountId: a.accountId }, data: { monthly: 100 } });
@@ -208,14 +196,10 @@ describe("A campaign's plan (integration)", () => {
       expect((await a.browser.get(`/v1/workspaces/${a.workspaceId}/campaigns`).expect(200)).body.data.campaigns[0].state).toBe("created");
     });
 
-    it("is refused when a task's role was let go since, and without a plan", async () => {
+    it("is refused without a plan", async () => {
       const a = await setUp();
       await a.browser.post(`${a.plan}/approve`).expect(404);
-      await a.browser.post(a.plan).expect(200);
-      await a.browser.delete(`/v1/workspaces/${a.workspaceId}/team/roles/designer`).expect(200);
-      expect((await a.browser.post(`${a.plan}/approve`).expect(409)).body.errorCode).toBe("plan_needs_team");
       expect(await t.prisma.campaignTask.count()).toBe(0);
-      expect((await a.browser.get(a.plan).expect(200)).body.data.status).toBe("draft");
     });
   });
 

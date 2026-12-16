@@ -13,7 +13,6 @@ import { Briefs } from "@/modules/core/brief/brief.module";
 import type { RoleChatDto, RoleChatExchangeDto, RoleChatMessageDto } from "./role-chat.dto";
 import { aboutCampaign, scopeOf, TALK_ACTION, TALK_MAX_TOKENS, TALK_SHOWN, talkSystemTurn, talkWindow } from "./role-chat-rules";
 import type { RoleId } from "./roles";
-import { Team } from "./team";
 import { RoleChatEvent } from "./team.events";
 
 /** One answer at a time per conversation; the lock outlives the longest answer. */
@@ -40,7 +39,6 @@ export class RoleChats {
     private readonly runner: AiRunner,
     private readonly briefs: Briefs,
     private readonly campaigns: Campaigns,
-    private readonly team: Team,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly logger: PinoLogger,
@@ -56,45 +54,56 @@ export class RoleChats {
   }
 
   /**
-   * Asks a role and waits for its answer. Refused before anything is charged with
-   * `role_not_hired`, `brief_incomplete`, `not_found` (the campaign), `chat_reply_running`,
+   * Asks a role. Answers once the answer may start: `run` then writes it, handing each piece to
+   * `onText` as it comes, and gives the saved exchange, or null when no answer came (logged; the
+   * caller says `ai_unavailable`). Aborting `signal` stops the writing. Refused before anything is charged with
+   * `brief_incomplete`, `not_found` (the campaign), `chat_reply_running`,
    * `plan_required`, `credits_exhausted` or `ai_unavailable`. The question and the answer are
    * saved together: when no answer comes, nothing is saved and the person can ask again.
    */
-  async ask(caller: Membership, role: RoleId, campaignId: string | null, content: string): Promise<RoleChatExchangeDto> {
+  async ask(caller: Membership, role: RoleId, campaignId: string | null, content: string): Promise<{ run: (signal: AbortSignal, onText: (text: string) => void) => Promise<RoleChatExchangeDto | null> }> {
     const workspaceId = caller.workspaceId!;
     const scope = scopeOf(campaignId);
-    if (!(await this.team.hired(workspaceId)).includes(role)) throw new AppException(ErrorCode.role_not_hired, HttpStatus.CONFLICT, "The role was let go");
     // Throws `brief_incomplete`: every answer starts from the brief.
     const brief = await this.briefs.compiled(workspaceId);
     const campaign = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, 0) : null;
     const lock = `role-chat:${workspaceId}:${role}:${scope}`;
     if ((await this.redis.set(lock, "1", "PX", ANSWER_LOCK_MS, "NX")) !== "OK") throw new AppException(ErrorCode.chat_reply_running, HttpStatus.CONFLICT, "An answer is already being written");
+    const release = () => this.redis.del(lock);
+    let started: Awaited<ReturnType<AiRunner["start"]>>;
     try {
       const latest = await this.prisma.roleChatMessage.findMany({ where: { chat: { workspaceId, role, scope } }, orderBy: { createdAt: "desc" }, take: TALK_SHOWN, select: { role: true, content: true } });
       const turns: TextTurn[] = [talkSystemTurn(role, brief, `${MAKES_NOTE}\n${CHOICES_NOTE}`), ...(campaign ? [aboutCampaign(campaign.goal, campaign.summary)] : []), ...talkWindow(latest), { role: "user", content }];
       // People come back to a conversation within the hour, so its system turn is worth keeping in the provider's cache.
-      const started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: TALK_ACTION, turns, maxOutputTokens: TALK_MAX_TOKENS, cache: "1h" });
-      const outcome = await started.run(new AbortController().signal, () => undefined);
-      if (campaignId) await this.campaigns.charged(campaignId, outcome.credits);
-      const text = outcome.text.trim();
-      const base = { accountId: caller.accountId, workspaceId, role, about: campaignId ? "campaign" : "general", credits: outcome.credits };
-      if (outcome.status !== "complete" || text === "") {
-        this.logger.warn({ event: RoleChatEvent.failed, ...base, errorCode: outcome.errorCode ?? "empty" }, "Role gave no answer");
-        throw new AppException(ErrorCode.ai_unavailable, HttpStatus.SERVICE_UNAVAILABLE, "The role gave no answer");
-      }
-      const now = this.clock.now();
-      const saved = await this.prisma.$transaction(async (tx) => {
-        const chat = await tx.roleChat.upsert({ where: { workspaceId_role_scope: { workspaceId, role, scope } }, create: { workspaceId, role, scope, campaignId, createdAt: now, updatedAt: now }, update: { updatedAt: now }, select: { id: true } });
-        const message = await tx.roleChatMessage.create({ data: { chatId: chat.id, role: "user", content, createdAt: now }, select: messageSelect });
-        // A millisecond later, so the answer always reads after its question.
-        const reply = await tx.roleChatMessage.create({ data: { chatId: chat.id, role: "assistant", content: text, credits: outcome.credits, createdAt: new Date(now.getTime() + 1) }, select: messageSelect });
-        return { message: toMessage(message), reply: toMessage(reply) };
-      });
-      this.logger.info({ event: RoleChatEvent.answered, ...base }, "Role answered");
-      return saved;
-    } finally {
-      await this.redis.del(lock);
+      started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: TALK_ACTION, turns, maxOutputTokens: TALK_MAX_TOKENS, cache: "1h" });
+    } catch (error) {
+      await release();
+      throw error;
     }
+    const run = async (signal: AbortSignal, onText: (text: string) => void): Promise<RoleChatExchangeDto | null> => {
+      try {
+        const outcome = await started.run(signal, onText);
+        if (campaignId) await this.campaigns.charged(campaignId, outcome.credits);
+        const text = outcome.text.trim();
+        const base = { accountId: caller.accountId, workspaceId, role, about: campaignId ? "campaign" : "general", credits: outcome.credits };
+        if (outcome.status !== "complete" || text === "") {
+          this.logger.warn({ event: RoleChatEvent.failed, ...base, errorCode: outcome.errorCode ?? (outcome.status === "complete" ? "empty" : outcome.status) }, "Role gave no answer");
+          return null;
+        }
+        const now = this.clock.now();
+        const saved = await this.prisma.$transaction(async (tx) => {
+          const chat = await tx.roleChat.upsert({ where: { workspaceId_role_scope: { workspaceId, role, scope } }, create: { workspaceId, role, scope, campaignId, createdAt: now, updatedAt: now }, update: { updatedAt: now }, select: { id: true } });
+          const message = await tx.roleChatMessage.create({ data: { chatId: chat.id, role: "user", content, createdAt: now }, select: messageSelect });
+          // A millisecond later, so the answer always reads after its question.
+          const reply = await tx.roleChatMessage.create({ data: { chatId: chat.id, role: "assistant", content: text, credits: outcome.credits, createdAt: new Date(now.getTime() + 1) }, select: messageSelect });
+          return { message: toMessage(message), reply: toMessage(reply) };
+        });
+        this.logger.info({ event: RoleChatEvent.answered, ...base }, "Role answered");
+        return saved;
+      } finally {
+        await release();
+      }
+    };
+    return { run };
   }
 }

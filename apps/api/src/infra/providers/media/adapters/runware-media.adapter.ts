@@ -108,6 +108,50 @@ interface RunwareProfile {
   prompt: boolean;
   sized: boolean;
   formats: string[];
+  /** 3D: it takes a seed. */
+  seed: boolean;
+  /** 3D: the settings of its cheapest file and of its detailed one (detailsOf). */
+  preview: Record<string, unknown>;
+  full: Record<string, unknown>;
+}
+
+/** A seed every 3D model that has one takes: the narrowest range among them starts at 1 and ends at 65535. */
+const SEED_MAX = 65_535;
+
+/**
+ * The settings that make a 3D model's cheapest file (`preview`) and its detailed one (`full`),
+ * from what its schema offers. Each vendor names these differently: a switch for textures or for
+ * geometry alone, a kind of run, real-looking materials, named qualities, a resolution, a texture
+ * size. A setting the model lacks is left out, so a model with none makes the same file for both.
+ * Textures stop at 4K and qualities at the tier below the top: the tiers above multiply the price.
+ */
+function detailsOf(settings: Record<string, SchemaNode>): Pick<RunwareProfile, "preview" | "full"> {
+  const preview: Record<string, unknown> = {};
+  const full: Record<string, unknown> = {};
+  const isSwitch = (name: string) => settings[name]?.type === "boolean";
+  const choices = (name: string): unknown[] => (Array.isArray(settings[name]?.enum) ? (settings[name].enum as unknown[]) : (settings[name]?.oneOf ?? []).map((option) => option.const));
+  const numbers = (name: string) => choices(name).map(Number).filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
+  if (isSwitch("texture")) [preview.texture, full.texture] = [false, true];
+  if (isSwitch("geometryOnly")) [preview.geometryOnly, full.geometryOnly] = [true, false];
+  if (choices("generateType").includes("Geometry") && choices("generateType").includes("Normal")) [preview.generateType, full.generateType] = ["Geometry", "Normal"];
+  if (isSwitch("pbr")) [preview.pbr, full.pbr] = [false, true];
+  for (const name of ["geometryQuality", "textureQuality"]) {
+    const low = ["low", "fast", "standard"].find((word) => choices(name).includes(word));
+    const high = ["detailed", "high"].find((word) => choices(name).includes(word));
+    if (low !== undefined) preview[name] = low;
+    if (high !== undefined) full[name] = high;
+  }
+  const sizes = numbers("resolution");
+  if (sizes.length > 1) {
+    // Sent as the schema writes them (numbers, or their text).
+    const written = (value: number) => choices("resolution").find((choice) => Number(choice) === value);
+    [preview.resolution, full.resolution] = [written(sizes[0]!), written(sizes.at(-1)!)];
+  }
+  const texture = settings.textureSize;
+  const sides = numbers("textureSize");
+  if (sides.length > 0) full.textureSize = choices("textureSize").find((choice) => Number(choice) === (sides.filter((side) => side <= 4096).at(-1) ?? sides[0]!));
+  else if (typeof texture?.minimum === "number" && typeof texture.maximum === "number") [preview.textureSize, full.textureSize] = [texture.minimum, Math.min(4096, texture.maximum)];
+  return { preview, full };
 }
 
 const FORMAT: Record<ImageFormat, string> = { png: "PNG", jpeg: "JPG", webp: "WEBP" };
@@ -170,12 +214,14 @@ export class RunwareMediaModel implements MediaProvider {
     if (request.inputs?.length && profile.inputs === null) throw refused(MediaOperation.model3d, "inputs");
     if (!request.inputs?.length && !(profile.prompt && request.prompt)) throw refused(MediaOperation.model3d, "nothing_to_make");
     const pictures = (request.inputs ?? []).map(dataUri);
+    const settings = { ...(request.detail ? profile[request.detail] : {}), ...(profile.pbr && request.materials ? { pbr: true } : {}) };
     const task = {
       taskType: TASK_TYPE.model3d,
       model: request.model,
       ...(profile.prompt && request.prompt ? { positivePrompt: request.prompt } : {}),
       ...(pictures.length && profile.inputs ? { inputs: profile.inputs === "image" ? { image: pictures[0] } : { [profile.inputs]: pictures } } : {}),
-      ...(profile.pbr && request.materials ? { settings: { pbr: true } } : {}),
+      ...(profile.seed && request.seed !== undefined ? { seed: 1 + (Math.abs(Math.trunc(request.seed)) % SEED_MAX) } : {}),
+      ...(Object.keys(settings).length > 0 ? { settings } : {}),
       outputFormat: "GLB",
     };
     return this.generate("model3d", task, "glb", request.signal);
@@ -322,7 +368,7 @@ export class RunwareMediaModel implements MediaProvider {
       const side = (name: "width" | "height") => fields[name];
       const number = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null);
       const [min, max, step] = [number(side("width")?.minimum), number(side("width")?.maximum), number(side("width")?.multipleOf)];
-      const profile: RunwareProfile = { kind, inputs: field, quality: qualities.length > 0, pbr: settings.pbr?.type === "boolean", prompt: "positivePrompt" in fields, sized: "width" in fields && "height" in fields, formats };
+      const profile: RunwareProfile = { kind, inputs: field, quality: qualities.length > 0, pbr: settings.pbr?.type === "boolean", prompt: "positivePrompt" in fields, sized: "width" in fields && "height" in fields, formats, seed: kind === "model3d" && "seed" in fields, ...(kind === "model3d" ? detailsOf(settings) : { preview: {}, full: {} }) };
       return {
         model,
         kind,
@@ -380,8 +426,11 @@ function profileOf(profile: MediaProfile, kind: MediaKind): RunwareProfile {
   if (profile.kind !== kind || !(inputs === null || inputs === "referenceImages" || inputs === "images" || inputs === "image") || !Array.isArray(profile.formats)) {
     throw refused(OPERATION[kind], "profile");
   }
-  return { kind, inputs, quality: profile.quality === true, pbr: profile.pbr === true, prompt: profile.prompt === true, sized: profile.sized === true, formats: profile.formats.filter((value): value is string => typeof value === "string") };
+  return { kind, inputs, quality: profile.quality === true, pbr: profile.pbr === true, prompt: profile.prompt === true, sized: profile.sized === true, formats: profile.formats.filter((value): value is string => typeof value === "string"), seed: profile.seed === true, preview: settingsOf(profile.preview), full: settingsOf(profile.full) };
 }
+
+/** A kept profile's settings; one kept before they were read has none. */
+const settingsOf = (value: unknown): Record<string, unknown> => (value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
 /**
  * The model's price list (reference/models-api.md, Pricing). Listed rates per file, per picture sent

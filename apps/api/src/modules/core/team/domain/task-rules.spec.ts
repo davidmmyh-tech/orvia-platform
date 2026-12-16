@@ -25,7 +25,7 @@ describe("task rules", () => {
   it("pauses on what can end by itself, and fails on the rest", () => {
     expect(["credits_exhausted", "plan_required", "ai_unavailable", "ai_media_closed", "brief_incomplete"].every(isPauseCode)).toBe(true);
     expect(isPauseCode("validation_failed")).toBe(false);
-    expect(isPauseCode("role_not_hired")).toBe(false);
+    expect(isPauseCode("photo_missing")).toBe(false);
   });
 
   it("calls a task stuck only while it works, past the limit", () => {

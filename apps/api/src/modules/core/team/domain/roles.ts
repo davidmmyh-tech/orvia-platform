@@ -7,9 +7,10 @@
 import { MAKES_NOTE } from "@/modules/core/ai/ai.module";
 import { PICTURE_NOTE } from "./design-rules";
 import { POSTS_NOTE } from "./post-rules";
+import { SHOTS_NOTE } from "./product-rules";
 
 /** In the order they are shown. */
-export const ROLE_IDS = ["strategist", "copywriter", "social", "designer"] as const;
+export const ROLE_IDS = ["strategist", "copywriter", "social", "designer", "product"] as const;
 export type RoleId = (typeof ROLE_IDS)[number];
 
 export const isRoleId = (value: string): value is RoleId => (ROLE_IDS as readonly string[]).includes(value);
@@ -20,6 +21,8 @@ export type RoleOutput = "plan" | "text" | "media";
 export interface Role {
   id: RoleId;
   output: RoleOutput;
+  /** A plan may give it tasks. False: it works only when a person asks it directly (the Product designer). */
+  inPlans: boolean;
   /** The most tokens one of its tasks may write: what its hold covers. */
   maxOutputTokens: number;
   /** Said to the model after the workspace's brief. Fixed text, so calls of the same role share a cache entry. */
@@ -34,7 +37,7 @@ const SHARED = [
   MAKES_NOTE,
 ].join("\n");
 
-const role = (id: RoleId, output: RoleOutput, maxOutputTokens: number, own: string): Role => ({ id, output, maxOutputTokens, instructions: `${own}\n${SHARED}` });
+const role = (id: RoleId, output: RoleOutput, maxOutputTokens: number, own: string, inPlans = true): Role => ({ id, output, inPlans, maxOutputTokens, instructions: `${own}\n${SHARED}` });
 
 export const ROLES: Record<RoleId, Role> = {
   strategist: role("strategist", "plan", 1_500, "You are the Strategist of this business's marketing team. You turn a campaign's goal into a short plan: the few pieces of work that reach it, in the order they are needed, each for one role of the team."),
@@ -43,4 +46,6 @@ export const ROLES: Record<RoleId, Role> = {
   social: role("social", "text", 4_000, "You are the Social manager of this business's marketing team. You write and plan posts for the channels in the brief: the caption, a call to action and, when asked, when to post. You do not post anything.\n" + POSTS_NOTE),
   // Room for a full set of picture descriptions.
   designer: role("designer", "media", 2_000, "You are the Designer of this business's marketing team. You make the pictures a task asks for, by describing each one for an image model.\n" + PICTURE_NOTE),
+  // Asked directly, from a photo of the product (decided 2026-12-15): product shots, written here; a 3D model is made from the photo alone.
+  product: role("product", "media", 1_200, "You are the Product designer of this business's marketing team. You make product shots: pictures of one product, from a photo of it, in the setting the task asks for.\n" + SHOTS_NOTE, false),
 };

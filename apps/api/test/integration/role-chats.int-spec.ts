@@ -6,6 +6,15 @@ import { createTestApp, newBrowser, type TestApp } from "./helpers";
 /** The simulated text model costs a micro-dollar a token. One credit covers $0.0001. */
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
 
+/** The server-sent events of an answer: the pieces of its text, then what was saved. */
+function answerOf(text: string) {
+  const events = text
+    .split("\n\n")
+    .filter((block) => block.trim())
+    .map((block) => ({ event: /^event: (.+)$/m.exec(block)?.[1] ?? "", data: JSON.parse(/^data: (.+)$/m.exec(block)?.[1] ?? "{}") }));
+  return { events, written: events.filter((e) => e.event === "text").map((e) => e.data.text as string).join(""), done: events.find((e) => e.event === "done")?.data };
+}
+
 /** docs/features/team-roles.md, Talking to a role */
 describe("Working with one role alone (integration)", () => {
   let t: TestApp;
@@ -46,7 +55,14 @@ describe("Working with one role alone (integration)", () => {
       expect((await a.browser.get(`${a.role("social")}/chat`).expect(200)).body.data).toEqual({ messages: [] });
       const before = await balance(a.accountId);
 
-      const first = (await a.browser.post(`${a.role("social")}/chat`, { content: "  What would you post first?  " }).expect(200)).body.data;
+      const asked = await a.browser.post(`${a.role("social")}/chat`, { content: "  What would you post first?  " }).expect(200);
+      // The answer comes as it is written, then once more as saved.
+      expect(asked.headers["content-type"]).toContain("text/event-stream");
+      const answer = answerOf(asked.text);
+      expect(answer.events.at(-1)!.event).toBe("done");
+      expect(answer.events.filter((e) => e.event === "text").length).toBeGreaterThan(0);
+      expect(answer.written).toBe("Test reply: What would you post first?");
+      const first = answer.done;
       // The simulated model repeats the last thing it was asked.
       expect(first.message).toMatchObject({ role: "user", content: "What would you post first?", credits: null });
       expect(first.reply).toMatchObject({ role: "assistant", content: "Test reply: What would you post first?" });
@@ -78,10 +94,24 @@ describe("Working with one role alone (integration)", () => {
       expect(await t.prisma.roleChat.count()).toBe(1);
     });
 
+    it("when no answer comes the stream says so, nothing is saved, and the question can be asked again", async () => {
+      const a = await setUp();
+      // The simulated model fails before any text.
+      const failed = answerOf((await a.browser.post(`${a.role("social")}/chat`, { content: "Hello +unavailable" }).expect(200)).text);
+      expect(failed.events).toEqual([{ event: "failed", data: { errorCode: "ai_unavailable" } }]);
+      expect(await t.prisma.roleChatMessage.count()).toBe(0);
+      // And one that breaks after its first word: the pieces came, the answer did not.
+      const broken = answerOf((await a.browser.post(`${a.role("social")}/chat`, { content: "Hello +break" }).expect(200)).text);
+      expect(broken.events.at(-1)).toEqual({ event: "failed", data: { errorCode: "ai_unavailable" } });
+      expect(await t.prisma.roleChatMessage.count()).toBe(0);
+      // The conversation is free again.
+      expect(answerOf((await a.browser.post(`${a.role("social")}/chat`, { content: "Hello" }).expect(200)).text).done.reply.content).toBe("Test reply: Hello");
+    });
+
     it("a conversation about a campaign is its own, is charged to the campaign, and goes with it", async () => {
       const a = await setUp();
       await a.browser.post(`${a.role("copywriter")}/chat`, { content: "A general question" }).expect(200);
-      const about = (await a.browser.post(`${a.role("copywriter")}/chat`, { content: "A headline for this one?", campaignId: a.campaignId }).expect(200)).body.data;
+      const about = answerOf((await a.browser.post(`${a.role("copywriter")}/chat`, { content: "A headline for this one?", campaignId: a.campaignId }).expect(200)).text).done;
       expect(about.reply.content).toBe("Test reply: A headline for this one?");
 
       expect((await a.browser.get(`${a.role("copywriter")}/chat`).expect(200)).body.data.messages).toHaveLength(2);
@@ -94,15 +124,9 @@ describe("Working with one role alone (integration)", () => {
       expect(await t.prisma.roleChatMessage.count()).toBe(2);
     });
 
-    it("refuses a role that was let go, an unprepared workspace, another workspace's campaign and a bad message, and saves nothing", async () => {
+    it("refuses an unprepared workspace, another workspace's campaign and a bad message, and saves nothing", async () => {
       const a = await setUp();
       const other = await setUp("owner-2@example.test");
-      await a.browser.delete(a.role("designer")).expect(200);
-      const letGo = await a.browser.post(`${a.role("designer")}/chat`, { content: "Hello" }).expect(409);
-      expect(letGo.body.errorCode).toBe("role_not_hired");
-      // What was said before stays readable.
-      await a.browser.get(`${a.role("designer")}/chat`).expect(200);
-
       await a.browser.post(`${a.role("social")}/chat`, { content: "Hello", campaignId: other.campaignId }).expect(404);
       await a.browser.get(`${a.role("social")}/chat?campaignId=${other.campaignId}`).expect(404);
       await a.browser.get(`${a.role("social")}/chat?campaignId=nope`).expect(400);

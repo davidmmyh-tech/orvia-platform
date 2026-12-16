@@ -10,7 +10,7 @@ describe("role chat rules", () => {
       expect(turn.content.endsWith("\n\n[Brief]\nA soap shop")).toBe(true);
       expect(turn.content).toContain("Your specialty is");
       // Every other role is named as someone else's work.
-      expect(turn.content.match(/the (Strategist|Copywriter|Social manager|Designer) \(/g)).toHaveLength(ROLE_IDS.length - 1);
+      expect(turn.content.match(/the (Strategist|Copywriter|Social manager|Designer|Product designer) \(/g)).toHaveLength(ROLE_IDS.length - 1);
     }
     expect(talkSystemTurn("designer", "b", "n").content).toContain("You are the Designer");
     expect(talkSystemTurn("designer", "b", "n").content).not.toContain("the Designer (");

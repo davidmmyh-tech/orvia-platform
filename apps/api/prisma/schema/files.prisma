@@ -68,6 +68,8 @@ model WorkspaceFile {
   /// A file the team made and nobody saved yet: deleted after this, and not counted in storage
   /// until it is saved. Null: kept. A thumbnail carries its file's date.
   expiresAt    DateTime?           @map("expires_at")
+  /// A made file that is a step on the way to a result (a 3D model's preview, the product cut out of a photo): never listed among the workspace's files and never saved; it goes on its date.
+  working      Boolean             @default(false)
 
   workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   parent     WorkspaceFile?  @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)

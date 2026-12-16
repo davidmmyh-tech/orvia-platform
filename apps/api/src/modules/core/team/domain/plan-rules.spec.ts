@@ -1,4 +1,4 @@
-import { canPlan, makersAmong, parsePlan, PLAN_MAX_TASKS, planRequest, planSystemTurn, startingStatus, TASK_WHAT_MAX, withoutLine, withWhat } from "./plan-rules";
+import { parsePlan, PLAN_MAKERS, PLAN_MAX_TASKS, planRequest, planSystemTurn, startingStatus, TASK_WHAT_MAX, withoutLine, withWhat } from "./plan-rules";
 
 const products = [
   { id: "p1", name: "Classic tote" },
@@ -12,12 +12,8 @@ const answer = (tasks: unknown) => JSON.stringify({ tasks });
 const parse = (text: string, makers: Parameters<typeof parsePlan>[1] = ["copywriter", "social", "designer"]) => parsePlan(text, makers, products, ids());
 
 describe("who a plan is for", () => {
-  it("gives work to every hired role but the Strategist, and needs the Strategist and one of them", () => {
-    expect(makersAmong(["strategist", "copywriter", "designer"])).toEqual(["copywriter", "designer"]);
-    expect(canPlan(["strategist", "social"])).toBe(true);
-    expect(canPlan(["strategist"])).toBe(false);
-    expect(canPlan(["copywriter", "designer"])).toBe(false);
-    expect(canPlan([])).toBe(false);
+  it("gives work to every role but the Strategist, who plans, and the one asked directly", () => {
+    expect(PLAN_MAKERS).toEqual(["copywriter", "social", "designer"]);
   });
 });
 
@@ -57,7 +53,7 @@ describe("parsePlan", () => {
     expect(parse(answer(Array.from({ length: PLAN_MAX_TASKS }, () => task)))).toHaveLength(PLAN_MAX_TASKS);
     expect(parse(answer([{ ...task, what: " " }]))).toBeNull();
     expect(parse(answer([{ ...task, what: "x".repeat(TASK_WHAT_MAX + 1) }]))).toBeNull();
-    // Only the roles offered: not the Strategist, not one that is not hired, not one that does not exist.
+    // Only the roles offered: not the Strategist, not one left out, not one that does not exist.
     expect(parse(answer([{ ...task, role: "strategist" }]))).toBeNull();
     expect(parse(answer([{ ...task, role: "designer" }]), ["copywriter"])).toBeNull();
     expect(parse(answer([{ ...task, role: "analyst" }]))).toBeNull();

@@ -1,0 +1,52 @@
+import { Body, Controller, Get, HttpStatus, Post } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ErrorResponse } from "@/common/errors/error-response";
+import { ApiDataResponse } from "@/common/responses/api-data-response";
+import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
+import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { AskProductDto, ProductOptionsDto, ProductWork, TaskWorkDto, Team } from "@/modules/core/team/team.module";
+
+const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
+
+/**
+ * Asking the Product designer for work (docs/features/team-roles.md, The Product designer):
+ * product shots, or a 3D model, from photos of the product or a description. No plan gives this
+ * role work: a person asks here. Anyone who can open the workspace.
+ */
+@ApiTags("team")
+@ApiCookieAuth("orvia_customer_session")
+@ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
+@ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
+@ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: a workspace the caller cannot open." })
+@Controller("workspaces/:workspaceId/team/product-work")
+export class ProductController {
+  constructor(
+    private readonly team: Team,
+    private readonly work: ProductWork,
+  ) {}
+
+  @Get("options")
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "productWork_options", summary: "What the Product designer can be asked for now", description: "Whether shots and 3D models can be made now, and how many photos of the product the models in use take (staff choose the models). The page offers no more photos than this." })
+  @ApiDataResponse(ProductOptionsDto)
+  async options(): Promise<ProductOptionsDto> {
+    await this.team.assertOpen();
+    return this.work.options();
+  }
+
+  @Post()
+  @WorkspaceAccess("member")
+  @ApiOperation({
+    operationId: "productWork_ask",
+    summary: "Ask the Product designer for shots or a 3D model",
+    description:
+      "Queues a task of no campaign; the worker makes it, and it is read and reviewed like any task (`task_get`, `roleOutputs_list`). Shots: a small set of pictures of the product in the setting the note describes, reviewed like the Designer's pictures. A 3D model: a cheap preview first (`draft.preview`); approving the preview (`task_approve`) makes the full model, and approving that keeps it. Credits are held when each is made, not here: with none left the task waits (`error`).",
+  })
+  @ApiDataResponse(TaskWorkDto, { status: HttpStatus.CREATED })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`role_not_hired`: the Product designer was let go." })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: shots with no photo or no note, a 3D model with neither photos nor a note (`isNotEmpty`), more than six photos (`arrayMaxSize`), or a file that is not a picture of this workspace (`fileIds`, `exists`)." })
+  async ask(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: AskProductDto): Promise<TaskWorkDto> {
+    await this.team.assertOpen();
+    return this.work.ask(caller.workspaceId!, user.id, { make: body.make, fileIds: body.fileIds ?? [], note: body.note ?? "" });
+  }
+}

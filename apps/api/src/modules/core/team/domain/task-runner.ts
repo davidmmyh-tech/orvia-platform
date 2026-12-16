@@ -8,15 +8,17 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import { AiRunner, Campaigns, MediaRunner } from "@/modules/core/ai/ai.module";
+import type { MediaInput } from "@/infra/providers/media/media.port";
 import { Briefs } from "@/modules/core/brief/brief.module";
+import { Files } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, postsForDesign, type SplitPicture, splitPictures } from "./design-rules";
+import { DESIGN_FORMAT_DEFAULT, DESIGN_FORMATS, type DesignFormat, joinPictures, postsForDesign, redonePicture, type SplitPicture, splitPictures } from "./design-rules";
 import { splitPosts } from "./post-rules";
 import { Posts } from "./posts";
+import { cleanPrompt, conceptPrompt, isProductPhotoType, PRODUCT_CONCEPT_ACTION, PRODUCT_MODEL_ACTION, PRODUCT_PREVIEW_ACTION, PRODUCT_SHOT_ACTION, PRODUCT_SHOTS_MAX } from "./product-rules";
 import { isRoleId, ROLES } from "./roles";
 import { DESIGN_ACTION, isPauseCode, TASK_ACTION, TASK_PAUSE_MINUTES, type TaskError, taskRequest, taskSystemTurn } from "./task-rules";
 import { Tasks } from "./tasks";
-import { Team } from "./team";
 import { TaskEvent } from "./team.events";
 
 /** One run per workspace at a time, on every worker; renewed before each task, and gone by itself if the worker dies. */
@@ -29,13 +31,15 @@ const SWEEP_WORKSPACES = 200;
 /** A waiting task whose time has come: what it waited for is approved, or is gone. */
 const READY: Prisma.CampaignTaskWhereInput = { status: "waiting", OR: [{ waitsForId: null }, { waitsFor: { status: "approved" } }] };
 
-const taskSelect = { id: true, workspaceId: true, campaignId: true, role: true, what: true, productIds: true, waitsForId: true, changeNote: true, plan: { select: { approvedById: true } }, workspace: { select: { accountId: true } } } as const;
+const taskSelect = { id: true, workspaceId: true, campaignId: true, role: true, what: true, productIds: true, waitsForId: true, changeNote: true, changePicture: true, make: true, sourceFileIds: true, cleanFileIds: true, seed: true, full: true, askedById: true, plan: { select: { approvedById: true } }, workspace: { select: { accountId: true } } } as const;
 type Task = Prisma.CampaignTaskGetPayload<{ select: typeof taskSelect }>;
 
-/** What a task made: its text and, for the Designer, the set of pictures drawn from it. */
+/** What a task made: its text and, for the Designer and the Product designer's shots, the set of pictures drawn from it; or a 3D model. */
 interface Made {
   text: string;
   pictures: Array<SplitPicture & { fileId: string }>;
+  /** The 3D model made, a workspace file; and whether it is the cheap preview. */
+  model?: { fileId: string; preview: boolean };
 }
 
 /** The task cannot be made, and trying again as it is would not help. */
@@ -47,7 +51,8 @@ class TaskStop extends Error {
 
 /**
  * Runs tasks into drafts (docs/features/plan-and-tasks.md), in the worker: one at a time per
- * workspace, each one AI action by its role (for the Designer, the prompt and then the picture).
+ * workspace, each one AI action by its role (for the Designer and the Product designer's shots,
+ * the prompt and then each picture; for a 3D model, the model alone).
  * A task is taken by one run only, so a job run twice makes nothing twice. Credits are held by
  * the runners before a model is called. Never logs a task's or a draft's text.
  */
@@ -57,11 +62,11 @@ export class TaskRunner {
     private readonly prisma: PrismaService,
     private readonly tasks: Tasks,
     private readonly posts: Posts,
-    private readonly team: Team,
     private readonly campaigns: Campaigns,
     private readonly briefs: Briefs,
     private readonly runner: AiRunner,
     private readonly media: MediaRunner,
+    private readonly files: Files,
     private readonly flags: FeatureFlags,
     private readonly clock: Clock,
     @Inject(REDIS) private readonly redis: Redis,
@@ -148,11 +153,11 @@ export class TaskRunner {
     const version = await this.prisma.$transaction(async (tx) => {
       if ((await end(tx, "in_review", null)).count === 0) return null;
       // The changes asked for are in this draft now.
-      await tx.campaignTask.updateMany({ where: { id: task.id, changeNote: { not: null } }, data: { changeNote: null } });
+      await tx.campaignTask.updateMany({ where: { id: task.id, changeNote: { not: null } }, data: { changeNote: null, changePicture: null } });
       const last = await tx.taskDraft.aggregate({ where: { taskId: task.id }, _max: { version: true } });
       const next = (last._max.version ?? 0) + 1;
       const now = this.clock.now();
-      const saved = await tx.taskDraft.create({ data: { taskId: task.id, workspaceId: task.workspaceId, version: next, text: draft.text, fileId: draft.pictures[0]?.fileId ?? null, credits: spent.credits, createdAt: now }, select: { id: true } });
+      const saved = await tx.taskDraft.create({ data: { taskId: task.id, workspaceId: task.workspaceId, version: next, text: draft.text, fileId: draft.pictures[0]?.fileId ?? draft.model?.fileId ?? null, preview: draft.model?.preview ?? false, credits: spent.credits, createdAt: now }, select: { id: true } });
       if (draft.pictures.length > 0) await tx.taskDraftPicture.createMany({ data: draft.pictures.map((picture, position) => ({ draftId: saved.id, workspaceId: task.workspaceId, position, format: picture.format, forPosts: picture.forPosts, prompt: picture.prompt, fileId: picture.fileId, createdAt: now })) });
       return next;
     });
@@ -164,32 +169,43 @@ export class TaskRunner {
     return true;
   }
 
-  /** The role's work: a text, and for the Designer the set of pictures made from it. Null when a model gave nothing usable. */
+  /** The role's work: a text, and for the Designer and the Product designer the pictures made from it, or a 3D model. Null when a model gave nothing usable. */
   private async make(task: Task, spent: { credits: number }): Promise<Made | null> {
     const { workspaceId, campaignId } = task;
     const accountId = task.workspace.accountId;
     const role = task.role;
-    if (!isRoleId(role) || !(await this.team.hired(workspaceId)).includes(role)) throw new TaskStop("role_not_hired");
+    // A role that no longer exists in code.
+    if (!isRoleId(role)) throw new TaskStop("failed");
+    // Files made are kept under the person who approved the plan, or who asked directly.
+    const who = { accountId, workspaceId, userId: task.plan?.approvedById ?? task.askedById };
+    const charge = async (credits: number) => {
+      spent.credits += credits;
+      if (campaignId) await this.campaigns.charged(campaignId, credits);
+    };
+    if (task.make === "model3d") return this.model(task, who, charge);
+    // Asked of the Product designer: every shot is made from the product's photos, as many as the image model takes.
+    const photos = task.make ? (await this.photosOf(workspaceId, task.sourceFileIds)).slice(0, Math.max(1, (await this.media.limits("image"))?.maxInputs ?? 1)) : null;
     // Throws `brief_incomplete`: the task waits for the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
-    const context = await this.campaigns.forPlanning(workspaceId, campaignId, 0);
+    const context = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, 0) : null;
     const startFrom = task.waitsForId ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.waitsForId }, orderBy: { version: "desc" }, select: { text: true, task: { select: { role: true } } } }) : null;
     // The Designer after the Social manager makes a picture for each post: it is given the posts, numbered as they are stored.
     const posts = role === "designer" && startFrom?.task.role === "social" ? postsForDesign(splitPosts(startFrom.text)) : null;
-    const last = task.changeNote ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { text: true } }) : null;
-    const redo = last && task.changeNote ? { draft: last.text, note: task.changeNote } : null;
-    const charge = async (credits: number) => {
-      spent.credits += credits;
-      await this.campaigns.charged(campaignId, credits);
-    };
+    const last = task.changeNote ? await this.prisma.taskDraft.findFirst({ where: { taskId: task.id }, orderBy: { version: "desc" }, select: { text: true, pictures: { orderBy: { position: "asc" }, select: { format: true, forPosts: true, prompt: true, fileId: true } } } }) : null;
+    // Changes for one picture of the set: only it is written and drawn again.
+    const one = last && task.changePicture ? (last.pictures[task.changePicture - 1] ?? null) : null;
+    const redo = last && task.changeNote ? (one ? { draft: one.prompt, note: task.changeNote, picture: task.changePicture } : { draft: last.text, note: task.changeNote }) : null;
+    // The writer is shown the photo when the model in use reads pictures; the image model is given it either way.
+    const shown = photos && (await this.runner.readsImages()) === true ? photos.map((photo) => photo.bytes) : [];
 
     const started = await this.runner.start({
       accountId,
       workspaceId,
       action: TASK_ACTION,
-      turns: [taskSystemTurn(role, brief), taskRequest({ goal: context.goal, summary: context.summary, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, redo })],
+      turns: [taskSystemTurn(role, brief), taskRequest({ goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos !== null, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, redo })],
       maxOutputTokens: ROLES[role].maxOutputTokens,
       cache: "1h",
+      ...(shown.length > 0 ? { images: shown } : {}),
     });
     const written = await started.run(new AbortController().signal, () => undefined);
     await charge(written.credits);
@@ -197,10 +213,22 @@ export class TaskRunner {
     if (written.status !== "complete" || text === "") return null;
     if (ROLES[role].output !== "media") return { text, pictures: [] };
 
+    if (last && one) {
+      const again = redonePicture(one, text);
+      if (!again) return null;
+      const drawn = await this.draw(who, again, photos);
+      await charge(drawn.credits);
+      if (!drawn.file) return null;
+      // The rest of the set is kept: the same pictures, in the new draft. One whose file is gone is left out.
+      const kept = last.pictures.map((picture, index) => (index === task.changePicture! - 1 ? { ...again, fileId: drawn.file!.id } : picture)).filter((picture): picture is Made["pictures"][number] => picture.fileId !== null);
+      return { text: joinPictures(kept), pictures: kept };
+    }
+
     const pictures: Made["pictures"] = [];
-    for (const picture of splitPictures(text)) {
+    // An ask for product shots is a small set.
+    for (const picture of splitPictures(text).slice(0, photos ? PRODUCT_SHOTS_MAX : undefined)) {
       try {
-        const drawn = await this.draw({ accountId, workspaceId, userId: task.plan.approvedById }, picture);
+        const drawn = await this.draw(who, picture, photos);
         await charge(drawn.credits);
         if (drawn.file) pictures.push({ ...picture, fileId: drawn.file.id });
       } catch (error) {
@@ -213,9 +241,69 @@ export class TaskRunner {
     return pictures.length > 0 ? { text, pictures } : null;
   }
 
-  /** Draws one picture in its format; a model that does not take that shape draws it square. */
-  private async draw(who: { accountId: string; workspaceId: string; userId: string | null }, picture: SplitPicture) {
-    const ask = (format: DesignFormat) => this.media.start({ kind: "image", ...who, action: DESIGN_ACTION, prompt: picture.prompt, width: DESIGN_FORMATS[format][0], height: DESIGN_FORMATS[format][1], format: "png" });
+  /**
+   * A 3D model of the product: its cheap preview, or the full model once a person approved the
+   * preview (`full`). Both are asked from the same photos with the same seed, so a model that
+   * takes one makes the same shape twice. Asked for in words, the product is drawn first and
+   * modelled from that picture, which is kept on the task for the full model.
+   */
+  private async model(task: Task, who: { accountId: string; workspaceId: string; userId: string | null }, charge: (credits: number) => Promise<void>): Promise<Made | null> {
+    const most = Math.max(1, (await this.media.limits("model3d"))?.maxInputs ?? 1);
+    // The product alone is drawn once, and the preview and the full model are both made from it.
+    let fileIds = task.cleanFileIds;
+    if (fileIds.length === 0) {
+      const alone = await this.productAlone(task, who, most, charge);
+      if (!alone) return null;
+      fileIds = alone;
+      await this.prisma.campaignTask.update({ where: { id: task.id }, data: { cleanFileIds: fileIds } });
+    }
+    const photos = await this.photosOf(task.workspaceId, fileIds);
+    // A preview is a step on the way: it is not one of the workspace's files.
+    const made = await (await this.media.start({ kind: "model3d", ...who, working: !task.full, action: task.full ? PRODUCT_MODEL_ACTION : PRODUCT_PREVIEW_ACTION, inputs: photos.slice(0, most), detail: task.full ? "full" : "preview", materials: task.full, ...(task.seed === null ? {} : { seed: task.seed }) })).run();
+    await charge(made.credits);
+    // A model is made from the photos alone: its draft has no text.
+    return made.file ? { text: "", pictures: [], model: { fileId: made.file.id, preview: !task.full } } : null;
+  }
+
+  /** The product's photos, as a model is sent them, the main one first. One deleted since is left out; the task stops when none is left. */
+  /**
+   * The product alone on a plain ground, as files: cut out of each photo the person gave (as many
+   * as the 3D model takes), or drawn from their words. With an image model that takes no picture
+   * the photos are used as they are. Null when a picture was not made.
+   */
+  private async productAlone(task: Task, who: { accountId: string; workspaceId: string; userId: string | null }, most: number, charge: (credits: number) => Promise<void>): Promise<string[] | null> {
+    const note = task.changeNote ?? "";
+    const draw = async (prompt: string, inputs?: MediaInput[]): Promise<string | null> => {
+      const drawn = await (await this.media.start({ kind: "image", ...who, working: true, action: PRODUCT_CONCEPT_ACTION, prompt, width: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][0], height: DESIGN_FORMATS[DESIGN_FORMAT_DEFAULT][1], format: "png", ...(inputs ? { inputs } : {}) })).run();
+      await charge(drawn.credits);
+      return drawn.file?.id ?? null;
+    };
+    if (task.sourceFileIds.length === 0) {
+      const drawn = await draw(conceptPrompt(task.what, note));
+      return drawn ? [drawn] : null;
+    }
+    const photos = (await this.photosOf(task.workspaceId, task.sourceFileIds)).slice(0, most);
+    if (((await this.media.limits("image"))?.maxInputs ?? 0) < 1) return task.sourceFileIds.slice(0, most);
+    const alone: string[] = [];
+    for (const photo of photos) {
+      const drawn = await draw(cleanPrompt(note), [photo]);
+      if (!drawn) return null;
+      alone.push(drawn);
+    }
+    return alone;
+  }
+
+  private async photosOf(workspaceId: string, fileIds: readonly string[]): Promise<MediaInput[]> {
+    const read = await Promise.all(fileIds.map((fileId) => this.files.pictureBytes(workspaceId, fileId)));
+    const photos = read.flatMap((photo) => (photo && isProductPhotoType(photo.mimeType) ? [{ bytes: photo.bytes, mimeType: photo.mimeType }] : []));
+    if (photos.length === 0) throw new TaskStop("photo_missing");
+    return photos;
+  }
+
+  /** Draws one picture in its format; a model that does not take that shape draws it square. With `photos`, a shot of the product in them. */
+  private async draw(who: { accountId: string; workspaceId: string; userId: string | null }, picture: SplitPicture, photos: MediaInput[] | null = null) {
+    const ask = (format: DesignFormat) =>
+      this.media.start({ kind: "image", ...who, action: photos ? PRODUCT_SHOT_ACTION : DESIGN_ACTION, prompt: picture.prompt, width: DESIGN_FORMATS[format][0], height: DESIGN_FORMATS[format][1], format: "png", ...(photos ? { inputs: photos } : {}) });
     try {
       return await (await ask(picture.format)).run();
     } catch (error) {

@@ -1,4 +1,4 @@
-import { DESIGN_FORMATS, DESIGN_PICTURES_MAX, pictureForPost, postsForDesign, splitPictures } from "./design-rules";
+import { DESIGN_FORMATS, DESIGN_PICTURES_MAX, joinPictures, pictureForPost, postsForDesign, redonePicture, splitPictures } from "./design-rules";
 import { PLAN_MAX_TASKS } from "./plan-rules";
 import { ROLES } from "./roles";
 
@@ -45,6 +45,23 @@ describe("design rules", () => {
     const one = [{ forPosts: [] }];
     expect(pictureForPost(one, 5)).toBe(one[0]);
     expect(pictureForPost([], 1)).toBeNull();
+  });
+
+  it("writes a set back in the shape it is read in", () => {
+    const set = [
+      { forPosts: [1, 4], format: "portrait" as const, prompt: "A can on a counter.\nNo words on the picture." },
+      { forPosts: [], format: "wide" as const, prompt: "A banner." },
+    ];
+    expect(joinPictures(set)).toBe("### Picture: posts 1, 4 | portrait\nA can on a counter.\nNo words on the picture.\n\n### Picture: | wide\nA banner.");
+    expect(splitPictures(joinPictures(set))).toEqual(set);
+  });
+
+  it("a picture made again keeps its posts and shape unless the Designer named others", () => {
+    const old = { forPosts: [2], format: "tall" as const, prompt: "A hand lifting a can." };
+    expect(redonePicture(old, "A hand lifting a can, at night.")).toEqual({ forPosts: [2], format: "tall", prompt: "A hand lifting a can, at night." });
+    expect(redonePicture(old, "### Picture: posts 2 | square\nA can at night.")).toEqual({ forPosts: [2], format: "square", prompt: "A can at night." });
+    expect(redonePicture(old, "### Picture: | wide\nA can at night.\n### Picture: posts 9 | tall\nAnother.")).toEqual({ forPosts: [2], format: "wide", prompt: "A can at night." });
+    expect(redonePicture(old, "  ")).toBeNull();
   });
 
   it("the Designer is told the picture brief, and the Strategist how to ask for pictures", () => {

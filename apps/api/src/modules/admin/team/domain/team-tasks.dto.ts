@@ -34,8 +34,8 @@ export class TeamTaskDto {
   @ApiProperty({ example: "Tote House" })
   workspaceName: string;
 
-  @ApiProperty({ format: "uuid" })
-  campaignId: string;
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Null for work a person asked of the Product designer directly: it belongs to no campaign." })
+  campaignId: string | null;
 
   @ApiProperty({ enum: ROLE_IDS, enumName: "RoleId" })
   role: RoleId;

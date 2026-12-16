@@ -50,6 +50,15 @@ export function describeMediaContract(name: string, setup: MediaContractSetup): 
       expect(result.taskId).toMatch(/\S/);
     });
 
+    it("makes a preview and a full 3D model, with a seed, from the same request", async () => {
+      const provider = setup(recordingLog());
+      const request = await model3d(provider);
+      for (const detail of ["preview", "full"] as const) {
+        const result = await provider.generate3d({ ...request, detail, seed: 7 });
+        expect(looksLike(result.file.bytes, "glb")).toBe(true);
+      }
+    });
+
     it("gives each call its own id", async () => {
       const provider = setup(recordingLog());
       const request = await image(provider);

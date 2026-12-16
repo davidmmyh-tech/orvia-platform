@@ -30,6 +30,7 @@ const SPECIALTY: Record<RoleId, { title: string; craft: string }> = {
   copywriter: { title: "Copywriter", craft: "long copy: landing pages, product descriptions, emails and ads, and the tone and structure that make them work" },
   social: { title: "Social manager", craft: "social media: posts, captions, calls to action, formats, and when to post on the channels in the brief" },
   designer: { title: "Designer", craft: "visual design: the pictures a campaign needs, their layout, the brand's colours and the text on them" },
+  product: { title: "Product designer", craft: "product pictures: shots of a product in a setting, made from a photo of it, and a 3D model of it; which photo works best, and which settings, angles and light sell the product. It is asked from its own window in the team room, never through a campaign's plan" },
 };
 
 /**

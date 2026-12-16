@@ -57,3 +57,15 @@ export async function processImage(input: Buffer, type: ImageType): Promise<{ or
     throw new UnreadableImage(error);
   }
 }
+
+/**
+ * A picture as a JPEG, for somewhere that takes no other type or no file this large. Anything
+ * see-through is laid on white, as JPEG has no transparency.
+ */
+export async function asJpeg(input: Buffer, quality: number): Promise<Buffer> {
+  try {
+    return await sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).flatten({ background: "#ffffff" }).jpeg({ quality, mozjpeg: true }).toBuffer();
+  } catch (error) {
+    throw new UnreadableImage(error);
+  }
+}

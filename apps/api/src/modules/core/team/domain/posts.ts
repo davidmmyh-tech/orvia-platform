@@ -5,32 +5,34 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
+import { PostPublisher } from "@/modules/core/social/social.module";
 import type { PostDto, PostsDto, SavePostDto } from "./post.dto";
 import { pictureForPost } from "./design-rules";
 import { CALENDAR_DAYS_MAX, plannedDays, plannedInstant, splitPosts } from "./post-rules";
 import { PostEvent } from "./team.events";
 
 const notFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "No such post");
+const published = () => new AppException(ErrorCode.post_published, HttpStatus.CONFLICT, "A post that went out, or is going out, can no longer be changed");
 const badRange = () => new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Invalid request", [{ field: "to", rule: "range" }]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The most campaigns one sweep catches up. */
 const CATCH_UP_MAX = 50;
 
-const postSelect = { id: true, campaignId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, scheduledAt: true, createdAt: true, campaign: { select: { title: true } } } as const;
+const postSelect = { id: true, campaignId: true, channel: true, caption: true, callToAction: true, hashtags: true, fileId: true, scheduledAt: true, createdAt: true, publishState: true, publishReason: true, publishedAt: true, publishUrl: true, campaign: { select: { title: true } } } as const;
 type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
-const toPost = ({ campaign, ...post }: PostRow): PostDto => ({ ...post, campaignTitle: campaign.title });
 
 /**
  * A campaign's posts (docs/features/posts-and-calendar.md): stored once the campaign is created,
  * from the Social manager's approved drafts, in its parts and on the day it planned; a person
- * changes and moves them on the calendar. Nothing is published from here. A post's words are
- * never logged.
+ * changes and moves them on the calendar. Sending them is the publisher's (modules/core/social);
+ * each post is answered with its way out. A post's words are never logged.
  */
 @Injectable()
 export class Posts {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly publisher: PostPublisher,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -91,20 +93,44 @@ export class Posts {
   async list(workspaceId: string, from: Date, to: Date): Promise<PostsDto> {
     if (to.getTime() <= from.getTime() || to.getTime() - from.getTime() > CALENDAR_DAYS_MAX * DAY_MS) throw badRange();
     const posts = await this.prisma.post.findMany({ where: { workspaceId, scheduledAt: { gte: from, lt: to } }, orderBy: [{ scheduledAt: "asc" }, { position: "asc" }], select: postSelect });
-    return { posts: posts.map(toPost) };
+    return { posts: await this.withPublish(workspaceId, posts) };
   }
 
-  /** A person changes a post's channel and parts, and moves it to another day or time. A post always has a day. */
+  async get(workspaceId: string, postId: string): Promise<PostDto> {
+    const post = await this.prisma.post.findFirst({ where: { id: postId, workspaceId }, select: postSelect });
+    if (!post) throw notFound();
+    return (await this.withPublish(workspaceId, [post]))[0]!;
+  }
+
+  /**
+   * A person changes a post's channel and parts, and moves it to another day or time. A post
+   * always has a day. One that went out, or is going out, is no longer changed. A failed or
+   * missed one moved to a time still to come is scheduled again, as a new send.
+   */
   async save(workspaceId: string, postId: string, userId: string, input: SavePostDto): Promise<PostDto> {
-    const { count } = await this.prisma.post.updateMany({ where: { id: postId, workspaceId }, data: { channel: input.channel, caption: input.caption, callToAction: input.callToAction, hashtags: input.hashtags, scheduledAt: input.scheduledAt, updatedAt: this.clock.now() } });
-    if (count === 0) throw notFound();
-    this.logger.info({ event: PostEvent.saved, workspaceId, postId, userId }, "Post saved");
-    return toPost(await this.prisma.post.findUniqueOrThrow({ where: { id: postId }, select: postSelect }));
+    const now = this.clock.now();
+    const change = { channel: input.channel, caption: input.caption, callToAction: input.callToAction, hashtags: input.hashtags, scheduledAt: input.scheduledAt, updatedAt: now };
+    const ahead = input.scheduledAt.getTime() > now.getTime();
+    const [again, plain] = await this.prisma.$transaction([
+      this.prisma.post.updateMany({ where: { id: postId, workspaceId, publishState: { in: ahead ? ["failed", "missed"] : [] } }, data: { ...change, publishState: "scheduled", publishReason: null, publishRound: { increment: 1 }, publishAttempts: 0, providerPostRef: null, publishRetryAt: null } }),
+      this.prisma.post.updateMany({ where: { id: postId, workspaceId, publishState: { in: ahead ? ["scheduled"] : ["scheduled", "failed", "missed"] } }, data: { ...change, publishRetryAt: null } }),
+    ]);
+    if (again.count + plain.count === 0) {
+      if (await this.prisma.post.findFirst({ where: { id: postId, workspaceId }, select: { id: true } })) throw published();
+      throw notFound();
+    }
+    this.logger.info({ event: PostEvent.saved, workspaceId, postId, userId, scheduledAgain: again.count > 0 }, "Post saved");
+    return this.get(workspaceId, postId);
   }
 
   async remove(workspaceId: string, postId: string, userId: string): Promise<void> {
     const { count } = await this.prisma.post.deleteMany({ where: { id: postId, workspaceId } });
     if (count === 0) throw notFound();
     this.logger.info({ event: PostEvent.removed, workspaceId, postId, userId }, "Post removed");
+  }
+
+  private async withPublish(workspaceId: string, posts: PostRow[]): Promise<PostDto[]> {
+    const standing = await this.publisher.standing(workspaceId, posts);
+    return posts.map((post) => ({ id: post.id, campaignId: post.campaignId, campaignTitle: post.campaign.title, channel: post.channel, caption: post.caption, callToAction: post.callToAction, hashtags: post.hashtags, fileId: post.fileId, scheduledAt: post.scheduledAt, createdAt: post.createdAt, publish: standing.get(post.id)! }));
   }
 }

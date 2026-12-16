@@ -1,9 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, ParseEnumPipe, ParseUUIDPipe, Post, Query } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiQuery, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseUUIDPipe, Post, Query, Res } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiExtraModels, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse, getSchemaPath } from "@nestjs/swagger";
+import type { Response } from "express";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { ChatTextEventDto } from "@/modules/core/ai/ai.module";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
-import { AskRoleDto, ROLE_IDS, RoleChatDto, RoleChatExchangeDto, RoleChats, roleIdOf, RoleOutputsDto, TASK_STATUSES, Tasks, type TaskStatusName, Team } from "@/modules/core/team/team.module";
+import { AskRoleDto, ROLE_IDS, RoleChatDto, RoleChatExchangeDto, RoleChatFailedEventDto, RoleChats, roleIdOf, RoleOutputsDto, TASK_STATUSES, Tasks, type TaskStatusName, Team } from "@/modules/core/team/team.module";
 
 const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.";
 const notFound = "`not_found`: no such role, a campaign that is not this workspace's, or a workspace the caller cannot open.";
@@ -13,6 +16,7 @@ const notFound = "`not_found`: no such role, a campaign that is not this workspa
  * and its work. Anyone who can open the workspace may ask and read.
  */
 @ApiTags("team")
+@ApiExtraModels(ChatTextEventDto, RoleChatExchangeDto, RoleChatFailedEventDto)
 @ApiCookieAuth("orvia_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
@@ -41,15 +45,38 @@ export class RolesController {
   @WorkspaceAccess("member")
   @ApiOperation({
     operationId: "roleChat_ask",
-    summary: "Ask a role",
-    description: "The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. The question and the answer are saved together; when no answer comes, nothing is saved.",
+    summary: "Ask a role, and stream its answer",
+    description:
+      "The role answers as a specialist in its own craft, from the workspace's brief and, when a campaign is given, its goal and summary. The answer is an AI action, charged by what it cost. " +
+      "Server-sent events, as the campaign chat's reply: `text` events (`{ text }`, the answer as it is written), then one `done` event with the saved question and answer (`RoleChatExchangeDto`), or one `failed` event (`{ errorCode }`) when no answer came: nothing is saved then, and the question can be asked again. " +
+      "Closing the connection stops the answer; nothing is saved. Refusals before the stream are JSON errors.",
   })
-  @ApiDataResponse(RoleChatExchangeDto)
-  @ApiConflictResponse({ type: ErrorResponse, description: "`role_not_hired` (the role was let go), `brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation)." })
-  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`ai_unavailable`: no AI provider is configured, staff have not set the AI prices, or the role gave no answer." })
-  async ask(@CurrentMember() caller: Membership, @Param("roleId") roleId: string, @Body() body: AskRoleDto): Promise<RoleChatExchangeDto> {
+  @ApiOkResponse({
+    description: "The stream. Each event's data is JSON.",
+    content: { "text/event-stream": { schema: { oneOf: [{ $ref: getSchemaPath(ChatTextEventDto) }, { $ref: getSchemaPath(RoleChatExchangeDto) }, { $ref: getSchemaPath(RoleChatFailedEventDto) }] } } },
+  })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation)." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`ai_unavailable`: no AI provider is configured, or staff have not set the AI prices." })
+  async ask(@CurrentMember() caller: Membership, @Param("roleId") roleId: string, @Body() body: AskRoleDto, @Res() res: Response): Promise<void> {
     await this.team.assertOpen();
-    return this.chats.ask(caller, roleIdOf(roleId), body.campaignId ?? null, body.content);
+    // Refusals throw here, before any byte is sent, and go out as JSON errors.
+    const started = await this.chats.ask(caller, roleIdOf(roleId), body.campaignId ?? null, body.content);
+    res.status(HttpStatus.OK);
+    res.setHeader("content-type", "text/event-stream; charset=utf-8");
+    res.setHeader("cache-control", "no-cache, no-transform");
+    res.setHeader("x-accel-buffering", "no");
+    res.flushHeaders();
+    const stop = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) stop.abort();
+    });
+    const send = (event: string, data: unknown) => {
+      if (!res.writableEnded && !res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    const exchange = await started.run(stop.signal, (text) => send("text", { text }));
+    if (exchange) send("done", exchange);
+    else send("failed", { errorCode: ErrorCode.ai_unavailable } satisfies RoleChatFailedEventDto);
+    res.end();
   }
 
   @Get("outputs")

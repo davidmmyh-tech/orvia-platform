@@ -1,14 +1,7 @@
 import { moduleRules, withParent } from "@/infra/retention/retention-rule";
 
-/** The roles a workspace hired (docs/features/team-roles.md). */
+/** What the team keeps (docs/features/team-roles.md, plan-and-tasks.md). */
 export const teamRules = moduleRules("team", [
-  withParent({
-    id: "team.roles",
-    model: "TeamRole",
-    parent: "Workspace",
-    personalData: false,
-    description: "The roles a workspace hired are deleted with the workspace, or one at a time when a role is let go. When the person who hired a role is deleted, the role stays hired without them.",
-  }),
   withParent({
     id: "team.campaign_plans",
     model: "CampaignPlan",
@@ -19,9 +12,9 @@ export const teamRules = moduleRules("team", [
   withParent({
     id: "team.campaign_tasks",
     model: "CampaignTask",
-    parent: "Campaign",
+    parent: "Workspace",
     personalData: true,
-    description: "A campaign's tasks (what each asks a role to make) go with the campaign.",
+    description: "A task (what it asks a role to make) goes with its campaign, and with the workspace. One a person asked for directly belongs to no campaign and goes with the workspace; when that person is deleted, it stays without them.",
   }),
   withParent({
     id: "team.task_drafts",

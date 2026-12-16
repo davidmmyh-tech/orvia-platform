@@ -1,26 +1,4 @@
-/// A workspace's choice about a role (docs/features/team-roles.md). Every workspace starts with
-/// the whole team (decided 2026-12-15): a role with no row is hired. A row is written when a
-/// person lets a role go, and updated when they hire it back.
-/// The roles themselves are code (modules/core/team/domain/roles.ts).
-model TeamRole {
-  id          String   @id @default(uuid()) @db.Uuid
-  workspaceId String   @map("workspace_id") @db.Uuid
-  /// A role id from the registry: strategist, copywriter, social, designer.
-  role        String
-  /// False: the workspace let it go.
-  hired       Boolean  @default(true)
-  /// When it was last let go or hired back.
-  changedAt   DateTime @map("changed_at")
-  /// Who did. Null once the person is deleted.
-  changedById String?  @map("changed_by_id") @db.Uuid
-
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  changedBy User?     @relation("TeamRoleChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
-
-  @@unique([workspaceId, role])
-  @@index([role])
-  @@map("team_roles")
-}
+// ---- The team's work (docs/features/team-roles.md, docs/features/plan-and-tasks.md): a campaign's plan, the tasks and their drafts, the posts, and the conversations with a role. Who is on a team is not stored: every workspace has every role. ----
 
 enum PlanStatus {
   /// Written by the Strategist; the person can still edit it. Nothing runs.
@@ -76,13 +54,37 @@ model CampaignPlan {
   @@map("campaign_plans")
 }
 
+/// What a task asked of the Product designer makes (PRODUCT_MAKES; product-rules.ts fails to compile when the two lists differ).
+enum TaskMake {
+  /// Pictures of the product in the photo, in the setting asked for.
+  shots
+  /// A 3D model of the product in the photo.
+  model3d
+
+  @@map("task_make")
+}
+
 /// A task (docs/features/plan-and-tasks.md): one piece of work for one role, created when a plan
-/// is approved. It ends as a draft the person reviews.
+/// is approved, or asked of the Product designer by a person, outside any campaign
+/// (docs/features/team-roles.md, The Product designer). It ends as a draft the person reviews.
 model CampaignTask {
   id          String     @id @default(uuid()) @db.Uuid
-  planId      String     @map("plan_id") @db.Uuid
-  campaignId  String     @map("campaign_id") @db.Uuid
+  /// Null for a task a person asked for directly: it belongs to no plan and no campaign.
+  planId      String?    @map("plan_id") @db.Uuid
+  campaignId  String?    @map("campaign_id") @db.Uuid
   workspaceId String     @map("workspace_id") @db.Uuid
+  /// Asked of the Product designer: what to make. Null for a plan's task.
+  make        TaskMake?
+  /// Asked of the Product designer: the photos of the product, the main one first. Not foreign keys: a file may be deleted later. Empty for a plan's task, and for a 3D model asked for in words until its picture is drawn.
+  sourceFileIds String[] @default([]) @map("source_file_ids") @db.Uuid
+  /// A 3D model: the product alone on a plain ground, drawn once from each photo (or from the words) and what the model is made from. Emptied when another preview is asked for with a note, so they are drawn again. Not foreign keys.
+  cleanFileIds  String[] @default([]) @map("clean_file_ids") @db.Uuid
+  /// A 3D model: the number its preview and its full model are both asked with, so a model that takes one makes the same shape twice.
+  seed        Int?
+  /// A 3D model: the person approved its preview, so the full model is made (or was).
+  full        Boolean    @default(false)
+  /// Who asked for it directly. Null for a plan's task, and once the person is deleted.
+  askedById   String?    @map("asked_by_id") @db.Uuid
   /// A role id from the registry (modules/core/team/domain/roles.ts).
   role        String
   /// What to make, as the plan said and the person left it.
@@ -100,14 +102,17 @@ model CampaignTask {
   credits     Int        @default(0)
   /// The changes a person asked for on its draft, until the next draft is made from them.
   changeNote  String?    @map("change_note")
+  /// The one picture of the set the note is about, from 1. Null: the whole draft.
+  changePicture Int?     @map("change_picture")
   /// When it last started working: a task working too long is stuck.
   startedAt   DateTime?  @map("started_at")
   createdAt   DateTime   @map("created_at")
   updatedAt   DateTime   @map("updated_at")
 
-  plan      CampaignPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
-  campaign  Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  plan      CampaignPlan?  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  campaign  Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  askedBy   User?          @relation("TaskAskedBy", fields: [askedById], references: [id], onDelete: SetNull)
   waitsFor  CampaignTask?  @relation("TaskWaitsFor", fields: [waitsForId], references: [id], onDelete: SetNull)
   waitedBy  CampaignTask[] @relation("TaskWaitsFor")
   drafts    TaskDraft[]
@@ -130,9 +135,11 @@ model TaskDraft {
   version     Int
   /// The text written; for a picture, the prompt the picture was made from.
   text        String
-  /// The first picture of the set made (pictures holds them all). Null for text, and once the file is gone (a made file is temporary until saved).
+  /// The first picture of the set made (pictures holds them all), or the 3D model made. Null for text, and once the file is gone (a made file is temporary until saved).
   fileId      String?  @map("file_id") @db.Uuid
   credits     Int      @default(0)
+  /// A 3D model's cheap preview: approving it asks for the full model. False for everything else.
+  preview     Boolean  @default(false)
   createdAt   DateTime @map("created_at")
 
   task      CampaignTask   @relation(fields: [taskId], references: [id], onDelete: Cascade)
@@ -192,6 +199,17 @@ enum PostChannel {
   linkedin
 }
 
+/// Where a post stands on its way out (PUBLISH_STATES; channel-rules.ts fails to compile when the two lists differ).
+enum PostPublishState {
+  scheduled
+  publishing
+  published
+  failed
+  missed
+
+  @@map("post_publish_state")
+}
+
 model Post {
   id          String    @id @default(uuid()) @db.Uuid
   workspaceId String    @map("workspace_id") @db.Uuid
@@ -213,6 +231,24 @@ model Post {
   scheduledAt DateTime  @map("scheduled_at")
   createdAt   DateTime  @map("created_at")
   updatedAt   DateTime  @map("updated_at")
+  /// Where it stands on its way out (docs/features/social-publishing.md, States).
+  publishState     PostPublishState @default(scheduled) @map("publish_state")
+  /// Why it failed or was missed (PUBLISH_REASONS). Null when nothing is wrong.
+  publishReason    String?   @map("publish_reason")
+  publishedAt      DateTime? @map("published_at")
+  /// Its address on the channel, when the channel gave one.
+  publishUrl       String?   @map("publish_url")
+  /// The provider's id for it, once the provider took it.
+  providerPostRef  String?   @map("provider_post_ref")
+  /// Sends asked for: 0 at first, one more each time a person sends it again or moves it. With the
+  /// post's id it is the key that keeps one send from posting twice.
+  publishRound     Int       @default(0) @map("publish_round")
+  /// Tries of the current send.
+  publishAttempts  Int       @default(0) @map("publish_attempts")
+  /// When the current try started: a post publishing too long is asked about.
+  publishStartedAt DateTime? @map("publish_started_at")
+  /// Not before this: set between tries, and when a person sends it again (which also lifts the late rule).
+  publishRetryAt   DateTime? @map("publish_retry_at")
 
   workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   campaign  Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
@@ -221,6 +257,8 @@ model Post {
 
   @@unique([taskId, position])
   @@index([workspaceId, scheduledAt])
+  @@index([publishState, scheduledAt])
+  @@index([providerPostRef])
   @@index([campaignId])
   @@map("posts")
 }

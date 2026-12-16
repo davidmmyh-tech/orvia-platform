@@ -91,9 +91,7 @@ export const ErrorCode = {
   brief_incomplete: "brief_incomplete",
   // The team's roles (docs/features/team-roles.md)
   team_closed: "team_closed",
-  role_not_hired: "role_not_hired",
   // A campaign's plan (docs/features/plan-and-tasks.md)
-  plan_needs_team: "plan_needs_team",
   plan_running: "plan_running",
   plan_approved: "plan_approved",
   plan_failed: "plan_failed",
@@ -103,6 +101,12 @@ export const ErrorCode = {
   brief_products_full: "brief_products_full",
   brand_colors_full: "brand_colors_full",
   brief_draft_failed: "brief_draft_failed",
+  // Social publishing (docs/features/social-publishing.md)
+  social_closed: "social_closed",
+  social_unavailable: "social_unavailable",
+  social_no_connection: "social_no_connection",
+  post_published: "post_published",
+  post_not_sendable: "post_not_sendable",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

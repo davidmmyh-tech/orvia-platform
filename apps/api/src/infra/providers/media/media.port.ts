@@ -39,6 +39,7 @@ export const MediaErrorCode = {
 } as const;
 
 export type MediaKind = "image" | "model3d";
+export type Model3dDetail = "preview" | "full";
 export type ImageFormat = "png" | "jpeg" | "webp";
 
 /** A picture sent with a request: a photo of the product, a logo, the version to change. */
@@ -74,6 +75,14 @@ export interface Model3dRequest {
   inputs?: MediaInput[];
   /** Real-looking materials, for a model that has `materials`. Costs more. */
   materials?: boolean;
+  /**
+   * `preview`: the cheapest file the model makes, to judge the shape before paying for more.
+   * `full`: its detailed file, with textures where it has them. Left out: the model's own defaults.
+   * What each means for a model is the adapter's knowledge.
+   */
+  detail?: Model3dDetail;
+  /** The same number again asks for the same shape, on a model that takes one: a full file after its preview. Ignored by the others. */
+  seed?: number;
   signal?: AbortSignal;
 }
 

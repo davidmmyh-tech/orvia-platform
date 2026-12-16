@@ -36,7 +36,7 @@ export const PICTURE_NOTE = [
   "Write each picture as a block of its own, in exactly this shape:",
   "### Picture: posts <numbers> | <format>",
   "<the description of the picture>",
-  `For example "### Picture: posts 1, 4 | portrait". <numbers> are the posts the picture goes with, from the numbered posts you are given; with no posts given, write "### Picture: | <format>". <format> is one of: square (a feed post), portrait (an Instagram or Facebook feed post that fills more of the screen), tall (TikTok, a story or a reel's cover), wide (a website banner or a link post). Choose it from the channel the post is for.`,
+  `For example "### Picture: posts 1, 4 | portrait". <numbers> are the posts the picture goes with, from the numbered posts you are given; with no posts given, write "### Picture: | <format>". <format> is one of: square (a feed post), portrait (an Instagram or Facebook feed post that fills more of the screen), tall (TikTok, a story or a reel's cover), wide (a website banner or a link post). Choose it from the channel the post is for: a picture in a shape its channel does not take keeps the post from going out, and Instagram takes square, portrait or wide, never tall.`,
   `Give every post you are given its own picture, up to ${String(DESIGN_PICTURES_MAX)} pictures. Two posts share a picture only when they say the same thing on two channels that take the same format. With more posts than pictures, cover the posts that matter most and say before the first picture which posts have none.`,
   "The set reads as one campaign: the same style, light and colours in every picture, and a different subject, angle or moment in each, so no two look alike. Each picture shows what its post says.",
   "Write the description in English whatever the brief's language, in 60 to 120 words of plain sentences, in this order: the subject (what is shown, exactly; a product as the brief describes it, its name, pack and colours, and nothing about it the brief does not say); the composition (framing, angle, where the subject sits, and clear space where words will go); the setting; the light; the style (a photograph or an illustration, and its mood); the colours (the brand's colours from the brief, by name); then the words on the picture.",
@@ -79,6 +79,23 @@ export function splitPictures(draft: string): SplitPicture[] {
   }
   const all = blocks.length > 0 ? blocks.map(({ lines, ...block }) => ({ ...block, prompt: lines.join("\n").trim() })) : [{ forPosts: [], format: DESIGN_FORMAT_DEFAULT, prompt: draft.trim() }];
   return all.filter((picture) => picture.prompt !== "").slice(0, DESIGN_PICTURES_MAX);
+}
+
+/** A set written back as the Designer's draft: each picture under its heading, in the shape splitPictures reads. */
+export function joinPictures(pictures: readonly SplitPicture[]): string {
+  return pictures.map((picture) => `### Picture: ${picture.forPosts.length > 0 ? `posts ${picture.forPosts.join(", ")} ` : ""}| ${picture.format}\n${picture.prompt}`).join("\n\n");
+}
+
+/**
+ * The picture made again in place of `old`, from what the Designer wrote: its new description,
+ * for the same posts and in the same shape unless the Designer named others. Null when it
+ * wrote no description.
+ */
+export function redonePicture(old: SplitPicture, written: string): SplitPicture | null {
+  const [made] = splitPictures(written);
+  if (!made) return null;
+  const headed = written.split("\n").some((line) => HEADING.test(line.trim()));
+  return { prompt: made.prompt, forPosts: made.forPosts.length > 0 ? made.forPosts : [...old.forPosts], format: headed ? made.format : old.format };
 }
 
 /** The posts the Designer makes pictures for, as they are listed in its task: numbered, each with its channel and words. */

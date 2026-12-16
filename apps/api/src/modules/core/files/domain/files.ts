@@ -208,7 +208,7 @@ export class Files {
    * `file_unreadable` for bytes that are not what the type says, and `storage_unavailable` when
    * storage did not take it.
    */
-  async storeMade(input: { workspaceId: string; userId: string | null; bytes: Buffer; type: MadeType }): Promise<WorkspaceFileDto> {
+  async storeMade(input: { workspaceId: string; userId: string | null; bytes: Buffer; type: MadeType; /** A step on the way to a result: never listed, never saved. */ working?: boolean }): Promise<WorkspaceFileDto> {
     const { workspaceId, bytes, type } = input;
     if (type === GLB_TYPE ? bytes.toString("latin1", 0, 4) !== "glTF" : sniffImageType(bytes) !== type) throw unreadable();
     const picture = isImageType(type)
@@ -223,7 +223,7 @@ export class Files {
     const ids = picture ? [fileId, thumbnailId] : [fileId];
     const totalBytes = bytes.length + (picture?.thumbnail.bytes.length ?? 0);
     const now = this.clock.now();
-    const base = { workspaceId, uploadedById: input.userId, status: "uploading" as const, createdAt: now, expiresAt: madeFileExpiry(now, await this.settings.madeFileKeepDays()) };
+    const base = { workspaceId, uploadedById: input.userId, status: "uploading" as const, working: input.working ?? false, createdAt: now, expiresAt: madeFileExpiry(now, await this.settings.madeFileKeepDays()) };
 
     await this.prisma.$transaction(async (tx) => {
       await tx.workspaceFile.create({
@@ -252,12 +252,13 @@ export class Files {
   /**
    * Saves a file the team made: it stops being temporary and counts in the account's storage from
    * now. Refused when it does not fit (`storage_full`, or `plan_required` with no plan); the file
-   * then stays until its day. Saving a file that is already kept changes nothing.
+   * then stays until its day. Saving a file that is already kept changes nothing. A working file
+   * is not one to save (`not_found`).
    */
   async keep(workspaceId: string, accountId: string, fileId: string, userId: string): Promise<WorkspaceFileDto> {
     const saved = await this.prisma.$transaction(async (tx) => {
       // checkStorage locks the account; the workspace row is locked so its total and its files change together.
-      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } }, select: { expiresAt: true, sizeBytes: true, variants: { where: { status: "ready" }, select: { sizeBytes: true } } } });
+      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", working: false, kind: { not: "variant" } }, select: { expiresAt: true, sizeBytes: true, variants: { where: { status: "ready" }, select: { sizeBytes: true } } } });
       if (!file) throw notFound();
       if (!file.expiresAt) return null;
       const bytes = file.sizeBytes + file.variants.reduce((sum, variant) => sum + variant.sizeBytes, 0);
@@ -301,6 +302,7 @@ export class Files {
     const where: Prisma.WorkspaceFileWhereInput = {
       workspaceId,
       status: "ready",
+      working: false,
       kind: filter.kind ?? { not: "variant" },
       photoLabel: filter.label,
       productId: filter.productId,

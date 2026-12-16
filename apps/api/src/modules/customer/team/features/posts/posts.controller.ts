@@ -1,12 +1,13 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Put, Query } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { PostPublisher } from "@/modules/core/social/social.module";
 import { ListPostsDto, PostDto, Posts, PostsDto, SavePostDto, Team } from "@/modules/core/team/team.module";
 
-const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
+const refusals = "`team_closed` (flag `agents` off), `social_closed` (sending again, with the flag `social_publishing` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.";
 
 /**
  * A workspace's posts and their calendar (docs/features/posts-and-calendar.md): reading a
@@ -22,11 +23,12 @@ export class PostsController {
   constructor(
     private readonly team: Team,
     private readonly posts: Posts,
+    private readonly publisher: PostPublisher,
   ) {}
 
   @Get()
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "posts_list", summary: "The workspace's posts for a stretch of days", description: "The posts planned from `from` to `to` (at most 62 days), earliest first. A picture is read from the workspace's files by `fileId`." })
+  @ApiOperation({ operationId: "posts_list", summary: "The workspace's posts for a stretch of days", description: "The posts planned from `from` to `to` (at most 62 days), earliest first, each with its way out to its channel (`publish`). A picture is read from the workspace's files by `fileId`." })
   @ApiDataResponse(PostsDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: a date is missing or not a date, or `to` is not after `from` or too far from it." })
   async list(@CurrentMember() caller: Membership, @Query() query: ListPostsDto): Promise<PostsDto> {
@@ -36,12 +38,25 @@ export class PostsController {
 
   @Put(":postId")
   @WorkspaceAccess("member")
-  @ApiOperation({ operationId: "posts_save", summary: "Change a post's text and when it is planned", description: "A post starts on the day the Social manager planned; this moves it. Nothing is published: the date is the plan." })
+  @ApiOperation({ operationId: "posts_save", summary: "Change a post's text and when it is planned", description: "A post starts on the day the Social manager planned; this moves it. It goes out at that time when publishing is on. A failed or missed post moved to a time still to come is scheduled again." })
   @ApiDataResponse(PostDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`post_published`: it went out, or is going out, and can no longer be changed." })
   async save(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("postId", ParseUUIDPipe) postId: string, @Body() body: SavePostDto): Promise<PostDto> {
     await this.team.assertOpen();
     return this.posts.save(caller.workspaceId!, postId, user.id, body);
+  }
+
+  @Post(":postId/publish")
+  @HttpCode(HttpStatus.OK)
+  @WorkspaceAccess("member")
+  @ApiOperation({ operationId: "posts_publish", summary: "Send a failed or missed post again, now", description: "The post is sent to its channel at once and answered as it stands after: `published`, still `publishing`, or `failed` with the reason. Recorded as `post.sent_again`." })
+  @ApiDataResponse(PostDto)
+  @ApiConflictResponse({ type: ErrorResponse, description: "`post_not_sendable`: it neither failed nor was missed." })
+  async publish(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("postId", ParseUUIDPipe) postId: string): Promise<PostDto> {
+    await this.team.assertOpen();
+    await this.publisher.sendAgain(caller.workspaceId!, postId, user.id);
+    return this.posts.get(caller.workspaceId!, postId);
   }
 
   @Delete(":postId")

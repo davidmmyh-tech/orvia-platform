@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { firstJsonObject } from "@/modules/core/brief/brief.module";
 import { PICTURES_PLAN_NOTE } from "./design-rules";
-import { type RoleId, ROLES } from "./roles";
+import { ROLE_IDS, type RoleId, ROLES } from "./roles";
 
 /** The most tasks a plan holds. */
 export const PLAN_MAX_TASKS = 10;
@@ -25,11 +25,8 @@ export interface PlanLine {
   waitsForId: string | null;
 }
 
-/** The roles a plan gives work to: every hired role but the Strategist, who only plans. */
-export const makersAmong = (hired: readonly RoleId[]): RoleId[] => hired.filter((role) => ROLES[role].output !== "plan");
-
-/** Whether the Strategist can be asked: it is hired, and so is at least one role that makes things. */
-export const canPlan = (hired: readonly RoleId[]): boolean => hired.includes("strategist") && makersAmong(hired).length > 0;
+/** The roles a plan gives work to: every role but the Strategist, who only plans, and a role that works only when asked directly. */
+export const PLAN_MAKERS: readonly RoleId[] = ROLE_IDS.filter((role) => ROLES[role].output !== "plan" && ROLES[role].inPlans);
 
 const PLAN_SHAPE = [
   "Answer with one JSON object and nothing else, in this shape:",

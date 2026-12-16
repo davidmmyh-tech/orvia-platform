@@ -2,6 +2,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsDate, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { PostPublishDto } from "@/modules/core/social/social.module";
 import { hashtagsOf, POST_CAPTION_MAX, POST_CHANNELS, POST_CTA_MAX, POST_HASHTAG_MAX, POST_HASHTAGS_MAX, type PostChannel } from "./post-rules";
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
@@ -36,6 +37,9 @@ export class PostDto {
 
   @ApiProperty({ type: String, format: "date-time" })
   createdAt: Date;
+
+  @ApiProperty({ type: PostPublishDto, description: "Its way out to its channel (docs/features/social-publishing.md)." })
+  publish: PostPublishDto;
 }
 
 export class PostsDto {

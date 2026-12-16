@@ -236,6 +236,39 @@ describe("RunwareMediaModel: the task", () => {
 
     await expect(media.generate3d({ model: facts.model, profile: facts.profile })).rejects.toMatchObject({ errorCode: ProviderErrorCode.invalidRequest, vendorCode: "nothing_to_make" });
   });
+
+  it("asks for a preview with a model's cheapest settings and for the full file with its detailed ones, with the same seed", async () => {
+    const make = async (settings: object, fields: object = {}) => {
+      const runware = fakeRunware({ model3dSchema: model3dSchema({}, { ...fields, settings: { properties: settings } }) });
+      const media = runware.build();
+      const facts = await media.facts(RUNWARE_DEFAULT_MEDIA_MODELS.model3d);
+      for (const detail of ["preview", "full"] as const) await media.generate3d({ model: facts.model, profile: facts.profile, inputs: [photo], detail, seed: 70_000 });
+      return runware.submitted as Array<{ settings?: object; seed?: number }>;
+    };
+    // A resolution and a texture size given as a range: the smallest, then the largest (textures stop at 4K). Seeds are kept within what every model takes.
+    const ranged = await make({ resolution: { enum: [512, 1024, 1536] }, textureSize: { type: "integer", minimum: 1024, maximum: 8192 } }, { seed: { type: "integer" } });
+    expect(ranged.map((task) => task.settings)).toEqual([{ resolution: 512, textureSize: 1024 }, { resolution: 1536, textureSize: 4096 }]);
+    expect(ranged.map((task) => task.seed)).toEqual([4_466, 4_466]);
+    // Switches and named qualities: no texture and no materials for the preview; both, detailed, for the full file.
+    const switched = await make({ texture: { type: "boolean" }, pbr: { type: "boolean" }, geometryQuality: { enum: ["standard", "detailed"] }, textureQuality: { enum: ["fast", "standard", "detailed", "extreme"] }, textureSize: { enum: ["2048", "4096", "8192"] } });
+    expect(switched.map((task) => task.settings)).toEqual([
+      { texture: false, pbr: false, geometryQuality: "standard", textureQuality: "fast" },
+      { texture: true, pbr: true, geometryQuality: "detailed", textureQuality: "detailed", textureSize: "4096" },
+    ]);
+    expect(switched[0]).not.toHaveProperty("seed");
+    // A kind of run, or geometry alone.
+    expect((await make({ generateType: { enum: ["Normal", "Geometry"] }, geometryOnly: { type: "boolean" } })).map((task) => task.settings)).toEqual([
+      { geometryOnly: true, generateType: "Geometry" },
+      { geometryOnly: false, generateType: "Normal" },
+    ]);
+    // A model with none of these makes the same file for both, and a profile kept before they were read still works.
+    const runware = fakeRunware({ model3dSchema: model3dSchema({}, { settings: { properties: {} } }) });
+    const media = runware.build();
+    const facts = await media.facts(RUNWARE_DEFAULT_MEDIA_MODELS.model3d);
+    const old = Object.fromEntries(Object.entries(facts.profile).filter(([name]) => !["preview", "full", "seed"].includes(name)));
+    await media.generate3d({ model: facts.model, profile: old, inputs: [photo], detail: "full", seed: 3 });
+    expect(runware.submitted[0]).not.toHaveProperty("settings");
+  });
 });
 
 describe("RunwareMediaModel: waiting for a task", () => {

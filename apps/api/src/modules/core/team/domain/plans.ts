@@ -11,11 +11,10 @@ import type { Membership } from "@/modules/core/accounts/accounts.module";
 import { AiRunner, Campaigns } from "@/modules/core/ai/ai.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import type { PlanDto, PlanTaskDto } from "./plan.dto";
-import { canPlan, makersAmong, parsePlan, PLAN_RETRY_NOTE, type PlanLine, planRequest, planSystemTurn, startingStatus, withoutLine, withWhat } from "./plan-rules";
+import { parsePlan, PLAN_MAKERS, PLAN_RETRY_NOTE, type PlanLine, planRequest, planSystemTurn, startingStatus, withoutLine, withWhat } from "./plan-rules";
 import { type RoleId, ROLES } from "./roles";
 import type { TaskError } from "./task-rules";
 import { Tasks } from "./tasks";
-import { Team } from "./team";
 import { PlanEvent } from "./team.events";
 
 /** The action's name in the ledger, the AI call records and the admin's numbers. */
@@ -23,7 +22,6 @@ export const PLAN_ACTION = "team.plan";
 /** One request for a plan at a time per campaign; released when it ends, and by itself if the process dies. */
 const LOCK_MS = 3 * 60_000;
 
-const needsTeam = () => new AppException(ErrorCode.plan_needs_team, HttpStatus.CONFLICT, "Hire the Strategist and at least one role that makes things");
 const running = () => new AppException(ErrorCode.plan_running, HttpStatus.CONFLICT, "A plan is already being written for this campaign");
 const alreadyApproved = () => new AppException(ErrorCode.plan_approved, HttpStatus.CONFLICT, "The plan is approved: its tasks exist");
 const failed = () => new AppException(ErrorCode.plan_failed, HttpStatus.UNPROCESSABLE_ENTITY, "No valid plan came back");
@@ -49,7 +47,6 @@ const planSelect = {
 export class Plans {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly team: Team,
     private readonly tasks: Tasks,
     private readonly campaigns: Campaigns,
     private readonly briefs: Briefs,
@@ -69,16 +66,14 @@ export class Plans {
   /**
    * Asks the Strategist for a plan, in place of a draft there may be. One AI action, asked once
    * more when the answer is not a valid plan; both are charged. Refused before anything is sent:
-   * `plan_approved`, `plan_needs_team`, `brief_incomplete`, `plan_running`, `ai_unavailable`,
+   * `plan_approved`, `brief_incomplete`, `plan_running`, `ai_unavailable`,
    * `plan_required`, `credits_exhausted`. `plan_failed` when no valid plan came back.
    */
   async draft(caller: Membership, userId: string, campaignId: string, signal: AbortSignal): Promise<PlanDto> {
     const workspaceId = caller.workspaceId!;
     const context = await this.campaigns.forPlanning(workspaceId, campaignId);
     if ((await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved") throw alreadyApproved();
-    const hired = await this.team.hired(workspaceId);
-    if (!canPlan(hired)) throw needsTeam();
-    const makers = makersAmong(hired);
+    const makers = PLAN_MAKERS;
     // Throws `brief_incomplete`: the plan starts from the brief.
     const [brief, { products }] = await Promise.all([this.briefs.compiled(workspaceId), this.briefs.get(workspaceId)]);
 
@@ -139,20 +134,18 @@ export class Plans {
 
   /**
    * The person approves the plan: each line becomes a task, queued, or waiting when it starts
-   * from another task's approved draft. Refused with `plan_needs_team` when a line's role is no
-   * longer hired. Approving an approved plan changes nothing.
+   * from another task's approved draft.
+   * Approving an approved plan changes nothing.
    */
   async approve(caller: Membership, userId: string, campaignId: string): Promise<PlanDto> {
     const workspaceId = caller.workspaceId!;
     await this.campaigns.assertIn(workspaceId, campaignId);
-    const hired = new Set<string>(await this.team.hired(workspaceId));
     const approved = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "campaign_plans" WHERE "campaign_id" = ${campaignId}::uuid FOR UPDATE`;
       const plan = await tx.campaignPlan.findUnique({ where: { campaignId }, select: { id: true, status: true, lines: true } });
       if (!plan) throw noDraft();
       if (plan.status === "approved") return 0;
       const lines = plan.lines as unknown as PlanLine[];
-      if (lines.some((line) => !hired.has(line.role))) throw needsTeam();
       const now = this.clock.now();
       // Tasks first without what they wait for, so the order of the rows does not matter.
       await tx.campaignTask.createMany({
@@ -188,19 +181,14 @@ export class Plans {
   }
 
   private async read(workspaceId: string, campaignId: string): Promise<PlanDto> {
-    const [plan, hired, { products }] = await Promise.all([
-      this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: planSelect }),
-      this.team.hired(workspaceId),
-      this.briefs.get(workspaceId),
-    ]);
-    const planning = canPlan(hired) ? "open" : "needs_team";
-    if (!plan) return { status: "none", planning, tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
+    const [plan, { products }] = await Promise.all([this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: planSelect }), this.briefs.get(workspaceId)]);
+    if (!plan) return { status: "none", tasks: [], credits: 0, askedByName: null, approvedAt: null, approvedByName: null };
     const names = new Map(products.map((product) => [product.id, product.name]));
     const productsOf = (ids: readonly string[]) => ids.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
     const tasks: PlanTaskDto[] =
       plan.status === "approved"
         ? plan.tasks.map((task) => ({ id: task.id, role: task.role as RoleId, what: task.what, products: productsOf(task.productIds), waitsForId: task.waitsForId, status: task.status, error: task.error as TaskError | null, credits: task.credits }))
         : (plan.lines as unknown as PlanLine[]).map((line) => ({ id: line.id, role: line.role, what: line.what, products: productsOf(line.productIds), waitsForId: line.waitsForId, status: null, error: null, credits: 0 }));
-    return { status: plan.status, planning, tasks, credits: plan.credits, askedByName: plan.createdBy?.name ?? null, approvedAt: plan.approvedAt, approvedByName: plan.approvedBy?.name ?? null };
+    return { status: plan.status, tasks, credits: plan.credits, askedByName: plan.createdBy?.name ?? null, approvedAt: plan.approvedAt, approvedByName: plan.approvedBy?.name ?? null };
   }
 }

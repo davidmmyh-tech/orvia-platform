@@ -47,8 +47,9 @@ model User {
   campaignsStarted Campaign[]       @relation("CampaignStartedBy")
   outputFeedback OutputFeedback[]
   briefsUpdated  WorkspaceBrief[]
-  rolesHired     TeamRole[]         @relation("TeamRoleChangedBy")
+  socialAccounts SocialAccount[]
   plansAsked     CampaignPlan[]     @relation("PlanAskedBy")
+  tasksAsked     CampaignTask[]     @relation("TaskAskedBy")
   plansApproved  CampaignPlan[]     @relation("PlanApprovedBy")
   filesUploaded  WorkspaceFile[]
   brandsUpdated  WorkspaceBrand[]
@@ -123,13 +124,13 @@ model Workspace {
   aiCalls        AiCall[]
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
-  teamRoles      TeamRole[]
   campaignPlans  CampaignPlan[]
   campaignTasks  CampaignTask[]
   taskDrafts     TaskDraft[]
   draftPictures  TaskDraftPicture[]
   roleChats      RoleChat[]
   posts          Post[]
+  socialAccounts SocialAccount[]
   briefProducts  BriefProduct[]
   files          WorkspaceFile[]
   brand          WorkspaceBrand?

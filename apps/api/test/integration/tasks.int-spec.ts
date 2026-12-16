@@ -42,7 +42,7 @@ describe("Running a campaign's tasks (integration)", () => {
   const queue = () => t.app.get<Queue>(getQueueToken(RUN_TASKS_QUEUE), { strict: false });
   const woken = async () => (await queue().getJobs(["waiting", "delayed", "prioritized"])).map((job) => job.data.workspaceId as string);
 
-  /** A prepared workspace with `credits`, the whole team hired, and a campaign whose plan (`tasks`) is approved. */
+  /** A prepared workspace with `credits`, and a campaign whose plan (`tasks`) is approved. */
   async function setUp(tasks: object[] = TASKS, credits = 2_000, email = "owner-1@example.test") {
     const a = await fx.account(email);
     await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { limits: { users: { unlimited: true }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: credits }, storageMb: { unlimited: true } } } });
@@ -50,7 +50,6 @@ describe("Running a campaign's tasks (integration)", () => {
     await t.prisma.creditBalance.create({ data: { accountId: a.accountId, monthly: credits, packs: 0, allowance: credits, anchorAt: now, nextResetAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updatedAt: now } });
     const workspaceId = a.workspaces[0]!.id;
     await prepareWorkspace(t, a.browser, workspaceId);
-    for (const role of ["strategist", "copywriter", "social", "designer"]) await a.browser.put(`/v1/workspaces/${workspaceId}/team/roles/${role}`).expect(200);
     const { campaignId } = await startCampaign(a.browser, workspaceId, "Winter launch, push the gift sets");
     const campaign = `/v1/workspaces/${workspaceId}/campaigns/${campaignId}`;
     // The simulated model repeats the request, so a summary that is a plan in JSON comes back as the Strategist's answer.
@@ -146,7 +145,7 @@ describe("Running a campaign's tasks (integration)", () => {
 
     it("the team says where each role's tasks are; approving a draft ends its task and starts the one that waited", async () => {
       const a = await setUp();
-      expect(await counts(a)).toEqual({ strategist: none, copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 } });
+      expect(await counts(a)).toEqual({ strategist: none, copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 }, product: none });
       // Nothing to review yet.
       expect((await a.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(409)).body.errorCode).toBe("task_not_in_review");
       await runner().runWorkspace(a.workspaceId);
@@ -195,6 +194,41 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(again.draft.text).toContain("Shorter, open with free delivery");
       expect((await plan(a))[0]!.credits).toBeGreaterThan(before);
       expect(await statuses(a)).toEqual(["in_review", "waiting", "in_review"]);
+    });
+
+    it("asking for changes on one picture of the Designer's set makes only that picture again; the others are kept", async () => {
+      const a = await setUp();
+      await runner().runWorkspace(a.workspaceId);
+      await a.browser.post(`/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[0]!}/approve`).expect(200);
+      await runner().runWorkspace(a.workspaceId);
+      // The Designer's set: its first picture, and a second one for post 2.
+      const first = await t.prisma.taskDraftPicture.findFirstOrThrow({ where: { draft: { taskId: a.ids[1]! } } });
+      await t.prisma.taskDraftPicture.create({ data: { draftId: first.draftId, workspaceId: a.workspaceId, position: 1, format: "tall", forPosts: [2], prompt: "A hand lifting a can.", fileId: first.fileId, createdAt: first.createdAt } });
+      const path = `/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[1]!}`;
+      expect((await a.browser.post(`${path}/changes`, { note: "At night", picture: 3 }).expect(400)).body.details).toEqual([{ field: "picture", rule: "max" }]);
+      expect((await a.browser.post(`${path}/changes`, { note: "At night", picture: 0 }).expect(400)).body.details).toEqual([{ field: "picture", rule: "min" }]);
+      // A text draft holds no picture to make again.
+      expect((await a.browser.post(`/v1/workspaces/${a.workspaceId}/team/tasks/${a.ids[2]!}/changes`, { note: "At night", picture: 1 }).expect(400)).body.details).toEqual([{ field: "picture", rule: "max" }]);
+      expect((await a.browser.post(`${path}/changes`, { note: "At night", picture: 2 }).expect(200)).body.data).toMatchObject({ status: "changes_requested", changeNote: "At night", changePicture: 2 });
+
+      const before = (await plan(a))[1]!.credits;
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      const again = (await a.browser.get(path).expect(200)).body.data;
+      expect(again).toMatchObject({ status: "in_review", changeNote: null, changePicture: null, draft: { version: 2 } });
+      // The first picture is the same file; the second is a new one, for the same post and in the same shape.
+      expect(again.draft.pictures).toHaveLength(2);
+      expect(again.draft.pictures[0]).toEqual({ fileId: first.fileId, format: "square", forPosts: [] });
+      expect(again.draft.pictures[1]).toMatchObject({ format: "tall", forPosts: [2] });
+      expect(again.draft.pictures[1].fileId).not.toBe(first.fileId);
+      const made = await t.prisma.workspaceFile.findUniqueOrThrow({ where: { id: again.draft.pictures[1].fileId } });
+      expect([made.width, made.height]).toEqual([576, 1024]);
+      // The Designer was asked for that one picture only, and one picture was charged.
+      const prompt = (await t.prisma.taskDraftPicture.findFirstOrThrow({ where: { draft: { taskId: a.ids[1]!, version: 2 }, position: 1 } })).prompt;
+      expect(prompt).toContain("[Picture 2 of your set, as you described it] A hand lifting a can.");
+      expect(prompt).toContain("At night");
+      expect(again.draft.text).toContain("| tall");
+      expect((await plan(a))[1]!.credits).toBeGreaterThan(before);
+      expect(await t.prisma.aiCall.count({ where: { action: "team.design", kind: "image", status: "complete" } })).toBe(2);
     });
 
     it("is for the workspace's people only, and closed with the flag", async () => {
@@ -389,27 +423,25 @@ describe("Running a campaign's tasks (integration)", () => {
       expect((await plan(a))[0]).toMatchObject({ status: "in_review", error: null });
     });
 
-    it("fails a task whose picture is not made or whose role was let go; a person runs it again", async () => {
+    it("fails a task whose picture is not made; a person runs it again", async () => {
       const a = await setUp([
         { role: "designer", what: "A banner +failed", products: [], waitsFor: null },
         { role: "social", what: "Three posts", products: [], waitsFor: null },
       ]);
-      await a.browser.delete(`/v1/workspaces/${a.workspaceId}/team/roles/social`).expect(200);
-      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
       expect((await plan(a)).map((task) => [task.status, task.error])).toEqual([
         ["failed", "failed"],
-        ["failed", "role_not_hired"],
+        ["in_review", null],
       ]);
       // A picture that was not made costs the person nothing; the prompt's writing does.
       expect(await t.prisma.aiCall.count({ where: { action: "team.design", status: "failed", credits: 0 } })).toBe(1);
-      expect(await t.prisma.aiCall.count({ where: { action: "team.task" } })).toBe(1);
+      expect(await t.prisma.aiCall.count({ where: { action: "team.task" } })).toBe(2);
 
-      await a.browser.put(`/v1/workspaces/${a.workspaceId}/team/roles/social`).expect(200);
       await queue().drain();
-      const again = (await a.browser.post(`${a.plan}/tasks/${a.ids[1]}/retry`).expect(200)).body.data;
-      expect(again.tasks[1]).toMatchObject({ status: "queued", error: null });
+      const again = (await a.browser.post(`${a.plan}/tasks/${a.ids[0]}/retry`).expect(200)).body.data;
+      expect(again.tasks[0]).toMatchObject({ status: "queued", error: null });
       expect(await woken()).toEqual([a.workspaceId]);
-      expect(await runner().runWorkspace(a.workspaceId)).toBe(1);
+      expect(await runner().runWorkspace(a.workspaceId)).toBe(0);
       expect(await statuses(a)).toEqual(["failed", "in_review"]);
 
       expect((await a.browser.post(`${a.plan}/tasks/${a.ids[1]}/retry`).expect(409)).body.errorCode).toBe("task_not_retryable");
@@ -433,7 +465,7 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(data.byStatus).toHaveLength(8);
       expect([count("failed"), count("in_review"), count("waiting"), count("queued")]).toEqual([1, 1, 1, 0]);
       expect(data).toMatchObject({ stuck: 0, stuckMinutes: TASK_STUCK_MINUTES });
-      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["strategist", 0], ["copywriter", 1], ["social", 1], ["designer", 1]]);
+      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["strategist", 0], ["copywriter", 1], ["social", 1], ["designer", 1], ["product", 0]]);
       expect(data.byRole[1].credits).toBeGreaterThan(0);
       expect(data.attention).toEqual([expect.objectContaining({ id: a.ids[0], status: "failed", error: "failed", stuck: false, role: "designer", workspaceId: a.workspaceId, accountId: a.accountId })]);
       expect(JSON.stringify(data)).not.toContain("secret");

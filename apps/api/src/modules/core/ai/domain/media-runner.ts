@@ -5,7 +5,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { StaffAlerts } from "@/infra/alerts/alerts.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { type ImageFormat, IMAGE_MIME, MEDIA_MODEL, MediaErrorCode, type MediaInput, type MediaKind, type MediaResult, type MediaSlot } from "@/infra/providers/media/media.port";
+import { type ImageFormat, IMAGE_MIME, MEDIA_MODEL, MediaErrorCode, type MediaInput, type MediaKind, type MediaResult, type MediaSlot, type Model3dDetail } from "@/infra/providers/media/media.port";
 import { ProviderError, ProviderErrorCode } from "@/infra/providers/provider-error";
 import { Credits } from "@/modules/core/entitlements/entitlements.module";
 import { Files, type WorkspaceFileDto } from "@/modules/core/files/files.module";
@@ -25,6 +25,8 @@ interface MediaActionBase {
   userId: string | null;
   /** For the ledger and logs, for example `design.make`. */
   action: string;
+  /** The file is a step on the way to a result: kept out of the workspace's files (Files.storeMade). */
+  working?: boolean;
 }
 export interface ImageAction extends MediaActionBase {
   kind: "image";
@@ -41,6 +43,10 @@ export interface Model3dAction extends MediaActionBase {
   prompt?: string;
   inputs?: MediaInput[];
   materials?: boolean;
+  /** `preview`: the model's cheapest file. `full`: its detailed one. */
+  detail?: Model3dDetail;
+  /** The same number again asks for the same shape, where the model takes one. */
+  seed?: number;
 }
 export type MediaAction = ImageAction | Model3dAction;
 
@@ -102,6 +108,15 @@ export class MediaRunner {
     return (await this.ready(kind)).ok && (await this.gate.state()).closed === null;
   }
 
+  /** What the model in use for a kind takes: how many pictures a request may send, and whether it can be asked in words. Null: none can be made now. */
+  async limits(kind: MediaKind): Promise<{ maxInputs: number; takesPrompt: boolean } | null> {
+    if (!(await this.flags.isEnabled("ai_media"))) return null;
+    const ready = await this.ready(kind);
+    if (!ready.ok || (await this.gate.state()).closed !== null) return null;
+    const { maxInputs, takesPrompt } = factsOf(ready.row);
+    return { maxInputs, takesPrompt };
+  }
+
   /**
    * Starts an action. Refused before anything is sent or held: `ai_media_closed` (the switch),
    * `ai_unavailable` (no provider, no prices, the gate), `validation_failed` (a request the model
@@ -137,7 +152,7 @@ export class MediaRunner {
           made =
             input.kind === "image"
               ? await provider.generateImage({ model: row.model, profile: facts.profile, prompt: input.prompt, width: input.width, height: input.height, format: input.format, quality: input.quality, inputs: input.inputs, signal })
-              : await provider.generate3d({ model: row.model, profile: facts.profile, prompt: facts.takesPrompt ? input.prompt : undefined, inputs: input.inputs, materials: facts.materials ? input.materials : undefined, signal });
+              : await provider.generate3d({ model: row.model, profile: facts.profile, prompt: facts.takesPrompt ? input.prompt : undefined, inputs: input.inputs, materials: facts.materials ? input.materials : undefined, detail: input.detail, seed: input.seed, signal });
         } catch (error) {
           errorCode = error instanceof ProviderError ? error.errorCode : "ai_error";
           vendorCode = error instanceof ProviderError ? error.vendorCode : undefined;
@@ -147,7 +162,7 @@ export class MediaRunner {
         const costMicroUsd = made ? (made.costMicroUsd ?? holdMicroUsd) : 0;
         if (made) {
           try {
-            file = await this.files.storeMade({ workspaceId: input.workspaceId, userId: input.userId, bytes: made.file.bytes, type: input.kind === "image" ? (IMAGE_MIME[input.format].mimeType as "image/png") : "model/gltf-binary" });
+            file = await this.files.storeMade({ workspaceId: input.workspaceId, userId: input.userId, working: input.working, bytes: made.file.bytes, type: input.kind === "image" ? (IMAGE_MIME[input.format].mimeType as "image/png") : "model/gltf-binary" });
           } catch (err) {
             errorCode = STORE_FAILED;
             this.logger.error({ event: AiEvent.mediaNotStored, accountId: input.accountId, workspaceId: input.workspaceId, action: input.action, taskId: made.taskId, costMicroUsd, errorCode: err instanceof AppException ? err.errorCode : "unknown", ...(err instanceof AppException ? {} : { err }) }, "A made file was not kept");

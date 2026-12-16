@@ -43,6 +43,12 @@ export class AskRoleDto {
   campaignId?: string;
 }
 
+/** The `failed` event of an answer's stream: no answer came, and nothing was saved. */
+export class RoleChatFailedEventDto {
+  @ApiProperty({ enum: ["ai_unavailable"], description: "The app shows its own text for the key." })
+  errorCode: "ai_unavailable";
+}
+
 export class RoleChatExchangeDto {
   @ApiProperty({ type: RoleChatMessageDto, description: "The person's message, as saved." })
   message: RoleChatMessageDto;
