@@ -9,11 +9,12 @@ import { LoaderCircle } from "lucide-react"
 /**
  * Buttons from design/Components.dc.html: 10px radius, semibold, heights 36 / 44 / 52.
  * Hover darkens filled buttons; disabled is a flat grey, not a faded color.
- * Loading (`loading`) keeps the variant's color, turns the button's own icon (a spinner appears only
- * when it has none), and blocks clicks and form submits until it ends.
+ * Loading (`loading`) keeps the variant's color, shows a spinner in place of the button's own icon,
+ * and blocks clicks and form submits until it ends. `spinIcon` turns the button's own icon instead:
+ * only for an icon that is itself a circle of arrows (a refresh).
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-[filter,background-color,color,box-shadow] outline-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary disabled:pointer-events-none aria-invalid:outline-error aria-busy:[&>svg]:animate-spin aria-busy:motion-reduce:[&>svg]:animate-none [&:has(>svg:not([data-slot=button-spinner]))>[data-slot=button-spinner]]:hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-[filter,background-color,color,box-shadow] outline-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary disabled:pointer-events-none aria-invalid:outline-error aria-busy:not-data-spin-icon:[&>svg:not([data-slot=button-spinner])]:hidden aria-busy:data-spin-icon:[&>svg]:animate-spin aria-busy:motion-reduce:[&>svg]:animate-none [&>[data-slot=button-spinner]]:animate-spin [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -85,14 +86,17 @@ function Button({
   size = "default",
   asChild = false,
   loading = false,
+  spinIcon = false,
   disabled,
   children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
-    /** Working on it: the icon turns (or a spinner shows), the button stays its color and cannot be pressed. */
+    /** Working on it: a spinner takes the icon's place, the button stays its color and cannot be pressed. */
     loading?: boolean
+    /** While loading, turn the button's own icon instead of showing the spinner. Only for a circular icon (a refresh). */
+    spinIcon?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
   const busy = useHeldLoading(loading)
@@ -105,9 +109,10 @@ function Button({
       className={cn(buttonVariants({ variant, size, className }))}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
+      data-spin-icon={spinIcon || undefined}
       {...props}
     >
-      {busy && <LoaderCircle data-slot="button-spinner" aria-hidden />}
+      {busy && !spinIcon && <LoaderCircle data-slot="button-spinner" aria-hidden />}
       <Slot.Slottable>{children}</Slot.Slottable>
     </Comp>
   )

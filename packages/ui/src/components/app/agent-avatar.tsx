@@ -8,6 +8,8 @@ const shapes: Record<AgentId, string> = {
   "web-builder": "M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5-6.5 4.5 2-7.5L2 9h7z",
   social: "M4 12a8 8 0 0 1 16 0v8H4z",
   analyst: "M3 20V10l5-6 5 6 5-6 3 4v12z",
+  // A box seen from its corner.
+  product: "M12 2l9 5v10l-9 5-9-5V7z",
 };
 
 /** An agent's tile: its color with its white shape. Decorative: the agent's name is always written next to it. */

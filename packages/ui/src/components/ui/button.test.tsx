@@ -20,17 +20,32 @@ describe("Button loading", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("turns the button's own icon, and shows the spinner only on a button without one", () => {
+  it("shows the spinner in place of the button's own icon", () => {
     render(
       <Button loading>
+        <Plus data-testid="icon" />
+        Save
+      </Button>,
+    );
+    const button = screen.getByRole("button");
+    // CSS does it: while busy the button's own icon is hidden, and only the spinner turns.
+    expect(button.className).toContain("aria-busy:not-data-spin-icon:[&>svg:not([data-slot=button-spinner])]:hidden");
+    expect(button.className).toContain("[&>[data-slot=button-spinner]]:animate-spin");
+    expect(button).not.toHaveAttribute("data-spin-icon");
+    expect(button.querySelector("[data-slot=button-spinner]")).not.toBeNull();
+  });
+
+  it("with spinIcon, turns the button's own icon and shows no spinner", () => {
+    render(
+      <Button loading spinIcon>
         <Plus data-testid="icon" />
         Refresh
       </Button>,
     );
     const button = screen.getByRole("button");
-    // CSS does it: every icon of a busy button spins, and a spinner beside another icon is hidden.
-    expect(button.className).toContain("aria-busy:[&>svg]:animate-spin");
-    expect(button.className).toContain("[&:has(>svg:not([data-slot=button-spinner]))>[data-slot=button-spinner]]:hidden");
+    expect(button).toHaveAttribute("data-spin-icon", "true");
+    expect(button.className).toContain("aria-busy:data-spin-icon:[&>svg]:animate-spin");
+    expect(button.querySelector("[data-slot=button-spinner]")).toBeNull();
     expect(screen.getByTestId("icon")).toBeInTheDocument();
   });
 
