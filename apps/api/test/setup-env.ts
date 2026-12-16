@@ -18,6 +18,12 @@ process.env.AI_MEDIA_PROVIDER = "simulated";
 process.env.STORAGE_PROVIDER_SIMULATION_ENABLED = "true";
 process.env.STORAGE_PROVIDER = "simulated";
 process.env.STORAGE_LOCAL_DIR = "";
+// Social accounts and posts go nowhere (forced): the simulator, with no key (social-publishing.md).
+process.env.SOCIAL_PROVIDER_SIMULATION_ENABLED = "true";
+process.env.SOCIAL_PROVIDER = "simulated";
+process.env.SOCIAL_PROVIDER_API_KEY = "";
+// Signs simulated social webhooks. Fake.
+process.env.SOCIAL_PROVIDER_WEBHOOK_SECRET = "whsec_dGVzdC1zb2NpYWwtd2ViaG9vay1zZWNyZXQtbm90LXJlYWw=";
 // Forced (not ??=): a real provider or key in the shell or a local .env never reaches the tests.
 process.env.AI_PROVIDER_API_KEY = "";
 process.env.EMAIL_PROVIDER_API_KEY = "";

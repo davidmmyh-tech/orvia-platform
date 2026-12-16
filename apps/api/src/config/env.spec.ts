@@ -1,4 +1,5 @@
 import { validateEnv } from "./env";
+import { SOCIAL_DEFAULT_PROVIDER } from "@/infra/providers/social/social.port";
 
 /** A local install as .env.example sets it up: simulators on. */
 const base = {
@@ -221,6 +222,31 @@ describe("file storage", () => {
     expect(() => validateEnv({ ...base, STORAGE_PROVIDER: "simulated" })).toThrow(/STORAGE_PROVIDER: simulated needs STORAGE_PROVIDER_SIMULATION_ENABLED=true/);
     expect(() => validateEnv({ ...base, SIMULATIONS_ENABLED: "false", STORAGE_PROVIDER: "simulated", STORAGE_PROVIDER_SIMULATION_ENABLED: "true" })).toThrow(/STORAGE_PROVIDER: simulated needs SIMULATIONS_ENABLED=true/);
     expect(() => validateEnv({ ...prod, STORAGE_PROVIDER: "simulated", STORAGE_PROVIDER_SIMULATION_ENABLED: "true" })).toThrow(/STORAGE_PROVIDER/);
+  });
+});
+
+describe("SOCIAL_PROVIDER", () => {
+  const prod = { ...base, ...resend, ...stores, ...noSimulations, ...dashboard, ...origins, APP_ENV: "production" };
+  const key = "sk_test_social_key_not_real_0001";
+  const secret = "whsec_dGVzdC1zb2NpYWwtc2VjcmV0LW5vdC1yZWFs";
+
+  it("is off unless its simulator is switched on or a key is set", () => {
+    expect(validateEnv(base).SOCIAL_PROVIDER).toBe("disabled");
+    expect(validateEnv({ ...base, SOCIAL_PROVIDER_SIMULATION_ENABLED: "true" }).SOCIAL_PROVIDER).toBe("simulated");
+    expect(validateEnv({ ...base, SOCIAL_PROVIDER_API_KEY: key }).SOCIAL_PROVIDER).toBe(SOCIAL_DEFAULT_PROVIDER);
+    expect(validateEnv(prod).SOCIAL_PROVIDER).toBe("disabled");
+  });
+
+  it("is simulated only with both switches", () => {
+    expect(() => validateEnv({ ...base, SOCIAL_PROVIDER: "simulated" })).toThrow(/SOCIAL_PROVIDER: simulated needs SOCIAL_PROVIDER_SIMULATION_ENABLED=true/);
+    expect(() => validateEnv({ ...base, SIMULATIONS_ENABLED: "false", SOCIAL_PROVIDER: "simulated", SOCIAL_PROVIDER_SIMULATION_ENABLED: "true" })).toThrow(/SOCIAL_PROVIDER: simulated needs SIMULATIONS_ENABLED=true/);
+  });
+
+  it("a real one needs its key, and its webhook secret outside local", () => {
+    expect(() => validateEnv({ ...base, SOCIAL_PROVIDER: SOCIAL_DEFAULT_PROVIDER })).toThrow(/SOCIAL_PROVIDER_API_KEY: required/);
+    expect(validateEnv({ ...base, SOCIAL_PROVIDER: SOCIAL_DEFAULT_PROVIDER, SOCIAL_PROVIDER_API_KEY: key }).SOCIAL_PROVIDER).toBe(SOCIAL_DEFAULT_PROVIDER);
+    expect(() => validateEnv({ ...prod, SOCIAL_PROVIDER_API_KEY: key })).toThrow(/SOCIAL_PROVIDER_WEBHOOK_SECRET: required/);
+    expect(validateEnv({ ...prod, SOCIAL_PROVIDER_API_KEY: key, SOCIAL_PROVIDER_WEBHOOK_SECRET: secret }).SOCIAL_PROVIDER).toBe(SOCIAL_DEFAULT_PROVIDER);
   });
 });
 

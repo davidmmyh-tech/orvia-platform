@@ -67,6 +67,12 @@ export const AuditAction = {
   /** The team's tasks (docs/features/plan-and-tasks.md). Statuses and ids, never a task's text. */
   taskRetried: "task.retried",
   taskCancelled: "task.cancelled",
+  /** Social publishing (docs/features/social-publishing.md). Ids, channels and states: never a handle, a name or a post's text. */
+  socialAccountConnected: "social_account.connected",
+  socialAccountDisconnected: "social_account.disconnected",
+  socialAccountChoicesSet: "social_account.choices_set",
+  postSentAgain: "post.sent_again",
+  postRetried: "post.retried",
   /** Files and storage (docs/features/files-and-storage.md). Counts only. */
   storageCheckRequested: "storage.check_requested",
   storageDeletionsRetried: "storage.deletions_retried",
@@ -105,6 +111,8 @@ export const AuditTarget = {
   staffAlert: "staff_alert",
   outputFeedback: "output_feedback",
   campaignTask: "campaign_task",
+  socialAccount: "social_account",
+  post: "post",
   /** File storage as a whole (target id `storage`). */
   storage: "storage",
 } as const;

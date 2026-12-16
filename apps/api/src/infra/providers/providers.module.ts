@@ -13,6 +13,8 @@ import { PAYMENT_SLOTS } from "./payments/payment-provider.port";
 import { FILE_STORAGE } from "./storage/file-storage.port";
 import { createFileStorage } from "./storage/file-storage.registry";
 import { createPaymentSlots } from "./payments/payment-provider.registry";
+import { SOCIAL_PROVIDER } from "./social/social.port";
+import { createSocialProvider } from "./social/social.registry";
 
 /**
  * The only place that wires each capability's port to its adapter (plans/04). Modules inject
@@ -105,7 +107,25 @@ import { createPaymentSlots } from "./payments/payment-provider.registry";
         );
       },
     },
+    {
+      provide: SOCIAL_PROVIDER,
+      inject: [AppConfig, PinoLogger],
+      useFactory: (config: AppConfig, logger: PinoLogger) => {
+        logger.setContext("SocialProvider");
+        return createSocialProvider(
+          {
+            SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"),
+            SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"),
+            SOCIAL_PROVIDER_SIMULATION_ENABLED: config.get("SOCIAL_PROVIDER_SIMULATION_ENABLED"),
+            SOCIAL_PROVIDER: config.get("SOCIAL_PROVIDER"),
+            SOCIAL_PROVIDER_API_KEY: config.get("SOCIAL_PROVIDER_API_KEY"),
+            SOCIAL_PROVIDER_WEBHOOK_SECRET: config.get("SOCIAL_PROVIDER_WEBHOOK_SECRET"),
+          },
+          logger,
+        );
+      },
+    },
   ],
-  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, TEXT_MODEL, AI_ACCOUNT, MEDIA_MODEL, FILE_STORAGE],
+  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, TEXT_MODEL, AI_ACCOUNT, MEDIA_MODEL, FILE_STORAGE, SOCIAL_PROVIDER],
 })
 export class ProvidersModule {}

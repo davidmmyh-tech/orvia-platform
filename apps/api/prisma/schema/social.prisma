@@ -1,0 +1,39 @@
+// ---- Social publishing (docs/features/social-publishing.md) ----
+
+enum SocialAccountState {
+  connected
+  /// The channel no longer accepts our sign-in: the person connects it again.
+  reconnect_needed
+
+  @@map("social_account_state")
+}
+
+/// A workspace's account on one channel, connected through the social provider. One per workspace
+/// and channel. Its handle and name are personal data: never logged.
+model SocialAccount {
+  id          String             @id @default(uuid()) @db.Uuid
+  workspaceId String             @map("workspace_id") @db.Uuid
+  channel     PostChannel
+  /// The adapter that connected it (SOCIAL_ADAPTER_NAMES), so a change of provider is seen.
+  provider    String
+  /// The provider's id for the account.
+  accountRef  String             @map("account_ref")
+  handle      String?
+  name        String?
+  state       SocialAccountState @default(connected)
+  /// TikTok only: who may see a post (the channel's own value) and whether comments are allowed,
+  /// chosen by the person. Null until chosen: nothing goes out before.
+  tiktokAudience      String?   @map("tiktok_audience")
+  tiktokAllowComments Boolean?  @map("tiktok_allow_comments")
+  /// Null once the person is deleted.
+  connectedById String?         @map("connected_by_id") @db.Uuid
+  connectedAt DateTime          @map("connected_at")
+  updatedAt   DateTime          @map("updated_at")
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connectedBy User?     @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, channel])
+  @@index([provider, accountRef])
+  @@map("social_accounts")
+}

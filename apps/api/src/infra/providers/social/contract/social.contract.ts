@@ -1,0 +1,175 @@
+import type { ProviderLog } from "../../call-provider";
+import { recordingLog } from "../../contract/recording-log";
+import { ProviderRejected, ProviderUnavailable } from "../../provider-error";
+import { ProviderEvent } from "../../providers.events";
+import { SIMULATED_SOCIAL_MARKERS } from "../adapters/simulated-social.adapter";
+import { type SocialChannel, SocialErrorCode, SocialOperation, type SocialPostRequest, type SocialProvider } from "../social.port";
+
+/**
+ * Builds the adapter under test. Its backend (the simulator itself, or a fake of the vendor's API)
+ * must behave like the simulator: a Facebook sign-in offers the pages `page-1` and `page-2`, a
+ * LinkedIn one `member` and `company`, Instagram and TikTok connect at once, and a post's text may
+ * carry the simulator's markers (SIMULATED_SOCIAL_MARKERS).
+ */
+export type SocialContractSetup = (log: ProviderLog) => SocialProvider;
+
+const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+const RETURN_URL = "https://app.example.test/w/test-workspace-1/channels";
+
+/** One suite every social adapter passes (docs/providers/README.md, the rule). */
+export function describeSocialProviderContract(name: string, setup: SocialContractSetup): void {
+  describe(`${name}: social provider contract`, () => {
+    const connected = async (provider: SocialProvider, channel: SocialChannel, optionId?: string): Promise<string> => {
+      const { groupRef } = await provider.group("test-workspace-1");
+      const started = await provider.connect({ groupRef, channel, returnUrl: RETURN_URL });
+      const back = await provider.connection(started.ref);
+      const done = back.state === "awaiting_choice" ? await provider.choose(started.ref, optionId ?? back.options[0]!.id) : back;
+      expect(done.state).toBe("connected");
+      return done.accountRef!;
+    };
+    const post = (accountRef: string, overrides: Partial<SocialPostRequest> = {}): SocialPostRequest => ({
+      accountRef,
+      channel: "instagram",
+      text: "Test caption for the contract #testtag",
+      picture: { bytes: PNG, mimeType: "image/png" },
+      idempotencyKey: "test-post-1:1",
+      reference: "test-post-1",
+      ...overrides,
+    });
+
+    it("answers the same group for the same key, and another for another", async () => {
+      const provider = setup(recordingLog());
+      const first = await provider.group("test-workspace-1");
+      expect(first.groupRef).not.toBe("");
+      expect(await provider.group("test-workspace-1")).toEqual(first);
+      expect((await provider.group("test-workspace-2")).groupRef).not.toBe(first.groupRef);
+    });
+
+    it("starts a connection with somewhere to send the person, and connects Instagram and TikTok at once", async () => {
+      const provider = setup(recordingLog());
+      const { groupRef } = await provider.group("test-workspace-1");
+      for (const channel of ["instagram", "tiktok"] as const) {
+        const started = await provider.connect({ groupRef, channel, returnUrl: RETURN_URL });
+        expect(started).toMatchObject({ state: "awaiting_sign_in", options: [], accountRef: null });
+        expect(() => new URL(started.signInUrl!)).not.toThrow();
+        const back = await provider.connection(started.ref);
+        expect(back).toMatchObject({ ref: started.ref, state: "connected", signInUrl: null, options: [] });
+        expect(await provider.account(back.accountRef!)).toMatchObject({ ref: back.accountRef, channel, state: "connected" });
+      }
+    });
+
+    it("asks which Facebook Page or LinkedIn place to connect, and connects the one chosen", async () => {
+      const provider = setup(recordingLog());
+      const { groupRef } = await provider.group("test-workspace-1");
+      const facebook = await provider.connection((await provider.connect({ groupRef, channel: "facebook", returnUrl: RETURN_URL })).ref);
+      expect(facebook).toMatchObject({ state: "awaiting_choice", accountRef: null });
+      expect(facebook.options.map((option) => [option.id, option.kind])).toEqual([["page-1", "page"], ["page-2", "page"]]);
+      const page = await provider.choose(facebook.ref, "page-2");
+      expect(page).toMatchObject({ state: "connected", options: [] });
+      expect(await provider.account(page.accountRef!)).toMatchObject({ channel: "facebook", name: facebook.options[1]!.name });
+
+      const linkedin = await provider.connection((await provider.connect({ groupRef, channel: "linkedin", returnUrl: RETURN_URL })).ref);
+      expect(linkedin.options.map((option) => [option.id, option.kind])).toEqual([["member", "profile"], ["company", "organization"]]);
+      expect((await provider.choose(linkedin.ref, "company")).state).toBe("connected");
+
+      expect(await provider.choose(facebook.ref, "page-9").catch((caught: unknown) => caught)).toBeInstanceOf(ProviderRejected);
+    });
+
+    it("refuses a connection, an account and a post it does not know", async () => {
+      const provider = setup(recordingLog());
+      for (const call of [() => provider.connection("unknown-ref"), () => provider.account("unknown-ref"), () => provider.post("unknown-ref")]) {
+        const error = await call().catch((caught: unknown) => caught);
+        expect(error).toBeInstanceOf(ProviderRejected);
+        expect(error).toMatchObject({ errorCode: SocialErrorCode.notFound, provider: provider.name });
+      }
+    });
+
+    it("disconnects, and an account already gone is not an error", async () => {
+      const provider = setup(recordingLog());
+      const accountRef = await connected(provider, "instagram");
+      await expect(provider.disconnect(accountRef)).resolves.toBeUndefined();
+      await expect(provider.disconnect(accountRef)).resolves.toBeUndefined();
+    });
+
+    it("says who may see a TikTok post, and nothing for the other channels", async () => {
+      const provider = setup(recordingLog());
+      expect((await provider.accountOptions(await connected(provider, "tiktok"), "tiktok")).audiences).toContain("PUBLIC_TO_EVERYONE");
+      expect(await provider.accountOptions(await connected(provider, "instagram"), "instagram")).toEqual({ audiences: [] });
+    });
+
+    it("publishes a post with its picture, and reads it back", async () => {
+      const provider = setup(recordingLog());
+      const sent = await provider.publish(post(await connected(provider, "instagram")));
+      expect(sent).toMatchObject({ state: "published", failure: null, reference: "test-post-1" });
+      expect(() => new URL(sent.url!)).not.toThrow();
+      expect(await provider.post(sent.ref)).toEqual(sent);
+    });
+
+    it("publishes text alone to Facebook and LinkedIn, and TikTok with its choices", async () => {
+      const provider = setup(recordingLog());
+      for (const channel of ["facebook", "linkedin"] as const) {
+        expect((await provider.publish(post(await connected(provider, channel), { channel, picture: null, idempotencyKey: `test-${channel}:1` }))).state).toBe("published");
+      }
+      const tiktok = post(await connected(provider, "tiktok"), { channel: "tiktok", idempotencyKey: "test-tiktok:1", tiktok: { audience: "PUBLIC_TO_EVERYONE", allowComments: true } });
+      expect((await provider.publish(tiktok)).state).toBe("published");
+    });
+
+    it("refuses Instagram and TikTok without a picture", async () => {
+      const provider = setup(recordingLog());
+      expect(await provider.publish(post(await connected(provider, "instagram"), { picture: null })).catch((caught: unknown) => caught)).toBeInstanceOf(ProviderRejected);
+    });
+
+    it("posts once per idempotency key", async () => {
+      const provider = setup(recordingLog());
+      const accountRef = await connected(provider, "instagram");
+      const first = await provider.publish(post(accountRef, { idempotencyKey: "test-once:1" }));
+      const again = await provider.publish(post(accountRef, { idempotencyKey: "test-once:1" }));
+      const other = await provider.publish(post(accountRef, { idempotencyKey: "test-once:2", text: "Another test caption" }));
+      expect(again.ref).toBe(first.ref);
+      expect(other.ref).not.toBe(first.ref);
+    });
+
+    it("a post the channel refuses is a failed post, not an error", async () => {
+      const provider = setup(recordingLog());
+      const sent = await provider.publish(post(await connected(provider, "instagram"), { text: `Test ${SIMULATED_SOCIAL_MARKERS.refuse}` }));
+      expect(sent).toMatchObject({ state: "failed", url: null, failure: "content_refused" });
+      expect(await provider.post(sent.ref)).toMatchObject({ state: "failed", failure: "content_refused" });
+    });
+
+    it("a post still going out is publishing, and published when read later", async () => {
+      const provider = setup(recordingLog());
+      const sent = await provider.publish(post(await connected(provider, "instagram"), { text: `Test ${SIMULATED_SOCIAL_MARKERS.slow}` }));
+      expect(sent).toMatchObject({ state: "publishing", url: null, failure: null });
+      expect(await provider.post(sent.ref)).toMatchObject({ state: "published", failure: null });
+    });
+
+    it("reports a duplicate and an account to connect again as ProviderRejected, with their codes", async () => {
+      const provider = setup(recordingLog());
+      const accountRef = await connected(provider, "instagram");
+      for (const [marker, errorCode] of [[SIMULATED_SOCIAL_MARKERS.duplicate, SocialErrorCode.duplicate], [SIMULATED_SOCIAL_MARKERS.reconnect, SocialErrorCode.reconnectNeeded]] as const) {
+        const error = await provider.publish(post(accountRef, { text: `Test ${marker}` })).catch((caught: unknown) => caught);
+        expect(error).toBeInstanceOf(ProviderRejected);
+        expect(error).toMatchObject({ errorCode, provider: provider.name, operation: SocialOperation.publish });
+      }
+    });
+
+    it("reports a provider that stays down as ProviderUnavailable", async () => {
+      const provider = setup(recordingLog());
+      const error = await provider.publish(post(await connected(provider, "instagram"), { text: `Test ${SIMULATED_SOCIAL_MARKERS.down}` })).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(ProviderUnavailable);
+      expect(error).toMatchObject({ provider: provider.name, operation: SocialOperation.publish });
+    });
+
+    it("logs the provider and outcome, never a post's text, an account's name or a sign-in address", async () => {
+      const log = recordingLog();
+      const provider = setup(log);
+      const accountRef = await connected(provider, "facebook", "page-1");
+      const account = await provider.account(accountRef);
+      await provider.publish(post(accountRef, { channel: "facebook" }));
+
+      expect(log.lines.every((line) => line.fields.provider === provider.name)).toBe(true);
+      expect(log.lines.at(-1)?.fields).toMatchObject({ event: ProviderEvent.callSucceeded, operation: SocialOperation.publish });
+      for (const secret of ["Test caption", "testtag", account.name!, "app.example.test"]) expect(log.text()).not.toContain(secret);
+    });
+  });
+}

@@ -5,6 +5,7 @@ import { AI_ACCOUNT_ADAPTER_NAMES, AI_ACCOUNT_DEFAULT_PROVIDER } from "@/infra/p
 import { MEDIA_ADAPTER_NAMES, MEDIA_DEFAULT_PROVIDER } from "@/infra/providers/media/media.port";
 import { PAYMENT_ADAPTER_NAMES } from "@/infra/providers/payments/payment-provider.port";
 import { STORAGE_ADAPTER_NAMES } from "@/infra/providers/storage/file-storage.port";
+import { SOCIAL_ADAPTER_NAMES, SOCIAL_DEFAULT_PROVIDER } from "@/infra/providers/social/social.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
@@ -35,6 +36,7 @@ const SIMULATION_SWITCHES = [
   ["AI_ACCOUNT_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
   ["AI_MEDIA_PROVIDER", "AI_PROVIDER_SIMULATION_ENABLED"],
   ["STORAGE_PROVIDER", "STORAGE_PROVIDER_SIMULATION_ENABLED"],
+  ["SOCIAL_PROVIDER", "SOCIAL_PROVIDER_SIMULATION_ENABLED"],
 ] as const;
 
 export const envSchema = z
@@ -110,6 +112,7 @@ export const envSchema = z
     PAYMENTS_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     AI_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     STORAGE_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
+    SOCIAL_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     /**
      * Who sends email: `simulated` (sends nothing; needs SIMULATIONS_ENABLED) or a real provider
      * (EMAIL_PROVIDER_NAMES). Unset: `simulated` with simulations on, else required. Production requires a real one.
@@ -169,6 +172,20 @@ export const envSchema = z
      * every copy of the API and the worker. Unset on a developer's machine: `.storage`.
      */
     STORAGE_LOCAL_DIR: optional(z.string()),
+    /**
+     * Who connects social accounts and publishes posts (docs/features/social-publishing.md): a real provider
+     * (SOCIAL_ADAPTER_NAMES; needs SOCIAL_PROVIDER_API_KEY), `simulated` (posts nowhere; needs SIMULATIONS_ENABLED) or
+     * `disabled` (connecting and publishing refused). Switching provider is this setting.
+     * Unset: the default real provider when SOCIAL_PROVIDER_API_KEY is set, else `simulated` with simulations on, else `disabled`.
+     */
+    SOCIAL_PROVIDER: optional(z.enum(SOCIAL_ADAPTER_NAMES)),
+    /** The social provider's API key. Required with a real provider. Never logged, never sent to a browser. */
+    SOCIAL_PROVIDER_API_KEY: optional(z.string().min(20)),
+    /**
+     * Signs the social provider's webhooks (a post published or failed, an account disconnected). Required with a
+     * real provider outside local. Unset: its webhook route refuses everything. Never logged.
+     */
+    SOCIAL_PROVIDER_WEBHOOK_SECRET: optional(z.string().min(24)),
     /** Where staff alerts are emailed (the daily AI cap, the provider balance). Unset: the admin banner only. */
     ALERT_EMAIL: optional(z.email()),
   })
@@ -188,6 +205,7 @@ export const envSchema = z
     for (const key of ["AI_TEXT_PROVIDER", "AI_ACCOUNT_PROVIDER", "AI_MEDIA_PROVIDER"] as const) {
       if (real(env[key]) && !env.AI_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["AI_PROVIDER_API_KEY"], message: `required with ${key}=${env[key]}` });
     }
+    if (real(env.SOCIAL_PROVIDER) && !env.SOCIAL_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["SOCIAL_PROVIDER_API_KEY"], message: `required with SOCIAL_PROVIDER=${env.SOCIAL_PROVIDER}` });
     for (const [key, own] of SIMULATION_SWITCHES) {
       if (env[key] !== "simulated") continue;
       if (!env.SIMULATIONS_ENABLED) ctx.addIssue({ code: "custom", path: [key], message: "simulated needs SIMULATIONS_ENABLED=true" });
@@ -210,6 +228,9 @@ export const envSchema = z
     }
     if (real(env.EMAIL_PROVIDER) && !env.EMAIL_WEBHOOK_SECRET) {
       ctx.addIssue({ code: "custom", path: ["EMAIL_WEBHOOK_SECRET"], message: `required with EMAIL_PROVIDER=${env.EMAIL_PROVIDER} outside local` });
+    }
+    if ((real(env.SOCIAL_PROVIDER) || (!env.SOCIAL_PROVIDER && env.SOCIAL_PROVIDER_API_KEY)) && !env.SOCIAL_PROVIDER_WEBHOOK_SECRET) {
+      ctx.addIssue({ code: "custom", path: ["SOCIAL_PROVIDER_WEBHOOK_SECRET"], message: "required with a real SOCIAL_PROVIDER outside local" });
     }
     if (env.CORS_ORIGINS.length === 0) {
       ctx.addIssue({ code: "custom", path: ["CORS_ORIGINS"], message: "required outside local" });
@@ -235,6 +256,7 @@ export const envSchema = z
   .transform((env) => {
     const payments = env.SIMULATIONS_ENABLED && env.PAYMENTS_PROVIDER_SIMULATION_ENABLED ? "simulated" : "disabled";
     const fallback = env.SIMULATIONS_ENABLED && env.AI_PROVIDER_SIMULATION_ENABLED ? "simulated" : "disabled";
+    const social = env.SIMULATIONS_ENABLED && env.SOCIAL_PROVIDER_SIMULATION_ENABLED ? "simulated" : "disabled";
     return {
       ...env,
       CACHE_REDIS_URL: env.CACHE_REDIS_URL ?? env.REDIS_URL,
@@ -245,6 +267,7 @@ export const envSchema = z
       AI_ACCOUNT_PROVIDER: env.AI_ACCOUNT_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? AI_ACCOUNT_DEFAULT_PROVIDER : fallback),
       AI_MEDIA_PROVIDER: env.AI_MEDIA_PROVIDER ?? (env.AI_PROVIDER_API_KEY ? MEDIA_DEFAULT_PROVIDER : fallback),
       STORAGE_PROVIDER: env.STORAGE_PROVIDER ?? ("local" as const),
+      SOCIAL_PROVIDER: env.SOCIAL_PROVIDER ?? (env.SOCIAL_PROVIDER_API_KEY ? SOCIAL_DEFAULT_PROVIDER : social),
       STORAGE_LOCAL_DIR: env.STORAGE_LOCAL_DIR ?? ".storage",
     };
   });
