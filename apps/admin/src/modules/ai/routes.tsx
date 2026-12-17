@@ -8,6 +8,7 @@ import { parseFilter } from "./features/ai-feedback/ai-feedback.schema";
 import { AiSettingsPage } from "./features/ai-settings/ai-settings.page";
 import { BriefNumbers } from "./features/brief-numbers/brief-numbers";
 import { FeedbackItemDialog } from "./features/feedback-item/feedback-item.dialog";
+import { SocialAnalytics } from "./features/social-analytics/social-analytics";
 import { SocialPublishing } from "./features/social-publishing/social-publishing";
 import { TeamTasks } from "./features/team-tasks/team-tasks";
 import type { FeedbackFilter } from "./shared/ai-feedback.service";
@@ -39,6 +40,7 @@ const aiRoute = createRoute({
       <BriefNumbers />
       <TeamTasks accountLink={accountLink} />
       <SocialPublishing accountLink={accountLink} />
+      <SocialAnalytics accountLink={accountLink} />
     </div>
   ),
 });

@@ -2,12 +2,12 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from "class-validator";
 import { LogoSlot, PhotoLabel, WorkspaceFileKind } from "@/generated/prisma/enums";
-import { FILE_VARIANTS, type FileVariant, LOGO_SLOTS, PHOTO_LABELS, UPLOAD_KINDS, type UploadKind } from "./file-rules";
+import { FILE_VARIANTS, type FileVariant, HIDDEN_KINDS, LOGO_SLOTS, PHOTO_LABELS, UPLOAD_KINDS, type UploadKind } from "./file-rules";
 
 export const FILES_PAGE_SIZE = 50;
 
-/** Every kind but `variant`: variants come with their file and are never listed. */
-export const LISTED_KINDS = Object.values(WorkspaceFileKind).filter((kind) => kind !== "variant");
+/** Every kind a person sees: variants come with their file, and a channel's pictures with its channel. */
+export const LISTED_KINDS = Object.values(WorkspaceFileKind).filter((kind) => !(HIDDEN_KINDS as readonly string[]).includes(kind));
 
 export class UploadFileDto {
   @ApiProperty({ enum: UPLOAD_KINDS, enumName: "UploadKind", description: "`logo`: PNG or WebP. `photo`: JPEG, PNG or WebP." })

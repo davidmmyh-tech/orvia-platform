@@ -76,6 +76,8 @@ model AiCall {
   /// The call's id at the provider. Null when it failed before the provider took it.
   taskId           String?  @map("task_id")
   action           String
+  /// The role the call was for: an id from the registry (modules/core/team/domain/roles.ts). Null: work that is no role's.
+  role             String?
   /// text, image or model3d. A media call has no tokens: its token columns are 0.
   kind             String   @default("text")
   /// Null once the account is purged: the numbers stay.
@@ -115,6 +117,7 @@ model AiCall {
 
   @@index([createdAt])
   @@index([provider, createdAt])
+  @@index([role, createdAt])
   @@index([accountId])
   @@map("ai_calls")
 }

@@ -1,5 +1,6 @@
 import { errorKeyOf } from "@orvia/api-client/form";
 import { LogoTile } from "@orvia/brand";
+import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
 import { Loader } from "@orvia/ui/app/loader";
 import { formatNumber } from "@orvia/content";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
@@ -27,7 +28,7 @@ import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
 import { useStickToBottom } from "@/lib/use-stick-to-bottom";
 import { creditsLeft, storageUse } from "@/lib/limits";
 import type { Me } from "@/lib/session";
-import type { ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
+import type { ChatLead, ChatMessage, ChatPicture, ChatReplies } from "../../shared/chat.service";
 import { useChat } from "./use-chat";
 
 type Account = Me["accounts"][number];
@@ -36,6 +37,8 @@ type Account = Me["accounts"][number];
 export interface ChatAccess {
   /** Whether the team can reply now. Undefined while it is read. */
   replies: ChatReplies | undefined;
+  /** The role of the team that leads the chat: its replies carry its name and colour. Undefined while it is read. */
+  lead: ChatLead | undefined;
   /** The workspace's brief is complete: until it is, no reply is written. */
   briefReady: boolean;
   /** The model in use reads pictures. */
@@ -144,6 +147,7 @@ export function ChatPage({
             {messages.map((m) => (
               <Message
                 key={m.id}
+                lead={access.lead}
                 workspaceId={workspaceId}
                 message={m}
                 actions={replyActions?.(m, conversationId)}
@@ -156,6 +160,7 @@ export function ChatPage({
             )}
             {chat.reply !== null && !messages.some((m) => m.id === chat.savedId) && (
               <Reply
+                lead={access.lead}
                 footer={!chat.reply && <Loader inline label={t("chat.thinking")} />}
               >
                 {chat.reply ? <RichText>{chat.reply}</RichText> : null}
@@ -251,10 +256,12 @@ export function ChatPage({
 }
 
 function Message({
+  lead,
   workspaceId,
   message,
   actions,
 }: {
+  lead: ChatLead | undefined;
   workspaceId: string;
   message: ChatMessage;
   actions?: ReactNode;
@@ -268,6 +275,7 @@ function Message({
     );
   return (
     <Reply
+      lead={lead}
       footer={
         <>
           {message.status === "stopped" && (
@@ -330,14 +338,18 @@ function Bubble({
   );
 }
 
-/** A reply reads in its own direction (English inside the Arabic dashboard, and the other way); what the dashboard says about it, in the page's. */
-function Reply({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+/**
+ * A reply, under the name and colour of the role that leads the chat (team-roles.md, The registry);
+ * "Your team" until the API has said which. It reads in its own direction (English inside the
+ * Arabic dashboard, and the other way); what the dashboard says about it, in the page's.
+ */
+function Reply({ lead, children, footer }: { lead: ChatLead | undefined; children: ReactNode; footer?: ReactNode }) {
   const { t } = useT();
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <LogoTile size={24} decorative />
-        <span className="text-[13px] font-semibold">{t("chat.team")}</span>
+        {lead ? <AgentAvatar id={lead} size={24} /> : <LogoTile size={24} decorative />}
+        <span className="text-[13px] font-semibold">{lead ? t(`roles.${lead}.name`) : t("chat.team")}</span>
       </div>
       {children && (
         <div

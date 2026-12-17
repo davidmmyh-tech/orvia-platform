@@ -1,5 +1,5 @@
 import { localPackages } from "@orvia/content";
-import { changedPrices, contentProblems, emptyCard, emptyLimits, missingForPublish, newlyMissing, type PackageContent, pricingTextProblems, sortPrices, toStoredLimit } from "./package-rules";
+import { changedPrices, contentProblems, emptyCard, emptyLimits, missingForPublish, newlyMissing, type PackageContent, pricingTextProblems, sortPrices, storedLimits, toStoredLimit } from "./package-rules";
 
 const ready = (): PackageContent => ({
   name: { en: "Test", ar: "اختبار" },
@@ -76,5 +76,12 @@ describe("package rules", () => {
       { region: "egypt", period: "month_1", amount: 1 },
     ]);
     expect(sorted.map((p) => `${p.region}.${p.period}`)).toEqual(["egypt.month_1", "egypt.month_12", "global.month_1"]);
+  });
+
+  it("a version saved before a limit existed reads that limit as not set", () => {
+    const old = { users: { unlimited: true }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 10 } };
+    expect(storedLimits(old)).toEqual({ ...old, storageMb: null });
+    expect(storedLimits(ready().limits)).toEqual(ready().limits);
+    expect(storedLimits(null)).toEqual(emptyLimits());
   });
 });

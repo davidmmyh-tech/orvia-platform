@@ -1,4 +1,4 @@
-import { campaignStateOf, campaignContext, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, summaryTurns, titleOf, unsummarised, wordCount } from "./campaign-rules";
+import { campaignStateOf, campaignContext, CHAT_ACTIONS, CHAT_ROLE, CHAT_WINDOW_MESSAGES, chatSystemTurn, chatWindow, cutToWords, mayDelete, summaryTurns, titleOf, unsummarised, wordCount } from "./campaign-rules";
 
 const messages = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `m${i + 1}`, role: i % 2 === 0 ? ("user" as const) : ("assistant" as const), content: `text ${i + 1}` }));
 
@@ -30,6 +30,14 @@ describe("campaign rules", () => {
     expect(one.role).toBe("system");
     expect(one.content.endsWith("\n\nBRIEF")).toBe(true);
     expect(one.content).toContain("State no price, result, number or claim");
+  });
+
+  it("the chat speaks as the Strategist, the role its calls are recorded for, and names no other role", () => {
+    const said = chatSystemTurn("BRIEF").content;
+    expect(CHAT_ROLE).toBe("strategist");
+    expect(said.startsWith("You are the Strategist of the marketing team")).toBe(true);
+    for (const other of ["Copywriter", "Social manager", "Designer"]) expect(said).not.toContain(other);
+    expect(CHAT_ACTIONS).toEqual(["chat.reply", "chat.summary"]);
   });
 
   it("the goal and the summary are a turn of their own, and an empty summary is left out", () => {

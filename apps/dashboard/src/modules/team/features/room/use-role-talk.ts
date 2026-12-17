@@ -12,12 +12,14 @@ import type { RoleId } from "../../shared/team.service";
  * comes back with the question, saved; when none comes, nothing was saved and the question can be
  * asked again. No markup.
  */
-export function useRoleTalk(workspaceId: string, roleId: RoleId) {
+export function useRoleTalk(workspaceId: string, roleId: RoleId, leadsChat: boolean) {
   const queryClient = useQueryClient();
   /** The campaign the conversation is about. Null: general. */
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const campaigns = useQuery(campaignsQuery(workspaceId));
-  const chat = useQuery(roleChatQuery(workspaceId, roleId, campaignId));
+  /** The role leads the campaign chats, so its conversation about this campaign is the campaign's own chat: there is none here to read or ask in. */
+  const inCampaignChat = leadsChat && campaignId !== null;
+  const chat = useQuery({ ...roleChatQuery(workspaceId, roleId, campaignId), enabled: !inCampaignChat });
   /** The answer so far, while it is written. */
   const [writing, setWriting] = useState("");
   const ask = useMutation({
@@ -32,6 +34,7 @@ export function useRoleTalk(workspaceId: string, roleId: RoleId) {
     /** The campaigns to choose from; empty while they load or when they did not. */
     campaigns: campaigns.data?.campaigns ?? [],
     campaignId,
+    inCampaignChat,
     about: (id: string | null) => {
       ask.reset();
       setCampaignId(id);

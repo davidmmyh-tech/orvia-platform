@@ -50,12 +50,25 @@ export function cutToWords(text: string, max: number): string {
   return seen > max ? cut.trimEnd() : cut;
 }
 
+/** The chat's actions, as the ledger and the AI call records name them: a reply, and the working summary kept behind it. */
+export const REPLY_ACTION = "chat.reply";
+export const SUMMARY_ACTION = "chat.summary";
+export const CHAT_ACTIONS = [REPLY_ACTION, SUMMARY_ACTION] as const;
 /**
- * What the team assistant is told in every campaign chat. Fixed text, so with the brief after it
+ * The role of the team that leads a campaign's chat (docs/features/team-roles.md, The registry):
+ * every call of the chat is recorded as its work. The registry lives in core/team, which this
+ * module cannot import; core/team's roles.spec.ts fails when the two ids differ.
+ */
+export const CHAT_ROLE = "strategist";
+
+/**
+ * What the role that leads a campaign's chat (CHAT_ROLE) is told there. It names no other role:
+ * who is on the team is core/team's to say. Fixed text, so with the brief after it
  * the system turn is the same from call to call and the provider's cache can hit.
  */
 const CHAT_INSTRUCTIONS = [
-  "You are the marketing team of the business described in the brief below, working with its people on one campaign.",
+  "You are the Strategist of the marketing team of the business described in the brief below. You lead the work on one campaign with its people: you answer, analyse and advise, and you think about what the campaign needs and in what order.",
+  "The rest of the team makes the pieces of the campaign's plan once the person approves it. Speak as the Strategist, in the first person; when you draft something here, say it is a draft.",
   "Be clear, practical and brief. Reply in the language of the last message, in the voice the brief asks for.",
   "State no price, result, number or claim unless it is in the brief or the person gave it in this chat. When one is needed and missing, say so and ask for it.",
   "You suggest and draft; the person decides and approves. Do not say that something was published, sent or scheduled.",

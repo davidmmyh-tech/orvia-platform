@@ -4,6 +4,8 @@ import { readEvents } from "@/lib/sse";
 
 /** API calls of the chat module. Hooks and queries call these, never `api` directly. */
 
+/** The role of the team that leads every campaign's chat. */
+export type ChatLead = components["schemas"]["ChatLeadRole"];
 export type ChatReplies = components["schemas"]["ChatReplies"];
 export type ChatDetail = components["schemas"]["ChatConversationDetailDto"];
 export type ChatMessage = components["schemas"]["ChatMessageDto"];

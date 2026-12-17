@@ -10,11 +10,12 @@ import { SkipCsrf } from "@/common/security/csrf";
 import { Public } from "@/common/security/public";
 import { ProviderRejected } from "@/infra/providers/provider-error";
 import { SOCIAL_PROVIDER, type SocialSlot, type SocialWebhookEvent } from "@/infra/providers/social/social.port";
-import { PostPublisher, SocialEvent } from "@/modules/core/social/social.module";
+import { PostPublisher, SocialAnalytics, SocialEvent } from "@/modules/core/social/social.module";
 
 /**
- * The social provider tells us what became of a post, and when an account lost its sign-in
- * (docs/features/social-publishing.md). Called by the provider's servers, so no session and no
+ * The social provider tells us what became of a post, when an account lost its sign-in
+ * (docs/features/social-publishing.md), and when it read an account's numbers again
+ * (docs/features/social-analytics.md). Called by the provider's servers, so no session and no
  * CSRF: the adapter checks the signature instead, over the exact bytes received. Heard while the
  * flag is off too: a post sent before it was turned off still gets its answer.
  */
@@ -28,6 +29,7 @@ export class SocialWebhookController {
   constructor(
     @Inject(SOCIAL_PROVIDER) private readonly social: SocialSlot,
     private readonly publisher: PostPublisher,
+    private readonly analytics: SocialAnalytics,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(SocialWebhookController.name);
@@ -39,7 +41,7 @@ export class SocialWebhookController {
     operationId: "webhooks_social",
     summary: "Social provider events",
     description:
-      "Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again. Repeated events change nothing.",
+      "Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again; an account whose numbers were read again is read by the next analytics sweep. Repeated events change nothing.",
   })
   @ApiHeader({ name: "webhook-id", required: true })
   @ApiHeader({ name: "webhook-timestamp", required: true })
@@ -62,6 +64,7 @@ export class SocialWebhookController {
     }
 
     this.logger.info({ event: SocialEvent.webhookReceived, provider: this.social.name, kind: event.kind, eventId: event.eventId }, "Social webhook received");
-    await this.publisher.heard(event);
+    if (event.kind === "numbers_changed") await this.analytics.changed(event.accountRef);
+    else await this.publisher.heard(event);
   }
 }

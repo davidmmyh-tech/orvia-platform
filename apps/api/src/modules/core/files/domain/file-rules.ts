@@ -23,6 +23,12 @@ export const LOGO_SLOTS = ["main", "dark"] as const satisfies readonly LogoSlot[
 /** What a photo shows. */
 export const PHOTO_LABELS = ["product", "lifestyle", "team"] as const satisfies readonly PhotoLabel[];
 
+/** The longest side of a picture copied from a channel (social-analytics.md, Pictures), in pixels. */
+export const CHANNEL_PICTURE_SIDE = 1080;
+
+/** Kinds a person never sees among their files, and can neither save nor delete: a variant comes with its file, a channel's picture with its channel. */
+export const HIDDEN_KINDS = ["variant", "channel_picture"] as const;
+
 /** The kinds that are pictures: what a model can read and a message can carry. A 3D model is not one. */
 export const PICTURE_KINDS = ["logo", "photo", "generated_design"] as const;
 

@@ -1538,6 +1538,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/social/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Analytics numbers and the histories that failed
+         * @description Staff admins. Channel accounts by history state, accounts read late, reads and pictures over today and yesterday, what is stored, and the failed histories.
+         */
+        get: operations["socialAnalytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/social/analytics/accounts/{accountId}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a channel's history in again
+         * @description Staff admins. A failed history is put back to `waiting` and the worker starts it from the first try. One that did not fail is left as it is. Recorded as `analytics.import_retried`.
+         */
+        post: operations["socialAnalytics_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/storage/settings": {
         parameters: {
             query?: never;
@@ -3613,6 +3653,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The channels' numbers over a period
+         * @description Each number with the same number over the period of the same length just before, the days of the period, followers per channel, and the best posts. A channel whose history is still coming in answers what is there so far.
+         */
+        get: operations["analytics_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When posts do best, and what kind
+         * @description Of the posts published in the period: the weekdays and hours they went out with their mean engagement rate, and the mean reach and rate of each kind of post.
+         */
+        get: operations["analytics_patterns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The posts published in a period
+         * @description Ours and those made elsewhere, with their numbers as they stand now, 30 a page.
+         */
+        get: operations["analytics_posts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/posts/{channelPostId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One post
+         * @description Its numbers, how they grew day by day since we started keeping it, and how it stands against its channel's posts of the last 90 days.
+         */
+        get: operations["analytics_post"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/own-posts/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How a post we published stands
+         * @description By our own post's id, for the calendar: its numbers on its channel as they stand now, and the id its analytics page is opened by.
+         */
+        get: operations["analytics_ownPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/posts/{channelPostId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A post's comments
+         * @description Read from the channel when asked, newest first, and not kept: an answer is held for 10 minutes. `not_given`: the channel gives none for this post or this kind of account.
+         */
+        get: operations["analytics_comments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who follows a channel
+         * @description The latest weekly reading: shares by age, gender, country and city. Never a person.
+         */
+        get: operations["analytics_audience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How campaigns do over a period
+         * @description Each campaign that has posts: those planned, those published in the period, and the sum of the published ones' numbers.
+         */
+        get: operations["analytics_campaigns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/campaigns/{campaignId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One campaign
+         * @description Over all its time: its numbers, the same by channel and by day, and its posts ranked.
+         */
+        get: operations["analytics_campaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the channels now
+         * @description The worker reads the workspace's connected channels within a minute. Once every 15 minutes per workspace. Recorded as `analytics.refreshed`.
+         */
+        post: operations["analytics_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/analytics/channels/{channel}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a channel's history in again
+         * @description After it failed: the worker starts over from the first try. A history that did not fail is left as it is. Recorded as `analytics.import_requested`.
+         */
+        post: operations["analytics_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/webhooks/social": {
         parameters: {
             query?: never;
@@ -3624,7 +3884,7 @@ export interface paths {
         put?: never;
         /**
          * Social provider events
-         * @description Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again. Repeated events change nothing.
+         * @description Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again; an account whose numbers were read again is read by the next analytics sweep. Repeated events change nothing.
          */
         post: operations["webhooks_social"];
         delete?: never;
@@ -6502,18 +6762,50 @@ export interface components {
         };
         /** @enum {string} */
         RoleId: "strategist" | "copywriter" | "social" | "designer" | "product";
+        /**
+         * @description The team the role belongs to.
+         * @enum {string}
+         */
+        RoleTeam: "marketing";
         TaskRoleNumbersDto: {
             role: components["schemas"]["RoleId"];
+            /** @description The team the role belongs to. */
+            team: components["schemas"]["RoleTeam"];
             /**
-             * @description Tasks given to the role, in any status.
+             * @description Tasks given to the role in the period, in any status.
              * @example 30
              */
             tasks: number;
             /**
-             * @description The AI credits its tasks used.
+             * @description AI calls made for the role in the period: text, pictures and 3D models.
+             * @example 120
+             */
+            calls: number;
+            /**
+             * @description The AI credits those calls used, in all.
              * @example 240
              */
             credits: number;
+            /**
+             * @description Of them, a campaign's chat and its summaries (the role that leads the chat).
+             * @example 90
+             */
+            chatCredits: number;
+            /**
+             * @description Of them, writing plans.
+             * @example 30
+             */
+            planCredits: number;
+            /**
+             * @description Of them, talks with the role alone.
+             * @example 20
+             */
+            talkCredits: number;
+            /**
+             * @description Of them, its tasks: drafts, pictures and 3D models.
+             * @example 100
+             */
+            taskCredits: number;
         };
         /**
          * @description Why it failed, or why it is paused in the queue.
@@ -6563,8 +6855,13 @@ export interface components {
              * @example 30
              */
             stuckMinutes: number;
-            /** @description In the roles' order. */
+            /** @description Every role's work over the last `roleDays` days, in the roles' order. Read from the AI call records, so work that is not a task (chat, plans, talks) is counted. */
             byRole: components["schemas"]["TaskRoleNumbersDto"][];
+            /**
+             * @description The days `byRole` covers.
+             * @example 30
+             */
+            roleDays: number;
             /** @description Tasks that need someone: failed, stuck, or paused in the queue. The latest 100, newest first. */
             attention: components["schemas"]["TeamTaskDto"][];
         };
@@ -6634,6 +6931,93 @@ export interface components {
             byChannel: components["schemas"]["ChannelAccountsDto"][];
             /** @description The failed, missed and stuck posts, latest first, at most 100. Never a post's text. */
             attention: components["schemas"]["SocialPostDto"][];
+        };
+        /** @enum {string} */
+        SocialHistoryState: "waiting" | "importing" | "ready" | "failed";
+        HistoryStateCountDto: {
+            state: components["schemas"]["SocialHistoryState"];
+            /** @example 4 */
+            accounts: number;
+        };
+        FailedHistoryDto: {
+            /**
+             * Format: uuid
+             * @description The channel account whose history failed.
+             */
+            socialAccountId: string;
+            /**
+             * Format: uuid
+             * @description The customer account that owns the workspace.
+             */
+            accountId: string;
+            /** Format: uuid */
+            workspaceId: string;
+            /** @example Test workspace 1 */
+            workspaceName: string;
+            channel: components["schemas"]["PostChannel"];
+            /**
+             * @description Tries made before it was given up.
+             * @example 3
+             */
+            attempts: number;
+            /**
+             * Format: date-time
+             * @description When the last try ended.
+             */
+            endedAt: string | null;
+        };
+        SocialAnalyticsDto: {
+            /** @description Channel accounts by where bringing in their past stands, in the states' order. */
+            byHistory: components["schemas"]["HistoryStateCountDto"][];
+            /**
+             * @description Connected channel accounts whose numbers were not read for longer than `notReadHours`.
+             * @example 0
+             */
+            notRead: number;
+            /** @example 24 */
+            notReadHours: number;
+            /**
+             * @description Reads of a channel that worked, today and yesterday (UTC days).
+             * @example 120
+             */
+            readsDone: number;
+            /**
+             * @description Reads of a channel that failed, today and yesterday (UTC days).
+             * @example 2
+             */
+            readsFailed: number;
+            /**
+             * @description Pictures copied from channels into our storage, today and yesterday (UTC days).
+             * @example 40
+             */
+            picturesCopied: number;
+            /**
+             * @description Pictures left out (refused, too large, or not fetched), today and yesterday (UTC days).
+             * @example 1
+             */
+            picturesRefused: number;
+            /**
+             * @description Channel posts stored.
+             * @example 1800
+             */
+            posts: number;
+            /**
+             * @description Daily rows stored: a channel's days and a post's days.
+             * @example 5400
+             */
+            dailyRows: number;
+            /**
+             * @description Pictures of channel posts in our storage.
+             * @example 1500
+             */
+            pictures: number;
+            /**
+             * @description Their size, in bytes. Not counted against any workspace's storage.
+             * @example 180000000
+             */
+            pictureBytes: number;
+            /** @description The histories that failed, latest first, at most 100. Never a handle or a post's text. */
+            failed: components["schemas"]["FailedHistoryDto"][];
         };
         StorageSettingsDto: {
             /**
@@ -7930,6 +8314,11 @@ export interface components {
          */
         ChatReplies: "open" | "closed" | "unavailable";
         /**
+         * @description The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry).
+         * @enum {string}
+         */
+        ChatLeadRole: "strategist";
+        /**
          * @description `draft`: only a chat so far, kept for later. `preparing`: its plan is approved and its tasks are with the team. `created`: everything made for it is approved. It follows what was done; nobody sets it.
          * @enum {string}
          */
@@ -7982,6 +8371,8 @@ export interface components {
         CampaignListDto: {
             /** @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way. */
             replies: components["schemas"]["ChatReplies"];
+            /** @description The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry). */
+            lead: components["schemas"]["ChatLeadRole"];
             /** @description The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`). */
             briefReady: boolean;
             /** @description Pictures can be sent with a message now: the model in use reads them. False also while replies are not `open`. */
@@ -8453,6 +8844,11 @@ export interface components {
             /** @description A key product goes first in what the team reads. */
             isKey: boolean;
         };
+        /**
+         * @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone.
+         * @enum {string}
+         */
+        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "talk";
         RoleTasksDto: {
             /**
              * @description Drafts waiting for a person to approve them or ask for changes.
@@ -8483,6 +8879,10 @@ export interface components {
         TeamRoleDto: {
             /** @description The apps hold each role's name and summary under this id. */
             id: components["schemas"]["RoleId"];
+            /** @description The team the role belongs to. */
+            team: components["schemas"]["RoleTeam"];
+            /** @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone. */
+            abilities: components["schemas"]["RoleAbility"][];
             /** @description Its tasks that have not ended, counted by where they are. */
             tasks: components["schemas"]["RoleTasksDto"];
         };
@@ -8935,8 +9335,831 @@ export interface components {
              */
             optionId: string;
         };
+        AnalyticsRangeDto: {
+            /**
+             * Format: date
+             * @example 2026-01-02
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description Included.
+             * @example 2026-01-31
+             */
+            to: string;
+            /**
+             * Format: date
+             * @description The first day of the period of the same length just before: what every `previous` is of.
+             * @example 2025-12-03
+             */
+            previousFrom: string;
+            /**
+             * Format: date
+             * @example 2026-01-01
+             */
+            previousTo: string;
+            /**
+             * @description How many days the range holds.
+             * @example 30
+             */
+            days: number;
+        };
+        /**
+         * @description `followers` is the count on the period's last day; `engagementRate` is a share (0.05 is 5%); the others are sums over the period.
+         * @enum {string}
+         */
+        AnalyticsTileMetric: "followers" | "reach" | "impressions" | "views" | "engagements" | "engagementRate" | "likes" | "comments" | "shares" | "saves" | "clicks" | "posts";
+        AnalyticsTileDto: {
+            /** @description `followers` is the count on the period's last day; `engagementRate` is a share (0.05 is 5%); the others are sums over the period. */
+            metric: components["schemas"]["AnalyticsTileMetric"];
+            /**
+             * @description Null: none of the channels gives it, or nothing was read for these days.
+             * @example 1210
+             */
+            value: number | null;
+            /**
+             * @description The same number over the period just before. Null when nothing was kept of it.
+             * @example 980
+             */
+            previous: number | null;
+            /**
+             * @description `value - previous`.
+             * @example 230
+             */
+            difference: number | null;
+            /**
+             * @description How far it moved from `previous`: 0.25 is a quarter more. Null when either is missing, or `previous` is 0.
+             * @example 0.2347
+             */
+            change: number | null;
+            /** @description The channels `value` leaves out, because they do not give this number. */
+            leftOut: components["schemas"]["PostChannel"][];
+        };
+        AnalyticsChannelDto: {
+            channel: components["schemas"]["PostChannel"];
+            /** @description `reconnect_needed`: what was read stays, and no day is added until it is connected again. */
+            state: components["schemas"]["SocialAccountState"];
+            /** @description Where bringing in the channel's past stands. `waiting`, `importing`: under way, and what is there so far is answered. `failed`: it can be asked for again (`analytics_import`); the channel is read from now on all the same. */
+            historyState: components["schemas"]["SocialHistoryState"];
+            /**
+             * Format: date-time
+             * @description When its numbers were last read. Null: not yet.
+             */
+            numbersReadAt: string | null;
+            /** @description This channel's numbers over the period, whatever `channel` was asked for. */
+            tiles: components["schemas"]["AnalyticsTileDto"][];
+        };
+        /**
+         * @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.
+         * @enum {string}
+         */
+        AnalyticsRateBase: "reach" | "impressions" | "views" | "mixed";
+        AnalyticsDayDto: {
+            /**
+             * @description Times it was shown. Null: the channel does not give it.
+             * @example 1840
+             */
+            impressions: number | null;
+            /**
+             * @description People who saw it. Null: the channel does not give it.
+             * @example 1210
+             */
+            reach: number | null;
+            /**
+             * @description Times a picture or video post was viewed. Null: the channel does not give it.
+             * @example 960
+             */
+            views: number | null;
+            /**
+             * @description Likes. Null: the channel does not give it.
+             * @example 84
+             */
+            likes: number | null;
+            /**
+             * @description Comments. Null: the channel does not give it.
+             * @example 12
+             */
+            comments: number | null;
+            /**
+             * @description Shares. Null: the channel does not give it.
+             * @example 7
+             */
+            shares: number | null;
+            /**
+             * @description Saves. Null: the channel does not give it.
+             * @example 15
+             */
+            saves: number | null;
+            /**
+             * @description Clicks on its link. Null: the channel does not give it.
+             * @example 31
+             */
+            clicks: number | null;
+            /**
+             * @description Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.
+             * @example 118
+             */
+            engagements: number | null;
+            /**
+             * @description Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.
+             * @example 0.0975
+             */
+            engagementRate: number | null;
+            /** @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one. */
+            rateBase: components["schemas"]["AnalyticsRateBase"] | null;
+            /**
+             * Format: date
+             * @example 2026-01-14
+             */
+            day: string;
+            /**
+             * @description Followers at the end of the day, of the channels asked for together; a channel's last known count stands in for a day it gave none.
+             * @example 5120
+             */
+            followers: number | null;
+            /**
+             * @description Posts published that day.
+             * @example 2
+             */
+            posts: number;
+        };
+        FollowersPointDto: {
+            /**
+             * Format: date
+             * @example 2026-01-14
+             */
+            day: string;
+            /** @example 2480 */
+            followers: number;
+        };
+        ChannelFollowersDto: {
+            channel: components["schemas"]["PostChannel"];
+            /** @description The days of the period on which the channel gave a count, oldest first. */
+            points: components["schemas"]["FollowersPointDto"][];
+        };
+        AnalyticsReadingDto: {
+            /**
+             * @description Times it was shown. Null: the channel does not give it.
+             * @example 1840
+             */
+            impressions: number | null;
+            /**
+             * @description People who saw it. Null: the channel does not give it.
+             * @example 1210
+             */
+            reach: number | null;
+            /**
+             * @description Times a picture or video post was viewed. Null: the channel does not give it.
+             * @example 960
+             */
+            views: number | null;
+            /**
+             * @description Likes. Null: the channel does not give it.
+             * @example 84
+             */
+            likes: number | null;
+            /**
+             * @description Comments. Null: the channel does not give it.
+             * @example 12
+             */
+            comments: number | null;
+            /**
+             * @description Shares. Null: the channel does not give it.
+             * @example 7
+             */
+            shares: number | null;
+            /**
+             * @description Saves. Null: the channel does not give it.
+             * @example 15
+             */
+            saves: number | null;
+            /**
+             * @description Clicks on its link. Null: the channel does not give it.
+             * @example 31
+             */
+            clicks: number | null;
+            /**
+             * @description Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.
+             * @example 118
+             */
+            engagements: number | null;
+            /**
+             * @description Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.
+             * @example 0.0975
+             */
+            engagementRate: number | null;
+            /** @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one. */
+            rateBase: components["schemas"]["AnalyticsRateBase"] | null;
+            channel: components["schemas"]["PostChannel"];
+            /**
+             * Format: date-time
+             * @description When the channel was read.
+             */
+            at: string;
+            /** @example 2480 */
+            followers: number | null;
+        };
+        /**
+         * @description A video is kept as its cover picture and its numbers; the video itself is on the channel (`url`).
+         * @enum {string}
+         */
+        ChannelPostKind: "picture" | "video" | "carousel" | "text";
+        AnalyticsPostDto: {
+            /**
+             * @description Times it was shown. Null: the channel does not give it.
+             * @example 1840
+             */
+            impressions: number | null;
+            /**
+             * @description People who saw it. Null: the channel does not give it.
+             * @example 1210
+             */
+            reach: number | null;
+            /**
+             * @description Times a picture or video post was viewed. Null: the channel does not give it.
+             * @example 960
+             */
+            views: number | null;
+            /**
+             * @description Likes. Null: the channel does not give it.
+             * @example 84
+             */
+            likes: number | null;
+            /**
+             * @description Comments. Null: the channel does not give it.
+             * @example 12
+             */
+            comments: number | null;
+            /**
+             * @description Shares. Null: the channel does not give it.
+             * @example 7
+             */
+            shares: number | null;
+            /**
+             * @description Saves. Null: the channel does not give it.
+             * @example 15
+             */
+            saves: number | null;
+            /**
+             * @description Clicks on its link. Null: the channel does not give it.
+             * @example 31
+             */
+            clicks: number | null;
+            /**
+             * @description Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.
+             * @example 118
+             */
+            engagements: number | null;
+            /**
+             * @description Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.
+             * @example 0.0975
+             */
+            engagementRate: number | null;
+            /** @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one. */
+            rateBase: components["schemas"]["AnalyticsRateBase"] | null;
+            /** Format: uuid */
+            id: string;
+            channel: components["schemas"]["PostChannel"];
+            /** @description A video is kept as its cover picture and its numbers; the video itself is on the channel (`url`). */
+            kind: components["schemas"]["ChannelPostKind"];
+            /** Format: date-time */
+            publishedAt: string;
+            /**
+             * @description The post's words.
+             * @example Our winter bags are back in stock.
+             */
+            text: string | null;
+            /**
+             * @description Its address on the channel.
+             * @example https://social.example.test/p/abc123
+             */
+            url: string | null;
+            /**
+             * Format: uuid
+             * @description Its picture, a workspace file read through `files_content`: the one we published it with, or a copy of the channel's for a post made elsewhere. Null: it has none.
+             */
+            fileId: string | null;
+            /**
+             * Format: uuid
+             * @description Our post, when Orvia published it. Null for a post made elsewhere.
+             */
+            postId: string | null;
+            /**
+             * Format: uuid
+             * @description The campaign of our post.
+             */
+            campaignId: string | null;
+            /**
+             * @description That campaign's name.
+             * @example Sell the winter bags
+             */
+            campaignTitle: string | null;
+            /**
+             * @description A video: how long people watched on average, in seconds.
+             * @example 8.4
+             */
+            averageWatchSeconds: number | null;
+            /**
+             * @description A video: the share who watched to the end, 0 to 1.
+             * @example 0.31
+             */
+            completionRate: number | null;
+            /**
+             * Format: date-time
+             * @description When these numbers were read from the channel.
+             */
+            readAt: string | null;
+        };
+        AnalyticsOverviewDto: {
+            range: components["schemas"]["AnalyticsRangeDto"];
+            /** @description Every connected channel of the workspace, whatever `channel` was asked for. Empty: none is connected. */
+            channels: components["schemas"]["AnalyticsChannelDto"][];
+            /** @description The channels asked for, together. */
+            tiles: components["schemas"]["AnalyticsTileDto"][];
+            /** @description Every day of the range, oldest first, of the channels asked for together. */
+            days: components["schemas"]["AnalyticsDayDto"][];
+            /** @description Followers over the range, a line per channel asked for. */
+            followers: components["schemas"]["ChannelFollowersDto"][];
+            /** @description When the range ends today: today's numbers each time a channel was read, oldest first. Empty otherwise. */
+            readings: components["schemas"]["AnalyticsReadingDto"][];
+            /** @description The 5 posts published in the range with the highest engagement rate. */
+            bestPosts: components["schemas"]["AnalyticsPostDto"][];
+            /**
+             * Format: date-time
+             * @description When `analytics_refresh` may next be asked. Null: now.
+             */
+            refreshAt: string | null;
+        };
         /** @enum {string} */
-        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model";
+        AnalyticsPeriod: "today" | "7d" | "14d" | "30d" | "90d";
+        AnalyticsTimeCellDto: {
+            /**
+             * @description 1 is Monday, 7 is Sunday.
+             * @example 3
+             */
+            weekday: number;
+            /** @example 18 */
+            hour: number;
+            /**
+             * @description Posts published in that hour.
+             * @example 4
+             */
+            posts: number;
+            /**
+             * @description The mean of their engagement rates.
+             * @example 0.062
+             */
+            engagementRate: number | null;
+        };
+        AnalyticsKindDto: {
+            kind: components["schemas"]["ChannelPostKind"];
+            /** @example 12 */
+            posts: number;
+            /**
+             * @description The mean reach of its posts.
+             * @example 1340
+             */
+            averageReach: number | null;
+            /**
+             * @description The mean of their engagement rates.
+             * @example 0.048
+             */
+            engagementRate: number | null;
+        };
+        AnalyticsPatternsDto: {
+            range: components["schemas"]["AnalyticsRangeDto"];
+            /**
+             * @description Posts published in the range, on the channels asked for.
+             * @example 24
+             */
+            posts: number;
+            /**
+             * @description The fewest posts before `times` says anything.
+             * @example 10
+             */
+            timesMinPosts: number;
+            /** @description When posts do best: the weekdays and hours that hold a post. Empty while the range holds fewer than `timesMinPosts`. */
+            times: components["schemas"]["AnalyticsTimeCellDto"][];
+            /** @description What kind of post does best: the kinds the range holds, most posts first. */
+            kinds: components["schemas"]["AnalyticsKindDto"][];
+        };
+        AnalyticsPostsPageDto: {
+            /** @description This page's items. */
+            items: components["schemas"]["AnalyticsPostDto"][];
+            /**
+             * @description Pass it back for the next page; null on the last page.
+             * @example 1042
+             */
+            nextCursor: string | null;
+            range: components["schemas"]["AnalyticsRangeDto"];
+            /**
+             * @description How many posts the period holds, on every page.
+             * @example 42
+             */
+            total: number;
+        };
+        /** @enum {string} */
+        AnalyticsPostSort: "published" | "reach" | "impressions" | "views" | "engagements" | "engagementRate" | "likes" | "comments" | "shares" | "saves" | "clicks";
+        /** @enum {string} */
+        SortOrder: "desc" | "asc";
+        PostDayDto: {
+            /**
+             * @description Times it was shown. Null: the channel does not give it.
+             * @example 1840
+             */
+            impressions: number | null;
+            /**
+             * @description People who saw it. Null: the channel does not give it.
+             * @example 1210
+             */
+            reach: number | null;
+            /**
+             * @description Times a picture or video post was viewed. Null: the channel does not give it.
+             * @example 960
+             */
+            views: number | null;
+            /**
+             * @description Likes. Null: the channel does not give it.
+             * @example 84
+             */
+            likes: number | null;
+            /**
+             * @description Comments. Null: the channel does not give it.
+             * @example 12
+             */
+            comments: number | null;
+            /**
+             * @description Shares. Null: the channel does not give it.
+             * @example 7
+             */
+            shares: number | null;
+            /**
+             * @description Saves. Null: the channel does not give it.
+             * @example 15
+             */
+            saves: number | null;
+            /**
+             * @description Clicks on its link. Null: the channel does not give it.
+             * @example 31
+             */
+            clicks: number | null;
+            /**
+             * @description Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.
+             * @example 118
+             */
+            engagements: number | null;
+            /**
+             * @description Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.
+             * @example 0.0975
+             */
+            engagementRate: number | null;
+            /** @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one. */
+            rateBase: components["schemas"]["AnalyticsRateBase"] | null;
+            /**
+             * Format: date
+             * @description A day on which its numbers moved.
+             * @example 2026-01-14
+             */
+            day: string;
+        };
+        PostUsualDto: {
+            /**
+             * @description The channel's posts of the last 90 days it is compared with.
+             * @example 31
+             */
+            posts: number;
+            /**
+             * @description Their mean reach.
+             * @example 1100
+             */
+            reach: number | null;
+            /**
+             * @description Their mean engagements.
+             * @example 96
+             */
+            engagements: number | null;
+            /**
+             * @description The mean of their engagement rates.
+             * @example 0.051
+             */
+            engagementRate: number | null;
+            /**
+             * @description How far this post's reach is from the mean: 0.2 is a fifth above, -0.2 a fifth below.
+             * @example 0.1
+             */
+            reachChange: number | null;
+            /** @example 0.23 */
+            engagementsChange: number | null;
+            /** @example -0.08 */
+            engagementRateChange: number | null;
+        };
+        AnalyticsPostDetailDto: {
+            post: components["schemas"]["AnalyticsPostDto"];
+            /** @description How it grew: its numbers as they stood at the end of each day they moved on, since we started keeping it, oldest first. */
+            days: components["schemas"]["PostDayDto"][];
+            /** @description How it stands against its channel's usual. */
+            usual: components["schemas"]["PostUsualDto"];
+        };
+        AnalyticsReplyDto: {
+            /** @example c_1029384756 */
+            id: string;
+            /**
+             * @description The name the channel shows for who wrote it.
+             * @example Test Person 1
+             */
+            author: string | null;
+            /** @description Written by the connected account itself. */
+            fromOwner: boolean;
+            /** @example Do you ship to Alexandria? */
+            text: string;
+            /** Format: date-time */
+            at: string | null;
+            /** @example 3 */
+            likes: number | null;
+        };
+        AnalyticsCommentDto: {
+            /** @example c_1029384756 */
+            id: string;
+            /**
+             * @description The name the channel shows for who wrote it.
+             * @example Test Person 1
+             */
+            author: string | null;
+            /** @description Written by the connected account itself. */
+            fromOwner: boolean;
+            /** @example Do you ship to Alexandria? */
+            text: string;
+            /** Format: date-time */
+            at: string | null;
+            /** @example 3 */
+            likes: number | null;
+            /**
+             * @description How many answers it has on the channel; `replies` may hold fewer.
+             * @example 2
+             */
+            replyCount: number | null;
+            /** @description Its answers, one level deep. */
+            replies: components["schemas"]["AnalyticsReplyDto"][];
+        };
+        /** @enum {string} */
+        AnalyticsCommentsState: "given" | "not_given";
+        AnalyticsCommentsDto: {
+            /** @description This page's items. */
+            items: components["schemas"]["AnalyticsCommentDto"][];
+            /**
+             * @description Pass it back for the next page; null on the last page.
+             * @example 1042
+             */
+            nextCursor: string | null;
+            state: components["schemas"]["AnalyticsCommentsState"];
+        };
+        /**
+         * @description `empty`: the channel has nothing to say yet (too few followers). `not_given`: it gives none for this kind of account.
+         * @enum {string}
+         */
+        AnalyticsAudienceState: "not_connected" | "not_read" | "given" | "empty" | "not_given";
+        /** @enum {string} */
+        AudienceKind: "age" | "gender" | "country" | "city";
+        AudienceSegmentDto: {
+            /**
+             * @description The channel's own value: `25-34`, `female`, a country code, a city's name.
+             * @example 25-34
+             */
+            segment: string;
+            /**
+             * @description Its share of the audience.
+             * @example 0.34
+             */
+            share: number;
+        };
+        AudienceKindDto: {
+            kind: components["schemas"]["AudienceKind"];
+            /** @description Largest first. A channel names only its largest segments, so they may add up to less than 1. */
+            segments: components["schemas"]["AudienceSegmentDto"][];
+        };
+        AnalyticsAudienceDto: {
+            channel: components["schemas"]["PostChannel"];
+            /** @description `empty`: the channel has nothing to say yet (too few followers). `not_given`: it gives none for this kind of account. */
+            state: components["schemas"]["AnalyticsAudienceState"];
+            /**
+             * Format: date
+             * @description The day of the reading answered: the latest that held anything. Null: none.
+             * @example 2026-01-12
+             */
+            readOn: string | null;
+            /** @description The kinds the reading holds. */
+            kinds: components["schemas"]["AudienceKindDto"][];
+        };
+        CampaignNumbersDto: {
+            /**
+             * @description Times it was shown. Null: the channel does not give it.
+             * @example 1840
+             */
+            impressions: number | null;
+            /**
+             * @description People who saw it. Null: the channel does not give it.
+             * @example 1210
+             */
+            reach: number | null;
+            /**
+             * @description Times a picture or video post was viewed. Null: the channel does not give it.
+             * @example 960
+             */
+            views: number | null;
+            /**
+             * @description Likes. Null: the channel does not give it.
+             * @example 84
+             */
+            likes: number | null;
+            /**
+             * @description Comments. Null: the channel does not give it.
+             * @example 12
+             */
+            comments: number | null;
+            /**
+             * @description Shares. Null: the channel does not give it.
+             * @example 7
+             */
+            shares: number | null;
+            /**
+             * @description Saves. Null: the channel does not give it.
+             * @example 15
+             */
+            saves: number | null;
+            /**
+             * @description Clicks on its link. Null: the channel does not give it.
+             * @example 31
+             */
+            clicks: number | null;
+            /**
+             * @description Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.
+             * @example 118
+             */
+            engagements: number | null;
+            /**
+             * @description Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.
+             * @example 0.0975
+             */
+            engagementRate: number | null;
+            /** @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one. */
+            rateBase: components["schemas"]["AnalyticsRateBase"] | null;
+            /** Format: uuid */
+            campaignId: string;
+            /** @example Sell the winter bags */
+            title: string;
+            /**
+             * @description Posts on its calendar.
+             * @example 9
+             */
+            postsPlanned: number;
+            /**
+             * @description Those that went out in the days counted.
+             * @example 6
+             */
+            postsPublished: number;
+        };
+        AnalyticsCampaignsDto: {
+            range: components["schemas"]["AnalyticsRangeDto"];
+            /** @description The campaigns that have posts, newest first. Each one's numbers are the sum of its posts published in the range, as they stand now. */
+            campaigns: components["schemas"]["CampaignNumbersDto"][];
+        };
+        CampaignChannelDto: {
+            /**
+             * @description Times it was shown. Null: the channel does not give it.
+             * @example 1840
+             */
+            impressions: number | null;
+            /**
+             * @description People who saw it. Null: the channel does not give it.
+             * @example 1210
+             */
+            reach: number | null;
+            /**
+             * @description Times a picture or video post was viewed. Null: the channel does not give it.
+             * @example 960
+             */
+            views: number | null;
+            /**
+             * @description Likes. Null: the channel does not give it.
+             * @example 84
+             */
+            likes: number | null;
+            /**
+             * @description Comments. Null: the channel does not give it.
+             * @example 12
+             */
+            comments: number | null;
+            /**
+             * @description Shares. Null: the channel does not give it.
+             * @example 7
+             */
+            shares: number | null;
+            /**
+             * @description Saves. Null: the channel does not give it.
+             * @example 15
+             */
+            saves: number | null;
+            /**
+             * @description Clicks on its link. Null: the channel does not give it.
+             * @example 31
+             */
+            clicks: number | null;
+            /**
+             * @description Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.
+             * @example 118
+             */
+            engagements: number | null;
+            /**
+             * @description Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.
+             * @example 0.0975
+             */
+            engagementRate: number | null;
+            /** @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one. */
+            rateBase: components["schemas"]["AnalyticsRateBase"] | null;
+            channel: components["schemas"]["PostChannel"];
+            /**
+             * @description Its published posts on the channel.
+             * @example 3
+             */
+            posts: number;
+        };
+        CampaignDayDto: {
+            /**
+             * @description Times it was shown. Null: the channel does not give it.
+             * @example 1840
+             */
+            impressions: number | null;
+            /**
+             * @description People who saw it. Null: the channel does not give it.
+             * @example 1210
+             */
+            reach: number | null;
+            /**
+             * @description Times a picture or video post was viewed. Null: the channel does not give it.
+             * @example 960
+             */
+            views: number | null;
+            /**
+             * @description Likes. Null: the channel does not give it.
+             * @example 84
+             */
+            likes: number | null;
+            /**
+             * @description Comments. Null: the channel does not give it.
+             * @example 12
+             */
+            comments: number | null;
+            /**
+             * @description Shares. Null: the channel does not give it.
+             * @example 7
+             */
+            shares: number | null;
+            /**
+             * @description Saves. Null: the channel does not give it.
+             * @example 15
+             */
+            saves: number | null;
+            /**
+             * @description Clicks on its link. Null: the channel does not give it.
+             * @example 31
+             */
+            clicks: number | null;
+            /**
+             * @description Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.
+             * @example 118
+             */
+            engagements: number | null;
+            /**
+             * @description Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.
+             * @example 0.0975
+             */
+            engagementRate: number | null;
+            /** @description What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one. */
+            rateBase: components["schemas"]["AnalyticsRateBase"] | null;
+            /**
+             * Format: date
+             * @example 2026-01-14
+             */
+            day: string;
+        };
+        AnalyticsCampaignDto: {
+            /** @description The campaign over all its time. */
+            campaign: components["schemas"]["CampaignNumbersDto"];
+            channels: components["schemas"]["CampaignChannelDto"][];
+            /** @description Its posts' numbers together as they stood at the end of each day, from the first day one was read to today (the last 366 days at most), oldest first. */
+            days: components["schemas"]["CampaignDayDto"][];
+            /** @description Its published posts, the highest engagement rate first. */
+            posts: components["schemas"]["AnalyticsPostDto"][];
+        };
+        AnalyticsRefreshDto: {
+            /**
+             * Format: date-time
+             * @description When it may be asked again.
+             */
+            refreshAt: string;
+        };
+        /** @enum {string} */
+        WorkspaceFileKind: "logo" | "photo" | "variant" | "generated_design" | "generated_model" | "channel_picture";
         /**
          * @description A logo: which one.
          * @enum {string}
@@ -13907,6 +15130,96 @@ export interface operations {
             };
             /** @description `post_not_sendable`: it neither failed nor was missed. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAnalytics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialAnalyticsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors), `csrf_invalid`, or `social_closed` (importing again with the flag `social_publishing` off) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    socialAnalytics_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The channel account (`socialAccountId`). */
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SocialAnalyticsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (editors), `csrf_invalid`, or `social_closed` (importing again with the flag `social_publishing` off) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19325,6 +20638,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description `talk_in_campaign_chat`: about a campaign, with the role that leads its chat. The conversation is the campaign's own chat. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     roleChat_ask: {
@@ -19380,7 +20702,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation). */
+            /** @description `brief_incomplete` (the workspace is not prepared), `talk_in_campaign_chat` (about a campaign, to the role that leads its chat: the conversation is the campaign's own chat), `chat_reply_running` (one answer at a time per conversation). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -20689,6 +22011,782 @@ export interface operations {
             };
             /** @description `social_unavailable`: the social provider did not answer; nothing changed. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_overview: {
+        parameters: {
+            query?: {
+                /** @description The days up to today (UTC). Left out when `from` and `to` are given. */
+                period?: components["schemas"]["AnalyticsPeriod"];
+                /** @description The first day of a range of the person's own (UTC), with `to`. At most 366 days. */
+                from?: string;
+                /** @description The last day of the range, included. */
+                to?: string;
+                /** @description One channel only. Left out: all of them. */
+                channel?: components["schemas"]["PostChannel"];
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsOverviewDto"];
+                    };
+                };
+            };
+            /** @description `analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_patterns: {
+        parameters: {
+            query?: {
+                /** @description The days up to today (UTC). Left out when `from` and `to` are given. */
+                period?: components["schemas"]["AnalyticsPeriod"];
+                /** @description The first day of a range of the person's own (UTC), with `to`. At most 366 days. */
+                from?: string;
+                /** @description The last day of the range, included. */
+                to?: string;
+                /** @description One channel only. Left out: all of them. */
+                channel?: components["schemas"]["PostChannel"];
+                /** @description The person's time, in minutes ahead of UTC: the weekdays and hours of `times` are in it. */
+                utcOffsetMinutes?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsPatternsDto"];
+                    };
+                };
+            };
+            /** @description `analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_posts: {
+        parameters: {
+            query?: {
+                /** @description The days up to today (UTC). Left out when `from` and `to` are given. */
+                period?: components["schemas"]["AnalyticsPeriod"];
+                /** @description The first day of a range of the person's own (UTC), with `to`. At most 366 days. */
+                from?: string;
+                /** @description The last day of the range, included. */
+                to?: string;
+                /** @description One channel only. Left out: all of them. */
+                channel?: components["schemas"]["PostChannel"];
+                /** @description Only the posts of this campaign. */
+                campaignId?: string;
+                sort?: components["schemas"]["AnalyticsPostSort"];
+                /** @description A post without the number sorted by comes last either way. */
+                order?: components["schemas"]["SortOrder"];
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsPostsPageDto"];
+                    };
+                };
+            };
+            /** @description `analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelPostId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsPostDetailDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such post in this workspace (its channel may have been disconnected).
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_ownPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsPostDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: the post did not go out, or its channel has not been read since.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_comments: {
+        parameters: {
+            query?: {
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                channelPostId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsCommentsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such post in this workspace.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `comments_unavailable`: the channel or the provider did not answer, or the hourly limit of comment reads is reached. The rest of the post's page stands. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_audience: {
+        parameters: {
+            query: {
+                channel: components["schemas"]["PostChannel"];
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsAudienceDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_campaigns: {
+        parameters: {
+            query?: {
+                /** @description The days up to today (UTC). Left out when `from` and `to` are given. */
+                period?: components["schemas"]["AnalyticsPeriod"];
+                /** @description The first day of a range of the person's own (UTC), with `to`. At most 366 days. */
+                from?: string;
+                /** @description The last day of the range, included. */
+                to?: string;
+                /** @description One channel only. Left out: all of them. */
+                channel?: components["schemas"]["PostChannel"];
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsCampaignsDto"];
+                    };
+                };
+            };
+            /** @description `analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsCampaignDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such campaign in this workspace.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsRefreshDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `analytics_refreshed_recently` (details `retryAfter`, in seconds). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytics_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: components["schemas"]["PostChannel"];
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Asked for, or nothing to do. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: the channel has no account.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

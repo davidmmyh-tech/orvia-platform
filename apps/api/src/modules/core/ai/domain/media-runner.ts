@@ -25,6 +25,8 @@ interface MediaActionBase {
   userId: string | null;
   /** For the ledger and logs, for example `design.make`. */
   action: string;
+  /** The role of the team the call is for, kept on its record (team-roles.md, The registry). Left out: work that is no role's. */
+  role?: string;
   /** The file is a step on the way to a result: kept out of the workspace's files (Files.storeMade). */
   working?: boolean;
 }
@@ -196,6 +198,7 @@ export class MediaRunner {
         data: {
           taskId: extra.taskId,
           action: input.action,
+          role: input.role ?? null,
           kind: input.kind,
           accountId: input.accountId,
           workspaceId: input.workspaceId,

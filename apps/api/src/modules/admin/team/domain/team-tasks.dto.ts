@@ -1,6 +1,6 @@
 /** What the staff's task routes answer (docs/features/plan-and-tasks.md). Never a task's or a draft's text. */
 import { ApiProperty } from "@nestjs/swagger";
-import { ROLE_IDS, type RoleId, TASK_ERRORS, TASK_STATUSES, type TaskError, type TaskStatusName } from "@/modules/core/team/team.module";
+import { ROLE_IDS, ROLE_TEAMS, type RoleId, type RoleTeam, TASK_ERRORS, TASK_STATUSES, type TaskError, type TaskStatusName } from "@/modules/core/team/team.module";
 
 export class TaskStatusCountDto {
   @ApiProperty({ enum: TASK_STATUSES, enumName: "TaskStatus" })
@@ -14,11 +14,29 @@ export class TaskRoleNumbersDto {
   @ApiProperty({ enum: ROLE_IDS, enumName: "RoleId" })
   role: RoleId;
 
-  @ApiProperty({ description: "Tasks given to the role, in any status.", example: 30 })
+  @ApiProperty({ enum: ROLE_TEAMS, enumName: "RoleTeam", description: "The team the role belongs to." })
+  team: RoleTeam;
+
+  @ApiProperty({ description: "Tasks given to the role in the period, in any status.", example: 30 })
   tasks: number;
 
-  @ApiProperty({ description: "The AI credits its tasks used.", example: 240 })
+  @ApiProperty({ description: "AI calls made for the role in the period: text, pictures and 3D models.", example: 120 })
+  calls: number;
+
+  @ApiProperty({ description: "The AI credits those calls used, in all.", example: 240 })
   credits: number;
+
+  @ApiProperty({ description: "Of them, a campaign's chat and its summaries (the role that leads the chat).", example: 90 })
+  chatCredits: number;
+
+  @ApiProperty({ description: "Of them, writing plans.", example: 30 })
+  planCredits: number;
+
+  @ApiProperty({ description: "Of them, talks with the role alone.", example: 20 })
+  talkCredits: number;
+
+  @ApiProperty({ description: "Of them, its tasks: drafts, pictures and 3D models.", example: 100 })
+  taskCredits: number;
 }
 
 export class TeamTaskDto {
@@ -69,8 +87,11 @@ export class TeamTasksDto {
   @ApiProperty({ description: "How long a task may work before it counts as stuck.", example: 30 })
   stuckMinutes: number;
 
-  @ApiProperty({ type: [TaskRoleNumbersDto], description: "In the roles' order." })
+  @ApiProperty({ type: [TaskRoleNumbersDto], description: "Every role's work over the last `roleDays` days, in the roles' order. Read from the AI call records, so work that is not a task (chat, plans, talks) is counted." })
   byRole: TaskRoleNumbersDto[];
+
+  @ApiProperty({ description: "The days `byRole` covers.", example: 30 })
+  roleDays: number;
 
   @ApiProperty({ type: [TeamTaskDto], description: "Tasks that need someone: failed, stuck, or paused in the queue. The latest 100, newest first." })
   attention: TeamTaskDto[];

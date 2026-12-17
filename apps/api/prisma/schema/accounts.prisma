@@ -131,6 +131,8 @@ model Workspace {
   roleChats      RoleChat[]
   posts          Post[]
   socialAccounts SocialAccount[]
+  channelPosts   ChannelPost[]
+  channelDays    ChannelDay[]
   briefProducts  BriefProduct[]
   files          WorkspaceFile[]
   brand          WorkspaceBrand?

@@ -73,7 +73,7 @@ describe("AI and chat (integration)", () => {
     it("takes a message, streams the reply, saves both and charges what the reply cost", async () => {
       await saveSettings();
       const a = await account();
-      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
+      expect((await a.browser.get(a.campaigns).expect(200)).body.data).toEqual({ replies: "open", lead: "strategist", briefReady: true, pictures: true, maxPictures: 4, campaigns: [] });
 
       const started = await startChat(a.browser, a.workspaceId, { content: "  Ideas for spring?  " });
       expect(started.title).toBe("Ideas for spring?");
@@ -352,7 +352,7 @@ describe("AI and chat (integration)", () => {
       expect(await sharp(asked.images![0]!.data).metadata()).toMatchObject({ format: "jpeg", width: 1_024, height: 512 });
       expect(asked.turns.at(-1)?.content).toContain("Which one sells better?");
       expect(asked.turns.at(-1)?.content).toContain("pictures sent with this request");
-      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "chat.reply", imageCount: 2 });
+      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "chat.reply", role: "strategist", imageCount: 2 });
 
       const detail = (await a.browser.get(`${a.chat}/${started.id}`).expect(200)).body.data;
       expect(detail.messages[0].content).toBe("Which one sells better?");

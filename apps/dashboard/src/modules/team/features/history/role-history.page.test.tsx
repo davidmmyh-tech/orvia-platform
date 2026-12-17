@@ -55,6 +55,15 @@ describe("RoleHistoryPage", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
+  it("an empty history of the role that leads the campaign chats says where its work is, once the API has said it leads", async () => {
+    mockApi({
+      "GET /v1/workspaces/w1/team/roles/strategist/outputs": () => ok({ outputs: [] }),
+      "GET /v1/workspaces/w1/team": () => ok({ roles: [{ id: "strategist", team: "marketing", abilities: ["lead_chat", "talk"], tasks: { inReview: 0, working: 0, queued: 0, waiting: 0, failed: 0 } }] }),
+    });
+    await page("strategist");
+    expect(await screen.findByText("Your Strategist leads each campaign's chat and writes its plan. Open a campaign to see them.")).toBeInTheDocument();
+  });
+
   it("works in Arabic", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({ [`GET ${outputs}`]: () => ok({ outputs: [task("t1", "صفحة هبوط", "in_review")] }) });

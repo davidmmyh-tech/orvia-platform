@@ -43,7 +43,7 @@ Built 2026-12-15 (plan 08, step 6). The plan, the drafts and the tasks of a camp
 - **A campaign starts from a goal** the person writes (up to 500 characters). Its name in lists is the goal on one line, cut at 80 characters. It has one chat, which starts empty. The workspace chats written before campaigns were deleted by the migration (decided 2026-12-13).
 - **It needs the workspace prepared.** A campaign does not start, and a reply is not written, until the brief's required sections are done (`brief_incomplete`, workspace-brief.md). `campaigns_list` says so (`briefReady`), and the pages send the owner and admins to the preparation screen. A campaign whose brief became incomplete later stays readable.
 - **What the model reads with each reply**, in this order:
-  1. the system turn: fixed instructions, then the workspace's compiled brief. It is the same text from call to call, so the provider's cache (1 hour) can hit;
+  1. the system turn: fixed instructions, in which the chat speaks as the Strategist (team-roles.md, The registry), then the workspace's compiled brief. It is the same text from call to call, so the provider's cache (1 hour) can hit;
   2. a turn with the campaign's goal and its working summary. They change, so they are kept out of the system turn;
   3. the last 8 messages, starting at one the person wrote (failed replies are left out). The oldest drop off first if they would not fit 9,000 tokens with the brief.
 - **No invented facts.** The instructions tell the model to state no price, result, number or claim that is not in the brief or was not given in the chat, to ask when one is missing, and never to say something was published, sent or scheduled.
@@ -79,7 +79,7 @@ Credits follow the real cost of each call, never a flat price per request.
 - **Failed replies** are charged nothing. A reply cut at the cap (`length`) is kept and charged its real cost.
 - **The cache.** A chat sends its system turn first and unchanged, and asks the provider to keep it for an hour, when the model can. Cached input costs less. The system turn must stay identical from call to call: no dates, no ids. The history is never cached.
 - **Reasoning is off** for chat, when the model has the setting: reasoning tokens are billed as output, and the cost has to stay predictable.
-- **Every call is recorded** (`AiCall`): the provider's task id, the action, account and workspace, the model, the prices the hold used, the hold, the cost and where it came from (`provider`, `rates`, `estimate`, `none`), the token counts (input, output, cached, cache-written, reasoning), the input estimate, and how it ended. Never a prompt or a reply.
+- **Every call is recorded** (`AiCall`): the provider's task id, the action, the role of the team it was for (the campaign chat's calls are the Strategist's; team-roles.md, The registry), account and workspace, the model, the prices the hold used, the hold, the cost and where it came from (`provider`, `rates`, `estimate`, `none`), the token counts (input, output, cached, cache-written, reasoning), the input estimate, and how it ended. Never a prompt or a reply.
 - **The provider's bill is checked daily.** For the UTC day before, what was recorded is compared with what Runware billed, by model. A gap above 2% (and above one cent) alerts staff.
 - Each reply shows the credits it used, and the credit ledger records the hold and the settlement.
 - A reply can be rated and reported ([output-feedback.md](output-feedback.md)).

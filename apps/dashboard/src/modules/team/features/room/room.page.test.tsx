@@ -8,8 +8,11 @@ const base = "/v1/workspaces/w1/team";
 const IDS = ["strategist", "copywriter", "social", "designer", "product"] as const;
 /** The team as the API answers it: everyone, with where their tasks are. */
 const NONE = { inReview: 0, working: 0, queued: 0, waiting: 0, failed: 0 };
-const team = (tasks: Record<string, object> = {}) => ok({ roles: IDS.map((id) => ({ id, tasks: { ...NONE, ...tasks[id] } })) });
-const campaigns = () => ok({ replies: "open", briefReady: true, pictures: false, maxPictures: 4, campaigns: [] });
+/** What each role can do, as the API says it. */
+const CAN: Record<(typeof IDS)[number], string[]> = { strategist: ["lead_chat", "talk"], copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"] };
+const team = (tasks: Record<string, object> = {}, can: Record<string, string[]> = CAN) => ok({ roles: IDS.map((id) => ({ id, team: "marketing", abilities: can[id], tasks: { ...NONE, ...tasks[id] } })) });
+const campaign = { id: "k1", title: "Winter launch", goal: "Winter launch", conversationId: "c1", state: "draft", summary: "", creditsUsed: 12, startedByName: "Test Owner", canDelete: true, createdAt: "2026-01-10T09:00:00.000Z", updatedAt: "2026-01-12T09:00:00.000Z" };
+const campaigns = (list: object[] = []) => ok({ replies: "open", lead: "strategist", briefReady: true, pictures: false, maxPictures: 4, campaigns: list });
 const said = (id: string, role: "user" | "assistant", content: string, choices: string[] = []) => ({ id, role, content, choices, credits: role === "user" ? null : 2, createdAt: "2026-01-12T09:00:00.000Z" });
 
 // jsdom draws no 3D, so the page shows the room as its plain list: the same buttons, the same choices.
@@ -75,6 +78,29 @@ describe("RoomPage", () => {
     expect(within(person).queryByRole("button", { name: /See the Product designer's work/ })).not.toBeInTheDocument();
   });
 
+  it("offers what the API says a role can do, whoever the role is", async () => {
+    // The API's answer decides, not the role's id: here the Copywriter cannot be talked to, and the Product designer is no longer asked directly.
+    mockApi({ [`GET ${base}`]: () => team({}, { ...CAN, copywriter: ["plan_tasks"], product: ["plan_tasks", "talk"] }) });
+    await page();
+    await open("Open the Copywriter");
+    const copywriter = await screen.findByRole("dialog", { name: "Copywriter" });
+    expect(within(copywriter).queryByRole("button", { name: "Talk to the Copywriter" })).not.toBeInTheDocument();
+    expect(within(copywriter).getByRole("button", { name: "See the Copywriter's work" })).toBeInTheDocument();
+    fireEvent.keyDown(copywriter, { key: "Escape" });
+    await open("Open the Product designer");
+    const product = await screen.findByRole("dialog", { name: "Product designer" });
+    expect(within(product).queryByRole("link", { name: /product studio/ })).not.toBeInTheDocument();
+    expect(within(product).getByRole("button", { name: "See the Product designer's work" })).toBeInTheDocument();
+  });
+
+  it("the role that leads the campaign chats has no tasks to review: its window says where its work is", async () => {
+    mockApi({ [`GET ${base}`]: () => team(), [`GET ${base}/roles/strategist/outputs`]: () => ok({ outputs: [] }) });
+    await page();
+    await open("Open the Strategist");
+    fireEvent.click(await screen.findByRole("button", { name: "See the Strategist's work" }));
+    expect(await screen.findByText("Your Strategist leads each campaign's chat and writes its plan. Open a campaign to see them.")).toBeInTheDocument();
+  });
+
   it("says when the team did not load, and reads it again on request", async () => {
     let fail = true;
     mockApi({ [`GET ${base}`]: () => (fail ? apiError(403, "forbidden") : team()) });
@@ -97,7 +123,7 @@ describe("RoomPage", () => {
       let answer: (value: { status: number; raw: string }) => void = () => undefined;
       const requests = mockApi({
         [`GET ${base}`]: () => team(),
-        "GET /v1/workspaces/w1/campaigns": campaigns,
+        "GET /v1/workspaces/w1/campaigns": () => campaigns(),
         [`GET ${base}/roles/copywriter/chat`]: () => ok({ messages: [] }),
         [`POST ${base}/roles/copywriter/chat`]: () => new Promise((resolve) => (answer = resolve)),
       });
@@ -126,7 +152,7 @@ describe("RoomPage", () => {
     it("shows the conversation so far; when no answer comes it says why and keeps the question", async () => {
       mockApi({
         [`GET ${base}`]: () => team(),
-        "GET /v1/workspaces/w1/campaigns": campaigns,
+        "GET /v1/workspaces/w1/campaigns": () => campaigns(),
         [`GET ${base}/roles/copywriter/chat`]: () => ok({ messages: [said("m1", "user", "Earlier question"), said("m2", "assistant", "Earlier answer")] }),
         [`POST ${base}/roles/copywriter/chat`]: () => apiError(402, "credits_exhausted"),
       });
@@ -143,7 +169,7 @@ describe("RoomPage", () => {
     it("an answer that breaks off while it is written is taken back: the page says why and keeps the question", async () => {
       mockApi({
         [`GET ${base}`]: () => team(),
-        "GET /v1/workspaces/w1/campaigns": campaigns,
+        "GET /v1/workspaces/w1/campaigns": () => campaigns(),
         [`GET ${base}/roles/copywriter/chat`]: () => ok({ messages: [] }),
         [`POST ${base}/roles/copywriter/chat`]: () => ({ status: 200, raw: sse(["text", { text: "Half an" }], ["failed", { errorCode: "ai_unavailable" }]) }),
       });
@@ -159,7 +185,7 @@ describe("RoomPage", () => {
     it("an answer that asks for a choice offers its answers; picking one asks it", async () => {
       const requests = mockApi({
         [`GET ${base}`]: () => team(),
-        "GET /v1/workspaces/w1/campaigns": campaigns,
+        "GET /v1/workspaces/w1/campaigns": () => campaigns(),
         [`GET ${base}/roles/copywriter/chat`]: () => ok({ messages: [said("m1", "user", "A page for the sets"), said("m2", "assistant", "Long or short?", ["A long page", "A short page"])] }),
         [`POST ${base}/roles/copywriter/chat`]: () => ({ status: 200, raw: sse(["done", { message: said("m3", "user", "A short page"), reply: said("m4", "assistant", "Short it is.") }]) }),
       });
@@ -171,9 +197,32 @@ describe("RoomPage", () => {
       expect(await requests.find((r) => r.method === "POST")!.json()).toEqual({ content: "A short page" });
     });
 
+    it("the Strategist leads each campaign's chat: about a campaign there is no second conversation, only the way to that chat", async () => {
+      const requests = mockApi({
+        [`GET ${base}`]: () => team(),
+        "GET /v1/workspaces/w1/campaigns": () => campaigns([campaign]),
+        [`GET ${base}/roles/strategist/chat`]: () => ok({ messages: [said("m1", "user", "Where do we start?"), said("m2", "assistant", "With your best seller.")] }),
+      });
+      await page();
+      await open("Open the Strategist");
+      fireEvent.click(await screen.findByRole("button", { name: "Talk to the Strategist" }));
+      const dialog = await screen.findByRole("dialog", { name: "Talk to the Strategist" });
+      // About nothing in particular it talks like anyone.
+      expect(await within(dialog).findByText("With your best seller.")).toBeInTheDocument();
+
+      fireEvent.click(within(dialog).getByRole("combobox", { name: "About" }));
+      fireEvent.click(await screen.findByRole("option", { name: "Winter launch" }));
+      expect(await within(dialog).findByText(/The Strategist leads this campaign's own chat/)).toBeInTheDocument();
+      expect(within(dialog).getByRole("link", { name: "Open the campaign" })).toHaveAttribute("href", "/w/w1/campaigns/k1");
+      expect(within(dialog).queryByText("With your best seller.")).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("textbox", { name: "Your message" })).toBeDisabled();
+      // Nothing was read about the campaign: the API has no such conversation.
+      expect(requests.filter((r) => r.url.includes("/roles/strategist/chat"))).toHaveLength(1);
+    });
+
     it("says when the conversation did not load, and reads it again on request", async () => {
       let fail = true;
-      mockApi({ [`GET ${base}`]: () => team(), "GET /v1/workspaces/w1/campaigns": campaigns, [`GET ${base}/roles/copywriter/chat`]: () => (fail ? apiError(403, "forbidden") : ok({ messages: [] })) });
+      mockApi({ [`GET ${base}`]: () => team(), "GET /v1/workspaces/w1/campaigns": () => campaigns(), [`GET ${base}/roles/copywriter/chat`]: () => (fail ? apiError(403, "forbidden") : ok({ messages: [] })) });
       const dialog = await talk();
       expect(await within(dialog).findByText("The conversation did not load.")).toBeInTheDocument();
       fail = false;

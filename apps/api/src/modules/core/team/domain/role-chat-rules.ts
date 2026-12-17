@@ -3,7 +3,7 @@
  * role is told, what it reads of the conversation, and the limits. Pure, so each is tested alone.
  */
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
-import { ROLE_IDS, type RoleId } from "./roles";
+import { can, ROLE_IDS, type RoleId } from "./roles";
 
 /** How a role asks when it needs a choice: the same words as the campaign chat (core/ai reply-choices). Passed in, so these rules stay pure. */
 export type ChoicesNote = string;
@@ -44,6 +44,8 @@ export function talkSystemTurn(role: RoleId, brief: string, choicesNote: Choices
     `You are the ${me.title} of this business's marketing team, talking with a person from the business. Your specialty is ${me.craft}.`,
     "Answer as that specialist: give clear advice, options and short examples from your own craft, and say what you can make for them and what you would need to know first.",
     `The rest of the team: ${others.join("; ")}. When the person asks for work one of them does, say which role does it and what you would add from your side; do not do that role's work.`,
+    // The role that leads the campaign chats is here about no campaign: work on one belongs in that campaign's own chat.
+    ...(can(role, "lead_chat") ? ["You also lead each campaign's own chat and write its plan there. This conversation is about no campaign in particular: for work on one campaign, tell the person to open that campaign, where you already know its goal and what was said."] : []),
     "Keep answers short and direct.",
     "Work only from the brief below and what the person tells you. Write in the language the person writes in, in the voice the brief asks for.",
     "State no price, result, number or claim unless it is in the brief or the person said it. When one is needed and missing, leave a clear placeholder in [brackets].",

@@ -6,18 +6,23 @@ import { TeamTasks } from "./team-tasks";
 const stat = (label: string) => screen.getByText(label).closest("div")!.parentElement!;
 const STATUSES = ["queued", "waiting", "working", "in_review", "approved", "changes_requested", "failed", "cancelled"];
 const task = (id: string, extra: object) => ({ id, accountId: "a1", workspaceId: "w1", workspaceName: "Tote House", campaignId: "k1", role: "designer", status: "failed", error: "failed", stuck: false, startedAt: "2027-01-02T09:00:00.000Z", updatedAt: "2027-01-02T09:01:00.000Z", credits: 4, ...extra });
+const work = (role: string, extra: object) => ({ role, team: "marketing", tasks: 0, calls: 0, credits: 0, chatCredits: 0, planCredits: 0, talkCredits: 0, taskCredits: 0, ...extra });
 const view = (attention: object[], stuck = 0) => ({
   byStatus: STATUSES.map((status, index) => ({ status, tasks: index + 1 })),
   stuck,
   stuckMinutes: 30,
   byRole: [
-    { role: "strategist", tasks: 0, credits: 0 },
-    { role: "copywriter", tasks: 14, credits: 1840 },
-    { role: "social", tasks: 9, credits: 300 },
-    { role: "designer", tasks: 7, credits: 2100 },
+    work("strategist", { calls: 52, credits: 910, chatCredits: 700, planCredits: 160, talkCredits: 50 }),
+    work("copywriter", { tasks: 14, calls: 20, credits: 1840, talkCredits: 40, taskCredits: 1800 }),
+    work("social", { tasks: 9, calls: 9, credits: 300, taskCredits: 300 }),
+    work("designer", { tasks: 7, calls: 30, credits: 2100, taskCredits: 2100 }),
+    // A role added to the API before this page has a name for it.
+    work("web_builder", { tasks: 1, calls: 2, credits: 26, taskCredits: 26 }),
   ],
+  roleDays: 30,
   attention,
 });
+const cells = (name: string) => within(screen.getByRole("rowheader", { name }).closest("tr")!).getAllByRole("cell").map((cell) => cell.textContent);
 const all = [task("t1", {}), task("t2", { role: "copywriter", status: "working", error: null, stuck: true }), task("t3", { role: "social", status: "queued", error: "credits_exhausted", workspaceName: "Second Shop" })];
 const page = () => renderWithApp(<TeamTasks accountLink={(accountId) => <a href={`/accounts/${accountId}`}>Open account</a>} />);
 const row = (name: string) => screen.getByRole("button", { name }).closest("tr")!;
@@ -31,7 +36,12 @@ describe("TeamTasks", () => {
     expect(await screen.findByText("Stuck (working over 30 minutes)")).toBeInTheDocument();
     expect(within(stat("Stuck (working over 30 minutes)")).getByText("1")).toBeInTheDocument();
     expect(within(stat("Needs review")).getByText("4")).toBeInTheDocument();
-    expect(within(screen.getByRole("rowheader", { name: "Copywriter" }).closest("tr")!).getByText("1,840")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "By role, 30 days" })).toBeInTheDocument();
+    expect(cells("Copywriter")).toEqual(["14", "20", "1,840", "0", "0", "40", "1,800"]);
+    // The Strategist's work is no task: its chat and its plans are counted all the same.
+    expect(cells("Strategist")).toEqual(["0", "52", "910", "700", "160", "50", "0"]);
+    // A role this page has no name for is shown by its id, never as an empty place.
+    expect(cells("web_builder")).toEqual(["1", "2", "26", "0", "0", "0", "26"]);
 
     const failed = row("Run again: Designer task of Tote House");
     expect(within(failed).getByText("The model gave nothing usable")).toBeInTheDocument();

@@ -28,10 +28,40 @@ sequenceDiagram
   - The Designer makes the designs for a campaign's posts (ai-media.md).
   - The Product designer makes product shots and 3D models of a product. It is asked directly and is never part of a plan (below).
 - **There is no Analyst role:** analysis is asked in a campaign's chat (ai-and-chat.md), and the team page says so. The Web builder is later and is shown nowhere.
-- **Roles are code**, in `roles.ts`: an id, the instructions said to the model after the brief, what a task of it ends as (a plan, a text, or a picture or 3D model) and the most tokens it writes. Every role is told the same limits as the campaign chat: work from the brief and the task, state no fact it was not given, and never say something was published. A missing fact is left as a `[bracketed]` placeholder for the person.
+- **Roles are code**, in `roles.ts`: an id, its team and abilities (The registry, below), the instructions said to the model after the brief, what a task of it ends as (a plan, a text, or a picture or 3D model) and the most tokens it writes. Every role is told the same limits as the campaign chat: work from the brief and the task, state no fact it was not given, and never say something was published. A missing fact is left as a `[bracketed]` placeholder for the person.
 - **The landing and the sign-in panel show the first four.** The Product designer is not on the landing until its copy is decided. The landing's team section adds one more card, "Analysis, in the chat", which is not a role. Its role ids are limited to these five in `@orvia/content`.
 - **The apps hold the names and summaries**, keyed by the role's id (dashboard: `roles.*` in English and Arabic; admin: in place).
 - **Every workspace has every role, and nobody chooses** (decided 2026-12-16, in place of letting a role go and hiring it back). A role costs nothing until it works, and no package limits the team, so the choice changed nothing a person wanted and stood in the way. Nothing about who is on a team is stored. A role's work is charged in AI credits when it runs.
+
+## The registry, and who the work is for
+
+Decided 2026-12-16 (the owner): the Strategist leads every campaign's chat, every AI call says which role it was for, and a role is added by declaring what it can do.
+
+- **A role declares its abilities** in `roles.ts`, and code asks for an ability, never for a role's id:
+  - `lead_chat`: it is the voice of a campaign's chat, and writes the plan there. Exactly one role has it: the Strategist.
+  - `plan_tasks`: a plan may give it tasks.
+  - `direct_work`: a person asks it for work from its own page, outside any plan (the Product designer).
+  - `talk`: it can be talked to alone, in the team room.
+- **A role belongs to one team** (`team`): today only `marketing`. A role for another use case gets its own team, and each list (the room, the plan's makers, the admin's numbers) can be asked for one team.
+- **Adding a role** is: an entry in `roles.ts` (id, team, abilities, output, the most it writes, its instructions), its craft in `role-chat-rules.ts` if it talks, its colour in `@orvia/brand`, and its name and summary in the apps. The type checker fails until each of these has it. Nothing else names a role's id.
+- **Every AI call is recorded with the role it was for** (`ai_calls.role`; null for work that is no role's, such as preparing the brief). The campaign chat and its summaries, and the plan, are the Strategist's; a talk is the role's talked to; a task's calls, pictures and models included, are its role's.
+- **What a call was** is worked out from its action in one place (`role-work-rules.ts`): chat, plan, talk or task.
+- **The campaign chat is the Strategist** (built 2026-12-16): it answers as the Strategist and is shown with its name and colour. A campaign has one conversation with the Strategist: **Talk to** the Strategist about a campaign opens the campaign's chat, and the separate conversation is gone. The Strategist's conversation about nothing in particular stays. Analysis is still asked there; it is the Strategist's.
+- **Which role leads the chat is the API's to say:** the campaign list answers it (`lead`), and `team_get` answers each role's team and abilities. The dashboard shows the replies under that role's name and colour ("Your team" until it is read), and offers the way to the campaign in place of a conversation for a role that can `lead_chat`.
+- **The API has no second conversation either:** reading or asking a role that can `lead_chat` about a campaign is refused with `talk_in_campaign_chat` (409), before anything is charged. Another workspace's campaign is still `not_found`. In its talk about nothing in particular the Strategist is told to send work on one campaign to that campaign.
+- **core/ai names the chat's role and core/team owns the roles** (core/ai cannot import core/team): `CHAT_ROLE` in `campaign-rules.ts` and the registry's one `lead_chat` role are held equal by a test.
+- **An app shows a role it has no name for by its id**, never as an empty place.
+
+Build order:
+
+1. The registry's abilities and team; the role on every AI call; the admin's numbers by role (plan-and-tasks.md, Admin monitoring).
+2. The campaign chat as the Strategist: what it is told, how it is shown, and the one conversation per campaign.
+3. The apps read which roles exist, and what each can do, from the API.
+
+Built: all three steps (2026-12-16).
+
+- **The dashboard asks what a role can do, never who it is** (step 3): the room offers **Talk to** to a role that can `talk`, the studio to one that can `direct_work` and has a page here (`STUDIOS` in `room.page.tsx`: which pages exist is the app's to know), and the work window otherwise; an empty work list of the role that can `lead_chat` says its work is the campaigns' chats and plans. The API refuses a talk with a role that cannot `talk` (`not_found`).
+- **What stays in the apps** is what only they can hold: a role's name, summary and colour, by its id. The sign-in screens, which cannot ask the API, keep their own list of ids (`lib/roles/role-ids.ts`), type-checked against the API's.
 
 ## The room
 
@@ -119,6 +149,7 @@ flowchart LR
     nav[side bar: Your team] --> room[/w/id/team: the room]
     room --> person[a person]
     person --> talk[Talk to] --> ask[ask, about a campaign or nothing in particular] --> talk
+    talk -->|the Strategist, about a campaign| chat[the campaign's own chat]
     person --> work[See their work] --> plan[/w/id/campaigns/id/plan]
     person --> history[View work history]
     person --> studio[Product designer: the product studio]
@@ -131,7 +162,7 @@ flowchart LR
 | See the team | side bar, **Your team** (shown while `agents` is on); members | `team_get` | the page's loader | the room, with a name tag on every person. Failed: what happened and **Try again** |
 | Choose someone | a person or their name tag; members | none | — | their name, what they do, where their tasks are, and what can be done with them |
 | Talk to a role | **Talk to**; members | `roleChat_get`, then `roleChat_ask` | the conversation's loader; then the question shows at once with the mark and "Thinking…", and the answer as it is written | the answer under the question, as saved. No answer, or one that broke off: why, above the box, and the question stays. Not loaded: **Try again**. Empty: what this role is good at |
-| Choose what it is about | **About**, in the conversation; members | `roleChat_get` | the conversation's loader | that subject's own conversation |
+| Choose what it is about | **About**, in the conversation; members | `roleChat_get` | the conversation's loader | that subject's own conversation. The Strategist about a campaign: no conversation is read; a line saying the campaign's chat is theirs, and **Open the campaign** |
 | See a role's work | **See their work**; members | `roleOutputs_list` | a loader | the drafts in review, each with **Approve** and **Ask for changes**; a picture with what it was made from. None: what brings work here, and **Open campaigns** |
 | See a role's history | **View work history**, on the person and in their work; members | `roleOutputs_list` | the page's loader | `/w/{workspaceId}/team/{roleId}/work`: every task, with its state and latest draft |
 | Open the product studio | **Open the product studio** on the Product designer (**Review in the product studio** when something waits); members | `productWork_options`, `roleOutputs_list` | a loader in each part | the form, and every request with where it stands. None: what to ask for. Failed: **Try again** |
@@ -160,6 +191,7 @@ The Product designer's work is a `CampaignTask` of no campaign (plan-and-tasks.m
 
 - **Kill switch:** the flag `agents`. Off: the team page is hidden and its routes refuse, and no new task starts.
 - **Numbers and recovery** are the tasks' (plan-and-tasks.md): the Product designer's work is counted, run again and cancelled there like any task. There are no numbers about who is on a team, since every workspace has everyone.
+- **By role, 30 days** (the same section): for each role, the tasks it was given, its AI calls, and the credits they used, in all and split into chat, plans, talks and tasks. Read from the AI call records, so work that is not a task (the Strategist's chat and plans, every talk) is counted. Calls made before the role was recorded count only where their action names the role (the chat and the plan).
 - **Log:** `role_chat.answered` and `role_chat.failed`, with the role, whether it was about a campaign, and the credits.
 - **Talking and making are stopped** by the same flag, and by the AI switches every AI action obeys (the daily cap, the provider balance, `ai_media` for pictures and 3D models). Calls are in the AI records as `team.talk` and `team.product_*`.
 
@@ -242,6 +274,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `role-chat-rules.ts` | The rules of talking to one role (docs/features/team-roles.md, Talking to a role): what the role is told, what it reads of the conversation, and the limits. Pure, so each is tested alone. |  |
 | `role-chat.dto.ts` | What the routes of one role answer (docs/features/team-roles.md, Routes): its conversation. |  |
 | `role-chats.ts` | Working with one role alone (docs/features/team-roles.md, Talking to a role): a conversation with it, in general or about one campaign, where it answers as a specialist in its craft, and the work it made. | `RoleChat`, `RoleChatMessage` |
+| `role-work-rules.ts` | What kind of work an AI call was, from its action's name (docs/features/team-roles.md, The registry): the one place that maps an action to a kind, for the numbers by role. Pure. |  |
 | `roles.ts` | The roles of the marketing team (docs/features/team-roles.md): what each is told, what it gives back and the most it writes. A role is instructions plus an output shape; it runs no loop and decides no next step. |  |
 | `team.dto.ts` | What the team routes answer (docs/features/team-roles.md, Routes). |  |
 | `team.events.ts` | Log event names for a campaign's plan. Ids, counts and credits only: never the goal or a task's text. |  |
@@ -298,7 +331,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `product/product.page.tsx` | The product studio (team-roles.md, The Product designer): the page where the Product designer is asked for product shots or a 3D model, with everything that was asked under it. |
 | `product/use-product-ask.ts` | Asking the Product designer (team-roles.md, The Product designer): what can be asked for now, the form (what to make, the photos, the note) and sending it. |
 | `room/human.tsx` | A person, built from simple shapes: head with hair and eyes, neck, shirt, arms with hands, trousers and shoes. Walks its loop (room-rules) with the arms and legs swinging, and stands at its desk in between. |
-| `room/role-talk.dialog.tsx` | Talking to one role (team-roles.md, Talking to a role): choose what it is about (a campaign, or nothing in particular), read the conversation and ask. UI only; see useRoleTalk. |
+| `room/role-talk.dialog.tsx` | Talking to one role (team-roles.md, Talking to a role): choose what it is about (a campaign, or nothing in particular), read the conversation and ask. |
 | `room/role-work.dialog.tsx` | One role's work (team-roles.md, The room): the drafts that wait for review, each with Approve and Ask for changes, and the way to its whole work history. UI only; see useRoleWork. |
 | `room/room-rules.ts` | The team room's layout and motion (team-roles.md, The room): where each role's desk stands, the loop each person walks, and where a person is at a moment. Pure, so each rule is tested alone; nothing here draws. |
 | `room/room-scene.tsx` | The team room in 3D (team-roles.md, The room): a floor, a back wall, a desk for every role and the people on the team walking between their desks. A person, or their name tag, opens their role. |
@@ -316,13 +349,14 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `role.service.ts` | API calls for working with one role alone (team-roles.md, Talking to a role): its conversation and its work. |
 | `team-queries.ts` | The team's read, with its cache key: a workspace's roles and where each one's tasks are. |
 | `team.service.ts` | API calls of the team module. Hooks and queries call these, never `api` directly. |
+| `use-team-role.ts` | One role of the workspace's team, from the team's read. Undefined while it loads, when it failed, or for an id the team has not. |
 
 **Uses**
 
 | Module | Why | What |
 | --- | --- | --- |
 | `core/accounts` | who is a member of the workspace, and with which role | `CurrentMember`, `Membership`, `WorkspaceAccess` |
-| `core/ai` | a role's answer is an AI action, and a conversation may be about a campaign | `AiRunner`, `CHOICES_NOTE`, `Campaigns`, `ChatTextEventDto`, `MAKES_NOTE`, `MediaRunner`, `splitChoices` |
+| `core/ai` | a role's answer is an AI action, and a conversation may be about a campaign | `AiRunner`, `CHAT_ACTIONS`, `CHOICES_NOTE`, `Campaigns`, `ChatTextEventDto`, `MAKES_NOTE`, `MediaRunner`, `splitChoices` |
 | `core/auth` | the signed-in person who asks | `AuthenticatedUser`, `CurrentUser` |
 | `core/brief` | every answer starts from the workspace's brief | `Briefs` |
 | `core/files` | the product's photos are the workspace's pictures | `Files` |
@@ -333,6 +367,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 - `apps/api/src/modules/core/team/domain/product-rules.spec.ts`
 - `apps/api/src/modules/core/team/domain/role-chat-rules.spec.ts`
+- `apps/api/src/modules/core/team/domain/role-work-rules.spec.ts`
 - `apps/api/src/modules/core/team/domain/roles.spec.ts`
 - `apps/api/test/integration/product-designer.int-spec.ts`
 - `apps/api/test/integration/role-chats.int-spec.ts`

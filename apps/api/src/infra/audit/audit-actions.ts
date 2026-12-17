@@ -73,6 +73,10 @@ export const AuditAction = {
   socialAccountChoicesSet: "social_account.choices_set",
   postSentAgain: "post.sent_again",
   postRetried: "post.retried",
+  /** Social analytics (docs/features/social-analytics.md). Ids, channels and counts only. */
+  analyticsRefreshed: "analytics.refreshed",
+  analyticsImportRequested: "analytics.import_requested",
+  analyticsImportRetried: "analytics.import_retried",
   /** Files and storage (docs/features/files-and-storage.md). Counts only. */
   storageCheckRequested: "storage.check_requested",
   storageDeletionsRetried: "storage.deletions_retried",

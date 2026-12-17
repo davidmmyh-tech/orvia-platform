@@ -12,8 +12,16 @@ import { AiRunner, Campaigns, CHOICES_NOTE, MAKES_NOTE, splitChoices } from "@/m
 import { Briefs } from "@/modules/core/brief/brief.module";
 import type { RoleChatDto, RoleChatExchangeDto, RoleChatMessageDto } from "./role-chat.dto";
 import { aboutCampaign, scopeOf, TALK_ACTION, TALK_MAX_TOKENS, TALK_SHOWN, talkSystemTurn, talkWindow } from "./role-chat-rules";
-import type { RoleId } from "./roles";
+import { can, type RoleId } from "./roles";
 import { RoleChatEvent } from "./team.events";
+
+/** A campaign has one conversation with the role that leads its chat: the chat itself (team-roles.md, The registry). */
+const inItsChat = () => new AppException(ErrorCode.talk_in_campaign_chat, HttpStatus.CONFLICT, "The role leads the campaign's chat: the conversation about a campaign is there");
+
+/** A role that cannot be talked to alone has no conversation: to a caller it is as if there were no such role here. */
+const assertTalks = (role: RoleId) => {
+  if (!can(role, "talk")) throw new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "The role cannot be talked to");
+};
 
 /** One answer at a time per conversation; the lock outlives the longest answer. */
 const ANSWER_LOCK_MS = 5 * 60 * 1000;
@@ -48,7 +56,9 @@ export class RoleChats {
 
   /** The conversation with a role, about a campaign or in general. Empty until someone asks. `not_found`: not this workspace's campaign. */
   async get(workspaceId: string, role: RoleId, campaignId: string | null): Promise<RoleChatDto> {
+    assertTalks(role);
     if (campaignId) await this.campaigns.assertIn(workspaceId, campaignId);
+    if (campaignId && can(role, "lead_chat")) throw inItsChat();
     const latest = await this.prisma.roleChatMessage.findMany({ where: { chat: { workspaceId, role, scope: scopeOf(campaignId) } }, orderBy: { createdAt: "desc" }, take: TALK_SHOWN, select: messageSelect });
     return { messages: latest.reverse().map(toMessage) };
   }
@@ -57,13 +67,19 @@ export class RoleChats {
    * Asks a role. Answers once the answer may start: `run` then writes it, handing each piece to
    * `onText` as it comes, and gives the saved exchange, or null when no answer came (logged; the
    * caller says `ai_unavailable`). Aborting `signal` stops the writing. Refused before anything is charged with
-   * `brief_incomplete`, `not_found` (the campaign), `chat_reply_running`,
+   * `brief_incomplete`, `not_found` (the campaign), `talk_in_campaign_chat` (about a campaign, to the role that leads its chat), `chat_reply_running`,
    * `plan_required`, `credits_exhausted` or `ai_unavailable`. The question and the answer are
    * saved together: when no answer comes, nothing is saved and the person can ask again.
    */
   async ask(caller: Membership, role: RoleId, campaignId: string | null, content: string): Promise<{ run: (signal: AbortSignal, onText: (text: string) => void) => Promise<RoleChatExchangeDto | null> }> {
     const workspaceId = caller.workspaceId!;
     const scope = scopeOf(campaignId);
+    assertTalks(role);
+    if (campaignId && can(role, "lead_chat")) {
+      // Not this workspace's campaign is said first, so the refusal tells nothing about another's.
+      await this.campaigns.assertIn(workspaceId, campaignId);
+      throw inItsChat();
+    }
     // Throws `brief_incomplete`: every answer starts from the brief.
     const brief = await this.briefs.compiled(workspaceId);
     const campaign = campaignId ? await this.campaigns.forPlanning(workspaceId, campaignId, 0) : null;
@@ -75,7 +91,7 @@ export class RoleChats {
       const latest = await this.prisma.roleChatMessage.findMany({ where: { chat: { workspaceId, role, scope } }, orderBy: { createdAt: "desc" }, take: TALK_SHOWN, select: { role: true, content: true } });
       const turns: TextTurn[] = [talkSystemTurn(role, brief, `${MAKES_NOTE}\n${CHOICES_NOTE}`), ...(campaign ? [aboutCampaign(campaign.goal, campaign.summary)] : []), ...talkWindow(latest), { role: "user", content }];
       // People come back to a conversation within the hour, so its system turn is worth keeping in the provider's cache.
-      started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: TALK_ACTION, turns, maxOutputTokens: TALK_MAX_TOKENS, cache: "1h" });
+      started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: TALK_ACTION, role, turns, maxOutputTokens: TALK_MAX_TOKENS, cache: "1h" });
     } catch (error) {
       await release();
       throw error;

@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { firstJsonObject } from "@/modules/core/brief/brief.module";
 import { PICTURES_PLAN_NOTE } from "./design-rules";
-import { ROLE_IDS, type RoleId, ROLES } from "./roles";
+import { CHAT_LEAD, type RoleId, ROLES, rolesWith } from "./roles";
 
 /** The most tasks a plan holds. */
 export const PLAN_MAX_TASKS = 10;
@@ -26,7 +26,10 @@ export interface PlanLine {
 }
 
 /** The roles a plan gives work to: every role but the Strategist, who only plans, and a role that works only when asked directly. */
-export const PLAN_MAKERS: readonly RoleId[] = ROLE_IDS.filter((role) => ROLES[role].output !== "plan" && ROLES[role].inPlans);
+/** The action's name in the ledger, the AI call records and the admin's numbers. */
+export const PLAN_ACTION = "team.plan";
+
+export const PLAN_MAKERS: readonly RoleId[] = rolesWith("plan_tasks");
 
 const PLAN_SHAPE = [
   "Answer with one JSON object and nothing else, in this shape:",
@@ -37,7 +40,7 @@ const PLAN_SHAPE = [
 ].join("\n");
 
 /** The system turn of a plan request: the Strategist's instructions, the shape, then the brief. Fixed per workspace, so the provider's cache can hit. */
-export const planSystemTurn = (brief: string): TextTurn => ({ role: "system", content: `${ROLES.strategist.instructions}\n\n${PLAN_SHAPE}\n\n${brief}` });
+export const planSystemTurn = (brief: string): TextTurn => ({ role: "system", content: `${ROLES[CHAT_LEAD].instructions}\n\n${PLAN_SHAPE}\n\n${brief}` });
 
 /** What the Strategist plans from: the campaign, what was said lately, the roles it may use and the products. */
 export function planRequest(input: { goal: string; summary: string; messages: readonly { role: "user" | "assistant"; content: string }[]; makers: readonly RoleId[]; products: readonly string[] }): TextTurn {

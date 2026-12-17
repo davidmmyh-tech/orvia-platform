@@ -12,7 +12,7 @@ describeSocialWebhookContract("simulated", () => ({
   provider: withSecret(),
   body: (event) => {
     const body: SimulatedSocialWebhookBody =
-      event.type === "published" || event.type === "failed" ? { type: "post", postRef: event.post.ref } : event.type === "account_disconnected" ? { type: "account_disconnected", accountRef: event.accountRef } : { type: "other" };
+      event.type === "published" || event.type === "failed" ? { type: "post", postRef: event.post.ref } : event.type === "account_disconnected" || event.type === "numbers_changed" ? { type: event.type, accountRef: event.accountRef } : { type: "other" };
     return JSON.stringify(body);
   },
   posts: {
@@ -31,6 +31,31 @@ describe("SimulatedSocialProvider", () => {
     expect(await api.post(sent.ref)).toEqual(sent);
     expect(worker.published).toHaveLength(1);
     expect(api.published).toHaveLength(0);
+  });
+
+  it("answers the same posts and days to every copy, with numbers that grow as a post ages and never go down", async () => {
+    const at = Date.parse("2026-03-10T12:00:00.000Z");
+    const read = async (now: number) => {
+      const provider = new SimulatedSocialProvider({ log: recordingLog(), now: () => now });
+      const accountRef = "sim_acc_instagram_test-1_only";
+      return { posts: (await provider.posts({ accountRef, from: "2026-02-08", to: "2026-03-10", cursor: null })).posts, days: await provider.accountDays({ accountRef, from: "2026-03-01", to: "2026-03-12" }) };
+    };
+    const first = await read(at);
+    expect(await read(at)).toEqual(first);
+    // Nothing of a day that has not come; today is there, still growing.
+    expect(first.days.map((found) => found.day).at(-1)).toBe("2026-03-10");
+    const later = await read(at + 6 * 3_600_000);
+    expect(later.days.at(-1)!.metrics.reach!).toBeGreaterThan(first.days.at(-1)!.metrics.reach!);
+    expect(later.days[0]).toEqual(first.days[0]);
+    for (const post of first.posts) expect(later.posts.find((found) => found.ref === post.ref)!.metrics.likes!).toBeGreaterThanOrEqual(post.metrics.likes!);
+    // Instagram gives no link clicks: null, never 0.
+    expect(first.posts.every((post) => post.metrics.clicks === null && post.metrics.reach !== null)).toBe(true);
+  });
+
+  it("answers no picture for one the channel no longer serves, and refuses a ref that is not its own", async () => {
+    const provider = new SimulatedSocialProvider({ log: recordingLog() });
+    expect(await provider.picture("sim_pic_gone")).toBeNull();
+    expect(await provider.picture("https://media.example.test/a.png").catch((caught: unknown) => caught)).toBeInstanceOf(ProviderRejected);
   });
 
   it("sends the person straight back to us, with the connection named", async () => {

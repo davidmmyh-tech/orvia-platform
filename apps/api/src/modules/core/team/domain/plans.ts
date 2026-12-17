@@ -11,14 +11,12 @@ import type { Membership } from "@/modules/core/accounts/accounts.module";
 import { AiRunner, Campaigns } from "@/modules/core/ai/ai.module";
 import { Briefs } from "@/modules/core/brief/brief.module";
 import type { PlanDto, PlanTaskDto } from "./plan.dto";
-import { parsePlan, PLAN_MAKERS, PLAN_RETRY_NOTE, type PlanLine, planRequest, planSystemTurn, startingStatus, withoutLine, withWhat } from "./plan-rules";
-import { type RoleId, ROLES } from "./roles";
+import { parsePlan, PLAN_ACTION, PLAN_MAKERS, PLAN_RETRY_NOTE, type PlanLine, planRequest, planSystemTurn, startingStatus, withoutLine, withWhat } from "./plan-rules";
+import { CHAT_LEAD, type RoleId, ROLES } from "./roles";
 import type { TaskError } from "./task-rules";
 import { Tasks } from "./tasks";
 import { PlanEvent } from "./team.events";
 
-/** The action's name in the ledger, the AI call records and the admin's numbers. */
-export const PLAN_ACTION = "team.plan";
 /** One request for a plan at a time per campaign; released when it ends, and by itself if the process dies. */
 const LOCK_MS = 3 * 60_000;
 
@@ -89,8 +87,9 @@ export class Plans {
           accountId: caller.accountId,
           workspaceId,
           action: PLAN_ACTION,
+          role: CHAT_LEAD,
           turns: attempt === 1 ? turns : [...turns, { role: "user", content: PLAN_RETRY_NOTE }],
-          maxOutputTokens: ROLES.strategist.maxOutputTokens,
+          maxOutputTokens: ROLES[CHAT_LEAD].maxOutputTokens,
           cache: "1h",
         });
         const outcome = await started.run(signal, () => undefined);

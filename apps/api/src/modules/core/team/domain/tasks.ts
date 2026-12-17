@@ -14,7 +14,7 @@ import type { TaskStatusName } from "./plan.dto";
 import { Posts } from "./posts";
 import { Files } from "@/modules/core/files/files.module";
 import { PRODUCT_SEED_MAX } from "./product-rules";
-import { ROLE_IDS, type RoleId } from "./roles";
+import type { RoleId } from "./roles";
 import { TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError } from "./task-rules";
 import type { RoleOutputsDto, TaskWorkDto } from "./task-work.dto";
 import { TaskEvent } from "./team.events";
@@ -257,19 +257,16 @@ export class Tasks {
     return { id: task.id, workspaceId: task.workspaceId, campaignId: task.campaignId, role: task.role, from: task.status };
   }
 
-  /** For staff: tasks in each status, how many are stuck, and the credits each role's tasks used. Counts only. */
-  async numbers(): Promise<{ byStatus: { status: string; tasks: number }[]; stuck: number; byRole: { role: RoleId; tasks: number; credits: number }[] }> {
+  /** For staff: tasks in each status, and how many are stuck. Counts only. */
+  async numbers(): Promise<{ byStatus: { status: string; tasks: number }[]; stuck: number }> {
     const since = new Date(this.clock.now().getTime() - TASK_STUCK_MINUTES * 60_000);
-    const [statuses, stuck, roles] = await Promise.all([
+    const [statuses, stuck] = await Promise.all([
       this.prisma.campaignTask.groupBy({ by: ["status"], _count: { _all: true } }),
       this.prisma.campaignTask.count({ where: { status: "working", startedAt: { lt: since } } }),
-      this.prisma.campaignTask.groupBy({ by: ["role"], _count: { _all: true }, _sum: { credits: true } }),
     ]);
-    const byRole = new Map(roles.map((row) => [row.role, row]));
     return {
       byStatus: statuses.map((row) => ({ status: row.status, tasks: row._count._all })),
       stuck,
-      byRole: ROLE_IDS.map((role) => ({ role, tasks: byRole.get(role)?._count._all ?? 0, credits: byRole.get(role)?._sum.credits ?? 0 })),
     };
   }
 }

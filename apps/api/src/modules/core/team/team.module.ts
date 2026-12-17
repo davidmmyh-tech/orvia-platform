@@ -15,7 +15,8 @@ import { Team } from "./domain/team";
 
 /** Public surface for other modules (they import only this file). */
 export { roleIdOf, Team } from "./domain/team";
-export { isRoleId, type Role, ROLE_IDS, type RoleId, type RoleOutput, ROLES } from "./domain/roles";
+export { can, CHAT_LEAD, isRoleId, type Role, ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, type RoleAbility, type RoleId, type RoleOutput, ROLES, rolesWith, type RoleTeam } from "./domain/roles";
+export { WORK_KINDS, type WorkKind, workKindOf } from "./domain/role-work-rules";
 export { RoleTasksDto, TeamDto, TeamRoleDto } from "./domain/team.dto";
 export { RoleChats } from "./domain/role-chats";
 export { AskRoleDto, RoleChatDto, RoleChatExchangeDto, RoleChatFailedEventDto, RoleChatMessageDto } from "./domain/role-chat.dto";
@@ -25,7 +26,8 @@ export { PRODUCT_MAKES, type ProductMake } from "./domain/product-rules";
 export { TALK_ACTION } from "./domain/role-chat-rules";
 export { Posts } from "./domain/posts";
 export { ListPostsDto, PostDto, PostsDto, SavePostDto } from "./domain/post.dto";
-export { PLAN_ACTION, Plans } from "./domain/plans";
+export { Plans } from "./domain/plans";
+export { PLAN_ACTION } from "./domain/plan-rules";
 export { EditPlanTaskDto, PlanDto, PlanTaskDto } from "./domain/plan.dto";
 export { RUN_TASKS_QUEUE, type TaskChange, Tasks } from "./domain/tasks";
 export { TaskRunner } from "./domain/task-runner";

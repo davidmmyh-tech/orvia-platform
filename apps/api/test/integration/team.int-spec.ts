@@ -27,7 +27,9 @@ describe("Team roles (integration)", () => {
 
   it("every workspace has every role, with or without a plan, and nobody can change that", async () => {
     const a = await setUp();
-    const everyone = { roles: ["strategist", "copywriter", "social", "designer", "product"].map((id) => ({ id, ...NO_TASKS })) };
+    // Each role says what it can do: the apps offer only that (team-roles.md, The registry).
+    const can: Record<string, string[]> = { strategist: ["lead_chat", "talk"], copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"] };
+    const everyone = { roles: Object.keys(can).map((id) => ({ id, team: "marketing", abilities: can[id], ...NO_TASKS })) };
     expect((await a.browser.get(a.team).expect(200)).body.data).toEqual(everyone);
     // Letting go and hiring back are gone.
     await a.browser.delete(`${a.team}/roles/copywriter`).expect(404);

@@ -7,6 +7,8 @@ enum WorkspaceFileKind {
   variant
   generated_design
   generated_model
+  /// The picture of a post brought in from a channel (docs/features/social-analytics.md): never listed, never counted in storage, removed with its channel.
+  channel_picture
 
   @@map("workspace_file_kind")
 }
@@ -81,6 +83,7 @@ model WorkspaceFile {
   taskDrafts   TaskDraft[]
   draftPictures TaskDraftPicture[]
   posts        Post[]
+  channelPosts ChannelPost[]
 
   @@index([workspaceId, createdAt])
   @@index([parentId])

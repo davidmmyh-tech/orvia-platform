@@ -1,4 +1,5 @@
-import { isRoleId, ROLE_IDS, ROLES } from "./roles";
+import { CHAT_ROLE } from "@/modules/core/ai/ai.module";
+import { can, CHAT_LEAD, isRoleId, ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, ROLES, rolesWith } from "./roles";
 
 describe("roles", () => {
   it("are the five the team has, in the order they are shown", () => {
@@ -19,5 +20,29 @@ describe("roles", () => {
     }
     expect(new Set(ROLE_IDS.map((id) => ROLES[id].instructions)).size).toBe(ROLE_IDS.length);
     expect(ROLE_IDS.map((id) => ROLES[id].output)).toEqual(["plan", "text", "text", "media", "media"]);
+  });
+
+  it("each declares its team and what it can do, from the abilities there are", () => {
+    for (const id of ROLE_IDS) {
+      expect(ROLE_TEAMS).toContain(ROLES[id].team);
+      expect(ROLES[id].abilities.length).toBeGreaterThan(0);
+      for (const ability of ROLES[id].abilities) expect(ROLE_ABILITIES).toContain(ability);
+      expect(new Set(ROLES[id].abilities).size).toBe(ROLES[id].abilities.length);
+    }
+    expect(rolesWith("plan_tasks")).toEqual(["copywriter", "social", "designer"]);
+    expect(rolesWith("direct_work")).toEqual(["product"]);
+    expect(rolesWith("talk")).toEqual([...ROLE_IDS]);
+    expect(rolesWith("talk", "marketing")).toEqual([...ROLE_IDS]);
+    expect(can("product", "plan_tasks")).toBe(false);
+    // A role that writes a plan is given no task by one, and one asked directly is in no plan.
+    for (const id of rolesWith("plan_tasks")) expect(ROLES[id].output).not.toBe("plan");
+    for (const id of rolesWith("direct_work")) expect(can(id, "plan_tasks")).toBe(false);
+  });
+
+  it("exactly one role leads the campaign chat and writes its plan: the one the chat records its calls for", () => {
+    expect(rolesWith("lead_chat")).toEqual([CHAT_LEAD]);
+    expect(ROLES[CHAT_LEAD].output).toBe("plan");
+    // core/ai names the role by id, since it cannot read this registry.
+    expect(CHAT_LEAD).toBe(CHAT_ROLE);
   });
 });

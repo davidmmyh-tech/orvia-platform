@@ -31,6 +31,11 @@ export const DAILY_COUNTERS = [
   "uploads_done",
   "uploads_failed",
   "blob_deletes_failed",
+  // Social analytics (social-analytics.md): reads of a channel that worked and that failed, and pictures copied from channels or left out.
+  "analytics_reads_done",
+  "analytics_reads_failed",
+  "channel_pictures_stored",
+  "channel_pictures_refused",
 ] as const;
 
 export type DailyCounter = (typeof DAILY_COUNTERS)[number];

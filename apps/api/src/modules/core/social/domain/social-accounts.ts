@@ -11,6 +11,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { ProviderError, ProviderRejected } from "@/infra/providers/provider-error";
 import { SOCIAL_PROVIDER, type SocialChannel, type SocialConnection, SocialErrorCode, type SocialProvider, type SocialSlot } from "@/infra/providers/social/social.port";
 import { REDIS } from "@/infra/redis/redis.module";
+import { Files } from "@/modules/core/files/files.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import type { ChannelAccountsDto, SocialAccountDto, SocialConnectionDto, TiktokOptionsDto } from "./social.dto";
 import { SocialEvent } from "./social.events";
@@ -33,6 +34,8 @@ type AccountRow = Prisma.SocialAccountGetPayload<{ select: typeof accountSelect 
  * Connecting sends the person to the channel's own sign-in through the provider; the connection
  * started is remembered in Redis by workspace and channel, so its id never travels through the
  * browser and a process holds none of it. Handles and names are never logged or audited.
+ * An account that is disconnected or replaced takes its analytics with it
+ * (docs/features/social-analytics.md, Data): they were read under its sign-in.
  */
 @Injectable()
 export class SocialAccounts {
@@ -41,6 +44,7 @@ export class SocialAccounts {
     @Inject(SOCIAL_PROVIDER) private readonly provider: SocialSlot,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly flags: FeatureFlags,
+    private readonly files: Files,
     private readonly audit: AuditLog,
     private readonly config: AppConfig,
     private readonly clock: Clock,
@@ -111,6 +115,8 @@ export class SocialAccounts {
     // The provider's copy goes first: were it left behind, nobody could remove it later.
     if (this.provider && this.provider.name === row.provider) await this.ask(() => this.provider!.disconnect(row.accountRef));
     await this.prisma.$transaction(async (tx) => {
+      // Its posts, days and audience go with its row; the pictures copied from the channel are files, removed here.
+      await this.forgetPictures(tx, workspaceId, row.id);
       await tx.socialAccount.deleteMany({ where: { id: row.id } });
       await this.audit.record({ actor: userActor(userId), action: AuditAction.socialAccountDisconnected, target: { type: AuditTarget.socialAccount, id: row.id }, before: { workspaceId, channel, state: row.state } }, tx);
     });
@@ -177,11 +183,20 @@ export class SocialAccounts {
     const same = before?.provider === provider.name && before.accountRef === accountRef;
     const data = { provider: provider.name, accountRef, handle: found.handle, name: found.name, state: found.state, connectedById: userId, updatedAt: now };
     const saved = await this.prisma.$transaction(async (tx) => {
+      // Another account: what was read of the one before goes, and this one's past is brought in from the start.
+      if (before && !same) {
+        await this.forgetPictures(tx, workspaceId, before.id);
+        await tx.channelPost.deleteMany({ where: { accountId: before.id } });
+        await tx.channelDay.deleteMany({ where: { accountId: before.id } });
+        await tx.channelReading.deleteMany({ where: { accountId: before.id } });
+        await tx.channelAudience.deleteMany({ where: { accountId: before.id } });
+      }
+      const fresh = { historyState: "waiting", historyAttempts: 0, historyRetryAt: null, historyStartedAt: null, historyEndedAt: null, historyImportRef: null, numbersReadAt: null, numbersDueAt: null, numbersFailures: 0, audienceReadAt: null, audienceState: null, audienceDueAt: null } as const;
       const row = await tx.socialAccount.upsert({
         where: { workspaceId_channel: { workspaceId, channel } },
         create: { workspaceId, channel, connectedAt: now, ...data },
         // Another account: TikTok's choices were made for the one before.
-        update: same ? data : { ...data, connectedAt: now, tiktokAudience: null, tiktokAllowComments: null },
+        update: same ? data : { ...data, ...fresh, connectedAt: now, tiktokAudience: null, tiktokAllowComments: null },
         select: accountSelect,
       });
       await this.audit.record({ actor: userActor(userId), action: AuditAction.socialAccountConnected, target: { type: AuditTarget.socialAccount, id: row.id }, after: { workspaceId, channel, provider: provider.name, replaced: before !== null && !same } }, tx);
@@ -191,6 +206,12 @@ export class SocialAccounts {
     if (before && !same && before.provider === provider.name) await provider.disconnect(before.accountRef).catch(() => undefined);
     this.logger.info({ event: SocialEvent.accountConnected, workspaceId, channel, userId, provider: provider.name, state: found.state }, "Social account connected");
     return this.toDto(saved);
+  }
+
+  /** Removes the pictures copied from an account's channel. Its other analytics rows are the caller's to remove. */
+  private async forgetPictures(tx: Prisma.TransactionClient, workspaceId: string, accountId: string): Promise<void> {
+    const posts = await tx.channelPost.findMany({ where: { accountId, fileId: { not: null } }, select: { fileId: true } });
+    await this.files.removeChannelPictures(tx, workspaceId, posts.map((post) => post.fileId!));
   }
 
   /** The workspace's account on the channel, connected through the provider in use. */

@@ -94,6 +94,8 @@ describe("CalendarPage", () => {
             post("p2", "Needs an account", 16, { publish: { state: "scheduled", reason: "no_account", publishedAt: null, url: null } }),
           ],
         }),
+      // Its numbers, from analytics: read once its channel has been.
+      "GET /v1/workspaces/w1/analytics/own-posts/p1": () => apiError(404, "not_found"),
     });
     await page();
     const grid = await screen.findByRole("grid");
@@ -112,6 +114,7 @@ describe("CalendarPage", () => {
     let dialog = await screen.findByRole("dialog", { name: "Post" });
     expect(within(dialog).getByText(/^Published on /)).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "View the post" })).toHaveAttribute("href", "https://social.example.test/instagram/1");
+    expect(await within(dialog).findByText(/Its numbers have not been read yet/)).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Caption")).toHaveAttribute("readonly");
     expect(within(dialog).queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -120,6 +123,8 @@ describe("CalendarPage", () => {
     dialog = await screen.findByRole("dialog", { name: "Post" });
     expect(within(dialog).getByText(/This post will not go out as it is\. Its channel has no connected account\./)).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "Open channels" })).toHaveAttribute("href", "/w/w1/channels");
+    // Only a post that went out has numbers.
+    expect(within(dialog).queryByRole("region", { name: "How it is doing" })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 

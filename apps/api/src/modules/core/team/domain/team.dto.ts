@@ -1,6 +1,6 @@
 /** What the team routes answer (docs/features/team-roles.md, Routes). */
 import { ApiProperty } from "@nestjs/swagger";
-import { ROLE_IDS, type RoleId } from "./roles";
+import { ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, type RoleAbility, type RoleId, type RoleTeam } from "./roles";
 
 export class RoleTasksDto {
   @ApiProperty({ description: "Drafts waiting for a person to approve them or ask for changes.", example: 2 })
@@ -22,6 +22,17 @@ export class RoleTasksDto {
 export class TeamRoleDto {
   @ApiProperty({ enum: ROLE_IDS, enumName: "RoleId", description: "The apps hold each role's name and summary under this id." })
   id: RoleId;
+
+  @ApiProperty({ enum: ROLE_TEAMS, enumName: "RoleTeam", description: "The team the role belongs to." })
+  team: RoleTeam;
+
+  @ApiProperty({
+    enum: ROLE_ABILITIES,
+    enumName: "RoleAbility",
+    isArray: true,
+    description: "What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone.",
+  })
+  abilities: RoleAbility[];
 
   @ApiProperty({ type: RoleTasksDto, description: "Its tasks that have not ended, counted by where they are." })
   tasks: RoleTasksDto;

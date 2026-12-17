@@ -15,6 +15,7 @@ import { PictureTile } from "@/lib/files/picture-tile";
 import { useFlag } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
 import { type Post, POST_CHANNELS } from "../../shared/posts.service";
+import { PostNumbers } from "@/modules/analytics";
 import { PostStatus } from "./post-status";
 import { NO_CHANNEL, POST_CAPTION_MAX, POST_CTA_MAX } from "./post.schema";
 import { usePostForm } from "./use-calendar";
@@ -48,6 +49,7 @@ export function PostDialog({ workspaceId, post, onClose }: { workspaceId: string
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" onSubmit={submit} noValidate>
           <PostStatus workspaceId={workspaceId} post={post} sending={sending} sendError={sendError} onSendAgain={sendAgain} />
+          {post.publish.state === "published" && <PostNumbers workspaceId={workspaceId} postId={post.id} />}
           <FormError error={errors.root} />
           {removeError && (
             <Alert variant="destructive">

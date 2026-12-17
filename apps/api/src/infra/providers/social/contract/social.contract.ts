@@ -3,13 +3,15 @@ import { recordingLog } from "../../contract/recording-log";
 import { ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { ProviderEvent } from "../../providers.events";
 import { SIMULATED_SOCIAL_MARKERS } from "../adapters/simulated-social.adapter";
-import { type SocialChannel, SocialErrorCode, SocialOperation, type SocialPostRequest, type SocialProvider } from "../social.port";
+import { SOCIAL_AUDIENCE_KINDS, SOCIAL_METRICS, SOCIAL_POST_KINDS, type SocialChannel, type SocialChannelPost, SocialErrorCode, SocialOperation, type SocialPostRequest, type SocialProvider } from "../social.port";
 
 /**
  * Builds the adapter under test. Its backend (the simulator itself, or a fake of the vendor's API)
  * must behave like the simulator: a Facebook sign-in offers the pages `page-1` and `page-2`, a
  * LinkedIn one `member` and `company`, Instagram and TikTok connect at once, and a post's text may
- * carry the simulator's markers (SIMULATED_SOCIAL_MARKERS).
+ * carry the simulator's markers (SIMULATED_SOCIAL_MARKERS). For analytics: a connected account has
+ * posts made elsewhere in its last 30 days, at least one with a picture and one with comments, a
+ * row for each of those days and an audience; a LinkedIn `member` gives no past posts and no audience.
  */
 export type SocialContractSetup = (log: ProviderLog) => SocialProvider;
 
@@ -158,6 +160,126 @@ export function describeSocialProviderContract(name: string, setup: SocialContra
       const error = await provider.publish(post(await connected(provider, "instagram"), { text: `Test ${SIMULATED_SOCIAL_MARKERS.down}` })).catch((caught: unknown) => caught);
       expect(error).toBeInstanceOf(ProviderUnavailable);
       expect(error).toMatchObject({ provider: provider.name, operation: SocialOperation.publish });
+    });
+
+    // ---- Analytics (docs/features/social-analytics.md) ----
+    const DAY_MS = 86_400_000;
+    const day = (ago: number) => new Date(Date.now() - ago * DAY_MS).toISOString().slice(0, 10);
+    const everyPost = async (provider: SocialProvider, accountRef: string): Promise<SocialChannelPost[]> => {
+      const posts: SocialChannelPost[] = [];
+      let cursor: string | null = null;
+      for (let pages = 0; pages < 20; pages += 1) {
+        const page: Awaited<ReturnType<SocialProvider["posts"]>> = await provider.posts({ accountRef, from: day(30), to: day(0), cursor });
+        posts.push(...page.posts);
+        cursor = page.nextCursor;
+        if (!cursor) return posts;
+      }
+      throw new Error("The list of posts never ended");
+    };
+    const numberOrNull = (value: unknown) => value === null || (typeof value === "number" && value >= 0);
+
+    it("fetches an account's past posts, and says a LinkedIn profile gives none", async () => {
+      const provider = setup(recordingLog());
+      const { importRef } = await provider.importPosts(await connected(provider, "instagram"), "test-import-1");
+      expect(importRef).not.toBe("");
+      expect(["running", "done"]).toContain(await provider.postsImport(importRef));
+      const error = await provider.importPosts(await connected(provider, "linkedin", "member"), "test-import-2").catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(ProviderRejected);
+      expect(error).toMatchObject({ errorCode: SocialErrorCode.notGiven });
+    });
+
+    it("lists an account's posts of a stretch of days, newest first, each once, with every number or null", async () => {
+      const provider = setup(recordingLog());
+      const posts = await everyPost(provider, await connected(provider, "instagram"));
+      expect(posts.length).toBeGreaterThan(0);
+      expect(new Set(posts.map((found) => found.ref)).size).toBe(posts.length);
+      const times = posts.map((found) => found.publishedAt!.getTime());
+      expect(times).toEqual([...times].sort((a, b) => b - a));
+      for (const found of posts) {
+        expect(found.postRef).toBeNull();
+        expect(SOCIAL_POST_KINDS).toContain(found.kind);
+        expect(Object.keys(found.metrics).sort()).toEqual([...SOCIAL_METRICS].sort());
+        expect([...Object.values(found.metrics), found.averageWatchSeconds].every(numberOrNull)).toBe(true);
+        expect(found.completionRate === null || (found.completionRate >= 0 && found.completionRate <= 1)).toBe(true);
+        expect(found.publishedAt!.getTime()).toBeGreaterThanOrEqual(Date.parse(day(30)));
+      }
+    });
+
+    it("reads a post we published by its ref, and leaves out one it does not know", async () => {
+      const provider = setup(recordingLog());
+      const accountRef = await connected(provider, "instagram");
+      const sent = await provider.publish(post(accountRef, { idempotencyKey: "test-numbers:1" }));
+      const read = await provider.postsByRef({ accountRef, postRefs: [sent.ref, "unknown-ref"] });
+      expect(read).toHaveLength(1);
+      expect(read[0]).toMatchObject({ postRef: sent.ref });
+      expect(await provider.postsByRef({ accountRef, postRefs: [] })).toEqual([]);
+    });
+
+    it("reads a channel's days, oldest first, each once and none outside what was asked", async () => {
+      const provider = setup(recordingLog());
+      const days = await provider.accountDays({ accountRef: await connected(provider, "facebook", "page-1"), from: day(30), to: day(0) });
+      expect(days.length).toBeGreaterThan(0);
+      const names = days.map((found) => found.day);
+      expect(names).toEqual([...new Set(names)].sort());
+      expect(names.every((name) => name >= day(30) && name <= day(0))).toBe(true);
+      for (const found of days) expect([found.followers, found.posts, ...Object.values(found.metrics)].every(numberOrNull)).toBe(true);
+    });
+
+    it("reads an audience as shares of each kind, and says a LinkedIn profile gives none", async () => {
+      const provider = setup(recordingLog());
+      const audience = await provider.audience(await connected(provider, "instagram"));
+      expect(audience.length).toBeGreaterThan(0);
+      for (const kind of SOCIAL_AUDIENCE_KINDS) {
+        const shares = audience.filter((segment) => segment.kind === kind).map((segment) => segment.share);
+        expect(shares.every((share) => share > 0 && share <= 1)).toBe(true);
+        expect(shares.reduce((sum, share) => sum + share, 0)).toBeLessThanOrEqual(1.0001);
+      }
+      expect(audience.every((segment) => (SOCIAL_AUDIENCE_KINDS as readonly string[]).includes(segment.kind) && segment.segment !== "")).toBe(true);
+      const error = await provider.audience(await connected(provider, "linkedin", "member")).catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ errorCode: SocialErrorCode.notGiven });
+    });
+
+    it("reads a post's comments a page at a time, each once, with replies one level deep", async () => {
+      const provider = setup(recordingLog());
+      const accountRef = await connected(provider, "instagram");
+      const posts = (await everyPost(provider, accountRef)).filter((found) => found.channelPostId !== null);
+      const ids: string[] = [];
+      for (const found of posts) {
+        let cursor: string | null = null;
+        for (let pages = 0; pages < 20; pages += 1) {
+          const page: Awaited<ReturnType<SocialProvider["comments"]>> = await provider.comments({ accountRef, channelPostId: found.channelPostId!, cursor });
+          for (const comment of page.comments) {
+            ids.push(comment.id);
+            expect(comment.replyCount).toBeGreaterThanOrEqual(comment.replies.length);
+            expect(comment.replies.every((reply) => reply.replies.length === 0)).toBe(true);
+          }
+          cursor = page.nextCursor;
+          if (!cursor) break;
+        }
+      }
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("answers a post's picture as bytes of a picture", async () => {
+      const provider = setup(recordingLog());
+      const withPicture = (await everyPost(provider, await connected(provider, "instagram"))).find((found) => found.pictureRef !== null);
+      const bytes = await provider.picture(withPicture!.pictureRef!);
+      expect(bytes!.subarray(0, 4).toString("hex")).toBe("89504e47");
+    });
+
+    it("logs nothing of a post's text, a comment or who wrote it, a picture's address or an audience", async () => {
+      const log = recordingLog();
+      const provider = setup(log);
+      const accountRef = await connected(provider, "instagram");
+      const posts = await everyPost(provider, accountRef);
+      const audience = await provider.audience(accountRef);
+      const secrets = [...posts.flatMap((found) => [found.text, found.pictureRef, found.url]), ...audience.map((segment) => segment.segment).filter((segment) => segment.length > 3)];
+      for (const found of posts.filter((one) => one.channelPostId !== null)) {
+        for (const comment of (await provider.comments({ accountRef, channelPostId: found.channelPostId!, cursor: null })).comments) secrets.push(comment.text, comment.author);
+      }
+      await provider.picture(posts.find((found) => found.pictureRef !== null)!.pictureRef!);
+      for (const secret of secrets) if (secret) expect(log.text()).not.toContain(secret);
     });
 
     it("logs the provider and outcome, never a post's text, an account's name or a sign-in address", async () => {

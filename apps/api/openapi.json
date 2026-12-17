@@ -7028,6 +7028,141 @@
         ]
       }
     },
+    "/v1/admin/social/analytics": {
+      "get": {
+        "description": "Staff admins. Channel accounts by history state, accounts read late, reads and pictures over today and yesterday, what is stored, and the failed histories.",
+        "operationId": "socialAnalytics_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialAnalyticsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors), `csrf_invalid`, or `social_closed` (importing again with the flag `social_publishing` off)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Analytics numbers and the histories that failed",
+        "tags": [
+          "social",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/social/analytics/accounts/{accountId}/import": {
+      "post": {
+        "description": "Staff admins. A failed history is put back to `waiting` and the worker starts it from the first try. One that did not fail is left as it is. Recorded as `analytics.import_retried`.",
+        "operationId": "socialAnalytics_import",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "The channel account (`socialAccountId`).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SocialAnalyticsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (editors), `csrf_invalid`, or `social_closed` (importing again with the flag `social_publishing` off)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "Bring a channel's history in again",
+        "tags": [
+          "social",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/storage/settings": {
       "get": {
         "description": "Staff admins. The base storage every account has, and the days a file the team made waits to be saved. Never saved: the defaults, with revision 0.",
@@ -14594,6 +14729,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`talk_in_campaign_chat`: about a campaign, with the role that leads its chat. The conversation is the campaign's own chat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -14697,7 +14842,7 @@
             }
           },
           "409": {
-            "description": "`brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation).",
+            "description": "`brief_incomplete` (the workspace is not prepared), `talk_in_campaign_chat` (about a campaign, to the role that leads its chat: the conversation is the campaign's own chat), `chat_reply_running` (one answer at a time per conversation).",
             "content": {
               "application/json": {
                 "schema": {
@@ -16654,9 +16799,1236 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/analytics/overview": {
+      "get": {
+        "description": "Each number with the same number over the period of the same length just before, the days of the period, followers per channel, and the best posts. A channel whose history is still coming in answers what is there so far.",
+        "operationId": "analytics_overview",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "The days up to today (UTC). Left out when `from` and `to` are given.",
+            "schema": {
+              "default": "30d",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AnalyticsPeriod"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The first day of a range of the person's own (UTC), with `to`. At most 366 days.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "The last day of the range, included.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "One channel only. Left out: all of them.",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsOverviewDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The channels' numbers over a period",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/patterns": {
+      "get": {
+        "description": "Of the posts published in the period: the weekdays and hours they went out with their mean engagement rate, and the mean reach and rate of each kind of post.",
+        "operationId": "analytics_patterns",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "The days up to today (UTC). Left out when `from` and `to` are given.",
+            "schema": {
+              "default": "30d",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AnalyticsPeriod"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The first day of a range of the person's own (UTC), with `to`. At most 366 days.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "The last day of the range, included.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "One channel only. Left out: all of them.",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "utcOffsetMinutes",
+            "required": false,
+            "in": "query",
+            "description": "The person's time, in minutes ahead of UTC: the weekdays and hours of `times` are in it.",
+            "schema": {
+              "minimum": -840,
+              "maximum": 840,
+              "default": 0,
+              "example": 120,
+              "type": "number"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsPatternsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "When posts do best, and what kind",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/posts": {
+      "get": {
+        "description": "Ours and those made elsewhere, with their numbers as they stand now, 30 a page.",
+        "operationId": "analytics_posts",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "The days up to today (UTC). Left out when `from` and `to` are given.",
+            "schema": {
+              "default": "30d",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AnalyticsPeriod"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The first day of a range of the person's own (UTC), with `to`. At most 366 days.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "The last day of the range, included.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "One channel only. Left out: all of them.",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "Only the posts of this campaign.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "published",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AnalyticsPostSort"
+                }
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "A post without the number sorted by comes last either way.",
+            "schema": {
+              "default": "desc",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortOrder"
+                }
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsPostsPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The posts published in a period",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/posts/{channelPostId}": {
+      "get": {
+        "description": "Its numbers, how they grew day by day since we started keeping it, and how it stands against its channel's posts of the last 90 days.",
+        "operationId": "analytics_post",
+        "parameters": [
+          {
+            "name": "channelPostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsPostDetailDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such post in this workspace (its channel may have been disconnected).\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "One post",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/own-posts/{postId}": {
+      "get": {
+        "description": "By our own post's id, for the calendar: its numbers on its channel as they stand now, and the id its analytics page is opened by.",
+        "operationId": "analytics_ownPost",
+        "parameters": [
+          {
+            "name": "postId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsPostDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the post did not go out, or its channel has not been read since.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "How a post we published stands",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/posts/{channelPostId}/comments": {
+      "get": {
+        "description": "Read from the channel when asked, newest first, and not kept: an answer is held for 10 minutes. `not_given`: the channel gives none for this post or this kind of account.",
+        "operationId": "analytics_comments",
+        "parameters": [
+          {
+            "name": "channelPostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsCommentsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such post in this workspace.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`comments_unavailable`: the channel or the provider did not answer, or the hourly limit of comment reads is reached. The rest of the post's page stands.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "A post's comments",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/audience": {
+      "get": {
+        "description": "The latest weekly reading: shares by age, gender, country and city. Never a person.",
+        "operationId": "analytics_audience",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsAudienceDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Who follows a channel",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/campaigns": {
+      "get": {
+        "description": "Each campaign that has posts: those planned, those published in the period, and the sum of the published ones' numbers.",
+        "operationId": "analytics_campaigns",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "The days up to today (UTC). Left out when `from` and `to` are given.",
+            "schema": {
+              "default": "30d",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AnalyticsPeriod"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "The first day of a range of the person's own (UTC), with `to`. At most 366 days.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "The last day of the range, included.",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "One channel only. Left out: all of them.",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsCampaignsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`analytics_range`: `from` and `to` are not two days in order, or are more than 366 days apart. `validation_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "How campaigns do over a period",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/campaigns/{campaignId}": {
+      "get": {
+        "description": "Over all its time: its numbers, the same by channel and by day, and its posts ranked.",
+        "operationId": "analytics_campaign",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsCampaignDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such campaign in this workspace.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "One campaign",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/refresh": {
+      "post": {
+        "description": "The worker reads the workspace's connected channels within a minute. Once every 15 minutes per workspace. Recorded as `analytics.refreshed`.",
+        "operationId": "analytics_refresh",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsRefreshDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`analytics_refreshed_recently` (details `retryAfter`, in seconds).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Read the channels now",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/analytics/channels/{channel}/import": {
+      "post": {
+        "description": "After it failed: the worker starts over from the first try. A history that did not fail is left as it is. Recorded as `analytics.import_requested`.",
+        "operationId": "analytics_import",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Asked for, or nothing to do."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the channel has no account.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Bring a channel's history in again",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/v1/webhooks/social": {
       "post": {
-        "description": "Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again. Repeated events change nothing.",
+        "description": "Public, for the social provider only: signed with the webhook secret (`webhook-id`, `webhook-timestamp`, `webhook-signature`), at most 5 minutes old. A post that was published or refused gets its answer; an account that lost its sign-in is marked to be connected again; an account whose numbers were read again is read by the next analytics sweep. Repeated events change nothing.",
         "operationId": "webhooks_social",
         "parameters": [
           {
@@ -24399,6 +25771,13 @@
           "product"
         ]
       },
+      "RoleTeam": {
+        "type": "string",
+        "enum": [
+          "marketing"
+        ],
+        "description": "The team the role belongs to."
+      },
       "TaskRoleNumbersDto": {
         "type": "object",
         "properties": {
@@ -24409,21 +25788,60 @@
               }
             ]
           },
+          "team": {
+            "description": "The team the role belongs to.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleTeam"
+              }
+            ]
+          },
           "tasks": {
             "type": "number",
-            "description": "Tasks given to the role, in any status.",
+            "description": "Tasks given to the role in the period, in any status.",
             "example": 30
+          },
+          "calls": {
+            "type": "number",
+            "description": "AI calls made for the role in the period: text, pictures and 3D models.",
+            "example": 120
           },
           "credits": {
             "type": "number",
-            "description": "The AI credits its tasks used.",
+            "description": "The AI credits those calls used, in all.",
             "example": 240
+          },
+          "chatCredits": {
+            "type": "number",
+            "description": "Of them, a campaign's chat and its summaries (the role that leads the chat).",
+            "example": 90
+          },
+          "planCredits": {
+            "type": "number",
+            "description": "Of them, writing plans.",
+            "example": 30
+          },
+          "talkCredits": {
+            "type": "number",
+            "description": "Of them, talks with the role alone.",
+            "example": 20
+          },
+          "taskCredits": {
+            "type": "number",
+            "description": "Of them, its tasks: drafts, pictures and 3D models.",
+            "example": 100
           }
         },
         "required": [
           "role",
+          "team",
           "tasks",
-          "credits"
+          "calls",
+          "credits",
+          "chatCredits",
+          "planCredits",
+          "talkCredits",
+          "taskCredits"
         ]
       },
       "TaskError": {
@@ -24542,11 +25960,16 @@
             "example": 30
           },
           "byRole": {
-            "description": "In the roles' order.",
+            "description": "Every role's work over the last `roleDays` days, in the roles' order. Read from the AI call records, so work that is not a task (chat, plans, talks) is counted.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TaskRoleNumbersDto"
             }
+          },
+          "roleDays": {
+            "type": "number",
+            "description": "The days `byRole` covers.",
+            "example": 30
           },
           "attention": {
             "description": "Tasks that need someone: failed, stuck, or paused in the queue. The latest 100, newest first.",
@@ -24561,6 +25984,7 @@
           "stuck",
           "stuckMinutes",
           "byRole",
+          "roleDays",
           "attention"
         ]
       },
@@ -24788,6 +26212,167 @@
           "stuckMinutes",
           "byChannel",
           "attention"
+        ]
+      },
+      "SocialHistoryState": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "importing",
+          "ready",
+          "failed"
+        ]
+      },
+      "HistoryStateCountDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialHistoryState"
+              }
+            ]
+          },
+          "accounts": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "state",
+          "accounts"
+        ]
+      },
+      "FailedHistoryDto": {
+        "type": "object",
+        "properties": {
+          "socialAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The channel account whose history failed."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The customer account that owns the workspace."
+          },
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspaceName": {
+            "type": "string",
+            "example": "Test workspace 1"
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "attempts": {
+            "type": "number",
+            "example": 3,
+            "description": "Tries made before it was given up."
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the last try ended."
+          }
+        },
+        "required": [
+          "socialAccountId",
+          "accountId",
+          "workspaceId",
+          "workspaceName",
+          "channel",
+          "attempts",
+          "endedAt"
+        ]
+      },
+      "SocialAnalyticsDto": {
+        "type": "object",
+        "properties": {
+          "byHistory": {
+            "description": "Channel accounts by where bringing in their past stands, in the states' order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryStateCountDto"
+            }
+          },
+          "notRead": {
+            "type": "number",
+            "example": 0,
+            "description": "Connected channel accounts whose numbers were not read for longer than `notReadHours`."
+          },
+          "notReadHours": {
+            "type": "number",
+            "example": 24
+          },
+          "readsDone": {
+            "type": "number",
+            "example": 120,
+            "description": "Reads of a channel that worked, today and yesterday (UTC days)."
+          },
+          "readsFailed": {
+            "type": "number",
+            "example": 2,
+            "description": "Reads of a channel that failed, today and yesterday (UTC days)."
+          },
+          "picturesCopied": {
+            "type": "number",
+            "example": 40,
+            "description": "Pictures copied from channels into our storage, today and yesterday (UTC days)."
+          },
+          "picturesRefused": {
+            "type": "number",
+            "example": 1,
+            "description": "Pictures left out (refused, too large, or not fetched), today and yesterday (UTC days)."
+          },
+          "posts": {
+            "type": "number",
+            "example": 1800,
+            "description": "Channel posts stored."
+          },
+          "dailyRows": {
+            "type": "number",
+            "example": 5400,
+            "description": "Daily rows stored: a channel's days and a post's days."
+          },
+          "pictures": {
+            "type": "number",
+            "example": 1500,
+            "description": "Pictures of channel posts in our storage."
+          },
+          "pictureBytes": {
+            "type": "number",
+            "example": 180000000,
+            "description": "Their size, in bytes. Not counted against any workspace's storage."
+          },
+          "failed": {
+            "description": "The histories that failed, latest first, at most 100. Never a handle or a post's text.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedHistoryDto"
+            }
+          }
+        },
+        "required": [
+          "byHistory",
+          "notRead",
+          "notReadHours",
+          "readsDone",
+          "readsFailed",
+          "picturesCopied",
+          "picturesRefused",
+          "posts",
+          "dailyRows",
+          "pictures",
+          "pictureBytes",
+          "failed"
         ]
       },
       "StorageSettingsDto": {
@@ -27505,6 +29090,13 @@
         ],
         "description": "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way."
       },
+      "ChatLeadRole": {
+        "type": "string",
+        "enum": [
+          "strategist"
+        ],
+        "description": "The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry)."
+      },
       "CampaignState": {
         "type": "string",
         "enum": [
@@ -27599,6 +29191,14 @@
               }
             ]
           },
+          "lead": {
+            "description": "The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatLeadRole"
+              }
+            ]
+          },
           "briefReady": {
             "type": "boolean",
             "description": "The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`)."
@@ -27622,6 +29222,7 @@
         },
         "required": [
           "replies",
+          "lead",
           "briefReady",
           "pictures",
           "maxPictures",
@@ -28831,6 +30432,16 @@
           "isKey"
         ]
       },
+      "RoleAbility": {
+        "type": "string",
+        "enum": [
+          "lead_chat",
+          "plan_tasks",
+          "direct_work",
+          "talk"
+        ],
+        "description": "What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone."
+      },
       "RoleTasksDto": {
         "type": "object",
         "properties": {
@@ -28879,6 +30490,21 @@
               }
             ]
           },
+          "team": {
+            "description": "The team the role belongs to.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleTeam"
+              }
+            ]
+          },
+          "abilities": {
+            "type": "array",
+            "description": "What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone.",
+            "items": {
+              "$ref": "#/components/schemas/RoleAbility"
+            }
+          },
           "tasks": {
             "description": "Its tasks that have not ended, counted by where they are.",
             "allOf": [
@@ -28890,6 +30516,8 @@
         },
         "required": [
           "id",
+          "team",
+          "abilities",
           "tasks"
         ]
       },
@@ -29980,6 +31608,1640 @@
           "optionId"
         ]
       },
+      "AnalyticsRangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-02"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Included.",
+            "example": "2026-01-31"
+          },
+          "previousFrom": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day of the period of the same length just before: what every `previous` is of.",
+            "example": "2025-12-03"
+          },
+          "previousTo": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-01"
+          },
+          "days": {
+            "type": "number",
+            "description": "How many days the range holds.",
+            "example": 30
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "previousFrom",
+          "previousTo",
+          "days"
+        ]
+      },
+      "AnalyticsTileMetric": {
+        "type": "string",
+        "enum": [
+          "followers",
+          "reach",
+          "impressions",
+          "views",
+          "engagements",
+          "engagementRate",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "posts"
+        ],
+        "description": "`followers` is the count on the period's last day; `engagementRate` is a share (0.05 is 5%); the others are sums over the period."
+      },
+      "AnalyticsTileDto": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "description": "`followers` is the count on the period's last day; `engagementRate` is a share (0.05 is 5%); the others are sums over the period.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsTileMetric"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null: none of the channels gives it, or nothing was read for these days.",
+            "example": 1210
+          },
+          "previous": {
+            "type": "number",
+            "nullable": true,
+            "description": "The same number over the period just before. Null when nothing was kept of it.",
+            "example": 980
+          },
+          "difference": {
+            "type": "number",
+            "nullable": true,
+            "description": "`value - previous`.",
+            "example": 230
+          },
+          "change": {
+            "type": "number",
+            "nullable": true,
+            "description": "How far it moved from `previous`: 0.25 is a quarter more. Null when either is missing, or `previous` is 0.",
+            "example": 0.2347
+          },
+          "leftOut": {
+            "type": "array",
+            "description": "The channels `value` leaves out, because they do not give this number.",
+            "items": {
+              "$ref": "#/components/schemas/PostChannel"
+            }
+          }
+        },
+        "required": [
+          "metric",
+          "value",
+          "previous",
+          "difference",
+          "change",
+          "leftOut"
+        ]
+      },
+      "AnalyticsChannelDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "state": {
+            "description": "`reconnect_needed`: what was read stays, and no day is added until it is connected again.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialAccountState"
+              }
+            ]
+          },
+          "historyState": {
+            "description": "Where bringing in the channel's past stands. `waiting`, `importing`: under way, and what is there so far is answered. `failed`: it can be asked for again (`analytics_import`); the channel is read from now on all the same.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialHistoryState"
+              }
+            ]
+          },
+          "numbersReadAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When its numbers were last read. Null: not yet."
+          },
+          "tiles": {
+            "description": "This channel's numbers over the period, whatever `channel` was asked for.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsTileDto"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "state",
+          "historyState",
+          "numbersReadAt",
+          "tiles"
+        ]
+      },
+      "AnalyticsRateBase": {
+        "type": "string",
+        "enum": [
+          "reach",
+          "impressions",
+          "views",
+          "mixed"
+        ],
+        "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one."
+      },
+      "AnalyticsDayDto": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times it was shown. Null: the channel does not give it.",
+            "example": 1840
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who saw it. Null: the channel does not give it.",
+            "example": 1210
+          },
+          "views": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times a picture or video post was viewed. Null: the channel does not give it.",
+            "example": 960
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes. Null: the channel does not give it.",
+            "example": 84
+          },
+          "comments": {
+            "type": "number",
+            "nullable": true,
+            "description": "Comments. Null: the channel does not give it.",
+            "example": 12
+          },
+          "shares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shares. Null: the channel does not give it.",
+            "example": 7
+          },
+          "saves": {
+            "type": "number",
+            "nullable": true,
+            "description": "Saves. Null: the channel does not give it.",
+            "example": 15
+          },
+          "clicks": {
+            "type": "number",
+            "nullable": true,
+            "description": "Clicks on its link. Null: the channel does not give it.",
+            "example": 31
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.",
+            "example": 118
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.",
+            "example": 0.0975
+          },
+          "rateBase": {
+            "nullable": true,
+            "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRateBase"
+              }
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-14"
+          },
+          "followers": {
+            "type": "number",
+            "nullable": true,
+            "description": "Followers at the end of the day, of the channels asked for together; a channel's last known count stands in for a day it gave none.",
+            "example": 5120
+          },
+          "posts": {
+            "type": "number",
+            "description": "Posts published that day.",
+            "example": 2
+          }
+        },
+        "required": [
+          "impressions",
+          "reach",
+          "views",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "engagements",
+          "engagementRate",
+          "rateBase",
+          "day",
+          "followers",
+          "posts"
+        ]
+      },
+      "FollowersPointDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-14"
+          },
+          "followers": {
+            "type": "number",
+            "example": 2480
+          }
+        },
+        "required": [
+          "day",
+          "followers"
+        ]
+      },
+      "ChannelFollowersDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "points": {
+            "description": "The days of the period on which the channel gave a count, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowersPointDto"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "points"
+        ]
+      },
+      "AnalyticsReadingDto": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times it was shown. Null: the channel does not give it.",
+            "example": 1840
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who saw it. Null: the channel does not give it.",
+            "example": 1210
+          },
+          "views": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times a picture or video post was viewed. Null: the channel does not give it.",
+            "example": 960
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes. Null: the channel does not give it.",
+            "example": 84
+          },
+          "comments": {
+            "type": "number",
+            "nullable": true,
+            "description": "Comments. Null: the channel does not give it.",
+            "example": 12
+          },
+          "shares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shares. Null: the channel does not give it.",
+            "example": 7
+          },
+          "saves": {
+            "type": "number",
+            "nullable": true,
+            "description": "Saves. Null: the channel does not give it.",
+            "example": 15
+          },
+          "clicks": {
+            "type": "number",
+            "nullable": true,
+            "description": "Clicks on its link. Null: the channel does not give it.",
+            "example": 31
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.",
+            "example": 118
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.",
+            "example": 0.0975
+          },
+          "rateBase": {
+            "nullable": true,
+            "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRateBase"
+              }
+            ]
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the channel was read."
+          },
+          "followers": {
+            "type": "number",
+            "nullable": true,
+            "example": 2480
+          }
+        },
+        "required": [
+          "impressions",
+          "reach",
+          "views",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "engagements",
+          "engagementRate",
+          "rateBase",
+          "channel",
+          "at",
+          "followers"
+        ]
+      },
+      "ChannelPostKind": {
+        "type": "string",
+        "enum": [
+          "picture",
+          "video",
+          "carousel",
+          "text"
+        ],
+        "description": "A video is kept as its cover picture and its numbers; the video itself is on the channel (`url`)."
+      },
+      "AnalyticsPostDto": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times it was shown. Null: the channel does not give it.",
+            "example": 1840
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who saw it. Null: the channel does not give it.",
+            "example": 1210
+          },
+          "views": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times a picture or video post was viewed. Null: the channel does not give it.",
+            "example": 960
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes. Null: the channel does not give it.",
+            "example": 84
+          },
+          "comments": {
+            "type": "number",
+            "nullable": true,
+            "description": "Comments. Null: the channel does not give it.",
+            "example": 12
+          },
+          "shares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shares. Null: the channel does not give it.",
+            "example": 7
+          },
+          "saves": {
+            "type": "number",
+            "nullable": true,
+            "description": "Saves. Null: the channel does not give it.",
+            "example": 15
+          },
+          "clicks": {
+            "type": "number",
+            "nullable": true,
+            "description": "Clicks on its link. Null: the channel does not give it.",
+            "example": 31
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.",
+            "example": 118
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.",
+            "example": 0.0975
+          },
+          "rateBase": {
+            "nullable": true,
+            "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRateBase"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "kind": {
+            "description": "A video is kept as its cover picture and its numbers; the video itself is on the channel (`url`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChannelPostKind"
+              }
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "description": "The post's words.",
+            "example": "Our winter bags are back in stock."
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its address on the channel.",
+            "example": "https://social.example.test/p/abc123"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its picture, a workspace file read through `files_content`: the one we published it with, or a copy of the channel's for a post made elsewhere. Null: it has none."
+          },
+          "postId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Our post, when Orvia published it. Null for a post made elsewhere."
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The campaign of our post."
+          },
+          "campaignTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "That campaign's name.",
+            "example": "Sell the winter bags"
+          },
+          "averageWatchSeconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "A video: how long people watched on average, in seconds.",
+            "example": 8.4
+          },
+          "completionRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "A video: the share who watched to the end, 0 to 1.",
+            "example": 0.31
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When these numbers were read from the channel."
+          }
+        },
+        "required": [
+          "impressions",
+          "reach",
+          "views",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "engagements",
+          "engagementRate",
+          "rateBase",
+          "id",
+          "channel",
+          "kind",
+          "publishedAt",
+          "text",
+          "url",
+          "fileId",
+          "postId",
+          "campaignId",
+          "campaignTitle",
+          "averageWatchSeconds",
+          "completionRate",
+          "readAt"
+        ]
+      },
+      "AnalyticsOverviewDto": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/AnalyticsRangeDto"
+          },
+          "channels": {
+            "description": "Every connected channel of the workspace, whatever `channel` was asked for. Empty: none is connected.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsChannelDto"
+            }
+          },
+          "tiles": {
+            "description": "The channels asked for, together.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsTileDto"
+            }
+          },
+          "days": {
+            "description": "Every day of the range, oldest first, of the channels asked for together.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsDayDto"
+            }
+          },
+          "followers": {
+            "description": "Followers over the range, a line per channel asked for.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelFollowersDto"
+            }
+          },
+          "readings": {
+            "description": "When the range ends today: today's numbers each time a channel was read, oldest first. Empty otherwise.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsReadingDto"
+            }
+          },
+          "bestPosts": {
+            "description": "The 5 posts published in the range with the highest engagement rate.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPostDto"
+            }
+          },
+          "refreshAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When `analytics_refresh` may next be asked. Null: now."
+          }
+        },
+        "required": [
+          "range",
+          "channels",
+          "tiles",
+          "days",
+          "followers",
+          "readings",
+          "bestPosts",
+          "refreshAt"
+        ]
+      },
+      "AnalyticsPeriod": {
+        "type": "string",
+        "enum": [
+          "today",
+          "7d",
+          "14d",
+          "30d",
+          "90d"
+        ]
+      },
+      "AnalyticsTimeCellDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "1 is Monday, 7 is Sunday.",
+            "example": 3
+          },
+          "hour": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 23,
+            "example": 18
+          },
+          "posts": {
+            "type": "number",
+            "description": "Posts published in that hour.",
+            "example": 4
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "The mean of their engagement rates.",
+            "example": 0.062
+          }
+        },
+        "required": [
+          "weekday",
+          "hour",
+          "posts",
+          "engagementRate"
+        ]
+      },
+      "AnalyticsKindDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChannelPostKind"
+              }
+            ]
+          },
+          "posts": {
+            "type": "number",
+            "example": 12
+          },
+          "averageReach": {
+            "type": "number",
+            "nullable": true,
+            "description": "The mean reach of its posts.",
+            "example": 1340
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "The mean of their engagement rates.",
+            "example": 0.048
+          }
+        },
+        "required": [
+          "kind",
+          "posts",
+          "averageReach",
+          "engagementRate"
+        ]
+      },
+      "AnalyticsPatternsDto": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/AnalyticsRangeDto"
+          },
+          "posts": {
+            "type": "number",
+            "description": "Posts published in the range, on the channels asked for.",
+            "example": 24
+          },
+          "timesMinPosts": {
+            "type": "number",
+            "description": "The fewest posts before `times` says anything.",
+            "example": 10
+          },
+          "times": {
+            "description": "When posts do best: the weekdays and hours that hold a post. Empty while the range holds fewer than `timesMinPosts`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsTimeCellDto"
+            }
+          },
+          "kinds": {
+            "description": "What kind of post does best: the kinds the range holds, most posts first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsKindDto"
+            }
+          }
+        },
+        "required": [
+          "range",
+          "posts",
+          "timesMinPosts",
+          "times",
+          "kinds"
+        ]
+      },
+      "AnalyticsPostsPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "This page's items.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPostDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it back for the next page; null on the last page.",
+            "example": "1042"
+          },
+          "range": {
+            "$ref": "#/components/schemas/AnalyticsRangeDto"
+          },
+          "total": {
+            "type": "number",
+            "description": "How many posts the period holds, on every page.",
+            "example": 42
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "range",
+          "total"
+        ]
+      },
+      "AnalyticsPostSort": {
+        "type": "string",
+        "enum": [
+          "published",
+          "reach",
+          "impressions",
+          "views",
+          "engagements",
+          "engagementRate",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks"
+        ]
+      },
+      "SortOrder": {
+        "type": "string",
+        "enum": [
+          "desc",
+          "asc"
+        ]
+      },
+      "PostDayDto": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times it was shown. Null: the channel does not give it.",
+            "example": 1840
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who saw it. Null: the channel does not give it.",
+            "example": 1210
+          },
+          "views": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times a picture or video post was viewed. Null: the channel does not give it.",
+            "example": 960
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes. Null: the channel does not give it.",
+            "example": 84
+          },
+          "comments": {
+            "type": "number",
+            "nullable": true,
+            "description": "Comments. Null: the channel does not give it.",
+            "example": 12
+          },
+          "shares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shares. Null: the channel does not give it.",
+            "example": 7
+          },
+          "saves": {
+            "type": "number",
+            "nullable": true,
+            "description": "Saves. Null: the channel does not give it.",
+            "example": 15
+          },
+          "clicks": {
+            "type": "number",
+            "nullable": true,
+            "description": "Clicks on its link. Null: the channel does not give it.",
+            "example": 31
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.",
+            "example": 118
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.",
+            "example": 0.0975
+          },
+          "rateBase": {
+            "nullable": true,
+            "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRateBase"
+              }
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "A day on which its numbers moved.",
+            "example": "2026-01-14"
+          }
+        },
+        "required": [
+          "impressions",
+          "reach",
+          "views",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "engagements",
+          "engagementRate",
+          "rateBase",
+          "day"
+        ]
+      },
+      "PostUsualDto": {
+        "type": "object",
+        "properties": {
+          "posts": {
+            "type": "number",
+            "description": "The channel's posts of the last 90 days it is compared with.",
+            "example": 31
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "Their mean reach.",
+            "example": 1100
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Their mean engagements.",
+            "example": 96
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "The mean of their engagement rates.",
+            "example": 0.051
+          },
+          "reachChange": {
+            "type": "number",
+            "nullable": true,
+            "description": "How far this post's reach is from the mean: 0.2 is a fifth above, -0.2 a fifth below.",
+            "example": 0.1
+          },
+          "engagementsChange": {
+            "type": "number",
+            "nullable": true,
+            "example": 0.23
+          },
+          "engagementRateChange": {
+            "type": "number",
+            "nullable": true,
+            "example": -0.08
+          }
+        },
+        "required": [
+          "posts",
+          "reach",
+          "engagements",
+          "engagementRate",
+          "reachChange",
+          "engagementsChange",
+          "engagementRateChange"
+        ]
+      },
+      "AnalyticsPostDetailDto": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "$ref": "#/components/schemas/AnalyticsPostDto"
+          },
+          "days": {
+            "description": "How it grew: its numbers as they stood at the end of each day they moved on, since we started keeping it, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostDayDto"
+            }
+          },
+          "usual": {
+            "description": "How it stands against its channel's usual.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostUsualDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "post",
+          "days",
+          "usual"
+        ]
+      },
+      "AnalyticsReplyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c_1029384756"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name the channel shows for who wrote it.",
+            "example": "Test Person 1"
+          },
+          "fromOwner": {
+            "type": "boolean",
+            "description": "Written by the connected account itself."
+          },
+          "text": {
+            "type": "string",
+            "example": "Do you ship to Alexandria?"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "fromOwner",
+          "text",
+          "at",
+          "likes"
+        ]
+      },
+      "AnalyticsCommentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "c_1029384756"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name the channel shows for who wrote it.",
+            "example": "Test Person 1"
+          },
+          "fromOwner": {
+            "type": "boolean",
+            "description": "Written by the connected account itself."
+          },
+          "text": {
+            "type": "string",
+            "example": "Do you ship to Alexandria?"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "replyCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "How many answers it has on the channel; `replies` may hold fewer.",
+            "example": 2
+          },
+          "replies": {
+            "description": "Its answers, one level deep.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsReplyDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "fromOwner",
+          "text",
+          "at",
+          "likes",
+          "replyCount",
+          "replies"
+        ]
+      },
+      "AnalyticsCommentsState": {
+        "type": "string",
+        "enum": [
+          "given",
+          "not_given"
+        ]
+      },
+      "AnalyticsCommentsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "This page's items.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsCommentDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it back for the next page; null on the last page.",
+            "example": "1042"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsCommentsState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "state"
+        ]
+      },
+      "AnalyticsAudienceState": {
+        "type": "string",
+        "enum": [
+          "not_connected",
+          "not_read",
+          "given",
+          "empty",
+          "not_given"
+        ],
+        "description": "`empty`: the channel has nothing to say yet (too few followers). `not_given`: it gives none for this kind of account."
+      },
+      "AudienceKind": {
+        "type": "string",
+        "enum": [
+          "age",
+          "gender",
+          "country",
+          "city"
+        ]
+      },
+      "AudienceSegmentDto": {
+        "type": "object",
+        "properties": {
+          "segment": {
+            "type": "string",
+            "description": "The channel's own value: `25-34`, `female`, a country code, a city's name.",
+            "example": "25-34"
+          },
+          "share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Its share of the audience.",
+            "example": 0.34
+          }
+        },
+        "required": [
+          "segment",
+          "share"
+        ]
+      },
+      "AudienceKindDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AudienceKind"
+              }
+            ]
+          },
+          "segments": {
+            "description": "Largest first. A channel names only its largest segments, so they may add up to less than 1.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudienceSegmentDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "segments"
+        ]
+      },
+      "AnalyticsAudienceDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "state": {
+            "description": "`empty`: the channel has nothing to say yet (too few followers). `not_given`: it gives none for this kind of account.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsAudienceState"
+              }
+            ]
+          },
+          "readOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day of the reading answered: the latest that held anything. Null: none.",
+            "example": "2026-01-12"
+          },
+          "kinds": {
+            "description": "The kinds the reading holds.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudienceKindDto"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "state",
+          "readOn",
+          "kinds"
+        ]
+      },
+      "CampaignNumbersDto": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times it was shown. Null: the channel does not give it.",
+            "example": 1840
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who saw it. Null: the channel does not give it.",
+            "example": 1210
+          },
+          "views": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times a picture or video post was viewed. Null: the channel does not give it.",
+            "example": 960
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes. Null: the channel does not give it.",
+            "example": 84
+          },
+          "comments": {
+            "type": "number",
+            "nullable": true,
+            "description": "Comments. Null: the channel does not give it.",
+            "example": 12
+          },
+          "shares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shares. Null: the channel does not give it.",
+            "example": 7
+          },
+          "saves": {
+            "type": "number",
+            "nullable": true,
+            "description": "Saves. Null: the channel does not give it.",
+            "example": 15
+          },
+          "clicks": {
+            "type": "number",
+            "nullable": true,
+            "description": "Clicks on its link. Null: the channel does not give it.",
+            "example": 31
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.",
+            "example": 118
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.",
+            "example": 0.0975
+          },
+          "rateBase": {
+            "nullable": true,
+            "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRateBase"
+              }
+            ]
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "Sell the winter bags"
+          },
+          "postsPlanned": {
+            "type": "number",
+            "description": "Posts on its calendar.",
+            "example": 9
+          },
+          "postsPublished": {
+            "type": "number",
+            "description": "Those that went out in the days counted.",
+            "example": 6
+          }
+        },
+        "required": [
+          "impressions",
+          "reach",
+          "views",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "engagements",
+          "engagementRate",
+          "rateBase",
+          "campaignId",
+          "title",
+          "postsPlanned",
+          "postsPublished"
+        ]
+      },
+      "AnalyticsCampaignsDto": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/AnalyticsRangeDto"
+          },
+          "campaigns": {
+            "description": "The campaigns that have posts, newest first. Each one's numbers are the sum of its posts published in the range, as they stand now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignNumbersDto"
+            }
+          }
+        },
+        "required": [
+          "range",
+          "campaigns"
+        ]
+      },
+      "CampaignChannelDto": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times it was shown. Null: the channel does not give it.",
+            "example": 1840
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who saw it. Null: the channel does not give it.",
+            "example": 1210
+          },
+          "views": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times a picture or video post was viewed. Null: the channel does not give it.",
+            "example": 960
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes. Null: the channel does not give it.",
+            "example": 84
+          },
+          "comments": {
+            "type": "number",
+            "nullable": true,
+            "description": "Comments. Null: the channel does not give it.",
+            "example": 12
+          },
+          "shares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shares. Null: the channel does not give it.",
+            "example": 7
+          },
+          "saves": {
+            "type": "number",
+            "nullable": true,
+            "description": "Saves. Null: the channel does not give it.",
+            "example": 15
+          },
+          "clicks": {
+            "type": "number",
+            "nullable": true,
+            "description": "Clicks on its link. Null: the channel does not give it.",
+            "example": 31
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.",
+            "example": 118
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.",
+            "example": 0.0975
+          },
+          "rateBase": {
+            "nullable": true,
+            "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRateBase"
+              }
+            ]
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostChannel"
+              }
+            ]
+          },
+          "posts": {
+            "type": "number",
+            "description": "Its published posts on the channel.",
+            "example": 3
+          }
+        },
+        "required": [
+          "impressions",
+          "reach",
+          "views",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "engagements",
+          "engagementRate",
+          "rateBase",
+          "channel",
+          "posts"
+        ]
+      },
+      "CampaignDayDto": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times it was shown. Null: the channel does not give it.",
+            "example": 1840
+          },
+          "reach": {
+            "type": "number",
+            "nullable": true,
+            "description": "People who saw it. Null: the channel does not give it.",
+            "example": 1210
+          },
+          "views": {
+            "type": "number",
+            "nullable": true,
+            "description": "Times a picture or video post was viewed. Null: the channel does not give it.",
+            "example": 960
+          },
+          "likes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes. Null: the channel does not give it.",
+            "example": 84
+          },
+          "comments": {
+            "type": "number",
+            "nullable": true,
+            "description": "Comments. Null: the channel does not give it.",
+            "example": 12
+          },
+          "shares": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shares. Null: the channel does not give it.",
+            "example": 7
+          },
+          "saves": {
+            "type": "number",
+            "nullable": true,
+            "description": "Saves. Null: the channel does not give it.",
+            "example": 15
+          },
+          "clicks": {
+            "type": "number",
+            "nullable": true,
+            "description": "Clicks on its link. Null: the channel does not give it.",
+            "example": 31
+          },
+          "engagements": {
+            "type": "number",
+            "nullable": true,
+            "description": "Likes + comments + shares + saves, of those the channel gives. Null: the channel does not give it.",
+            "example": 118
+          },
+          "engagementRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Engagements for each one of `rateBase`: 0.05 is 5%. Null when there is nothing to divide, or to divide by.",
+            "example": 0.0975
+          },
+          "rateBase": {
+            "nullable": true,
+            "description": "What the rate was divided by: reach; impressions where the channel gives no reach; views where it gives neither. `mixed`: a rate across channels that do not give the same one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRateBase"
+              }
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-14"
+          }
+        },
+        "required": [
+          "impressions",
+          "reach",
+          "views",
+          "likes",
+          "comments",
+          "shares",
+          "saves",
+          "clicks",
+          "engagements",
+          "engagementRate",
+          "rateBase",
+          "day"
+        ]
+      },
+      "AnalyticsCampaignDto": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "description": "The campaign over all its time.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignNumbersDto"
+              }
+            ]
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignChannelDto"
+            }
+          },
+          "days": {
+            "description": "Its posts' numbers together as they stood at the end of each day, from the first day one was read to today (the last 366 days at most), oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignDayDto"
+            }
+          },
+          "posts": {
+            "description": "Its published posts, the highest engagement rate first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPostDto"
+            }
+          }
+        },
+        "required": [
+          "campaign",
+          "channels",
+          "days",
+          "posts"
+        ]
+      },
+      "AnalyticsRefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it may be asked again."
+          }
+        },
+        "required": [
+          "refreshAt"
+        ]
+      },
       "WorkspaceFileKind": {
         "type": "string",
         "enum": [
@@ -29987,7 +33249,8 @@
           "photo",
           "variant",
           "generated_design",
-          "generated_model"
+          "generated_model",
+          "channel_picture"
         ]
       },
       "LogoSlot": {

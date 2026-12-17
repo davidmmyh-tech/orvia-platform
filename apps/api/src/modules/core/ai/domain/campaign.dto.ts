@@ -3,7 +3,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsString, MaxLength, MinLength } from "class-validator";
 import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
-import { CAMPAIGN_STATES, type CampaignState, MAX_GOAL_LENGTH, MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./campaign-rules";
+import { CAMPAIGN_STATES, type CampaignState, CHAT_ROLE, MAX_GOAL_LENGTH, MAX_SUMMARY_LENGTH, SUMMARY_MAX_WORDS } from "./campaign-rules";
 import { CHAT_REPLIES, type ChatReplies } from "./chat.dto";
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value);
@@ -54,6 +54,9 @@ export class CampaignListDto {
     description: "Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.",
   })
   replies: ChatReplies;
+
+  @ApiProperty({ enum: [CHAT_ROLE], enumName: "ChatLeadRole", description: "The role of the team that leads every campaign's chat: the apps show its name and colour on the replies (team-roles.md, The registry)." })
+  lead: typeof CHAT_ROLE;
 
   @ApiProperty({ description: "The workspace's brief is complete. Until it is, no campaign starts and no reply is written (`brief_incomplete`)." })
   briefReady: boolean;

@@ -3,7 +3,7 @@ import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { isRoleId, ROLE_IDS, type RoleId } from "./roles";
+import { isRoleId, ROLE_IDS, type RoleId, ROLES } from "./roles";
 import type { TeamRoleDto } from "./team.dto";
 
 const closed = () => new AppException(ErrorCode.team_closed, HttpStatus.FORBIDDEN, "The team is off (flag agents)");
@@ -38,6 +38,8 @@ export class Team {
     const count = (role: string, ...statuses: string[]) => counts.filter((row) => row.role === role && statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
     return ROLE_IDS.map((id) => ({
       id,
+      team: ROLES[id].team,
+      abilities: [...ROLES[id].abilities],
       tasks: { inReview: count(id, "in_review"), working: count(id, "working"), queued: count(id, "queued", "changes_requested"), waiting: count(id, "waiting"), failed: count(id, "failed") },
     }));
   }

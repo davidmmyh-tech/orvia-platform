@@ -1,6 +1,8 @@
 /**
  * The social capability (docs/features/social-publishing.md): connecting a workspace's social
- * accounts and publishing a post to one of them. One port, adapters chosen by config
+ * accounts and publishing a post to one of them; and reading how they do
+ * (docs/features/social-analytics.md): a channel's days, its posts with their numbers, its
+ * audience and a post's comments. One port, adapters chosen by config
  * (`SOCIAL_PROVIDER`), so switching provider is a setting. Modules inject SOCIAL_PROVIDER and never
  * import an adapter. The provider only ever publishes at once: when a post goes out is ours to
  * decide (the worker holds it until its time), so no adapter uses a provider's scheduler.
@@ -28,6 +30,14 @@ export const SocialOperation = {
   upload: "social.upload",
   publish: "social.publish",
   post: "social.post",
+  importPosts: "social.import_posts",
+  postsImport: "social.posts_import",
+  posts: "social.posts",
+  postsByRef: "social.posts_by_ref",
+  accountDays: "social.account_days",
+  audience: "social.audience",
+  comments: "social.comments",
+  picture: "social.picture",
 } as const;
 
 export const SocialErrorCode = {
@@ -41,6 +51,8 @@ export const SocialErrorCode = {
   planRefused: "social_plan_refused",
   /** A webhook that is not signed with our secret, is too old, or cannot be read. */
   webhookRefused: "social_webhook_refused",
+  /** The channel does not give this for this account (an audience for a personal profile, a list of past posts). Not a failure: there is nothing to read. */
+  notGiven: "social_not_given",
 } as const;
 
 /** Why a post did not go out, in our words. The publisher turns each into a post's reason. */
@@ -119,6 +131,87 @@ export interface SocialPost {
   reference: string | null;
 }
 
+// ---- Analytics (docs/features/social-analytics.md) ----
+
+/** A day in UTC, `YYYY-MM-DD`. */
+export type SocialDay = string;
+
+/** What is counted of a post, or of a channel's day. */
+export const SOCIAL_METRICS = ["impressions", "reach", "views", "likes", "comments", "shares", "saves", "clicks"] as const;
+export type SocialMetric = (typeof SOCIAL_METRICS)[number];
+/** Null: the channel does not give this number, or has not yet. Never 0 in its place. */
+export type SocialMetrics = Record<SocialMetric, number | null>;
+
+export const SOCIAL_POST_KINDS = ["picture", "video", "carousel", "text"] as const;
+export type SocialPostKind = (typeof SOCIAL_POST_KINDS)[number];
+
+/** A post as it stands on its channel, with its numbers since it went out. */
+export interface SocialChannelPost {
+  /** The provider's id for it. */
+  ref: string;
+  /** The provider's id of the post we published through it (a SocialPost's `ref`). Null for a post made elsewhere. */
+  postRef: string | null;
+  /** The channel's own id for it, when the channel gives one: what its comments are read by. */
+  channelPostId: string | null;
+  url: string | null;
+  /** Null when the provider does not say. */
+  publishedAt: Date | null;
+  /** Never logged. */
+  text: string | null;
+  kind: SocialPostKind;
+  /** What `picture()` reads its picture by (a video's cover). Opaque: never shown, never stored as an address. Null for none. */
+  pictureRef: string | null;
+  metrics: SocialMetrics;
+  /** A video: how long people watched, in seconds, and the share who watched to the end (0 to 1). */
+  averageWatchSeconds: number | null;
+  completionRate: number | null;
+  /** When the provider last read these numbers from the channel. Null: not read yet. */
+  readAt: Date | null;
+}
+
+/** One day of a channel: its followers at the end of it, what it received that day, and the posts published. */
+export interface SocialAccountDay {
+  day: SocialDay;
+  followers: number | null;
+  metrics: SocialMetrics;
+  posts: number | null;
+}
+
+export const SOCIAL_AUDIENCE_KINDS = ["age", "gender", "country", "city"] as const;
+export type SocialAudienceKind = (typeof SOCIAL_AUDIENCE_KINDS)[number];
+
+/** One part of a channel's audience. Shares of one kind add up to at most 1: a channel names only its largest segments. */
+export interface SocialAudienceSegment {
+  kind: SocialAudienceKind;
+  /** The channel's own value: `25-34`, `female`, a country code, a city's name. */
+  segment: string;
+  /** 0 to 1. */
+  share: number;
+}
+
+/** Another person's words under a post. Personal data: never logged, never stored. */
+export interface SocialComment {
+  id: string;
+  /** The name the channel shows. */
+  author: string | null;
+  /** Written by the account itself. */
+  fromOwner: boolean;
+  text: string;
+  at: Date | null;
+  likes: number;
+  /** How many replies it has; `replies` may hold fewer. */
+  replyCount: number;
+  /** One level only. */
+  replies: SocialComment[];
+}
+
+/** The longest stretch of days `accountDays` reads in one call. */
+export const SOCIAL_DAYS_MAX = 92;
+/** The most posts `postsByRef` reads in one call. */
+export const SOCIAL_POSTS_BY_REF_MAX = 100;
+/** The largest picture `picture()` answers. */
+export const SOCIAL_PICTURE_MAX_BYTES = 10 * 1024 * 1024;
+
 /** A request as it arrived: the raw body (never parsed JSON) and the headers, lower-cased. */
 export interface SocialWebhookRequest {
   rawBody: Buffer;
@@ -129,6 +222,8 @@ export type SocialWebhookEvent =
   /** A post was published or failed. `post` null: the event did not carry it, read it with `post(postRef)`. */
   | { kind: "post"; eventId: string; postRef: string; post: SocialPost | null }
   | { kind: "account_disconnected"; eventId: string; accountRef: string }
+  /** The provider read an account's numbers again: its days and posts are worth reading. */
+  | { kind: "numbers_changed"; eventId: string; accountRef: string }
   | { kind: "ignored"; eventId: string };
 
 /**
@@ -158,6 +253,26 @@ export interface SocialProvider {
   /** Publishes now. Safe to repeat with the same key. */
   publish(request: SocialPostRequest): Promise<SocialPost>;
   post(postRef: string): Promise<SocialPost>;
+  /**
+   * Asks the provider to fetch the account's past posts from its channel now, so `posts` holds
+   * them. Safe to repeat with the same key. Throws ProviderRejected (`social_not_given`) when the
+   * channel gives no list of past posts for this account.
+   */
+  importPosts(accountRef: string, key: string): Promise<{ importRef: string }>;
+  /** Where that fetch stands. */
+  postsImport(importRef: string): Promise<"running" | "done" | "failed">;
+  /** The account's posts published from `from` to `to` (both included), newest first, a page at a time: ours and those made elsewhere. */
+  posts(request: { accountRef: string; from: SocialDay; to: SocialDay; cursor: string | null }): Promise<{ posts: SocialChannelPost[]; nextCursor: string | null }>;
+  /** Posts we published, by their `ref` (at most SOCIAL_POSTS_BY_REF_MAX), whatever their age. One the provider no longer has is left out. */
+  postsByRef(request: { accountRef: string; postRefs: string[] }): Promise<SocialChannelPost[]>;
+  /** The account's days from `from` to `to` (both included, at most SOCIAL_DAYS_MAX), oldest first. A day the provider has nothing for is left out. */
+  accountDays(request: { accountRef: string; from: SocialDay; to: SocialDay }): Promise<SocialAccountDay[]>;
+  /** Who follows the account, read from the channel now. Empty when the channel has nothing to say yet (too few followers). Throws ProviderRejected (`social_not_given`) when it never does for this kind of account. */
+  audience(accountRef: string): Promise<SocialAudienceSegment[]>;
+  /** A post's comments, read from the channel now, a page at a time, in the channel's order. Throws ProviderRejected (`social_not_given`) when the channel gives none for this account. */
+  comments(request: { accountRef: string; channelPostId: string; cursor: string | null }): Promise<{ comments: SocialComment[]; nextCursor: string | null }>;
+  /** A post's picture as the channel serves it, to be checked and stored by us. Null: the channel no longer serves it, or it is over SOCIAL_PICTURE_MAX_BYTES. */
+  picture(pictureRef: string): Promise<Buffer | null>;
   /** Checks the signature and reads the event. Throws ProviderRejected (`social_webhook_refused`) otherwise. */
   readWebhook(request: SocialWebhookRequest): SocialWebhookEvent;
 }

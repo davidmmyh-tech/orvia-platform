@@ -80,6 +80,15 @@
   --orvia-radius-panel: 20px; /* cards and panels in the product */
   --orvia-radius-card: 28px; /* large brand cards (identity, landing) */
   --orvia-radius-chip: 999px;
+
+  /* Chart series, in the order they are given out: the identity's agent colours (Strategist,
+     Designer, Copywriter, Web builder, Analyst), the same in both themes as the agents are
+     (the owner, 2026-12-16). */
+  --orvia-chart-1: #2f5bff;
+  --orvia-chart-2: #0e8a75;
+  --orvia-chart-3: #a87300;
+  --orvia-chart-4: #c7366b;
+  --orvia-chart-5: #7a4fd6;
 }
 
 [data-theme="dark"] {

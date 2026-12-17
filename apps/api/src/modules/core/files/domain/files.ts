@@ -13,10 +13,10 @@ import { ProviderError } from "@/infra/providers/provider-error";
 import { FILE_STORAGE, type FileStorage, StorageErrorCode } from "@/infra/providers/storage/file-storage.port";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
-import { ACCEPTED_TYPES, cleanFileName, downloadName, type FileVariant, GLB_TYPE, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
+import { ACCEPTED_TYPES, CHANNEL_PICTURE_SIDE, cleanFileName, downloadName, type FileVariant, GLB_TYPE, HIDDEN_KINDS, isImageType, madeFileExpiry, madeKeyOf, type MadeType, MAX_UPLOAD_BYTES, PICTURE_KINDS, sniffImageType, storageKeyOf, type UploadKind } from "./file-rules";
 import { FILES_PAGE_SIZE, type WorkspaceFileDto, type WorkspaceFilesPageDto } from "./files.dto";
 import { FilesEvent } from "./files.events";
-import { describeImage, processImage, UnreadableImage } from "./image-processing";
+import { describeImage, processImage, shrinkImage, UnreadableImage } from "./image-processing";
 import { StorageSettings } from "./storage-settings";
 
 const closed = () => new AppException(ErrorCode.files_closed, HttpStatus.FORBIDDEN, "Files are off (flag brand_assets)");
@@ -250,6 +250,49 @@ export class Files {
   }
 
   /**
+   * Stores the picture of a post brought in from a channel (social-analytics.md, Pictures): its
+   * type read from its content, encoded again and made small, with a thumbnail. It is never
+   * listed, never counted in storage, and nobody saves or deletes it: it goes with its channel
+   * (`removeChannelPictures`). Null: the bytes are not a picture we take. Throws
+   * `storage_unavailable` when storage did not take it.
+   */
+  async storeChannelPicture(workspaceId: string, bytes: Buffer): Promise<string | null> {
+    if (bytes.length > MAX_UPLOAD_BYTES || !sniffImageType(bytes)) return null;
+    const picture = await shrinkImage(bytes, CHANNEL_PICTURE_SIDE).catch((error: unknown) => {
+      if (error instanceof UnreadableImage) return null;
+      throw error;
+    });
+    if (!picture) return null;
+    const fileId = randomUUID();
+    const thumbnailId = randomUUID();
+    const keys = { file: storageKeyOf(workspaceId, fileId, picture.original.type), thumbnail: storageKeyOf(workspaceId, thumbnailId, picture.thumbnail.type) };
+    const base = { workspaceId, uploadedById: null, status: "uploading" as const, createdAt: this.clock.now() };
+    const row = (id: string, image: typeof picture.original, storageKey: string) => ({ ...base, id, storageKey, mimeType: image.type, sizeBytes: image.bytes.length, sha256: image.sha256, width: image.width, height: image.height });
+    await this.prisma.$transaction([
+      this.prisma.workspaceFile.create({ data: { ...row(fileId, picture.original, keys.file), kind: "channel_picture" } }),
+      this.prisma.workspaceFile.create({ data: { ...row(thumbnailId, picture.thumbnail, keys.thumbnail), kind: "variant", parentId: fileId } }),
+    ]);
+    try {
+      await this.storage.put(keys.file, picture.original.bytes);
+      await this.storage.put(keys.thumbnail, picture.thumbnail.bytes);
+    } catch (error) {
+      // Never counted in storage, so there is no space to give back.
+      await this.giveUp(workspaceId, [fileId, thumbnailId], 0);
+      this.logger.error({ event: FilesEvent.uploadFailed, workspaceId, fileId, kind: "channel_picture", errorCode: error instanceof ProviderError ? error.errorCode : "unknown" }, "A channel's picture was not stored");
+      throw storageDown();
+    }
+    await this.prisma.workspaceFile.updateMany({ where: { id: { in: [fileId, thumbnailId] }, status: "uploading" }, data: { status: "ready" } });
+    return fileId;
+  }
+
+  /** Deletes pictures copied from a channel, with their thumbnails, inside the caller's transaction. They were never counted, so no space is given back; the database queues their blobs. */
+  async removeChannelPictures(tx: Tx, workspaceId: string, fileIds: string[]): Promise<number> {
+    if (fileIds.length === 0) return 0;
+    const { count } = await tx.workspaceFile.deleteMany({ where: { id: { in: fileIds }, workspaceId, kind: "channel_picture" } });
+    return count;
+  }
+
+  /**
    * Saves a file the team made: it stops being temporary and counts in the account's storage from
    * now. Refused when it does not fit (`storage_full`, or `plan_required` with no plan); the file
    * then stays until its day. Saving a file that is already kept changes nothing. A working file
@@ -258,7 +301,7 @@ export class Files {
   async keep(workspaceId: string, accountId: string, fileId: string, userId: string): Promise<WorkspaceFileDto> {
     const saved = await this.prisma.$transaction(async (tx) => {
       // checkStorage locks the account; the workspace row is locked so its total and its files change together.
-      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", working: false, kind: { not: "variant" } }, select: { expiresAt: true, sizeBytes: true, variants: { where: { status: "ready" }, select: { sizeBytes: true } } } });
+      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", working: false, kind: { notIn: [...HIDDEN_KINDS] } }, select: { expiresAt: true, sizeBytes: true, variants: { where: { status: "ready" }, select: { sizeBytes: true } } } });
       if (!file) throw notFound();
       if (!file.expiresAt) return null;
       const bytes = file.sizeBytes + file.variants.reduce((sum, variant) => sum + variant.sizeBytes, 0);
@@ -303,7 +346,7 @@ export class Files {
       workspaceId,
       status: "ready",
       working: false,
-      kind: filter.kind ?? { not: "variant" },
+      kind: filter.kind ?? { notIn: [...HIDDEN_KINDS] },
       photoLabel: filter.label,
       productId: filter.productId,
       ...(filter.q ? { originalName: { contains: filter.q, mode: "insensitive" } } : {}),
@@ -374,7 +417,7 @@ export class Files {
   /** Deletes a ready file's rows and gives its space back. The workspace row must be locked. Null: no such file. */
   private async removeRow(tx: Tx, workspaceId: string, fileId: string): Promise<number | null> {
     const file = await tx.workspaceFile.findFirst({
-      where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } },
+      where: { id: fileId, workspaceId, status: "ready", kind: { notIn: [...HIDDEN_KINDS] } },
       select: { sizeBytes: true, expiresAt: true, variants: { select: { sizeBytes: true, status: true } } },
     });
     if (!file) return null;

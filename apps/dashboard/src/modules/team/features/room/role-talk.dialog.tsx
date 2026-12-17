@@ -5,7 +5,8 @@ import { Button } from "@orvia/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
 import { Textarea } from "@orvia/ui/ui/textarea";
-import { SendHorizontal } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { MessagesSquare, SendHorizontal } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RICH_TEXT_CLASS, RichText } from "@/lib/rich-text";
@@ -20,11 +21,13 @@ const GENERAL = "general";
 
 /**
  * Talking to one role (team-roles.md, Talking to a role): choose what it is about (a campaign, or
- * nothing in particular), read the conversation and ask. UI only; see useRoleTalk.
+ * nothing in particular), read the conversation and ask. The role that leads the campaign chats
+ * (`leadsChat`, from the API's abilities) has its conversation about a campaign in that campaign:
+ * choosing one shows the way there instead. UI only; see useRoleTalk.
  */
-export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: string; roleId: RoleId; onClose: () => void }) {
+export function RoleTalkDialog({ workspaceId, roleId, leadsChat, onClose }: { workspaceId: string; roleId: RoleId; leadsChat: boolean; onClose: () => void }) {
   const { t } = useT();
-  const { campaigns, campaignId, about, chat, ask, asking, writing, error } = useRoleTalk(workspaceId, roleId);
+  const { campaigns, campaignId, inCampaignChat, about, chat, ask, asking, writing, error } = useRoleTalk(workspaceId, roleId, leadsChat);
   const [text, setText] = useState("");
   const role = t(`roles.${roleId}.name`);
   const count = chat.data?.messages.length ?? 0;
@@ -81,7 +84,17 @@ export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: 
 
         <div ref={scroller} role="log" aria-label={t("team.talk.log")} className="relative min-h-0 flex-1 overflow-y-auto rounded-xl border bg-background p-3">
           <div ref={log} className="flex min-h-full flex-col gap-3">
-          {chat.isPending ? (
+          {inCampaignChat && campaignId ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+              <p className="max-w-md text-muted-foreground">{t("team.talk.inCampaign", { role })}</p>
+              <Button asChild>
+                <Link to="/w/$workspaceId/campaigns/$campaignId" params={{ workspaceId, campaignId }}>
+                  <MessagesSquare aria-hidden />
+                  {t("team.talk.openCampaign")}
+                </Link>
+              </Button>
+            </div>
+          ) : chat.isPending ? (
             <div className="flex flex-1 items-center justify-center">
               <Loader label={t("team.talk.loading")} />
             </div>
@@ -157,6 +170,7 @@ export function RoleTalkDialog({ workspaceId, roleId, onClose }: { workspaceId: 
             onChange={(event) => setText(event.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
+            disabled={inCampaignChat}
             maxLength={MESSAGE_MAX}
             className="max-h-40 min-h-11 resize-none border-0 bg-transparent py-2.5 shadow-none focus-visible:border-0 focus-visible:shadow-none"
           />

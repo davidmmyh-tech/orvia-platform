@@ -82,6 +82,7 @@ export const ErrorCode = {
   ai_chat_closed: "ai_chat_closed",
   ai_media_closed: "ai_media_closed",
   chat_reply_running: "chat_reply_running",
+  talk_in_campaign_chat: "talk_in_campaign_chat",
   chat_nothing_to_answer: "chat_nothing_to_answer",
   chat_pictures_unsupported: "chat_pictures_unsupported",
   // Feedback on outputs (docs/features/output-feedback.md)
@@ -107,6 +108,10 @@ export const ErrorCode = {
   social_no_connection: "social_no_connection",
   post_published: "post_published",
   post_not_sendable: "post_not_sendable",
+  // Social analytics (docs/features/social-analytics.md)
+  analytics_range: "analytics_range",
+  analytics_refreshed_recently: "analytics_refreshed_recently",
+  comments_unavailable: "comments_unavailable",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

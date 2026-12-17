@@ -3,6 +3,7 @@ import { createI18n } from "@orvia/i18n/react";
 // messages.ts is a module's second public entry (eslint module-boundaries): a leaf file, so
 // importing it never puts this file in an import cycle with the module's pages.
 import { accountMessages } from "@/modules/account/messages";
+import { analyticsMessages } from "@/modules/analytics/messages";
 import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
 import { brandMessages } from "@/modules/brand/messages";
@@ -32,6 +33,7 @@ const navMessages = defineMessages("nav", {
     team: "Your team",
     calendar: "Calendar",
     channels: "Channels",
+    analytics: "Analytics",
     brief: "Your business",
     brand: "Your brand",
     files: "Files",
@@ -69,6 +71,7 @@ const navMessages = defineMessages("nav", {
     team: "فريقك",
     calendar: "التقويم",
     channels: "القنوات",
+    analytics: "التحليلات",
     brief: "نشاطك",
     brand: "علامتك",
     files: "الملفات",
@@ -178,6 +181,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   teamMessages,
   calendarMessages,
   channelsMessages,
+  analyticsMessages,
   chatMessages,
   authMessages,
   billingMessages,

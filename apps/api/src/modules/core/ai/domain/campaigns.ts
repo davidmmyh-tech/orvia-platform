@@ -11,7 +11,7 @@ import { AI_IMAGE_MAX_COUNT } from "./ai-image-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
 import type { CampaignDto, CampaignListDto } from "./campaign.dto";
-import { campaignStateOf, CHAT_WINDOW_MESSAGES, mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./campaign-rules";
+import { campaignStateOf, CHAT_ROLE, CHAT_WINDOW_MESSAGES, mayDelete, SUMMARY_MAX_WORDS, titleOf, wordCount } from "./campaign-rules";
 
 const LIST_LIMIT = 100;
 
@@ -91,7 +91,7 @@ export class Campaigns {
       this.prisma.campaign.findMany({ where: { workspaceId }, orderBy: { updatedAt: "desc" }, take: LIST_LIMIT, select: campaignSelect }),
     ]);
     const replies = !open ? "closed" : available ? "open" : "unavailable";
-    return { replies, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT, campaigns: rows.map((row) => toDto(row, reader)) };
+    return { replies, lead: CHAT_ROLE, briefReady, pictures: replies === "open" && readsImages === true, maxPictures: AI_IMAGE_MAX_COUNT, campaigns: rows.map((row) => toDto(row, reader)) };
   }
 
   async get(reader: Reader, campaignId: string): Promise<CampaignDto> {

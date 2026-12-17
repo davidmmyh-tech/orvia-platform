@@ -33,6 +33,12 @@ export const KEY_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 export const emptyLimits = (): StoredLimits => ({ users: null, workspaces: null, aiCredits: null, storageMb: null });
 
+/**
+ * The limits a version stored, with every limit there is: one that was added after the version
+ * was saved (storage) is missing from its row, and reads as not set.
+ */
+export const storedLimits = (stored: unknown): StoredLimits => ({ ...emptyLimits(), ...(stored !== null && typeof stored === "object" ? (stored as Partial<StoredLimits>) : {}) });
+
 export const emptyCard = (): PackageCard => ({ features: [], cta: { en: "", ar: "" }, highlighted: false });
 
 export const currencyOf = (region: PriceRegion) => REGION_CURRENCY[region];

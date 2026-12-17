@@ -404,7 +404,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
       // Cost: 3 tokens of text, 300 for the picture, 5 words out: 308 micro-dollars, 4 credits.
       expect(outcome).toMatchObject({ status: "complete", credits: 4, costMicroUsd: 308, inputTokens: 303 });
       expect(await monthly(a.accountId)).toBe(96);
-      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "brief.read_photo", imageCount: 1, inputEstimate: 706, inputTokens: 303, holdMicroUsd: 756, holdCredits: 8 });
+      expect(await t.prisma.aiCall.findFirstOrThrow({ orderBy: { createdAt: "desc" } })).toMatchObject({ action: "brief.read_photo", role: null, imageCount: 1, inputEstimate: 706, inputTokens: 303, holdMicroUsd: 756, holdCredits: 8 });
       expect(await alerts()).toEqual([]);
     });
 

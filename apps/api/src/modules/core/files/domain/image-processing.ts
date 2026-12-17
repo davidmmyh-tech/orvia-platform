@@ -59,6 +59,25 @@ export async function processImage(input: Buffer, type: ImageType): Promise<{ or
 }
 
 /**
+ * A picture from somewhere else (a channel), made ours: encoded again as WebP, which drops its
+ * metadata, turned the way that metadata said, and brought down to `side` on its longest side.
+ */
+export async function shrinkImage(input: Buffer, side: number): Promise<{ original: ProcessedImage; thumbnail: ProcessedImage }> {
+  try {
+    const source = sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).rotate();
+    const { data, info } = await source.clone().resize({ width: side, height: side, fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer({ resolveWithObject: true });
+    const size = thumbnailSize(info.width, info.height);
+    const small = await source.clone().resize({ width: size.width, height: size.height, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+    return {
+      original: { bytes: data, type: "image/webp", width: info.width, height: info.height, sha256: sha256(data) },
+      thumbnail: { bytes: small.data, type: "image/webp", width: small.info.width, height: small.info.height, sha256: sha256(small.data) },
+    };
+  } catch (error) {
+    throw new UnreadableImage(error);
+  }
+}
+
+/**
  * A picture as a JPEG, for somewhere that takes no other type or no file this large. Anything
  * see-through is laid on white, as JPEG has no transparency.
  */

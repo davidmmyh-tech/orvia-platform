@@ -466,7 +466,20 @@ describe("Running a campaign's tasks (integration)", () => {
       expect([count("failed"), count("in_review"), count("waiting"), count("queued")]).toEqual([1, 1, 1, 0]);
       expect(data).toMatchObject({ stuck: 0, stuckMinutes: TASK_STUCK_MINUTES });
       expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["strategist", 0], ["copywriter", 1], ["social", 1], ["designer", 1], ["product", 0]]);
-      expect(data.byRole[1].credits).toBeGreaterThan(0);
+      // Read from the AI call records: each call says which role it was for, and what kind of work it was.
+      expect(data.roleDays).toBe(30);
+      const copywriter = data.byRole[1];
+      const calls = await t.prisma.aiCall.findMany({ where: { role: "copywriter" } });
+      expect(calls.length).toBeGreaterThan(0);
+      expect(copywriter).toMatchObject({ team: "marketing", calls: calls.length, credits: calls.reduce((sum, call) => sum + call.credits, 0), chatCredits: 0, planCredits: 0, talkCredits: 0 });
+      expect(copywriter.taskCredits).toBe(copywriter.credits);
+      expect(copywriter.credits).toBeGreaterThan(0);
+      // A task's pictures are its role's too; no call of a task is left without a role.
+      expect(await t.prisma.aiCall.count({ where: { action: { in: ["team.task", "team.design"] }, role: null } })).toBe(0);
+      expect(await t.prisma.aiCall.count({ where: { role: "designer" } })).toBeGreaterThan(0);
+      // Work older than the period is not counted.
+      await t.prisma.aiCall.updateMany({ where: { role: "copywriter" }, data: { createdAt: new Date(t.clock.now().getTime() - 31 * 24 * 60 * 60 * 1000) } });
+      expect((await admin.get("/v1/admin/team-tasks").expect(200)).body.data.byRole[1]).toMatchObject({ calls: 0, credits: 0 });
       expect(data.attention).toEqual([expect.objectContaining({ id: a.ids[0], status: "failed", error: "failed", stuck: false, role: "designer", workspaceId: a.workspaceId, accountId: a.accountId })]);
       expect(JSON.stringify(data)).not.toContain("secret");
 

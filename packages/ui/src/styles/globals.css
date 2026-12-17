@@ -66,6 +66,11 @@
   --color-skeleton: var(--orvia-skeleton);
   --color-nav-active: var(--orvia-nav-active-bg);
   --color-nav-active-foreground: var(--orvia-nav-active-fg);
+  --color-chart-1: var(--orvia-chart-1);
+  --color-chart-2: var(--orvia-chart-2);
+  --color-chart-3: var(--orvia-chart-3);
+  --color-chart-4: var(--orvia-chart-4);
+  --color-chart-5: var(--orvia-chart-5);
 
   --font-sans: var(--font-body-face);
   --font-display: var(--font-display-face);

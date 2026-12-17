@@ -26,6 +26,7 @@ import {
   type PackageContent,
   pricingTextProblems,
   sortPrices,
+  storedLimits,
   type StoredLimit,
   type StoredLimits,
   toStoredLimit,
@@ -53,7 +54,7 @@ function contentOf(version: VersionRow, card: unknown): PackageContent {
   return {
     name: version.name as LocalizedText,
     description: version.description as LocalizedText,
-    limits: version.limits as StoredLimits,
+    limits: storedLimits(version.limits),
     rollover: { enabled: version.rolloverEnabled, cap: version.rolloverCap },
     prices: sortPrices(version.prices.map(({ region, period, amount }) => ({ region, period, amount }))),
     card: card as PackageCard,

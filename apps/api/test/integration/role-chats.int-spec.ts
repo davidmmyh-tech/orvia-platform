@@ -83,6 +83,8 @@ describe("Working with one role alone (integration)", () => {
       const calls = await t.prisma.aiCall.findMany({ where: { action: "team.talk" }, orderBy: { createdAt: "asc" } });
       expect(calls).toHaveLength(2);
       expect(calls.every((call) => call.workspaceId === a.workspaceId)).toBe(true);
+      // Each talk is recorded as the work of the role talked to.
+      expect(calls.map((call) => call.role)).toEqual(["social", "social"]);
       // An answer that ends by asking the person to choose gives the options apart from its text.
       const chat = await t.prisma.roleChat.findFirstOrThrow();
       await t.prisma.roleChatMessage.create({ data: { chatId: chat.id, role: "assistant", content: "Which first?\n>> Reels\n>> Stories", credits: 1, createdAt: new Date(t.clock.now().getTime() + 5_000) } });
@@ -122,6 +124,28 @@ describe("Working with one role alone (integration)", () => {
       await a.browser.delete(`/v1/workspaces/${a.workspaceId}/campaigns/${a.campaignId}`).expect(204);
       expect(await t.prisma.roleChat.count()).toBe(1);
       expect(await t.prisma.roleChatMessage.count()).toBe(2);
+    });
+
+    it("the role that leads the campaign chats has no second conversation about a campaign: that is the campaign's own chat", async () => {
+      const a = await setUp();
+      const other = await setUp("owner-2@example.test");
+      const before = await balance(a.accountId);
+      const refused = await a.browser.post(`${a.role("strategist")}/chat`, { content: "What should we plan?", campaignId: a.campaignId }).expect(409);
+      expect(refused.body.errorCode).toBe("talk_in_campaign_chat");
+      expect((await a.browser.get(`${a.role("strategist")}/chat?campaignId=${a.campaignId}`).expect(409)).body.errorCode).toBe("talk_in_campaign_chat");
+      // Nothing was asked of the model, charged or saved.
+      expect(await balance(a.accountId)).toBe(before);
+      expect(await t.prisma.aiCall.count()).toBe(0);
+      expect(await t.prisma.roleChat.count()).toBe(0);
+      // Another workspace's campaign is still only "not found".
+      await a.browser.post(`${a.role("strategist")}/chat`, { content: "Hello", campaignId: other.campaignId }).expect(404);
+      await a.browser.get(`${a.role("strategist")}/chat?campaignId=${other.campaignId}`).expect(404);
+
+      // About nothing in particular it talks like any role, and the call is its own.
+      const general = answerOf((await a.browser.post(`${a.role("strategist")}/chat`, { content: "Where do we start?" }).expect(200)).text).done;
+      expect(general.reply.content).toBe("Test reply: Where do we start?");
+      expect(await t.prisma.aiCall.findFirstOrThrow()).toMatchObject({ action: "team.talk", role: "strategist" });
+      expect(await t.prisma.roleChat.findFirstOrThrow()).toMatchObject({ role: "strategist", scope: "general", campaignId: null });
     });
 
     it("refuses an unprepared workspace, another workspace's campaign and a bad message, and saves nothing", async () => {

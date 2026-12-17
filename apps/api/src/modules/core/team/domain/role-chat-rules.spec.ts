@@ -18,6 +18,11 @@ describe("role chat rules", () => {
     expect(talkSystemTurn("social", "b", "n").content).toContain("Never say that something was published");
   });
 
+  it("tells the role that leads the campaign chats that this talk is about no campaign, and tells no other role so", () => {
+    expect(talkSystemTurn("strategist", "b", "n").content).toContain("You also lead each campaign's own chat");
+    for (const role of ["copywriter", "social", "designer", "product"] as const) expect(talkSystemTurn(role, "b", "n").content).not.toContain("You also lead each campaign's own chat");
+  });
+
   it("is the same turn for the same role and brief, so it can be cached", () => {
     expect(talkSystemTurn("copywriter", "b", "n")).toEqual(talkSystemTurn("copywriter", "b", "n"));
   });

@@ -35,6 +35,7 @@ export class RolesController {
   @ApiQuery({ name: "campaignId", required: false, schema: { type: "string", format: "uuid" }, description: "The campaign the conversation is about. Left out: the general conversation." })
   @ApiOperation({ operationId: "roleChat_get", summary: "The conversation with a role", description: "One conversation per role and subject (general, or a campaign), shared by everyone in the workspace. Empty until someone asks." })
   @ApiDataResponse(RoleChatDto)
+  @ApiConflictResponse({ type: ErrorResponse, description: "`talk_in_campaign_chat`: about a campaign, with the role that leads its chat. The conversation is the campaign's own chat." })
   async chat(@CurrentMember() caller: Membership, @Param("roleId") roleId: string, @Query("campaignId", new ParseUUIDPipe({ optional: true })) campaignId?: string): Promise<RoleChatDto> {
     await this.team.assertOpen();
     return this.chats.get(caller.workspaceId!, roleIdOf(roleId), campaignId ?? null);
@@ -55,7 +56,7 @@ export class RolesController {
     description: "The stream. Each event's data is JSON.",
     content: { "text/event-stream": { schema: { oneOf: [{ $ref: getSchemaPath(ChatTextEventDto) }, { $ref: getSchemaPath(RoleChatExchangeDto) }, { $ref: getSchemaPath(RoleChatFailedEventDto) }] } } },
   })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`brief_incomplete` (the workspace is not prepared), `chat_reply_running` (one answer at a time per conversation)." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`brief_incomplete` (the workspace is not prepared), `talk_in_campaign_chat` (about a campaign, to the role that leads its chat: the conversation is the campaign's own chat), `chat_reply_running` (one answer at a time per conversation)." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`ai_unavailable`: no AI provider is configured, or staff have not set the AI prices." })
   async ask(@CurrentMember() caller: Membership, @Param("roleId") roleId: string, @Body() body: AskRoleDto, @Res() res: Response): Promise<void> {
     await this.team.assertOpen();

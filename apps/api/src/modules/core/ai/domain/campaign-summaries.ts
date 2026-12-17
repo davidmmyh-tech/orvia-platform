@@ -6,7 +6,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
-import { chatWindow, cutToWords, SUMMARY_MAX_TOKENS, SUMMARY_MAX_WORDS, summaryTurns, unsummarised } from "./campaign-rules";
+import { CHAT_ROLE, chatWindow, cutToWords, SUMMARY_ACTION, SUMMARY_MAX_TOKENS, SUMMARY_MAX_WORDS, summaryTurns, unsummarised } from "./campaign-rules";
 
 /** One summary at a time per campaign; the lock outlives the longest one. */
 const LOCK_MS = 5 * 60 * 1000;
@@ -39,7 +39,7 @@ export class CampaignSummaries {
       if (!campaign?.conversation) return;
       const pending = unsummarised(chatWindow(campaign.conversation.messages).before, campaign.summarizedThroughId);
       if (pending.length === 0) return;
-      const started = await this.runner.start({ accountId, workspaceId, action: "chat.summary", turns: summaryTurns(campaign.goal, campaign.summary, pending), maxOutputTokens: SUMMARY_MAX_TOKENS });
+      const started = await this.runner.start({ accountId, workspaceId, action: SUMMARY_ACTION, role: CHAT_ROLE, turns: summaryTurns(campaign.goal, campaign.summary, pending), maxOutputTokens: SUMMARY_MAX_TOKENS });
       // Not stopped with the reply's connection: the person may have left, and the summary is still owed.
       const outcome = await started.run(new AbortController().signal, () => undefined);
       const written = outcome.status === "complete" && outcome.text.trim() !== "";

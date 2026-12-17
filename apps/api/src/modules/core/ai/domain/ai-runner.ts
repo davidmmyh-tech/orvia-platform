@@ -56,6 +56,8 @@ export interface AiAction {
   workspaceId?: string;
   /** For the ledger and logs, for example `chat.reply`. */
   action: string;
+  /** The role of the team the call is for, kept on its record (team-roles.md, The registry). Left out: work that is no role's. */
+  role?: string;
   turns: TextTurn[];
   /** Always set: it is what the hold covers. */
   maxOutputTokens: number;
@@ -218,6 +220,7 @@ export class AiRunner {
         data: {
           taskId: extra.taskId,
           action: input.action,
+          role: input.role ?? null,
           accountId: input.accountId,
           workspaceId: input.workspaceId ?? null,
           provider: outcome.provider,

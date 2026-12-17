@@ -16,6 +16,8 @@ const n = (value: number) => value.toLocaleString("en");
 const time = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 const ROLE_NAMES: Record<RoleId, string> = { strategist: "Strategist", copywriter: "Copywriter", social: "Social manager", designer: "Designer", product: "Product designer" };
+/** A role's name. One the API answers before this page has a name for it is shown by its id, never as an empty place. */
+const roleName = (role: string): string => (ROLE_NAMES as Record<string, string | undefined>)[role] ?? role;
 const STATUS: Record<TaskStatus, string> = {
   queued: "Queued",
   waiting: "Waiting",
@@ -44,8 +46,8 @@ function State({ task }: { task: TeamTask }) {
 }
 
 /**
- * The team's tasks, for staff (plan-and-tasks.md): how many are in each status, what each role's
- * tasks used, and the failed, stuck and paused tasks with a way to run one again or cancel it.
+ * The team's tasks, for staff (plan-and-tasks.md): how many are in each status, each role's work
+ * and what it used (team-roles.md, The registry), and the failed, stuck and paused tasks with a way to run one again or cancel it.
  * Never a task's text. UI only; see useTeamTasks.
  */
 export function TeamTasks({ accountLink }: { accountLink: (accountId: string) => ReactNode }) {
@@ -90,21 +92,35 @@ export function TeamTasks({ accountLink }: { accountLink: (accountId: string) =>
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-semibold">By role</h3>
+              <h3 className="font-semibold">By role, {data.roleDays} days</h3>
+              <p className="text-[13px] text-muted-foreground">
+                Every AI call is recorded with the role it was for, so work that is not a task is counted: the Strategist leads each campaign's chat and writes its plan. Credits are split by the
+                kind of work.
+              </p>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Role</TableHead>
-                    <TableHead>Tasks</TableHead>
+                    <TableHead>Tasks given</TableHead>
+                    <TableHead>AI calls</TableHead>
                     <TableHead>Credits used</TableHead>
+                    <TableHead>In chat</TableHead>
+                    <TableHead>On plans</TableHead>
+                    <TableHead>In talks</TableHead>
+                    <TableHead>On tasks</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.byRole.map((row) => (
                     <TableRow key={row.role}>
-                      <TableRowHeader>{ROLE_NAMES[row.role]}</TableRowHeader>
+                      <TableRowHeader>{roleName(row.role)}</TableRowHeader>
                       <TableCell>{n(row.tasks)}</TableCell>
-                      <TableCell>{n(row.credits)}</TableCell>
+                      <TableCell>{n(row.calls)}</TableCell>
+                      <TableCell className="font-semibold">{n(row.credits)}</TableCell>
+                      <TableCell>{n(row.chatCredits)}</TableCell>
+                      <TableCell>{n(row.planCredits)}</TableCell>
+                      <TableCell>{n(row.talkCredits)}</TableCell>
+                      <TableCell>{n(row.taskCredits)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -141,14 +157,14 @@ export function TeamTasks({ accountLink }: { accountLink: (accountId: string) =>
                 <TableBody>
                   {data.attention.length === 0 && <TableEmpty colSpan={7} title="No task is failed, stuck or paused." />}
                   {data.attention.map((task) => {
-                    const name = `${ROLE_NAMES[task.role]} task of ${task.workspaceName}`;
+                    const name = `${roleName(task.role)} task of ${task.workspaceName}`;
                     return (
                       <TableRow key={task.id}>
                         <TableRowHeader>
                           <span className="block">{task.workspaceName}</span>
                           {accountLink(task.accountId)}
                         </TableRowHeader>
-                        <TableCell>{ROLE_NAMES[task.role]}</TableCell>
+                        <TableCell>{roleName(task.role)}</TableCell>
                         <TableCell>
                           <State task={task} />
                         </TableCell>
@@ -182,7 +198,7 @@ export function TeamTasks({ accountLink }: { accountLink: (accountId: string) =>
             <DialogHeader>
               <DialogTitle>Cancel this task?</DialogTitle>
               <DialogDescription>
-                {cancelling && `The ${ROLE_NAMES[cancelling.role]} task of ${cancelling.workspaceName} is cancelled, and so are the tasks waiting for it. `}
+                {cancelling && `The ${roleName(cancelling.role)} task of ${cancelling.workspaceName} is cancelled, and so are the tasks waiting for it. `}
                 It cannot be started again. Credits it already used are not given back.
               </DialogDescription>
             </DialogHeader>

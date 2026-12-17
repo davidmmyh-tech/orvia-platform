@@ -32,7 +32,7 @@ const reply = message({
   credits: 3,
 });
 
-const open: ChatAccess = { replies: "open", briefReady: true, pictures: false, maxPictures: 4 };
+const open: ChatAccess = { replies: "open", lead: "strategist", briefReady: true, pictures: false, maxPictures: 4 };
 const withPictures: ChatAccess = { ...open, pictures: true };
 const empty = () => ok({ conversation, messages: [] });
 
@@ -148,6 +148,18 @@ describe("ChatPage", () => {
     await page();
     expect(await screen.findByText("ideas")).toBeInTheDocument();
     expect(screen.getByText("Credits used: 3")).toBeInTheDocument();
+    // The replies are the role's that leads the chat, as the API names it.
+    expect(screen.getByText("Strategist")).toBeInTheDocument();
+    expect(screen.queryByText("Your team")).not.toBeInTheDocument();
+  });
+
+  it("the replies are your team's until the API has said who leads the chat", async () => {
+    mockApi({
+      [`GET ${base}/c1`]: () => ok({ conversation, messages: [message({}), reply] }),
+    });
+    await page({ ...open, lead: undefined });
+    expect(await screen.findByText("Your team")).toBeInTheDocument();
+    expect(screen.queryByText("Strategist")).not.toBeInTheDocument();
   });
 
   it("a reply that asks for a choice offers its answers; picking one sends it, and what was being typed stays", async () => {

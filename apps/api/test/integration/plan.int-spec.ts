@@ -81,7 +81,7 @@ describe("A campaign's plan (integration)", () => {
       expect(await state(a.browser, a.campaign)).toBe("draft");
 
       // One AI action, charged to the account and counted on the campaign.
-      expect(await t.prisma.aiCall.findMany({ select: { action: true, status: true, workspaceId: true } })).toEqual([{ action: "team.plan", status: "complete", workspaceId: a.workspaceId }]);
+      expect(await t.prisma.aiCall.findMany({ select: { action: true, role: true, status: true, workspaceId: true } })).toEqual([{ action: "team.plan", role: "strategist", status: "complete", workspaceId: a.workspaceId }]);
       expect(await balance(a.accountId)).toBe(100 - plan.credits);
       expect((await a.browser.get(a.campaign).expect(200)).body.data.creditsUsed).toBe(plan.credits);
 

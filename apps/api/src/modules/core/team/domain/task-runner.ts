@@ -177,7 +177,7 @@ export class TaskRunner {
     // A role that no longer exists in code.
     if (!isRoleId(role)) throw new TaskStop("failed");
     // Files made are kept under the person who approved the plan, or who asked directly.
-    const who = { accountId, workspaceId, userId: task.plan?.approvedById ?? task.askedById };
+    const who = { accountId, workspaceId, userId: task.plan?.approvedById ?? task.askedById, role: task.role };
     const charge = async (credits: number) => {
       spent.credits += credits;
       if (campaignId) await this.campaigns.charged(campaignId, credits);
@@ -202,6 +202,7 @@ export class TaskRunner {
       accountId,
       workspaceId,
       action: TASK_ACTION,
+      role,
       turns: [taskSystemTurn(role, brief), taskRequest({ goal: context?.goal ?? null, summary: context?.summary ?? "", photo: photos !== null, what: task.what, products: products.filter((product) => task.productIds.includes(product.id)).map((product) => product.name), startFrom: startFrom?.text ?? null, posts, redo })],
       maxOutputTokens: ROLES[role].maxOutputTokens,
       cache: "1h",

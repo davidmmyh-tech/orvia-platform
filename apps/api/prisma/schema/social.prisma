@@ -29,11 +29,213 @@ model SocialAccount {
   connectedById String?         @map("connected_by_id") @db.Uuid
   connectedAt DateTime          @map("connected_at")
   updatedAt   DateTime          @map("updated_at")
+  /// Bringing in the channel's past (docs/features/social-analytics.md, States).
+  historyState     SocialHistoryState @default(waiting) @map("history_state")
+  /// Tries of the current history, and not before this for the next one.
+  historyAttempts  Int       @default(0) @map("history_attempts")
+  historyRetryAt   DateTime? @map("history_retry_at")
+  historyStartedAt DateTime? @map("history_started_at")
+  historyEndedAt   DateTime? @map("history_ended_at")
+  /// The provider's id for the fetch of past posts under way.
+  historyImportRef String?   @map("history_import_ref")
+  /// When the channel's days and posts were last read, and when they are next: null is now.
+  numbersReadAt    DateTime? @map("numbers_read_at")
+  numbersDueAt     DateTime? @map("numbers_due_at")
+  /// Reads that failed in a row; 0 after one that worked.
+  numbersFailures  Int       @default(0) @map("numbers_failures")
+  /// The audience: when it was last read, what came of it, and when it is next read (null is now).
+  audienceReadAt   DateTime? @map("audience_read_at")
+  audienceState    SocialAudienceState? @map("audience_state")
+  audienceDueAt    DateTime? @map("audience_due_at")
 
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   connectedBy User?     @relation(fields: [connectedById], references: [id], onDelete: SetNull)
+  channelPosts ChannelPost[]
+  channelDays  ChannelDay[]
+  readings     ChannelReading[]
+  audience     ChannelAudience[]
 
   @@unique([workspaceId, channel])
   @@index([provider, accountRef])
+  @@index([numbersDueAt])
   @@map("social_accounts")
+}
+
+// ---- Social analytics (docs/features/social-analytics.md) ----
+
+enum SocialHistoryState {
+  /// Connected, its past not asked for yet (or to be asked for again).
+  waiting
+  /// The provider is fetching its past posts.
+  importing
+  ready
+  /// Three tries did not bring it in: a person or staff asks again.
+  failed
+
+  @@map("social_history_state")
+}
+
+/// What reading a channel's audience came to.
+enum SocialAudienceState {
+  given
+  /// The channel has nothing to say yet (too few followers).
+  empty
+  /// The channel never gives one for this kind of account.
+  not_given
+
+  @@map("social_audience_state")
+}
+
+enum ChannelPostKind {
+  picture
+  video
+  carousel
+  text
+
+  @@map("channel_post_kind")
+}
+
+enum AudienceKind {
+  age
+  gender
+  country
+  city
+
+  @@map("audience_kind")
+}
+
+/// A post as it stands on a channel: one we published (`postId`), or one made elsewhere and brought
+/// in. Its numbers are the latest read; a number the channel does not give is null, never 0. Goes
+/// with its account. Its text is never logged.
+model ChannelPost {
+  id          String      @id @default(uuid()) @db.Uuid
+  workspaceId String      @map("workspace_id") @db.Uuid
+  accountId   String      @map("account_id") @db.Uuid
+  channel     PostChannel
+  /// The provider's id for it.
+  providerRef String      @map("provider_ref")
+  /// The channel's own id for it: what its comments are read by.
+  channelPostId String?   @map("channel_post_id")
+  /// Our post, when we published it. Null for one made elsewhere, and once ours is removed.
+  postId      String?     @unique @map("post_id") @db.Uuid
+  url         String?
+  publishedAt DateTime    @map("published_at")
+  text        String?
+  kind        ChannelPostKind
+  /// A brought-in post's picture (a video's cover), copied to our storage. Our own post's picture is its post's.
+  fileId      String?     @map("file_id") @db.Uuid
+  /// Tries to copy the picture that failed: after PICTURE_TRIES it is left without one.
+  pictureTries Int        @default(0) @map("picture_tries")
+  impressions Int?
+  reach       Int?
+  views       Int?
+  likes       Int?
+  comments    Int?
+  shares      Int?
+  saves       Int?
+  clicks      Int?
+  averageWatchSeconds Float? @map("average_watch_seconds")
+  /// 0 to 1.
+  completionRate      Float? @map("completion_rate")
+  /// When the provider last read these numbers from the channel.
+  readAt      DateTime?   @map("read_at")
+  createdAt   DateTime    @map("created_at")
+  updatedAt   DateTime    @map("updated_at")
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account   SocialAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  post      Post?          @relation(fields: [postId], references: [id], onDelete: SetNull)
+  file      WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  days      ChannelPostDay[]
+
+  @@unique([accountId, providerRef])
+  @@index([accountId, channelPostId])
+  @@index([workspaceId, publishedAt])
+  @@map("channel_posts")
+}
+
+/// A post's numbers as they stood at the end of one day (UTC). Written only for a day on which they changed.
+model ChannelPostDay {
+  channelPostId String   @map("channel_post_id") @db.Uuid
+  day           DateTime @db.Date
+  impressions Int?
+  reach       Int?
+  views       Int?
+  likes       Int?
+  comments    Int?
+  shares      Int?
+  saves       Int?
+  clicks      Int?
+
+  post ChannelPost @relation(fields: [channelPostId], references: [id], onDelete: Cascade)
+
+  @@id([channelPostId, day])
+  @@index([day])
+  @@map("channel_post_days")
+}
+
+/// One day (UTC) of a channel: its followers at the end of it, what it received that day, and the
+/// posts published. A day older than three days is never written again.
+model ChannelDay {
+  accountId   String      @map("account_id") @db.Uuid
+  day         DateTime    @db.Date
+  workspaceId String      @map("workspace_id") @db.Uuid
+  channel     PostChannel
+  followers   Int?
+  impressions Int?
+  reach       Int?
+  views       Int?
+  likes       Int?
+  comments    Int?
+  shares      Int?
+  saves       Int?
+  clicks      Int?
+  posts       Int?
+
+  account   SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, day])
+  @@index([workspaceId, day])
+  @@index([day])
+  @@map("channel_days")
+}
+
+/// Today's numbers of a channel as one read found them: what the Today view draws. Removed after 8 days.
+model ChannelReading {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  at        DateTime
+  followers Int?
+  impressions Int?
+  reach       Int?
+  views       Int?
+  likes       Int?
+  comments    Int?
+  shares      Int?
+  saves       Int?
+  clicks      Int?
+
+  account SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, at])
+  @@index([at])
+  @@map("channel_readings")
+}
+
+/// One share of a channel's audience in one reading (one a week). A share of a crowd, never a person.
+model ChannelAudience {
+  accountId String       @map("account_id") @db.Uuid
+  readOn    DateTime     @map("read_on") @db.Date
+  kind      AudienceKind
+  /// The channel's own value: `25-34`, `female`, a country code, a city's name.
+  segment   String
+  /// 0 to 1.
+  share     Float
+
+  account SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, readOn, kind, segment])
+  @@index([readOn])
+  @@map("channel_audience")
 }

@@ -254,6 +254,8 @@ model Post {
   campaign  Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   task      CampaignTask?  @relation(fields: [taskId], references: [id], onDelete: SetNull)
   file      WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  /// How it stands on its channel, once it went out (docs/features/social-analytics.md).
+  channelPost ChannelPost?
 
   @@unique([taskId, position])
   @@index([workspaceId, scheduledAt])

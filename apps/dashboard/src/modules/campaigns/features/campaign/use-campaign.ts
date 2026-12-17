@@ -29,6 +29,7 @@ export function useCampaign(workspaceId: string, campaignId: string) {
     notFound: campaign.error instanceof ApiError && campaign.error.status === 404,
     access: {
       replies: list.data?.replies,
+      lead: list.data?.lead,
       briefReady: list.data?.briefReady ?? false,
       pictures: list.data?.pictures ?? false,
       maxPictures: list.data?.maxPictures ?? 0,

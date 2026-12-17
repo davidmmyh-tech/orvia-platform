@@ -11,10 +11,17 @@ import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "
 import { useT } from "@/lib/i18n";
 import { RoleTasks, useRoleTasksText } from "../../shared/role-tasks";
 import { teamQuery } from "../../shared/team-queries";
-import type { TeamRole } from "../../shared/team.service";
+import type { RoleId, TeamRole } from "../../shared/team.service";
+import { can } from "../../shared/use-team-role";
 import type { RoomColors } from "./room-scene";
 import { RoleTalkDialog } from "./role-talk.dialog";
 import { RoleWorkDialog } from "./role-work.dialog";
+
+/**
+ * The pages this app has for a role that is asked for work directly (`direct_work`). Which roles
+ * are asked that way is the API's to say; which of them has a page here is this app's.
+ */
+const STUDIOS: Partial<Record<RoleId, "/w/$workspaceId/team/product">> = { product: "/w/$workspaceId/team/product" };
 
 /** Three.js is large: it is fetched only when the room is opened. */
 const RoomScene = lazy(() => import("./room-scene"));
@@ -99,6 +106,8 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
 
   const { roles } = team.data;
   const chosen = doing ? (roles.find((role) => role.id === doing.roleId) ?? null) : null;
+  /** The page where the chosen role is asked for work directly, when it is asked that way and has one. */
+  const studio = chosen && can(chosen, "direct_work") ? STUDIOS[chosen.id] : undefined;
   const choose = (roleId: string) => setDoing({ roleId: roleId as TeamRole["id"], what: "choose" });
   const shown = roles.map((role) => {
     const name = t(`roles.${role.id}.name`);
@@ -169,19 +178,21 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
               <RoleTasks tasks={chosen.tasks} />
             </DialogHeader>
             <div className="grid gap-2">
-              {chosen.id === "product" ? (
+              {studio ? (
                 <Button asChild size="lg" className="justify-start">
-                  <Link to="/w/$workspaceId/team/product" params={{ workspaceId }}>
+                  <Link to={studio} params={{ workspaceId }}>
                     <Box aria-hidden />
                     {t(chosen.tasks.inReview > 0 ? "team.product.studio.review" : "team.product.studio.open")}
                   </Link>
                 </Button>
               ) : null}
-              <Button size="lg" variant={chosen.id === "product" ? "outline" : "default"} className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
-                <MessageCircle aria-hidden />
-                {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
-              </Button>
-              {chosen.id !== "product" && (
+              {can(chosen, "talk") && (
+                <Button size="lg" variant={studio ? "outline" : "default"} className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
+                  <MessageCircle aria-hidden />
+                  {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
+                </Button>
+              )}
+              {!studio && (
                 <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
                   <FolderOpen aria-hidden />
                   {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
@@ -198,8 +209,8 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
         )}
       </Dialog>
 
-      {doing?.what === "talk" && <RoleTalkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
-      {doing?.what === "work" && <RoleWorkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} onClose={() => setDoing(null)} />}
+      {doing?.what === "talk" && <RoleTalkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} leadsChat={can(chosen ?? undefined, "lead_chat")} onClose={() => setDoing(null)} />}
+      {doing?.what === "work" && <RoleWorkDialog key={doing.roleId} workspaceId={workspaceId} roleId={doing.roleId} leadsChat={can(chosen ?? undefined, "lead_chat")} onClose={() => setDoing(null)} />}
     </section>
   );
 }

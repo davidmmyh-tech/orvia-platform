@@ -14,7 +14,7 @@ import { Files } from "@/modules/core/files/files.module";
 import { fitContext } from "./ai-cost-rules";
 import { AiRunner } from "./ai-runner";
 import { ChatEvent } from "./ai.events";
-import { campaignContext, chatSystemTurn, chatWindow } from "./campaign-rules";
+import { campaignContext, CHAT_ROLE, chatSystemTurn, chatWindow, REPLY_ACTION } from "./campaign-rules";
 import { CampaignSummaries } from "./campaign-summaries";
 import { OutputFeedbacks } from "./output-feedback";
 import { splitChoices } from "./reply-choices";
@@ -153,7 +153,7 @@ export class Chats {
       // The goal and the summary change, so they are a turn of their own and the system turn stays the same from call to call.
       const turns = [system!, campaignContext(campaign.goal, campaign.summary), ...kept];
       // People come back to a chat within the hour, so its system turn is worth keeping in the provider's cache.
-      const started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: "chat.reply", turns, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h", ...(images.length > 0 ? { images } : {}) });
+      const started = await this.runner.start({ accountId: caller.accountId, workspaceId, action: REPLY_ACTION, role: CHAT_ROLE, turns, maxOutputTokens: MAX_REPLY_TOKENS, cache: "1h", ...(images.length > 0 ? { images } : {}) });
       return {
         run: async (signal, onText) => {
           try {

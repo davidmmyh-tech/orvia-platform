@@ -29,6 +29,7 @@ export { aiRules } from "./retention";
 export { Chats } from "./domain/chats";
 export { CHOICES_NOTE, splitChoices } from "./domain/reply-choices";
 export { MAKES_NOTE } from "./domain/team-makes";
+export { CHAT_ACTIONS, CHAT_ROLE, REPLY_ACTION, SUMMARY_ACTION } from "./domain/campaign-rules";
 export { Campaigns } from "./domain/campaigns";
 export { FeedbackEvent } from "./domain/ai.events";
 

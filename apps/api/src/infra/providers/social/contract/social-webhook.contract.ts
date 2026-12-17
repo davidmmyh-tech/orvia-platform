@@ -9,7 +9,7 @@ export const TEST_SOCIAL_WEBHOOK_SECRET = `whsec_${Buffer.from("test-social-webh
 export const SOCIAL_WEBHOOK_TEST_NOW = Date.parse("2026-01-05T09:00:00.000Z");
 
 /** What a provider sends, in our words; the contract asks each adapter to write its own body. */
-export type SocialWebhookCase = { type: "published" | "failed"; post: SocialPost } | { type: "account_disconnected"; accountRef: string } | { type: "other" };
+export type SocialWebhookCase = { type: "published" | "failed"; post: SocialPost } | { type: "account_disconnected"; accountRef: string } | { type: "numbers_changed"; accountRef: string } | { type: "other" };
 
 export interface SocialWebhookContractSetup {
   /** The adapter, with TEST_SOCIAL_WEBHOOK_SECRET as its secret and SOCIAL_WEBHOOK_TEST_NOW as its clock. */
@@ -35,6 +35,11 @@ export function describeSocialWebhookContract(name: string, setup: () => SocialW
       const { provider, body } = setup();
       expect(provider.readWebhook(signed(body({ type: "account_disconnected", accountRef: "test-account-ref" })))).toEqual({ kind: "account_disconnected", eventId: "evt_test_1", accountRef: "test-account-ref" });
       expect(provider.readWebhook(signed(body({ type: "other" })))).toEqual({ kind: "ignored", eventId: "evt_test_1" });
+    });
+
+    it("reads an account whose numbers were read again", () => {
+      const { provider, body } = setup();
+      expect(provider.readWebhook(signed(body({ type: "numbers_changed", accountRef: "test-account-ref" })))).toEqual({ kind: "numbers_changed", eventId: "evt_test_1", accountRef: "test-account-ref" });
     });
 
     it("refuses a wrong secret, a changed body, missing headers and an old or future timestamp", () => {
