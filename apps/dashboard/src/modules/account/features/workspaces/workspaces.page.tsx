@@ -8,6 +8,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@orvia/ui/ui/table";
+import { Badge } from "@orvia/ui/ui/badge";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { Workspace } from "../../shared/account.service";
@@ -48,6 +49,11 @@ export function WorkspacesPage({ workspaces, add, actions }: Props) {
             <TableRow key={workspace.id}>
               <TableRowHeader>
                 <span className="font-semibold">{workspace.name}</span>
+                {workspace.locked && (
+                  <Badge variant="warn" className="ms-2">
+                    {t("account.workspaces.locked")}
+                  </Badge>
+                )}
               </TableRowHeader>
               <TableCell>
                 <TableActions>{actions(workspace)}</TableActions>
@@ -56,6 +62,9 @@ export function WorkspacesPage({ workspaces, add, actions }: Props) {
           ))}
         </TableBody>
       </Table>
+      {workspaces.some((workspace) => workspace.locked) && (
+        <p className="text-sm text-muted-foreground">{t("account.workspaces.lockedNote")}</p>
+      )}
       {workspaces.length === 1 && (
         <p className="text-sm text-muted-foreground">{t("account.delete.lastNote")}</p>
       )}

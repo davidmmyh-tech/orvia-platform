@@ -23,6 +23,7 @@ export const usageQuery = (accountId: string) =>
   });
 
 export { addOnsQuery } from "@/lib/add-ons-query";
+export { linesQuery } from "@/lib/lines-query";
 
 export const packagesQuery = queryOptions({
   queryKey: ["packages"],
@@ -41,13 +42,14 @@ export const receiptQuery = (accountId: string, paymentId: string) =>
     queryFn: ({ signal }) => getReceipt(accountId, paymentId, signal),
   });
 
-/** After a billing change: the subscription, payments, usage, add-ons, and `me` (it carries the plan). */
+/** After a billing change: the subscription, payments, usage, add-ons, lines, and `me` (it carries the plan). */
 export async function refreshBilling(accountId: string): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "subscription"] }),
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "payments"] }),
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "usage"] }),
     queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "add-ons"] }),
+    queryClient.invalidateQueries({ queryKey: ["accounts", accountId, "lines"] }),
     queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
   ]);
 }

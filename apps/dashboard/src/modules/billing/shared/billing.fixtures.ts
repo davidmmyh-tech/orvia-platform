@@ -81,6 +81,7 @@ export const payment = {
   periodStartsAt: "2026-01-05T09:00:00.000Z",
   periodEndsAt: "2026-02-05T09:00:00.000Z",
   addOn: null,
+  lines: [],
   refundOfId: null,
   refunded: 0,
   refundRequest: null,
@@ -136,13 +137,6 @@ export const addOns = (extra: object = {}) => ({
   offers: [
     { feature: "users", unitPrice: 9_900, currency: "EGP", packSize: null, unavailable: null },
     {
-      feature: "workspaces",
-      unitPrice: 19_900,
-      currency: "EGP",
-      packSize: null,
-      unavailable: null,
-    },
-    {
       feature: "aiCredits",
       unitPrice: null,
       currency: "EGP",
@@ -154,6 +148,17 @@ export const addOns = (extra: object = {}) => ({
   ...extra,
 });
 
+export const boughtPeople = {
+  id: "ao2",
+  feature: "users",
+  quantity: 2,
+  credits: null,
+  paymentId: "p2",
+  boughtAt: "2026-01-10T09:00:00.000Z",
+  removedAt: null,
+};
+
+/** A workspace bought once and for good, before extra workspaces became renewing lines: history only. */
 export const boughtWorkspaces = {
   id: "ao1",
   feature: "workspaces",
@@ -163,3 +168,77 @@ export const boughtWorkspaces = {
   boughtAt: "2026-01-10T09:00:00.000Z",
   removedAt: null,
 };
+
+export { meLines as lines } from "@/test/me-fixtures";
+
+/** A paid workspace slot, in use by the second shop. */
+export const slot = (extra: object = {}) => ({
+  id: "s1",
+  feature: "workspaces",
+  monthlyPrice: 9_900,
+  currency: "EGP",
+  paidUntil: "2026-02-01T09:00:00.000Z",
+  renews: true,
+  usedBy: "Second shop",
+  ...extra,
+});
+
+const count = (extra: object = {}) => ({ now: 0, free: 0, renewing: 0, freeRenewing: 0, ...extra });
+
+/** The next renewal: the plan and the second shop's slot, both workspaces staying. */
+export const renewal = (extra: object = {}) => ({
+  renewsAt: "2026-02-01T09:00:00.000Z",
+  period: "month_1",
+  planAmount: 34_900,
+  currency: "EGP",
+  total: 44_800,
+  lines: [
+    {
+      feature: "workspaces",
+      amount: 9_900,
+      monthlyPrice: 9_900,
+      days: null,
+      workspaceName: "Second shop",
+    },
+  ],
+  workspaces: [
+    {
+      id: "w1",
+      name: "Test Business 1",
+      keep: true,
+      stays: true,
+      websiteOn: false,
+      keepWebsite: true,
+      websiteStays: false,
+    },
+    {
+      id: "w2",
+      name: "Second shop",
+      keep: true,
+      stays: true,
+      websiteOn: false,
+      keepWebsite: true,
+      websiteStays: false,
+    },
+  ],
+  slots: { workspaces: count({ now: 1, renewing: 1 }), websites: count() },
+  ...extra,
+});
+
+/** What `subscriptions_quote` answers for the first package, a month: the plan alone, both workspaces covered. */
+export const quote = (extra: object = {}) => ({
+  period: "month_1",
+  planAmount: 34_900,
+  currency: "EGP",
+  total: 34_900,
+  lines: [],
+  linesOpen: true,
+  offers: [
+    { feature: "workspaces", monthlyPrice: 9_900, amount: 9_900, unavailable: null },
+    { feature: "websites", monthlyPrice: 4_900, amount: 4_900, unavailable: null },
+  ],
+  covered: { workspaces: 1, websites: 0 },
+  slotsToKeepAll: 0,
+  workspaces: [{ id: "w1", name: "Test Business 1", stays: true }],
+  ...extra,
+});

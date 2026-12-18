@@ -15,7 +15,7 @@ const me: Me = {
     recoveryRequestWaiting: false,
   },
   accounts: [meAccount()],
-  workspaces: [{ id: "w1", accountId: "a1", name: "Test Business 1" }],
+  workspaces: [{ id: "w1", accountId: "a1", name: "Test Business 1", locked: false }],
 };
 
 describe("ProfilePage", () => {

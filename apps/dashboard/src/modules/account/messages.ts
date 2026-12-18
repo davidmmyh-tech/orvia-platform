@@ -55,6 +55,9 @@ export const accountMessages = defineMessages("account", {
     "workspaces.description":
       "Each workspace is one business. You open every workspace; members open the ones you give them.",
     "workspaces.column.name": "Name",
+    "workspaces.locked": "Locked",
+    "workspaces.lockedNote":
+      "A locked workspace is beyond what your plan covers. Everything in it is kept and can still be read. The account's owner unlocks it under Billing.",
     "workspaces.column.actions": "Actions",
     "workspaces.name": "Name",
 
@@ -164,6 +167,9 @@ export const accountMessages = defineMessages("account", {
     "workspaces.description":
       "كل مساحة عمل نشاط تجاري واحد. أنت تفتح كل المساحات، والأعضاء يفتحون ما تمنحه لهم.",
     "workspaces.column.name": "الاسم",
+    "workspaces.locked": "مقفلة",
+    "workspaces.lockedNote":
+      "مساحة العمل المقفلة خارج ما تشمله خطتك. كل ما فيها محفوظ ويمكن قراءته. مالك الحساب يفتحها من صفحة الفوترة.",
     "workspaces.column.actions": "الإجراءات",
     "workspaces.name": "الاسم",
 

@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Button } from "@orvia/ui/ui/button";
 import { Card, CardContent } from "@orvia/ui/ui/card";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { AddOnFeature, Subscription } from "../../shared/billing.service";
 import { SubscriptionStatusBadge } from "../../shared/status-badge";
@@ -20,9 +21,12 @@ export function BillingPage({
   isOwner,
   buy = null,
   onBuyClosed,
+  lines = null,
 }: {
   accountId: string;
   isOwner: boolean;
+  /** The account's renewing lines (the lines feature), placed under the usage. */
+  lines?: ReactNode;
   /** Opens that add-on's dialog (`?buy`, from "Buy more"). */
   buy?: AddOnFeature | null;
   onBuyClosed?: () => void;
@@ -62,6 +66,7 @@ export function BillingPage({
         <NoPlan accountId={accountId} isOwner={isOwner} ended={subscription} />
       )}
       {usage.data && <UsageList usage={usage.data} />}
+      {lines}
       <AddOnsSection accountId={accountId} isOwner={isOwner} buy={buy} onBuyClosed={onBuyClosed} />
     </section>
   );

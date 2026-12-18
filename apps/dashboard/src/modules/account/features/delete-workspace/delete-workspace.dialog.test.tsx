@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
 import { DeleteWorkspaceDialog } from "./delete-workspace.dialog";
 
-const workspace = { id: "w2", accountId: "a1", name: "Test Business 2" };
+const workspace = { id: "w2", accountId: "a1", name: "Test Business 2", locked: false };
 
 describe("DeleteWorkspaceDialog", () => {
   afterEach(() => {

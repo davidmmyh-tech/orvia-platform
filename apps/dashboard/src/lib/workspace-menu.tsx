@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@orvia/ui/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronsUpDown, Plus, ShoppingCart } from "lucide-react";
+import { Check, ChevronsUpDown, Lock, Plus, ShoppingCart } from "lucide-react";
 import { useOnSale } from "./add-ons-query";
 import { addBlockedBy } from "./limits";
 import { Fragment } from "react";
@@ -106,6 +106,12 @@ export function WorkspaceMenu({ me, currentId }: { me: Me; currentId: string | n
                     >
                       <WorkspaceTile name={workspace.name} size="sm" />
                       <span className="truncate">{workspace.name}</span>
+                      {workspace.locked && (
+                        <Lock
+                          aria-label={t("nav.locked")}
+                          className="size-3.5 text-muted-foreground"
+                        />
+                      )}
                       {workspace.id === currentId && (
                         <Check aria-hidden className="ms-auto text-primary" />
                       )}

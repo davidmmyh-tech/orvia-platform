@@ -1,3 +1,4 @@
+import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, ok, renderWithRouter } from "@/test/render";
@@ -12,7 +13,37 @@ const receipt = {
 const refundSlot = <button type="button">Refund slot</button>;
 
 describe("ReceiptPage", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
+
+  /** A line bought inside a period (billing/renewing-lines.md): no package, one slot charged for the days left. */
+  const lineReceipt = {
+    ...receipt,
+    amount: 9_950,
+    packageName: null,
+    period: null,
+    periodStartsAt: null,
+    periodEndsAt: null,
+    lines: [
+      { feature: "workspaces", amount: 9_950, monthlyPrice: 19_900, days: 15, workspaceName: null },
+    ],
+  };
+
+  it("says what a line's payment paid for: the slot and the days", async () => {
+    mockApi({ "GET /v1/accounts/a1/payments/p1": () => ok(lineReceipt) });
+    await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);
+    expect(await screen.findByText("Extra workspace, days paid: 15")).toBeInTheDocument();
+  });
+
+  it("says it in Arabic", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    mockApi({ "GET /v1/accounts/a1/payments/p1": () => ok(lineReceipt) });
+    await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);
+    expect(await screen.findByText(/مساحة عمل إضافية، الأيام المدفوعة/)).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute("dir", "rtl");
+  });
 
   it("shows the receipt with the VAT note, the card and the test label, and offers a refund", async () => {
     mockApi({ "GET /v1/accounts/a1/payments/p1": () => ok(receipt) });

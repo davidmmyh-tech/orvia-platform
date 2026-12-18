@@ -1,7 +1,7 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { meAccount, meAddOns, meUsage } from "@/test/me-fixtures";
+import { meAccount, meAddOns, meLines, meUsage } from "@/test/me-fixtures";
 import { mockApi, ok, renderWithRouter } from "@/test/render";
 
 const sale = (forSale?: string[]) =>
@@ -34,8 +34,8 @@ const noPlan = meUsage({
     },
   ],
 });
-const gate = (account: ReturnType<typeof meAccount>) => (
-  <LimitGate account={account} feature="users">
+const gate = (account: ReturnType<typeof meAccount>, feature: "users" | "workspaces" = "users") => (
+  <LimitGate account={account} feature={feature}>
     <button type="button">Invite someone</button>
   </LimitGate>
 );
@@ -59,6 +59,27 @@ describe("LimitGate", () => {
       "/accounts/a1/billing?buy=users",
     );
     expect(screen.queryByRole("button", { name: "Invite someone" })).not.toBeInTheDocument();
+  });
+
+  it("at the workspace limit, Buy more opens the slot on the billing page when one is on sale", async () => {
+    mockApi({ "GET /v1/accounts/a1/lines": () => ok(meLines()) });
+    const full = meUsage({
+      features: [
+        {
+          feature: "workspaces",
+          limit: { unlimited: false, max: 2 },
+          used: 2,
+          overridden: false,
+          addOns: 0,
+          gifts: 0,
+        },
+      ],
+    });
+    await renderWithRouter(gate(meAccount({ usage: full }), "workspaces"), "/");
+    expect(await screen.findByRole("link", { name: "Buy more" })).toHaveAttribute(
+      "href",
+      "/accounts/a1/billing?buy=workspaces",
+    );
   });
 
   it("at the limit, disables Buy more for the owner while it is not on sale, and says why", async () => {

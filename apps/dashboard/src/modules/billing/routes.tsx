@@ -1,5 +1,6 @@
 import { createRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { signedInRoute, useMe } from "@/root-route";
+import { LinesSection } from "./features/lines/lines.section";
 import { BillingPage } from "./features/overview/billing.page";
 import { PaymentsPage } from "./features/payments/payments.page";
 import { PlansPage } from "./features/plans/plans.page";
@@ -32,22 +33,33 @@ function BillingRoute() {
   const { buy } = billingRoute.useSearch();
   const navigate = useNavigate({ from: billingRoute.fullPath });
   const me = useMe();
+  const isOwner = me.accounts.some((a) => a.id === accountId && a.role === "owner");
+  const closed = () => void navigate({ search: {}, replace: true });
   return (
     <BillingPage
       accountId={accountId}
-      isOwner={me.accounts.some((a) => a.id === accountId && a.role === "owner")}
-      buy={buy ?? null}
-      onBuyClosed={() => void navigate({ search: {}, replace: true })}
+      isOwner={isOwner}
+      buy={buy && buy !== "workspaces" ? buy : null}
+      onBuyClosed={closed}
+      lines={
+        <LinesSection
+          accountId={accountId}
+          isOwner={isOwner}
+          buy={buy === "workspaces"}
+          onBuyClosed={closed}
+        />
+      }
     />
   );
 }
 
-const BUYABLE = ["users", "workspaces", "aiCredits"] as const;
+/** What "Buy more" opens: a one-time add-on, or a workspace slot, a renewing line (billing/renewing-lines.md). */
+const BUYABLE = ["users", "aiCredits", "workspaces"] as const;
 
 const billingRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/accounts/$accountId/billing",
-  // ?buy opens that add-on's dialog: "Buy more" at a limit links here.
+  // ?buy opens that dialog: "Buy more" at a limit links here.
   validateSearch: (search: Record<string, unknown>): { buy?: (typeof BUYABLE)[number] } =>
     BUYABLE.includes(search.buy as never) ? { buy: search.buy as (typeof BUYABLE)[number] } : {},
   beforeLoad: membersOnly,

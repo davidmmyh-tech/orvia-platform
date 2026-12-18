@@ -1,6 +1,16 @@
 import { expect, test } from "./test";
-import { goFromMenu, signUpAndVerify, useArabic } from "./journeys";
+import type { Page } from "@playwright/test";
+import { goFromMenu, openWorkspaceMenu, signUpAndVerify, useArabic } from "./journeys";
 import { emailTo, uniqueEmail } from "./outbox";
+
+/** Subscribes to the test package from the billing page, the plan alone. */
+async function subscribe(page: Page): Promise<void> {
+  await goFromMenu(page, "Billing");
+  await page.getByRole("link", { name: "Choose a plan" }).click();
+  await page.getByRole("button", { name: "Subscribe" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Pay/ }).click();
+  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+}
 
 test.describe("subscriptions and payments (docs/features/billing/subscriptions-and-payments.md)", () => {
   test("an owner subscribes with a test payment, reads the receipt and asks for a refund", async ({
@@ -57,26 +67,24 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     await expect(page.getByRole("button", { name: "Add workspace" })).toBeHidden();
   });
 
-  test("at the limit the owner buys a workspace from Buy more, then can add a second (add-ons-and-credits.md)", async ({
+  test("at the limit the owner buys a workspace slot from Buy more, adds a second workspace, and stops paying for it at renewal (renewing-lines.md)", async ({
     page,
   }, testInfo) => {
     const owner = uniqueEmail(testInfo, "owner");
     await signUpAndVerify(page, owner, "Test Business 34");
-    await goFromMenu(page, "Billing");
-    await page.getByRole("link", { name: "Choose a plan" }).click();
-    await page.getByRole("button", { name: "Subscribe" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: /^Pay/ }).click();
-    await expect(page.getByText("Active", { exact: true })).toBeVisible();
+    await subscribe(page);
 
     await goFromMenu(page, "Workspaces");
     await page.getByRole("link", { name: "Buy more" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add workspaces to your plan" });
+    const dialog = page.getByRole("dialog", { name: "Add a workspace to your plan" });
     await expect(dialog.getByText("This is a test payment: no money is taken.")).toBeVisible();
+    await expect(dialog.getByText(/^Today you pay /)).toBeVisible();
     await dialog.getByRole("button", { name: /^Pay/ }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByText("Workspaces added: 1")).toBeVisible();
+    // A paid place with no workspace in it yet.
+    await expect(page.getByText("Not in use yet", { exact: true })).toBeVisible();
     await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
-    expect((await emailTo(owner, "add_on_bought")).to).toBe(owner);
+    expect((await emailTo(owner, "line_bought")).to).toBe(owner);
     await expect(page).toHaveURL(/\/billing$/);
 
     await goFromMenu(page, "Workspaces");
@@ -85,6 +93,91 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.getByText("Test Business 35").first()).toBeVisible();
+
+    // The bill names the workspace; the owner stops paying for it, and it is told when it locks.
+    await goFromMenu(page, "Billing");
+    await expect(page.getByRole("heading", { name: /^Renewing on / })).toBeVisible();
+    const keep = page.getByRole("switch", { name: "Test Business 35" });
+    await expect(keep).toBeChecked();
+    const saved = page.waitForResponse(
+      (response) => response.url().endsWith("/renewal-list") && response.ok(),
+    );
+    await keep.click();
+    await saved;
+    await expect(page.getByText(/^Locked on /)).toBeVisible();
+    await expect(page.getByText("Stops at renewal")).toBeVisible();
+  });
+
+  test("a plan that covers fewer workspaces than are in use locks the rest; the owner buys a slot and unlocks (renewing-lines.md)", async ({
+    page,
+  }, testInfo) => {
+    const owner = uniqueEmail(testInfo, "owner");
+    await signUpAndVerify(page, owner, "Test Business 36");
+    // On the trial: a second workspace, more than Test Starter covers.
+    await goFromMenu(page, "Workspaces");
+    await page.getByRole("button", { name: "Add workspace" }).click();
+    await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Test Business 37");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await goFromMenu(page, "Billing");
+    await page.getByRole("link", { name: "Choose a plan" }).click();
+    await page.getByRole("button", { name: "Subscribe" }).click();
+    const checkout = page.getByRole("dialog");
+    await expect(
+      checkout.getByText(
+        "You have 2 workspaces in use. This plan covers 1. Add 1 to keep them all.",
+      ),
+    ).toBeVisible();
+    await expect(checkout.getByText("Locked when you pay. Nothing is deleted.")).toBeVisible();
+    // The plan alone: the newer workspace is locked.
+    await checkout.getByRole("button", { name: /^Pay/ }).click();
+    await expect(page.getByText("Active", { exact: true })).toBeVisible();
+    const locked = page.getByRole("listitem").filter({ hasText: "Test Business 37" });
+    await expect(page.getByRole("heading", { name: "Locked workspaces" })).toBeVisible();
+    await expect(locked.getByRole("button", { name: "Unlock" })).toBeVisible();
+
+    // Its own pages say so, with the way back to billing.
+    await openWorkspaceMenu(page);
+    await page.getByRole("menuitem", { name: /Test Business 37/ }).click();
+    await expect(page.getByText(/^Test Business 37 is locked: /)).toBeVisible();
+    await page.getByRole("link", { name: "Open billing" }).click();
+
+    // No free place yet: unlocking is refused. A slot makes room.
+    await page.getByRole("button", { name: "Unlock" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByRole("button", { name: "Add a workspace" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a workspace to your plan" });
+    await dialog.getByRole("button", { name: /^Pay/ }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("Not in use yet", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Unlock" }).click();
+    await expect(page.getByRole("heading", { name: "Locked workspaces" })).toBeHidden();
+    await expect(page.getByText("2 of 2", { exact: true })).toBeVisible();
+  });
+
+  test("a first purchase with an extra workspace in the same payment keeps every workspace (renewing-lines.md)", async ({
+    page,
+  }, testInfo) => {
+    const owner = uniqueEmail(testInfo, "owner");
+    await signUpAndVerify(page, owner, "Test Business 38");
+    await goFromMenu(page, "Workspaces");
+    await page.getByRole("button", { name: "Add workspace" }).click();
+    await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Test Business 39");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await goFromMenu(page, "Billing");
+    await page.getByRole("link", { name: "Choose a plan" }).click();
+    await page.getByRole("button", { name: "Subscribe" }).click();
+    const checkout = page.getByRole("dialog");
+    await checkout.getByLabel("Extra workspaces").fill("1");
+    // The API's total: the plan (349) and one workspace for the month (199).
+    await checkout.getByRole("button", { name: /^Pay EGP\s548/ }).click();
+    await expect(page.getByText("Active", { exact: true })).toBeVisible();
+    await expect(page.getByText("2 of 2", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Locked workspaces" })).toBeHidden();
+    await expect(page.getByRole("heading", { name: /^Renewing on / })).toBeVisible();
   });
 
   test("in Arabic: subscribing and seeing the plan", async ({ page }, testInfo) => {

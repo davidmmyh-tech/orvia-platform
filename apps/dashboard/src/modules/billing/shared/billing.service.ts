@@ -18,7 +18,9 @@ export type AddOnPurchase = components["schemas"]["AddOnPurchaseDto"];
 export type LimitFeature = components["schemas"]["LimitFeature"];
 export type AddOnFeature = components["schemas"]["AddOnFeature"];
 /** What an add-on adds: a bought one, or a payment for one. */
-export type AddOnAmount = { feature: AddOnFeature; quantity: number; credits: number | null };
+/** What a bought add-on or its payment names: what is sold now, and a workspace bought once before lines (history). */
+export type BoughtAddOnFeature = components["schemas"]["BoughtAddOnFeature"];
+export type AddOnAmount = { feature: BoughtAddOnFeature; quantity: number; credits: number | null };
 
 const account = (accountId: string) => ({ params: { path: { accountId } } });
 
@@ -46,6 +48,73 @@ export async function buyAddOn(
   );
 }
 
+export type { Lines, LineFeature } from "@/lib/lines-query";
+export type LineOffer = components["schemas"]["LineOfferDto"];
+export type LineSlot = components["schemas"]["LineSlotDto"];
+export type LinePurchase = components["schemas"]["LinePurchaseDto"];
+export type Renewal = components["schemas"]["RenewalDto"];
+export type RenewalListBody = components["schemas"]["SetRenewalListDto"];
+export type SubscriptionQuote = components["schemas"]["SubscriptionQuoteDto"];
+export type SubscriptionChoice = components["schemas"]["SubscriptionChoiceDto"];
+type LinesAnswer = components["schemas"]["LinesDto"];
+
+/** Buys one more slot for the days left of the paid period. `purchaseKey` names this attempt: sending it again never charges twice. */
+export async function buyLine(
+  accountId: string,
+  body: { feature: components["schemas"]["LineFeature"]; purchaseKey: string },
+): Promise<LinePurchase> {
+  return unwrap(await api.POST("/v1/accounts/{accountId}/lines", { ...account(accountId), body }));
+}
+
+/** What renews: which workspaces stay, which keep their website, how many free slots. Answers the lines as they now stand. */
+export async function setRenewalList(
+  accountId: string,
+  body: RenewalListBody,
+): Promise<LinesAnswer> {
+  return unwrap(
+    await api.PUT("/v1/accounts/{accountId}/renewal-list", { ...account(accountId), body }),
+  );
+}
+
+export async function setWebsite(
+  accountId: string,
+  workspaceId: string,
+  on: boolean,
+): Promise<LinesAnswer> {
+  return unwrap(
+    await api.PUT("/v1/accounts/{accountId}/workspaces/{workspaceId}/website", {
+      params: { path: { accountId, workspaceId } },
+      body: { on },
+    }),
+  );
+}
+
+export async function unlockWorkspace(
+  accountId: string,
+  workspaceId: string,
+): Promise<LinesAnswer> {
+  return unwrap(
+    await api.POST("/v1/accounts/{accountId}/workspaces/{workspaceId}/unlock", {
+      params: { path: { accountId, workspaceId } },
+    }),
+  );
+}
+
+/** What a first purchase would charge and who keeps their place. Charges and changes nothing. */
+export async function quoteSubscription(
+  accountId: string,
+  body: SubscriptionChoice,
+  signal?: AbortSignal,
+): Promise<SubscriptionQuote> {
+  return unwrap(
+    await api.POST("/v1/accounts/{accountId}/subscription/quote", {
+      ...account(accountId),
+      body,
+      signal,
+    }),
+  );
+}
+
 /** The packages on sale and each region's VAT note: the same list the landing shows. */
 export async function listPackages(signal?: AbortSignal): Promise<PublicPackages> {
   return unwrap(await api.GET("/v1/packages", { signal }));
@@ -54,7 +123,7 @@ export async function listPackages(signal?: AbortSignal): Promise<PublicPackages
 /** `startKey` names this attempt: sending it again (a retry, a double click) never charges twice. */
 export async function startSubscription(
   accountId: string,
-  body: { packageId: string; period: BillingPeriod; startKey: string },
+  body: SubscriptionChoice & { startKey: string },
 ): Promise<Subscription> {
   return unwrap(
     await api.POST("/v1/accounts/{accountId}/subscription", { ...account(accountId), body }),

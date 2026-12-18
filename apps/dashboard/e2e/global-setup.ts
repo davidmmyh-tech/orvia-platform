@@ -26,9 +26,13 @@ INSERT INTO package_prices (version_id, region, period, amount, currency) VALUES
   ('00000000-0000-4000-8000-0000000000e2', 'global', 'month_1', 4900, 'USD');
 COMMIT;`;
 
-/** Add-on prices (billing/add-ons-and-credits.md): test amounts, one workspace or person each; packs of 100 credits. */
-const TEST_ADD_ONS = `INSERT INTO add_on_settings (id, prices, credit_pack_size, updated_at) VALUES ('product',
-  '{"users":{"egypt":9900,"global":300},"workspaces":{"egypt":19900,"global":600},"aiCredits":{"egypt":4900,"global":200}}', 100, now());`;
+/**
+ * Add-on prices (billing/add-ons-and-credits.md): test amounts, one person each; packs of 100 credits.
+ * And the monthly prices of the renewing lines (billing/renewing-lines.md): an extra workspace, a website.
+ */
+const TEST_ADD_ONS = `INSERT INTO add_on_settings (id, prices, credit_pack_size, line_prices, updated_at) VALUES ('product',
+  '{"users":{"egypt":9900,"global":300},"workspaces":{"egypt":null,"global":null},"aiCredits":{"egypt":4900,"global":200}}', 100,
+  '{"workspaces":{"egypt":19900,"global":600},"websites":{"egypt":9900,"global":300}}', now());`;
 
 /** AI prices (ai-and-chat.md, Cost): $1 per million tokens both ways, one credit covers $0.0001; a daily cap of $50, so the gate is open. */
 const TEST_AI = `INSERT INTO ai_settings (id, credit_micro_usd, daily_cap_micro_usd, updated_at) VALUES ('product', 100, 50000000, now());`;

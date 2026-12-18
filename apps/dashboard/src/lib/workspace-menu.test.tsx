@@ -1,8 +1,8 @@
 import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { meAccount, meUsage } from "@/test/me-fixtures";
-import { renderWithRouter } from "@/test/render";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { meAccount, meLines, meUsage } from "@/test/me-fixtures";
+import { mockApi, ok, renderWithRouter } from "@/test/render";
 import type { Me } from "./session";
 import { addTarget, WorkspaceMenu } from "./workspace-menu";
 
@@ -50,7 +50,21 @@ describe("addTarget", () => {
 });
 
 describe("WorkspaceMenu", () => {
-  afterEach(() => window.localStorage.clear());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+  });
+
+  it("marks a locked workspace", async () => {
+    const locked = me(
+      [account("a-own", "owner")],
+      [{ id: "w1", accountId: "a-own", name: "Test Business", locked: true } as never],
+    );
+    await renderWithRouter(<WorkspaceMenu me={locked} currentId="w1" />, "/w/w1");
+    open("Switch workspace");
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByLabelText("Locked")).toBeInTheDocument();
+  });
 
   it("shows the current workspace, lists every workspace by account, and offers to add one", async () => {
     const { router } = await renderWithRouter(<WorkspaceMenu me={both} currentId="w1" />, "/w/w1");
@@ -78,7 +92,7 @@ describe("WorkspaceMenu", () => {
     ).toBeInTheDocument();
   });
 
-  it("at the plan's workspace limit, offers the owner Buy more workspaces, and an admin nothing", async () => {
+  it("at the plan's workspace limit, the owner buys a slot when one is on sale; nobody else is offered an add", async () => {
     const full = meUsage({
       features: [
         {
@@ -100,6 +114,7 @@ describe("WorkspaceMenu", () => {
       ],
     });
     const workspaces = [{ id: "w1", accountId: "a-own", name: "Test Business" }];
+    mockApi({ "GET /v1/accounts/a-own/lines": () => ok(meLines()) });
     const { unmount } = await renderWithRouter(
       <WorkspaceMenu me={me([account("a-own", "owner", full)], workspaces)} currentId="w1" />,
       "/w/w1",
@@ -107,11 +122,26 @@ describe("WorkspaceMenu", () => {
     open("Switch workspace");
     await screen.findByRole("menu");
     expect(screen.queryByRole("menuitem", { name: "Add workspace" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Buy more workspaces" }));
-    expect(
-      await screen.findByText("page: /accounts/a-own/billing?buy=workspaces"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Buy more workspaces" })).toHaveAttribute(
+      "href",
+      "/accounts/a-own/billing?buy=workspaces",
+    );
     unmount();
+
+    // Not on sale: no way to buy is offered.
+    mockApi({ "GET /v1/accounts/a-own/lines": () => ok(meLines(false)) });
+    const notSold = await renderWithRouter(
+      <WorkspaceMenu me={me([account("a-own", "owner", full)], workspaces)} currentId="w1" />,
+      "/w/w1",
+    );
+    open("Switch workspace");
+    await screen.findByRole("menu");
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole("menuitem", { name: "Buy more workspaces" }),
+      ).not.toBeInTheDocument(),
+    );
+    notSold.unmount();
 
     await renderWithRouter(
       <WorkspaceMenu me={me([account("a-own", "admin", full)], workspaces)} currentId="w1" />,

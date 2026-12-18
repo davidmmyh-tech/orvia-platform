@@ -11,6 +11,8 @@ import type { Me } from "./session";
  * The add button (`children`) while the account can add one more `feature`. At its limit, the
  * owner gets "Buy more" (billing, with that add-on's dialog open), disabled with why while it is not
  * on sale; others a disabled button and why; with no plan, the owner gets "Choose a plan". UI only.
+ * A workspace is not an add-on any more (billing/renewing-lines.md): until the billing page sells
+ * its slot, the owner at that limit sees "not on sale".
  */
 export function LimitGate({
   account,

@@ -2,7 +2,13 @@ import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithRouter } from "@/test/render";
-import { addOns, boughtWorkspaces, state, usage } from "../../shared/billing.fixtures";
+import {
+  addOns,
+  boughtPeople,
+  boughtWorkspaces,
+  state,
+  usage,
+} from "../../shared/billing.fixtures";
 import { BillingPage } from "./billing.page";
 
 const path = "/accounts/a1/billing";
@@ -23,22 +29,23 @@ describe("Add-ons on the billing page", () => {
     mockApi(page());
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByRole("heading", { name: "Add to your plan" })).toBeInTheDocument();
-    expect(screen.getByText("More workspaces")).toBeInTheDocument();
-    expect(screen.getByText(/for each workspace, once/)).toBeInTheDocument();
+    expect(screen.getByText("More people")).toBeInTheDocument();
+    expect(screen.getByText(/for each person, once/)).toBeInTheDocument();
     expect(screen.queryByText("AI credit packs")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Add more" })).toHaveLength(2);
+    // An extra workspace is not an add-on: it is a renewing line (billing/renewing-lines.md).
+    expect(screen.queryByText("More workspaces")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add more" })).toHaveLength(1);
   });
 
-  it("the owner buys two workspaces: the total follows the quantity, and the page refreshes", async () => {
+  it("the owner buys room for two more people: the total follows the quantity, and the page refreshes", async () => {
     let bought = false;
     const requests = mockApi(
       page({
-        "GET /v1/accounts/a1/add-ons": () =>
-          ok(addOns(bought ? { bought: [boughtWorkspaces] } : {})),
+        "GET /v1/accounts/a1/add-ons": () => ok(addOns(bought ? { bought: [boughtPeople] } : {})),
         "POST /v1/accounts/a1/add-ons": () => {
           bought = true;
           return ok(
-            { status: "succeeded", paymentId: "p2", addOn: boughtWorkspaces, checkoutUrl: null },
+            { status: "succeeded", paymentId: "p2", addOn: boughtPeople, checkoutUrl: null },
             201,
           );
         },
@@ -47,33 +54,33 @@ describe("Add-ons on the billing page", () => {
       }),
     );
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
-    await screen.findByText("More workspaces");
-    fireEvent.click(screen.getAllByRole("button", { name: "Add more" })[1]!);
+    await screen.findByText("More people");
+    fireEvent.click(screen.getAllByRole("button", { name: "Add more" })[0]!);
     expect(
-      await screen.findByRole("heading", { name: "Add workspaces to your plan" }),
+      await screen.findByRole("heading", { name: "Add people to your plan" }),
     ).toBeInTheDocument();
     expect(screen.getByText("This is a test payment: no money is taken.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("How many workspaces"), { target: { value: "2" } });
-    fireEvent.click(await screen.findByRole("button", { name: /Pay EGP\s?398/ }));
+    fireEvent.change(screen.getByLabelText("How many people"), { target: { value: "2" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Pay EGP\s?198/ }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     const sent = await requests.find((r) => r.method === "POST")!.json();
     expect(sent).toMatchObject({
-      feature: "workspaces",
+      feature: "users",
       quantity: 2,
       purchaseKey: expect.any(String),
     });
-    expect(await screen.findByText("Workspaces added: 2")).toBeInTheDocument();
+    expect(await screen.findByText("People added: 2")).toBeInTheDocument();
   });
 
   it("opens the add-on asked for on arrival (Buy more at a limit), and says when it closes", async () => {
     mockApi(page());
     const closed = vi.fn();
     await renderWithRouter(
-      <BillingPage accountId="a1" isOwner buy="workspaces" onBuyClosed={closed} />,
+      <BillingPage accountId="a1" isOwner buy="users" onBuyClosed={closed} />,
       path,
     );
-    const dialog = await screen.findByRole("dialog", { name: "Add workspaces to your plan" });
+    const dialog = await screen.findByRole("dialog", { name: "Add people to your plan" });
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(closed).toHaveBeenCalled());
   });
@@ -96,7 +103,7 @@ describe("Add-ons on the billing page", () => {
     expect(await screen.findByText(/Adding to a plan is paused for now/)).toBeInTheDocument();
   });
 
-  it("members see the prices and what was bought, without buying", async () => {
+  it("members see the prices and what was bought (a workspace bought before lines too), without buying", async () => {
     mockApi(
       page({
         "GET /v1/accounts/a1/add-ons": () =>
@@ -104,7 +111,7 @@ describe("Add-ons on the billing page", () => {
       }),
     );
     await renderWithRouter(<BillingPage accountId="a1" isOwner={false} />, path);
-    expect(await screen.findByText("More workspaces")).toBeInTheDocument();
+    expect(await screen.findByText("More people")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add more" })).not.toBeInTheDocument();
     expect(screen.getByText("Workspaces added: 2")).toBeInTheDocument();
     expect(screen.getByText("Refunded")).toBeInTheDocument();
@@ -138,7 +145,9 @@ describe("Add-ons on the billing page", () => {
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByText("تبقّى 320 من 500")).toBeInTheDocument();
     expect(screen.getAllByText(/تتجدد في/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/كل إجراء يقوم به فريقك يستخدم رصيدًا بقدر تكلفته الفعلية/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/كل إجراء يقوم به فريقك يستخدم رصيدًا بقدر تكلفته الفعلية/),
+    ).toBeInTheDocument();
     expect(screen.getByText("100")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "أضف إلى خطتك" })).toBeInTheDocument();
   });

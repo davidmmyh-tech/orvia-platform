@@ -58,7 +58,9 @@ export function UsageList({ usage }: { usage: Usage }) {
           <ul className="space-y-2">
             {usage.gifts.map((gift) => (
               <li key={gift.id} className="rounded-lg border border-border px-4 py-3">
-                <p className="font-medium">{t(`billing.gift.${gift.feature}`, { count: n(gift.quantity) })}</p>
+                <p className="font-medium">
+                  {t(`billing.gift.${gift.feature}`, { count: n(gift.quantity) })}
+                </p>
                 {gift.message && (
                   <p className="text-muted-foreground" dir="auto">
                     {gift.message}
@@ -104,9 +106,7 @@ function CreditsBlock({ credits }: { credits: Credits }) {
         />
       </div>
       {!credits.unlimited && (
-        <p className="text-[13px] text-muted-foreground">
-          {t("billing.credits.perAction")}
-        </p>
+        <p className="text-[13px] text-muted-foreground">{t("billing.credits.perAction")}</p>
       )}
     </div>
   );

@@ -16,7 +16,12 @@ export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
     { feature: "aiCredits", limit: limit(500), used: null, overridden: false, addOns: 0, gifts: 0 },
     { feature: "storageMb", limit: limit(1024), used: 12, overridden: false, addOns: 0, gifts: 0 },
   ],
-  storage: { usedBytes: 12 * 1024 * 1024, limitBytes: 1024 * 1024 * 1024, unlimited: false, baseBytes: 100 * 1024 * 1024 },
+  storage: {
+    usedBytes: 12 * 1024 * 1024,
+    limitBytes: 1024 * 1024 * 1024,
+    unlimited: false,
+    baseBytes: 100 * 1024 * 1024,
+  },
   gifts: [],
   credits: {
     unlimited: false,
@@ -73,4 +78,26 @@ export const flagsOn = {
   brand_assets: true,
   ai_media: true,
   agents: true,
+  sites: true,
 };
+
+/** The account's lines (`lines_list`): a healthy plan covering two workspaces, with one more slot priced or not sold. */
+export const meLines = (forSale = true, extra: object = {}) => ({
+  region: "egypt",
+  open: true,
+  paymentsOpen: true,
+  simulated: true,
+  covered: { workspaces: 2, websites: 0 },
+  offers: ["workspaces", "websites"].map((feature) => ({
+    feature,
+    monthlyPrice: forSale ? 9_900 : null,
+    currency: "EGP",
+    charge: forSale ? { amount: 4_950, days: 15, ofDays: 30 } : null,
+    paidUntil: "2026-02-01T09:00:00.000Z",
+    unavailable: forSale ? null : "not_sold",
+  })),
+  slots: [],
+  renewal: null,
+  locked: [],
+  ...extra,
+});

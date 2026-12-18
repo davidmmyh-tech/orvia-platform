@@ -11,6 +11,7 @@ const CLOSED = {
   account_recovery: "error.recovery_closed",
   customer_subscriptions: "error.subscriptions_closed",
   add_ons: "error.add_ons_closed",
+  sites: "error.sites_closed",
   ai_chat: "error.ai_chat_closed",
   ai_feedback: "error.ai_feedback_closed",
   workspace_brief: "error.brief_closed",

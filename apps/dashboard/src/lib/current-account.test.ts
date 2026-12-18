@@ -20,9 +20,9 @@ const me: Me = {
     account("a-owner", "owner"),
   ],
   workspaces: [
-    { id: "w1", accountId: "a-member", name: "Test Business 1" },
-    { id: "w2", accountId: "a-admin", name: "Test Business 2" },
-    { id: "w3", accountId: "a-owner", name: "Test Business 3" },
+    { id: "w1", accountId: "a-member", name: "Test Business 1", locked: false },
+    { id: "w2", accountId: "a-admin", name: "Test Business 2", locked: false },
+    { id: "w3", accountId: "a-owner", name: "Test Business 3", locked: false },
   ],
 };
 

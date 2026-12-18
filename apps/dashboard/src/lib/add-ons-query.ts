@@ -1,6 +1,7 @@
 import type { components } from "@orvia/api-client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "./api";
+import { lineOnSale, linesQuery } from "./lines-query";
 
 export type AddOns = components["schemas"]["AddOnsDto"];
 type LimitFeature = components["schemas"]["LimitFeature"];
@@ -35,7 +36,10 @@ export const onSale = (addOns: AddOns | undefined, feature: LimitFeature): boole
  * owner, at a limit); true until it is known, so the button does not flicker off and on.
  */
 export function useOnSale(accountId: string, feature: LimitFeature, enabled: boolean): boolean {
-  const addOns = useQuery({ ...addOnsQuery(accountId), enabled });
-  if (!enabled || addOns.isPending) return true;
-  return onSale(addOns.data, feature);
+  // A workspace is not an add-on: one more is a slot, a renewing line (billing/renewing-lines.md).
+  const slot = feature === "workspaces";
+  const addOns = useQuery({ ...addOnsQuery(accountId), enabled: enabled && !slot });
+  const lines = useQuery({ ...linesQuery(accountId), enabled: enabled && slot });
+  if (!enabled || (slot ? lines.isPending : addOns.isPending)) return true;
+  return slot ? lineOnSale(lines.data, "workspaces") : onSale(addOns.data, feature);
 }

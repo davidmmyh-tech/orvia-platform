@@ -10,6 +10,7 @@ import { receiptQuery } from "../../shared/billing-queries";
 import type { Receipt } from "../../shared/billing.service";
 import { TestBadge } from "../../shared/test-badge";
 import { useAddOnText } from "../../shared/use-add-on-text";
+import { useLineText } from "../../shared/use-line-text";
 import { useBillingFormat } from "../../shared/use-billing-format";
 
 /** A refund can be asked for a paid charge with money left on it, and no request yet. */
@@ -32,6 +33,7 @@ export function ReceiptPage({
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
   const addOnText = useAddOnText();
+  const lineText = useLineText();
   const receipt = useQuery(receiptQuery(accountId, paymentId));
 
   if (receipt.isPending) return <PageLoader label={t("billing.loading")} />;
@@ -45,6 +47,12 @@ export function ReceiptPage({
   const r = receipt.data;
   const rows: [string, string][] = [[t("billing.payments.date"), date(r.settledAt ?? r.createdAt)]];
   if (r.addOn) rows.push([t("billing.payments.what"), addOnText(r.addOn)]);
+  // A line bought inside a period: one row for each slot it paid for.
+  if (!r.packageName)
+    for (const line of r.lines) {
+      const paid = lineText(line);
+      if (paid) rows.push([t("billing.payments.what"), paid]);
+    }
   if (r.packageName && r.period)
     rows.push([
       t("billing.payments.what"),

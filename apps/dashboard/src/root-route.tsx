@@ -27,6 +27,7 @@ import { queryClient } from "./lib/api";
 import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
+import { LockedBanner } from "./lib/locked-banner";
 import { PlanBanner } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
@@ -50,6 +51,10 @@ function AppShell() {
   const accountId = currentAccountId(me, pathname, last);
   const current = me.accounts.find((a) => a.id === accountId);
   const role = current?.role;
+  // On a locked workspace's own pages: it is read, not changed (billing/renewing-lines.md).
+  const lockedWorkspace = pathname.startsWith("/w/")
+    ? me.workspaces.find((w) => w.id === workspaceId && w.locked)
+    : undefined;
   const suspension =
     current?.suspension && !openWhileSuspended(pathname) ? current.suspension : null;
   const ownedAccountId = me.accounts.find((a) => a.role === "owner")?.id ?? null;
@@ -196,6 +201,7 @@ function AppShell() {
           <GiftNotice key={accountId} accountId={accountId} />
         )}
         {current && <PlanBanner account={current} />}
+        {lockedWorkspace && <LockedBanner workspace={lockedWorkspace} role={role ?? null} />}
       </div>
       {suspension && accountId ? (
         <AccountSuspended suspension={suspension} accountId={accountId} owner={role === "owner"} />

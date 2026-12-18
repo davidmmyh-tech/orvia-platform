@@ -19,6 +19,7 @@ import { paymentsQuery } from "../../shared/billing-queries";
 import type { Payment } from "../../shared/billing.service";
 import { TestBadge } from "../../shared/test-badge";
 import { useAddOnText } from "../../shared/use-add-on-text";
+import { useLineText } from "../../shared/use-line-text";
 import { useBillingFormat } from "../../shared/use-billing-format";
 
 const TONE = { pending: "info", succeeded: "ok", failed: "bad" } as const;
@@ -29,6 +30,7 @@ export function PaymentsPage({ accountId }: { accountId: string }) {
   const { money, date, text } = useBillingFormat();
   const payments = useQuery(paymentsQuery(accountId));
   const addOnText = useAddOnText();
+  const lineText = useLineText();
   const what = (payment: Payment) =>
     payment.kind === "refund"
       ? t("billing.payments.refund")
@@ -39,7 +41,8 @@ export function PaymentsPage({ accountId }: { accountId: string }) {
               package: text(payment.packageName),
               period: t(`billing.period.${payment.period}`),
             })
-          : "";
+          : // A line bought inside a period: what its slots paid for.
+            payment.lines.flatMap((line) => lineText(line) ?? []).join(" · ");
 
   return (
     <section className="space-y-6">
