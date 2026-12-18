@@ -24,14 +24,21 @@ COMMIT;`,
   );
 }
 
-/** Drags with the mouse, in steps: a drag starts only after the pointer has moved a little. */
-async function drag(page: Page, from: Locator, to: Locator): Promise<void> {
+/**
+ * Drags with the mouse, in steps: a drag starts only after the pointer has moved a little. The day
+ * is put in the middle of the window first: late in a month its row is near the bottom edge, where
+ * a drag scrolls the page by itself and the day slides from under the pointer. `taken`: the day
+ * can take the post, so the drop waits until the page marks it as the day under the pointer.
+ */
+async function drag(page: Page, from: Locator, to: Locator, taken = false): Promise<void> {
+  await to.evaluate((cell) => cell.scrollIntoView({ block: "center" }));
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
   await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height - 12, { steps: 12 });
+  if (taken) await expect(to).toHaveClass(/bg-nav-active/);
   await page.mouse.up();
 }
 
@@ -55,7 +62,7 @@ test.describe("the calendar (docs/features/posts-and-calendar.md)", () => {
     const time = (await waiting.textContent())!.replace("Facebook", "");
 
     // To the next day: it stands there at once, at the same time, and stays after a reload.
-    await drag(page, waiting, day(next));
+    await drag(page, waiting, day(next), true);
     await expect(day(next).getByRole("button", { name: "Open the post: Waiting post" })).toContainText(time);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("calendar-moved.png"), fullPage: true });

@@ -126,6 +126,9 @@ Mistakes that have cost a run before. Add one when a test fails for a reason tha
 - **The Orvia loader is a `status` too.** Scope a status check to its form or dialog (`page.locator("form").getByRole("status")`), never the whole page.
 - **Match text exactly** (`{ exact: true }`) when a number can be a prefix of another ("1 of 1" in "1 of 10" while a list reloads).
 - **Wait for the page you land on, not text both pages share:** after paying, "Test Starter" is on the plans page and billing; "Active" is only on billing.
+- **Staff sign-in is limited to 10 tries per address in 15 minutes, and the admin run shares one address.** A test that only needs to be signed in starts from the saved session (`test.use({ storageState: ADMIN_STATE_FILE })`); only a test about signing in signs in.
+- **Seed SQL written by hand goes stale when a table gains a required column.** When a migration adds one, search the e2e folders for inserts into that table.
+- **A drag near the window's bottom edge scrolls the page by itself**, and the target slides from under the pointer. Put the target in the middle of the window before a mouse drag (`scrollIntoView({ block: "center" })`), and wait for the page to mark the target before letting go.
 - **Read the starting state instead of assuming a fresh database** (the CMS test reads the live version first), so a retry or a second run passes too.
 
 ## Review checklist

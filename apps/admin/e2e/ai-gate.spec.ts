@@ -1,16 +1,8 @@
-import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { ADMIN_FILE } from "./env";
+import { ADMIN_STATE_FILE } from "./env";
 
-const admin = () => JSON.parse(readFileSync(ADMIN_FILE, "utf8")) as { username: string; password: string };
-
-async function signIn(page: Page) {
-  await page.goto("/login");
-  await page.getByLabel("Username", { exact: true }).fill(admin().username);
-  await page.getByLabel("Password", { exact: true }).fill(admin().password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/monitoring$/);
-}
+// Starts signed in as the first admin, without another sign-in (see ADMIN_STATE_FILE).
+test.use({ storageState: ADMIN_STATE_FILE });
 
 /** Opens the settings form, whether the settings were saved before (a second run) or not. */
 async function openForm(page: Page) {
@@ -22,7 +14,7 @@ async function openForm(page: Page) {
 }
 
 test("an admin chooses the model, sets the daily AI cap and a balance alert level; a low balance shows as an alert on every page until dismissed", async ({ page }) => {
-  await signIn(page);
+  await page.goto("/monitoring");
   await page.getByRole("link", { name: "AI", exact: true }).click();
 
   // The simulated provider holds $100: an alert level above it makes the next reading a low balance.

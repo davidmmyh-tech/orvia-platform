@@ -11,12 +11,15 @@ const CONVERSATION = "00000000-0000-4000-8000-0000000000a3";
 const ASKED = "00000000-0000-4000-8000-0000000000a4";
 const REPLY = "00000000-0000-4000-8000-0000000000a5";
 const FEEDBACK = "00000000-0000-4000-8000-0000000000a6";
+/** A conversation belongs to a campaign (ai-and-chat.md). */
+const CAMPAIGN = "00000000-0000-4000-8000-0000000000a7";
 
 /** A reported chat reply, as the dashboard would leave it (its own e2e covers giving it). */
 const SEED = `
 INSERT INTO accounts (id, billing_country, currency, created_at) VALUES ('${ACCOUNT}', 'EG', 'EGP', now()) ON CONFLICT DO NOTHING;
 INSERT INTO workspaces (id, account_id, name, created_at) VALUES ('${WORKSPACE}', '${ACCOUNT}', 'Test Business 60', now()) ON CONFLICT DO NOTHING;
-INSERT INTO chat_conversations (id, workspace_id, title, created_at, updated_at) VALUES ('${CONVERSATION}', '${WORKSPACE}', 'A caption', now(), now()) ON CONFLICT DO NOTHING;
+INSERT INTO campaigns (id, workspace_id, goal, title, created_at, updated_at) VALUES ('${CAMPAIGN}', '${WORKSPACE}', 'A caption', 'A caption', now(), now()) ON CONFLICT DO NOTHING;
+INSERT INTO chat_conversations (id, workspace_id, campaign_id, title, created_at, updated_at) VALUES ('${CONVERSATION}', '${WORKSPACE}', '${CAMPAIGN}', 'A caption', now(), now()) ON CONFLICT DO NOTHING;
 INSERT INTO chat_messages (id, conversation_id, role, content, status, created_at) VALUES
   ('${ASKED}', '${CONVERSATION}', 'user', 'A caption with our spring price', 'complete', now() - interval '2 minutes'),
   ('${REPLY}', '${CONVERSATION}', 'assistant', 'Spring is here: everything at 5 dollars.', 'complete', now() - interval '1 minute') ON CONFLICT DO NOTHING;
