@@ -18,12 +18,22 @@ export const GIFT_FEATURES = LIMIT_FEATURES;
 export type ExtraFeature = CountedFeature | "storageMb";
 export const EXTRA_FEATURES = ["users", "workspaces", "storageMb"] as const satisfies readonly ExtraFeature[];
 
-/** What can be bought on top of a plan (add-ons-and-credits.md). Storage is not sold as an add-on: a bigger plan has more. */
-export const ADD_ON_FEATURES = ["users", "workspaces", "aiCredits"] as const satisfies readonly LimitFeature[];
+/**
+ * What can be bought once and kept (add-ons-and-credits.md). Storage is not sold as an add-on: a
+ * bigger plan has more. An extra workspace is a renewing line instead (billing/renewing-lines.md).
+ */
+export const ADD_ON_FEATURES = ["users", "aiCredits"] as const satisfies readonly LimitFeature[];
 export type AddOnFeature = (typeof ADD_ON_FEATURES)[number];
 
-/** A bought add-on as read from the database: its feature is one that is sold (buying checks it), though the column could hold any limit. */
-export const asBoughtAddOn = <T extends { feature: LimitFeature }>(row: T): Omit<T, "feature"> & { feature: AddOnFeature } => row as Omit<T, "feature"> & { feature: AddOnFeature };
+/**
+ * What a bought add-on or its payment can name: what is sold now, and workspaces, sold once and
+ * for good until 2026-12-18. Those rows stay as history and no longer count.
+ */
+export const BOUGHT_ADD_ON_FEATURES = ["users", "workspaces", "aiCredits"] as const satisfies readonly LimitFeature[];
+export type BoughtAddOnFeature = (typeof BOUGHT_ADD_ON_FEATURES)[number];
+
+/** A bought add-on as read from the database: its feature is one that was sold (buying checks it), though the column could hold any limit. */
+export const asBoughtAddOn = <T extends { feature: LimitFeature }>(row: T): Omit<T, "feature"> & { feature: BoughtAddOnFeature } => row as Omit<T, "feature"> & { feature: BoughtAddOnFeature };
 
 export const BYTES_PER_MB = 1024 * 1024;
 

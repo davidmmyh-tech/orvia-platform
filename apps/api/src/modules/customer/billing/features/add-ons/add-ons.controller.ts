@@ -5,7 +5,7 @@ import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { AccountAccess, CurrentMember, DuringDeletion, type Membership } from "@/modules/core/accounts/accounts.module";
 import { AddOnPurchaseDto, AddOns, AddOnsDto, BuyAddOnDto } from "@/modules/core/billing/billing.module";
 
-/** Add-ons (add-ons-and-credits.md): more people, workspaces or AI credits, on top of the plan, for good. */
+/** Add-ons (add-ons-and-credits.md): more people or AI credits, on top of the plan, for good. */
 @ApiTags("billing")
 @ApiCookieAuth("orvia_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
-import type { BillingPeriod, Currency, LimitFeature, PaymentPurpose, PriceRegion } from "@/generated/prisma/enums";
+import type { BillingPeriod, Currency, LimitFeature, LineFeature, PaymentPurpose, PriceRegion } from "@/generated/prisma/enums";
 import type { Payment } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -21,10 +21,24 @@ interface ChargeBase {
   currency: Currency;
 }
 
-/** A subscription's period, or an add-on (add-ons-and-credits.md), with what it buys locked on it. */
+/** One slot a payment charges for (renewing-lines.md), written with the charge and never changed. */
+export interface ChargedLine {
+  /** Null: the plan itself, in a renewal that also charges slots. */
+  feature: LineFeature | null;
+  amount: number;
+  /** Slots: the monthly price used. */
+  monthlyPrice: number | null;
+  /** Bought inside a period: the days charged. Null: a whole period. */
+  days: number | null;
+  /** The workspace using the slot, as named now. Null: a free slot. */
+  workspaceName: string | null;
+}
+
+/** A subscription's period, an add-on (add-ons-and-credits.md) or a renewing line bought mid-period (renewing-lines.md), with what it buys locked on it. */
 export type NewCharge =
-  | (ChargeBase & { purpose: Exclude<PaymentPurpose, "add_on">; subscriptionId: string; packageVersionId: string; billingPeriod: BillingPeriod })
-  | (ChargeBase & { purpose: "add_on"; addOn: { feature: LimitFeature; quantity: number; credits: number | null }; purchaseKey: string });
+  | (ChargeBase & { purpose: Exclude<PaymentPurpose, "add_on" | "line">; subscriptionId: string; packageVersionId: string; billingPeriod: BillingPeriod; lines?: ChargedLine[] })
+  | (ChargeBase & { purpose: "add_on"; addOn: { feature: LimitFeature; quantity: number; credits: number | null }; purchaseKey: string })
+  | (ChargeBase & { purpose: "line"; subscriptionId: string; lines: ChargedLine[]; purchaseKey: string });
 
 /** The failure code a payment gets when its provider call threw: the provider's own code. */
 export const failureOf = (error: unknown): PaymentOutcome & { status: "failed" } => ({
@@ -77,7 +91,9 @@ export class Payments {
     const buys =
       charge.purpose === "add_on"
         ? { addOnFeature: charge.addOn.feature, addOnQuantity: charge.addOn.quantity, addOnCredits: charge.addOn.credits, purchaseKey: charge.purchaseKey }
-        : { subscriptionId: charge.subscriptionId, packageVersionId: charge.packageVersionId, billingPeriod: charge.billingPeriod };
+        : charge.purpose === "line"
+          ? { subscriptionId: charge.subscriptionId, purchaseKey: charge.purchaseKey, lines: { create: charge.lines } }
+          : { subscriptionId: charge.subscriptionId, packageVersionId: charge.packageVersionId, billingPeriod: charge.billingPeriod, ...(charge.lines?.length ? { lines: { create: charge.lines } } : {}) };
     return tx.payment.create({
       data: {
         accountId: charge.accountId,

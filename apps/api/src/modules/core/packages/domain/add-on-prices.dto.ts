@@ -1,8 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsInt, Max, Min, ValidateIf, ValidateNested } from "class-validator";
+import { IsInt, IsOptional, Max, Min, ValidateIf, ValidateNested } from "class-validator";
 import { Currency, PriceRegion } from "@/generated/prisma/enums";
-import { ADD_ON_FEATURES, type AddOnFeature } from "@/modules/core/entitlements/entitlements.module";
+import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import { MAX_ADD_ON_PRICE, MAX_PACK_SIZE } from "@/modules/core/billing/billing.module";
 
 /** One add-on's unit price in each region, in the region's smallest unit. Null: not sold there. */
@@ -28,15 +28,23 @@ export class AddOnPriceListDto {
   @Type(() => RegionPricesDto)
   users: RegionPricesDto;
 
-  @ApiProperty({ type: RegionPricesDto, description: "One extra workspace." })
-  @ValidateNested()
-  @Type(() => RegionPricesDto)
-  workspaces: RegionPricesDto;
-
   @ApiProperty({ type: RegionPricesDto, description: "One pack of AI credits (its size: `creditPackSize`)." })
   @ValidateNested()
   @Type(() => RegionPricesDto)
   aiCredits: RegionPricesDto;
+}
+
+/** The price of one month of each renewing line (renewing-lines.md). A period costs it times its months. */
+export class LinePriceListDto {
+  @ApiProperty({ type: RegionPricesDto, description: "One extra workspace, for one month." })
+  @ValidateNested()
+  @Type(() => RegionPricesDto)
+  workspaces: RegionPricesDto;
+
+  @ApiProperty({ type: RegionPricesDto, description: "One workspace's website, for one month." })
+  @ValidateNested()
+  @Type(() => RegionPricesDto)
+  websites: RegionPricesDto;
 }
 
 export class SetAddOnPricesDto {
@@ -56,10 +64,17 @@ export class SetAddOnPricesDto {
   @Min(1)
   @Max(MAX_PACK_SIZE)
   creditPackSize: number | null;
+
+  @ApiProperty({ type: LinePriceListDto, required: false, description: "The renewing lines' monthly prices. Left out: they stay as they are." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LinePriceListDto)
+  linePrices?: LinePriceListDto;
 }
 
 export class AddOnPriceSettingDto {
   @ApiProperty({ type: AddOnPriceListDto }) prices: AddOnPriceListDto;
+  @ApiProperty({ type: LinePriceListDto, description: "The renewing lines' monthly prices; each null until set." }) linePrices: LinePriceListDto;
   @ApiProperty({ type: Number, nullable: true, example: 500 }) creditPackSize: number | null;
   @ApiProperty({ example: 2 }) revision: number;
   @ApiProperty({ type: String, format: "date-time" }) updatedAt: string;
@@ -68,7 +83,7 @@ export class AddOnPriceSettingDto {
 
 /** Add-ons bought in the last 30 days, for one feature in one region. */
 export class AddOnSalesDto {
-  @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature" }) feature: AddOnFeature;
+  @ApiProperty({ enum: BOUGHT_ADD_ON_FEATURES, enumName: "BoughtAddOnFeature" }) feature: BoughtAddOnFeature;
   @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
   @ApiProperty({ description: "Purchases confirmed.", example: 4 }) purchases: number;
   @ApiProperty({ description: "People, workspaces or packs in them.", example: 7 }) quantity: number;
@@ -77,6 +92,26 @@ export class AddOnSalesDto {
 export class CurrencyTotalDto {
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ description: "Smallest unit. Never summed across currencies.", example: 69_300 }) amount: number;
+}
+
+export class LineSlotNumbersDto {
+  @ApiProperty({ description: "Slots paid for now, across all accounts.", example: 12 })
+  paid: number;
+
+  @ApiProperty({ description: "Of those, the ones the owner set to stop at the next renewal.", example: 1 })
+  stopping: number;
+}
+
+/** The renewing lines' numbers to watch (renewing-lines.md, Admin controls). */
+export class LineNumbersDto {
+  @ApiProperty({ type: LineSlotNumbersDto })
+  workspaces: LineSlotNumbersDto;
+
+  @ApiProperty({ type: LineSlotNumbersDto })
+  websites: LineSlotNumbersDto;
+
+  @ApiProperty({ description: "Workspaces locked now: beyond what their account's plan and paid slots cover.", example: 3 })
+  lockedWorkspaces: number;
 }
 
 /** The add-on prices page (add-ons-and-credits.md, Admin controls). */
@@ -98,4 +133,7 @@ export class AddOnPricesStateDto {
 
   @ApiProperty({ description: "Accounts with a plan and no AI credits left in either balance.", example: 2 })
   accountsAtZero: number;
+
+  @ApiProperty({ type: LineNumbersDto })
+  lines: LineNumbersDto;
 }

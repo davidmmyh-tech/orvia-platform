@@ -34,7 +34,7 @@ export class WorkspacesService {
       return created;
     });
     this.logger.info({ event: AccountsEvent.workspaceCreated, accountId, workspaceId: workspace.id }, "Workspace created");
-    return workspace;
+    return { ...workspace, locked: false };
   }
 
   async rename(workspaceId: string, name: string, userId: string): Promise<MeWorkspaceDto> {
@@ -44,7 +44,8 @@ export class WorkspacesService {
       return saved;
     });
     this.logger.info({ event: AccountsEvent.workspaceRenamed, accountId: workspace.accountId, workspaceId }, "Workspace renamed");
-    return workspace;
+    // A locked workspace is refused before it gets here (AccountAccessGuard).
+    return { ...workspace, locked: false };
   }
 
   /**

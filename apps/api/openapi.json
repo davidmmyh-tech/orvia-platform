@@ -4892,6 +4892,82 @@
         ]
       }
     },
+    "/v1/admin/customer-accounts/{accountId}/lines": {
+      "get": {
+        "description": "Read-only, as the owner sees it (renewing-lines.md): the paid slots and the workspace that uses each, what the plan covers, the next renewal line by line, and the locked workspaces.",
+        "operationId": "customerAccounts_getLines",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LinesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "An account's slots and next renewal",
+        "tags": [
+          "billing",
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/customer-accounts/{accountId}/billing": {
       "get": {
         "description": "Read-only: subscription, paid periods with their locked terms, payments, saved cards (brand and last digits only) and refund requests.",
@@ -9920,7 +9996,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9989,7 +10065,7 @@
             }
           },
           "403": {
-            "description": "`reauth_required`, `forbidden` (a member) or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`reauth_required`, `forbidden` (a member) or `csrf_invalid`\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10823,7 +10899,7 @@
         ]
       },
       "post": {
-        "description": "The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription.",
+        "description": "The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.",
         "operationId": "subscriptions_start",
         "parameters": [
           {
@@ -10896,7 +10972,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`add_ons_closed`: slots were asked for while lines are off; `forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -10916,7 +10992,7 @@
             }
           },
           "409": {
-            "description": "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region).",
+            "description": "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region), `line_unavailable` (a slot asked for that cannot be bought).",
             "content": {
               "application/json": {
                 "schema": {
@@ -10942,6 +11018,112 @@
           }
         ],
         "summary": "Subscribe and pay",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/subscription/quote": {
+      "post": {
+        "description": "Every member; nothing is charged or changed. The plan and the slots asked for as one total, each slot with the workspace it is for, what one slot of each kind costs for the period, and which workspaces in use keep their place: with fewer places than workspaces, those in `keepWorkspaceIds` first, then the oldest.",
+        "operationId": "subscriptions_quote",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionChoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionQuoteDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_unavailable`; `line_unavailable`: a slot was asked for that is not sold in the region, or that a package with no bound on workspaces has no use for.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "What a first purchase would charge",
         "tags": [
           "billing"
         ]
@@ -12046,6 +12228,490 @@
         ]
       }
     },
+    "/v1/accounts/{accountId}/lines": {
+      "get": {
+        "description": "Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price in the account's region and the charge for the days left of the paid period, or why it cannot be bought.",
+        "operationId": "lines_list",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LinesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Paid slots, and what one more costs",
+        "tags": [
+          "billing"
+        ]
+      },
+      "post": {
+        "description": "The owner only. One slot, charged for the days left of the paid period at the region's monthly price now (rounded up); it then renews with the plan. Price, currency and payment slot come from the account, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.",
+        "operationId": "lines_buy",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LinePurchaseDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`add_ons_closed` (flag add_ons off); `forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Buy one slot",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/renewal-list": {
+      "put": {
+        "description": "The owner only. Which workspaces stay at the next renewal, which keep their website, and how many free slots renew. Nothing changes until the renewal: then a workspace let go is locked and its slot is not charged. Workspaces left out keep their tick. Answers the list with the renewal as it now stands.",
+        "operationId": "lines_setRenewalList",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRenewalListDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LinesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no live subscription, or a workspace that is not in use in this account.\n\n`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Choose what renews",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/workspaces/{workspaceId}/website": {
+      "put": {
+        "description": "The owner only. On takes a free website place: one the plan covers, or a paid slot. Off frees the place at once. Until stores exist the switch only holds the place. Answers the list.",
+        "operationId": "lines_setWebsite",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWebsiteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LinesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`website_not_paid`: no website place is free; `plan_required`: no paying subscription (a trial builds, it does not publish); `workspace_locked`; `forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace in this account.\n\n`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Switch a workspace's website on or off",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/workspaces/{workspaceId}/unlock": {
+      "post": {
+        "description": "The owner only. Takes a free workspace place: one the plan covers, or a paid slot. A workspace that is not locked is left as it is. Answers the list.",
+        "operationId": "lines_unlockWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LinesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`limit_reached`: no workspace place is free (buy a slot first); `plan_required`; `forbidden` (not the owner).\n\n`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace in this account.\n\n`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Unlock a workspace",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/v1/accounts/{accountId}/plan-request": {
       "post": {
         "description": "Admins and members, while the account has no plan: emails the owner. Once a day per person and account.",
@@ -12172,7 +12838,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12256,7 +12922,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12350,7 +13016,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12417,7 +13083,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12511,7 +13177,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12595,7 +13261,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12689,7 +13355,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12772,7 +13438,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12896,7 +13562,7 @@
             }
           },
           "403": {
-            "description": "`ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals: `forbidden`, `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals: `forbidden`, `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12992,7 +13658,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `plan_required`, `credits_exhausted`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `plan_required`, `credits_exhausted`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13088,7 +13754,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13184,7 +13850,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13280,7 +13946,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13376,7 +14042,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13472,7 +14138,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13568,7 +14234,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13664,7 +14330,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13760,7 +14426,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13874,7 +14540,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13941,7 +14607,7 @@
             }
           },
           "403": {
-            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14017,7 +14683,7 @@
             }
           },
           "403": {
-            "description": "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14101,7 +14767,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14183,7 +14849,7 @@
             }
           },
           "403": {
-            "description": "`plan_required`, `credits_exhausted`, `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`plan_required`, `credits_exhausted`, `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14314,7 +14980,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14414,7 +15080,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14516,7 +15182,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14610,7 +15276,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14711,7 +15377,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14822,7 +15488,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14952,7 +15618,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15028,7 +15694,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15124,7 +15790,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15218,7 +15884,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15312,7 +15978,7 @@
             }
           },
           "403": {
-            "description": "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Keeping work asked of the Product designer: `forbidden` for a member, and `plan_required` with no plan.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Keeping work asked of the Product designer: `forbidden` for a member, and `plan_required` with no plan.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15426,7 +16092,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15530,7 +16196,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15624,7 +16290,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15718,7 +16384,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15834,7 +16500,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15938,7 +16604,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16015,7 +16681,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16099,7 +16765,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16185,7 +16851,7 @@
             }
           },
           "403": {
-            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16261,7 +16927,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16367,7 +17033,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16461,7 +17127,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16555,7 +17221,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16669,7 +17335,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16758,7 +17424,7 @@
             }
           },
           "403": {
-            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16899,7 +17565,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17043,7 +17709,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17220,7 +17886,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17314,7 +17980,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17408,7 +18074,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17511,7 +18177,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17615,7 +18281,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17746,7 +18412,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17840,7 +18506,7 @@
             }
           },
           "403": {
-            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17916,7 +18582,7 @@
             }
           },
           "403": {
-            "description": "`social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17995,7 +18661,7 @@
             }
           },
           "403": {
-            "description": "`social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18207,7 +18873,7 @@
             }
           },
           "403": {
-            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18301,7 +18967,7 @@
             }
           },
           "403": {
-            "description": "`storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18449,7 +19115,7 @@
             }
           },
           "403": {
-            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18563,7 +19229,7 @@
             }
           },
           "403": {
-            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18630,7 +19296,7 @@
             }
           },
           "403": {
-            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18714,7 +19380,7 @@
             }
           },
           "403": {
-            "description": "`storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18790,7 +19456,7 @@
             }
           },
           "403": {
-            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "One of the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18886,7 +19552,7 @@
             }
           },
           "403": {
-            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18982,7 +19648,7 @@
             }
           },
           "403": {
-            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -19096,7 +19762,7 @@
             }
           },
           "403": {
-            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -19162,7 +19828,7 @@
             }
           },
           "403": {
-            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "description": "`files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
             "content": {
               "application/json": {
                 "schema": {
@@ -20691,6 +21357,7 @@
           "account_recovery",
           "customer_subscriptions",
           "add_ons",
+          "sites",
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
@@ -22083,6 +22750,11 @@
           "rollover": {
             "$ref": "#/components/schemas/RolloverDto"
           },
+          "websitesCovered": {
+            "type": "number",
+            "description": "Websites the package pays for with no slot.",
+            "example": 0
+          },
           "prices": {
             "description": "The current version's prices, by region then period.",
             "type": "array",
@@ -22124,6 +22796,7 @@
           "description",
           "limits",
           "rollover",
+          "websitesCovered",
           "prices",
           "card",
           "missing",
@@ -22199,6 +22872,13 @@
           },
           "rollover": {
             "$ref": "#/components/schemas/RolloverDto"
+          },
+          "websitesCovered": {
+            "type": "number",
+            "description": "Websites the package pays for with no slot: that many workspaces can switch their website on at no extra charge.",
+            "minimum": 0,
+            "maximum": 1000000,
+            "example": 0
           }
         },
         "required": [
@@ -22618,14 +23298,6 @@
               }
             ]
           },
-          "workspaces": {
-            "description": "One extra workspace.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RegionPricesDto"
-              }
-            ]
-          },
           "aiCredits": {
             "description": "One pack of AI credits (its size: `creditPackSize`).",
             "allOf": [
@@ -22637,8 +23309,32 @@
         },
         "required": [
           "users",
-          "workspaces",
           "aiCredits"
+        ]
+      },
+      "LinePriceListDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "description": "One extra workspace, for one month.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegionPricesDto"
+              }
+            ]
+          },
+          "websites": {
+            "description": "One workspace's website, for one month.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RegionPricesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
         ]
       },
       "AddOnPriceSettingDto": {
@@ -22646,6 +23342,14 @@
         "properties": {
           "prices": {
             "$ref": "#/components/schemas/AddOnPriceListDto"
+          },
+          "linePrices": {
+            "description": "The renewing lines' monthly prices; each null until set.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinePriceListDto"
+              }
+            ]
           },
           "creditPackSize": {
             "type": "number",
@@ -22668,13 +23372,14 @@
         },
         "required": [
           "prices",
+          "linePrices",
           "creditPackSize",
           "revision",
           "updatedAt",
           "updatedBy"
         ]
       },
-      "AddOnFeature": {
+      "BoughtAddOnFeature": {
         "type": "string",
         "enum": [
           "users",
@@ -22688,7 +23393,7 @@
           "feature": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/AddOnFeature"
+                "$ref": "#/components/schemas/BoughtAddOnFeature"
               }
             ]
           },
@@ -22736,6 +23441,46 @@
         "required": [
           "currency",
           "amount"
+        ]
+      },
+      "LineSlotNumbersDto": {
+        "type": "object",
+        "properties": {
+          "paid": {
+            "type": "number",
+            "description": "Slots paid for now, across all accounts.",
+            "example": 12
+          },
+          "stopping": {
+            "type": "number",
+            "description": "Of those, the ones the owner set to stop at the next renewal.",
+            "example": 1
+          }
+        },
+        "required": [
+          "paid",
+          "stopping"
+        ]
+      },
+      "LineNumbersDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "$ref": "#/components/schemas/LineSlotNumbersDto"
+          },
+          "websites": {
+            "$ref": "#/components/schemas/LineSlotNumbersDto"
+          },
+          "lockedWorkspaces": {
+            "type": "number",
+            "description": "Workspaces locked now: beyond what their account's plan and paid slots cover.",
+            "example": 3
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites",
+          "lockedWorkspaces"
         ]
       },
       "AddOnPricesStateDto": {
@@ -22786,6 +23531,9 @@
             "type": "number",
             "description": "Accounts with a plan and no AI credits left in either balance.",
             "example": 2
+          },
+          "lines": {
+            "$ref": "#/components/schemas/LineNumbersDto"
           }
         },
         "required": [
@@ -22794,7 +23542,8 @@
           "totals",
           "days",
           "credits",
-          "accountsAtZero"
+          "accountsAtZero",
+          "lines"
         ]
       },
       "SetAddOnPricesDto": {
@@ -22816,6 +23565,14 @@
             "example": 500,
             "minimum": 1,
             "maximum": 1000000
+          },
+          "linePrices": {
+            "description": "The renewing lines' monthly prices. Left out: they stay as they are.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinePriceListDto"
+              }
+            ]
           }
         },
         "required": [
@@ -22879,7 +23636,7 @@
           "feature": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/AddOnFeature"
+                "$ref": "#/components/schemas/BoughtAddOnFeature"
               }
             ]
           },
@@ -22897,6 +23654,54 @@
           "feature",
           "quantity",
           "credits"
+        ]
+      },
+      "LineFeature": {
+        "type": "string",
+        "enum": [
+          "workspaces",
+          "websites"
+        ],
+        "description": "Null: the plan itself."
+      },
+      "PaymentLineDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "nullable": true,
+            "description": "Null: the plan itself.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineFeature"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "example": 9950
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "Slots: the monthly price used."
+          },
+          "days": {
+            "type": "number",
+            "nullable": true,
+            "description": "Slots bought inside a period: the days charged. Null: a whole period."
+          },
+          "workspaceName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace that used the slot when it was charged, as named then. Null: a free slot, or the plan."
+          }
+        },
+        "required": [
+          "feature",
+          "amount",
+          "monthlyPrice",
+          "days",
+          "workspaceName"
         ]
       },
       "RefundRequestStatus": {
@@ -22937,7 +23742,8 @@
         "enum": [
           "subscription_start",
           "renewal",
-          "add_on"
+          "add_on",
+          "line"
         ]
       },
       "AdminPaymentDto": {
@@ -23025,6 +23831,13 @@
               }
             ]
           },
+          "lines": {
+            "description": "Charges that include renewing lines: what was charged, line by line. Empty otherwise.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLineDto"
+            }
+          },
           "period": {
             "nullable": true,
             "allOf": [
@@ -23105,6 +23918,7 @@
           "failureCode",
           "packageName",
           "addOn",
+          "lines",
           "period",
           "periodStartsAt",
           "periodEndsAt",
@@ -23510,6 +24324,409 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "LinesCoveredDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "number",
+            "nullable": true,
+            "description": "Workspaces the plan covers with no slot, with what Orvia gave. Null: no bound.",
+            "example": 1
+          },
+          "websites": {
+            "type": "number",
+            "description": "Websites the plan covers with no slot.",
+            "example": 0
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
+        ]
+      },
+      "LineChargeDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Smallest unit, rounded up.",
+            "example": 9950
+          },
+          "days": {
+            "type": "number",
+            "description": "The days charged; today counts whole.",
+            "example": 15
+          },
+          "ofDays": {
+            "type": "number",
+            "description": "The days in the whole period.",
+            "example": 30
+          }
+        },
+        "required": [
+          "amount",
+          "days",
+          "ofDays"
+        ]
+      },
+      "LineUnavailableReason": {
+        "type": "string",
+        "enum": [
+          "no_subscription",
+          "past_due",
+          "ending",
+          "unlimited",
+          "not_sold"
+        ],
+        "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can."
+      },
+      "LineOfferDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineFeature"
+              }
+            ]
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "One month, in the region's currency (smallest unit). A period costs it times its months. Null: not sold in the region.",
+            "example": 19900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "charge": {
+            "nullable": true,
+            "description": "What buying one now charges. Null while it cannot be bought.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineChargeDto"
+              }
+            ]
+          },
+          "paidUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "What that charge pays until: the paid period's end, when the line renews with the plan."
+          },
+          "unavailable": {
+            "nullable": true,
+            "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineUnavailableReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "feature",
+          "monthlyPrice",
+          "currency",
+          "charge",
+          "paidUntil",
+          "unavailable"
+        ]
+      },
+      "LineSlotDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineFeature"
+              }
+            ]
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "description": "The monthly price it was last charged at.",
+            "example": 19900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "paidUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "renews": {
+            "type": "boolean",
+            "description": "It renews with the plan at `paidUntil`. False: it ends then."
+          },
+          "usedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace using it, by name. Null: free, for the next workspace created (or website switched on) at no charge.",
+            "example": "Second shop"
+          }
+        },
+        "required": [
+          "id",
+          "feature",
+          "monthlyPrice",
+          "currency",
+          "paidUntil",
+          "renews",
+          "usedBy"
+        ]
+      },
+      "RenewalWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Second shop"
+          },
+          "keep": {
+            "type": "boolean",
+            "description": "The owner's tick."
+          },
+          "stays": {
+            "type": "boolean",
+            "description": "It keeps its place at the renewal. False: it is locked then (let go, or beyond what the next plan and the ticked slots cover)."
+          },
+          "websiteOn": {
+            "type": "boolean",
+            "description": "Its website is switched on now."
+          },
+          "keepWebsite": {
+            "type": "boolean",
+            "description": "The owner's tick for its website."
+          },
+          "websiteStays": {
+            "type": "boolean",
+            "description": "Its website stays on at the renewal."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "keep",
+          "stays",
+          "websiteOn",
+          "keepWebsite",
+          "websiteStays"
+        ]
+      },
+      "SlotCountDto": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "number",
+            "description": "Slots that count now.",
+            "example": 2
+          },
+          "free": {
+            "type": "number",
+            "description": "Of them, nobody uses now.",
+            "example": 1
+          },
+          "renewing": {
+            "type": "number",
+            "description": "Slots the next renewal charges.",
+            "example": 2
+          },
+          "freeRenewing": {
+            "type": "number",
+            "description": "Of those, slots nobody would use.",
+            "example": 1
+          }
+        },
+        "required": [
+          "now",
+          "free",
+          "renewing",
+          "freeRenewing"
+        ]
+      },
+      "RenewalSlotsDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "$ref": "#/components/schemas/SlotCountDto"
+          },
+          "websites": {
+            "$ref": "#/components/schemas/SlotCountDto"
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
+        ]
+      },
+      "RenewalDto": {
+        "type": "object",
+        "properties": {
+          "renewsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "planAmount": {
+            "type": "number",
+            "description": "The plan's own price.",
+            "example": 34900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "description": "The plan and every slot that renews.",
+            "example": 54800
+          },
+          "lines": {
+            "description": "The slots charged, each with the workspace it is for, at the monthly prices in force now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLineDto"
+            }
+          },
+          "workspaces": {
+            "description": "Workspaces in use, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RenewalWorkspaceDto"
+            }
+          },
+          "slots": {
+            "$ref": "#/components/schemas/RenewalSlotsDto"
+          }
+        },
+        "required": [
+          "renewsAt",
+          "period",
+          "planAmount",
+          "currency",
+          "total",
+          "lines",
+          "workspaces",
+          "slots"
+        ]
+      },
+      "LockedWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Third shop"
+          },
+          "lockedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "lockedAt"
+        ]
+      },
+      "LinesDto": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceRegion"
+              }
+            ]
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Buying is open (flag add_ons)."
+          },
+          "paymentsOpen": {
+            "type": "boolean",
+            "description": "The region's payment slot is running."
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "The region's slot runs the simulator: a payment now is a test."
+          },
+          "covered": {
+            "$ref": "#/components/schemas/LinesCoveredDto"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineOfferDto"
+            }
+          },
+          "slots": {
+            "description": "Slots that count now: workspaces first, each kind oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineSlotDto"
+            }
+          },
+          "renewal": {
+            "nullable": true,
+            "description": "The next renewal as it stands. Null when none is coming: no active subscription, one set to end, or a package that ended.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RenewalDto"
+              }
+            ]
+          },
+          "locked": {
+            "description": "Locked workspaces: beyond what the plan and its slots cover. Read-only until unlocked into a free place.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LockedWorkspaceDto"
+            }
+          }
+        },
+        "required": [
+          "region",
+          "open",
+          "paymentsOpen",
+          "simulated",
+          "covered",
+          "offers",
+          "slots",
+          "renewal",
+          "locked"
         ]
       },
       "SubscriptionPeriodDto": {
@@ -23919,7 +25136,7 @@
           },
           "addOns": {
             "type": "number",
-            "description": "People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.",
+            "description": "What was paid for on top of the plan, included in `limit`: people bought as add-ons, or paid workspace slots (renewing lines). Credit packs are in `credits`.",
             "example": 0
           },
           "gifts": {
@@ -24133,9 +25350,10 @@
             "format": "uuid"
           },
           "feature": {
+            "description": "workspaces: bought before extra workspaces became renewing lines; kept as history, it no longer counts.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/AddOnFeature"
+                "$ref": "#/components/schemas/BoughtAddOnFeature"
               }
             ]
           },
@@ -27460,12 +28678,17 @@
           "name": {
             "type": "string",
             "example": "Test Business 1"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Locked: beyond what the account's plan and paid slots cover (renewing-lines.md). It is read, not changed, until the owner unlocks it."
           }
         },
         "required": [
           "id",
           "accountId",
-          "name"
+          "name",
+          "locked"
         ]
       },
       "MeDto": {
@@ -28526,6 +29749,218 @@
           "simulated"
         ]
       },
+      "QuoteLineOfferDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineFeature"
+              }
+            ]
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "The monthly price in the account's region. Null: not sold there."
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "What one slot costs for the chosen period. Null: not sold."
+          },
+          "unavailable": {
+            "type": "string",
+            "enum": [
+              "unlimited",
+              "not_sold"
+            ],
+            "nullable": true,
+            "description": "Why it cannot be included. Null: it can."
+          }
+        },
+        "required": [
+          "feature",
+          "monthlyPrice",
+          "amount",
+          "unavailable"
+        ]
+      },
+      "QuoteCoveredDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "number",
+            "nullable": true,
+            "description": "Workspaces the package covers with no slot. Null: no bound."
+          },
+          "websites": {
+            "type": "number",
+            "description": "Websites the package covers with no slot.",
+            "example": 0
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
+        ]
+      },
+      "QuoteWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Second shop"
+          },
+          "stays": {
+            "type": "boolean",
+            "description": "It keeps its place with this purchase. False: it is locked when the payment is confirmed."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stays"
+        ]
+      },
+      "SubscriptionQuoteDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "planAmount": {
+            "type": "number",
+            "description": "The plan's own price.",
+            "example": 34900
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "description": "The plan and every slot asked for.",
+            "example": 54800
+          },
+          "lines": {
+            "description": "The slots charged, workspaces first, each with the workspace it is for.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLineDto"
+            }
+          },
+          "linesOpen": {
+            "type": "boolean",
+            "description": "False: lines are closed (flag `add_ons`), so the purchase is the plan alone."
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineOfferDto"
+            }
+          },
+          "covered": {
+            "$ref": "#/components/schemas/QuoteCoveredDto"
+          },
+          "slotsToKeepAll": {
+            "type": "number",
+            "description": "Workspace slots it takes to keep every workspace in use.",
+            "example": 1
+          },
+          "workspaces": {
+            "description": "Workspaces in use, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteWorkspaceDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "planAmount",
+          "currency",
+          "total",
+          "lines",
+          "linesOpen",
+          "offers",
+          "covered",
+          "slotsToKeepAll",
+          "workspaces"
+        ]
+      },
+      "FirstSlotsDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "number",
+            "description": "Extra workspace slots, on top of what the package covers.",
+            "minimum": 0,
+            "maximum": 50,
+            "example": 1
+          },
+          "websites": {
+            "type": "number",
+            "description": "Website slots, on top of what the package covers.",
+            "minimum": 0,
+            "maximum": 50,
+            "example": 0
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
+        ]
+      },
+      "SubscriptionChoiceDto": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An active package."
+          },
+          "period": {
+            "description": "A period the package sells in the account's region.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "lines": {
+            "description": "Slots paid for with the plan, in the same payment, for the same period. Left out: none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstSlotsDto"
+              }
+            ]
+          },
+          "keepWorkspaceIds": {
+            "description": "When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "packageId",
+          "period"
+        ]
+      },
       "StartSubscriptionDto": {
         "type": "object",
         "properties": {
@@ -28541,6 +29976,22 @@
                 "$ref": "#/components/schemas/BillingPeriod"
               }
             ]
+          },
+          "lines": {
+            "description": "Slots paid for with the plan, in the same payment, for the same period. Left out: none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FirstSlotsDto"
+              }
+            ]
+          },
+          "keepWorkspaceIds": {
+            "description": "When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           "startKey": {
             "type": "string",
@@ -28660,6 +30111,13 @@
               }
             ]
           },
+          "lines": {
+            "description": "Charges that include renewing lines: what was charged, line by line. Empty otherwise.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLineDto"
+            }
+          },
           "period": {
             "nullable": true,
             "allOf": [
@@ -28715,6 +30173,7 @@
           "failureCode",
           "packageName",
           "addOn",
+          "lines",
           "period",
           "periodStartsAt",
           "periodEndsAt",
@@ -28808,6 +30267,13 @@
               }
             ]
           },
+          "lines": {
+            "description": "Charges that include renewing lines: what was charged, line by line. Empty otherwise.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentLineDto"
+            }
+          },
           "period": {
             "nullable": true,
             "allOf": [
@@ -28873,6 +30339,7 @@
           "failureCode",
           "packageName",
           "addOn",
+          "lines",
           "period",
           "periodStartsAt",
           "periodEndsAt",
@@ -28912,6 +30379,13 @@
           "gifts"
         ]
       },
+      "AddOnFeature": {
+        "type": "string",
+        "enum": [
+          "users",
+          "aiCredits"
+        ]
+      },
       "AddOnUnavailableReason": {
         "type": "string",
         "enum": [
@@ -28934,7 +30408,7 @@
           "unitPrice": {
             "type": "number",
             "nullable": true,
-            "description": "One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.",
+            "description": "One person or pack, in the region's currency (smallest unit). Null: not sold in the region.",
             "example": 9900
           },
           "currency": {
@@ -29055,7 +30529,7 @@
         "type": "object",
         "properties": {
           "feature": {
-            "description": "users and workspaces add to the limit; aiCredits buys credit packs.",
+            "description": "users adds to the limit; aiCredits buys credit packs.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AddOnFeature"
@@ -29064,7 +30538,7 @@
           },
           "quantity": {
             "type": "number",
-            "description": "How many people, workspaces or packs.",
+            "description": "How many people or packs.",
             "minimum": 1,
             "maximum": 100,
             "example": 2
@@ -29079,6 +30553,144 @@
           "feature",
           "quantity",
           "purchaseKey"
+        ]
+      },
+      "LinePurchaseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "succeeded: the slot counts now. pending: it counts once the provider confirms.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slot": {
+            "nullable": true,
+            "description": "Once paid.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineSlotDto"
+              }
+            ]
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "A real provider's page to pay on; null with the simulator."
+          }
+        },
+        "required": [
+          "status",
+          "paymentId",
+          "slot",
+          "checkoutUrl"
+        ]
+      },
+      "BuyLineDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "description": "workspaces: room for one more workspace. websites: one more workspace's website.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineFeature"
+              }
+            ]
+          },
+          "purchaseKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the client once per attempt: the same key again answers the same purchase instead of charging twice."
+          }
+        },
+        "required": [
+          "feature",
+          "purchaseKey"
+        ]
+      },
+      "RenewalListItemDto": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A workspace of the account that is in use (not locked)."
+          },
+          "keep": {
+            "type": "boolean",
+            "description": "False: let this workspace go at the next renewal. It is locked then, and nothing is deleted."
+          },
+          "keepWebsite": {
+            "type": "boolean",
+            "description": "False: switch its website off at the next renewal."
+          }
+        },
+        "required": [
+          "workspaceId",
+          "keep",
+          "keepWebsite"
+        ]
+      },
+      "FreeSlotsDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "number",
+            "description": "Free workspace slots to renew. More than there are: all of them.",
+            "minimum": 0,
+            "example": 0
+          },
+          "websites": {
+            "type": "number",
+            "description": "Free website slots to renew.",
+            "minimum": 0,
+            "example": 0
+          }
+        },
+        "required": [
+          "workspaces",
+          "websites"
+        ]
+      },
+      "SetRenewalListDto": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RenewalListItemDto"
+            }
+          },
+          "freeSlots": {
+            "description": "How many slots nobody uses still renew. Left out: all of them.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreeSlotsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "workspaces"
+        ]
+      },
+      "SetWebsiteDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "True: switch the workspace's website on, into a free website place. False: off, which frees the place at once."
+          }
+        },
+        "required": [
+          "on"
         ]
       },
       "ChatReplies": {
@@ -33678,6 +35290,11 @@
             "description": "Add-ons can be bought. Off: Buy more is disabled.",
             "example": true
           },
+          "sites": {
+            "type": "boolean",
+            "description": "A workspace's website can be paid for and switched on. Off: the website line is hidden.",
+            "example": true
+          },
           "ai_chat": {
             "type": "boolean",
             "description": "Chat replies. Off: conversations stay readable; writing is disabled.",
@@ -33720,6 +35337,7 @@
           "account_recovery",
           "customer_subscriptions",
           "add_ons",
+          "sites",
           "ai_chat",
           "ai_feedback",
           "workspace_brief",
@@ -33915,6 +35533,11 @@
           "rollover": {
             "$ref": "#/components/schemas/RolloverDto"
           },
+          "websitesCovered": {
+            "type": "number",
+            "description": "Websites the package pays for with no slot.",
+            "example": 0
+          },
           "prices": {
             "type": "array",
             "items": {
@@ -33932,6 +35555,7 @@
           "description",
           "limits",
           "rollover",
+          "websitesCovered",
           "prices",
           "card"
         ]

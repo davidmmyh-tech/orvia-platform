@@ -33,6 +33,12 @@ export const addOnsClosed = () => new AppException(ErrorCode.add_ons_closed, Htt
 /** Not sold to this account now: no price in its region, no pack size, or the feature is unlimited for it. */
 export const addOnUnavailable = (why: string) => new AppException(ErrorCode.add_on_unavailable, HttpStatus.CONFLICT, `Add-on not available: ${why}`);
 
+/** Websites are off (flag `sites`): no website slot is sold and no website is switched on. */
+export const sitesClosed = () => new AppException(ErrorCode.sites_closed, HttpStatus.FORBIDDEN, "Websites are off (flag sites)");
+
+/** A renewing line cannot be bought now: no paying subscription, a renewal failing, the subscription set to end, no price in the region, or nothing to add to (unlimited). */
+export const lineUnavailable = (why: string) => new AppException(ErrorCode.line_unavailable, HttpStatus.CONFLICT, `Line not available: ${why}`);
+
 export const notFound = (what = "Not found") => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, what);
 
 export const alreadyDecided = () => new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "Already decided");

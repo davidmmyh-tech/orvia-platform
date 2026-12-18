@@ -79,7 +79,7 @@ describe("Customer sign-up and sign-in (integration)", () => {
       // Billing facts stay out of the session data: members of the account read it too.
       expect(me.accounts[0]).not.toHaveProperty("billingCountry");
       expect(me.accounts[0]).not.toHaveProperty("currency");
-      expect(me.workspaces).toEqual([{ id: workspaceId, accountId: me.accounts[0].id, name: "Test Business 1" }]);
+      expect(me.workspaces).toEqual([{ id: workspaceId, accountId: me.accounts[0].id, name: "Test Business 1", locked: false }]);
 
       const account = await t.prisma.account.findFirstOrThrow();
       expect(account).toMatchObject({ billingCountry: "EG", currency: "EGP" });

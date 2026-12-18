@@ -94,6 +94,9 @@ export class MeWorkspaceDto {
 
   @ApiProperty({ example: "Test Business 1" })
   name: string;
+
+  @ApiProperty({ description: "Locked: beyond what the account's plan and paid slots cover (renewing-lines.md). It is read, not changed, until the owner unlocks it." })
+  locked: boolean;
 }
 
 /** Everything the dashboard needs to start, in one call. */
@@ -121,8 +124,8 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
         orderBy: { createdAt: "asc" },
         select: {
           role: true,
-          account: { select: { id: true, members: { where: { role: "owner" }, select: { user: { select: { name: true } } } }, workspaces: { orderBy: { createdAt: "asc" }, select: { id: true, accountId: true, name: true } } } },
-          workspaces: { select: { workspace: { select: { id: true, accountId: true, name: true, createdAt: true } } } },
+          account: { select: { id: true, members: { where: { role: "owner" }, select: { user: { select: { name: true } } } }, workspaces: { orderBy: { createdAt: "asc" }, select: { id: true, accountId: true, name: true, lockedAt: true } } } },
+          workspaces: { select: { workspace: { select: { id: true, accountId: true, name: true, createdAt: true, lockedAt: true } } } },
         },
       },
     },
@@ -149,12 +152,7 @@ export async function loadMe(prisma: PrismaService, userId: string, now: Date, u
   const live = new Map(subscriptions.map((s) => [s.accountId, { status: s.status, packageKey: s.package.key, simulated: s.payments[0]?.simulated ?? false }]));
   const opens = (m: (typeof memberships)[number]) =>
     // The owner and admins open every workspace.
-    m.role !== "member"
-      ? m.account.workspaces
-      : m.workspaces
-          .map((access) => access.workspace)
-          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-          .map(({ id, accountId, name }) => ({ id, accountId, name }));
+    (m.role !== "member" ? m.account.workspaces : m.workspaces.map((access) => access.workspace).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())).map(({ id, accountId, name, lockedAt }) => ({ id, accountId, name, locked: lockedAt !== null }));
   const usage = new Map(await Promise.all(memberships.map(async (m) => [m.account.id, await usageOf(m.account.id)] as const)));
   return {
     user: { ...profile, emailSuppressed: suppressed > 0, recoveryRequestWaiting: recoveries > 0 },

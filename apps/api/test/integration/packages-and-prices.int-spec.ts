@@ -104,7 +104,12 @@ describe("Packages and prices (integration)", () => {
     it("changes a draft in place, and refuses a save from an older revision", async () => {
       const pkg = await create();
       const saved = await update(pkg, details);
-      expect(saved).toMatchObject({ currentVersion: 1, revision: 2, limits: details.limits, rollover: details.rollover });
+      expect(saved).toMatchObject({ currentVersion: 1, revision: 2, limits: details.limits, rollover: details.rollover, websitesCovered: 0 });
+      // Websites covered: saved with the version, and refused out of bounds.
+      const covered = await update(saved, { websitesCovered: 2 });
+      expect(covered).toMatchObject({ websitesCovered: 2, revision: 3 });
+      expect((await t.prisma.packageVersion.findFirstOrThrow({ where: { packageId: pkg.id } })).websitesCovered).toBe(2);
+      await admin.patch(`${PACKAGES}/${pkg.id}`, { revision: covered.revision, websitesCovered: -1 }).expect(400);
       const stale = await admin.patch(`${PACKAGES}/${pkg.id}`, { revision: pkg.revision, description: details.description }).expect(409);
       expect(stale.body.errorCode).toBe("package_version_conflict");
       expect(await t.prisma.packageVersion.count()).toBe(1);
@@ -283,6 +288,7 @@ describe("Packages and prices (integration)", () => {
       expect(res.body.data.packages[0]).toMatchObject({
         limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } },
         rollover: { enabled: true, cap: 200 },
+        websitesCovered: 0,
         card,
       });
       expect(res.body.data.packages[0].prices).toContainEqual({ region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" });

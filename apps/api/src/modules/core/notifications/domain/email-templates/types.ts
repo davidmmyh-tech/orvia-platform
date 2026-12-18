@@ -1,4 +1,4 @@
-import type { AccountSuspensionReason, BillingPeriod, Currency, LimitFeature, Locale, SubscriptionEndReason } from "@/generated/prisma/enums";
+import type { AccountSuspensionReason, BillingPeriod, Currency, LimitFeature, LineFeature, Locale, SubscriptionEndReason } from "@/generated/prisma/enums";
 
 /**
  * Customer emails, in English and Arabic. The one place the backend writes display text
@@ -63,6 +63,10 @@ export type EmailParams = {
   refund_refused: { name: string; receiptNumber: string };
   // Add-ons (docs/features/billing/add-ons-and-credits.md). `credits`: a pack's credits in all.
   add_on_bought: { name: string; feature: LimitFeature; quantity: number; credits: number | null; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
+  // A renewal that charges slots (docs/features/billing/renewing-lines.md): the list, 7 days ahead. `locking`: workspaces it would lock.
+  renewal_lines: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; planAmount: number; lines: { feature: LineFeature; workspaceName: string | null; amount: number }[]; locking: number; total: number; currency: Currency; link: string };
+  // A renewing line bought inside a period (docs/features/billing/renewing-lines.md). `days`: the days charged, to `endsOn`.
+  line_bought: { name: string; feature: LineFeature; days: number; endsOn: string; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
 };
 
 export type EmailTemplate = keyof EmailParams;

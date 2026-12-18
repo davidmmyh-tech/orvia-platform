@@ -170,7 +170,7 @@ describe("Members and workspaces (integration)", () => {
       expect(await t.prisma.account.findUniqueOrThrow({ where: { id: started.accountId } })).toMatchObject({ billingCountry: "AE", currency: "USD" });
       const me = (await guest.get("/v1/auth/me").expect(200)).body.data;
       expect(me.accounts.map((acc: { role: string }) => acc.role).sort()).toEqual(["member", "owner"]);
-      expect(me.workspaces).toContainEqual({ id: started.workspaceId, accountId: started.accountId, name: "Test Business 7" });
+      expect(me.workspaces).toContainEqual({ id: started.workspaceId, accountId: started.accountId, name: "Test Business 7", locked: false });
       expect(await t.prisma.auditEvent.count({ where: { action: "account.started", targetId: started.accountId } })).toBe(1);
 
       // One account per owner: a second is refused, as it is for someone who signed up.

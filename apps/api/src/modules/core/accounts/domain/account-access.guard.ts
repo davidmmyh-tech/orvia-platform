@@ -6,7 +6,7 @@ import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { accountPendingDeletion, accountSuspended, notFound } from "./errors";
+import { accountPendingDeletion, accountSuspended, notFound, workspaceLocked } from "./errors";
 import type { Membership } from "./membership";
 import { isUuid } from "./uuid";
 import type { AccountRole } from "@/generated/prisma/enums";
@@ -24,6 +24,9 @@ export const manages = (role: AccountRole) => RANK[role] >= RANK.admin;
 const ACCESS = "customer:access";
 const DURING_DELETION = "customer:during-deletion";
 const WHEN_SUSPENDED = "customer:when-suspended";
+const WHEN_LOCKED = "customer:when-locked";
+/** Requests that only read: open in a locked workspace. */
+const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
  * The route stays open while its account is scheduled for deletion or suspended by staff: export,
@@ -36,6 +39,13 @@ export const DuringDeletion = () => SetMetadata(DURING_DELETION, true);
  * billing, so a payment problem can be fixed (subscriptions-and-payments.md, Rules and edge cases).
  */
 export const WhenSuspended = () => SetMetadata(WHEN_SUSPENDED, true);
+
+/**
+ * The workspace route stays open while its workspace is locked (renewing-lines.md): only what
+ * takes something away for good, deleting the workspace and disconnecting a channel's account.
+ * Every other route that is not a read is refused there with `workspace_locked`.
+ */
+export const WhenLocked = () => SetMetadata(WHEN_LOCKED, true);
 
 
 /**
@@ -58,7 +68,9 @@ export class AccountAccessGuard implements CanActivate {
     const userId = req.customer?.id;
     if (!userId) throw new Error("AccountAccessGuard needs a signed-in customer");
 
-    req.membership = need.scope === "account" ? await this.account(userId, req.params.accountId) : await this.workspace(userId, req.params.workspaceId);
+    let locked = false;
+    if (need.scope === "account") req.membership = await this.account(userId, req.params.accountId);
+    else ({ membership: req.membership, locked } = await this.workspace(userId, req.params.workspaceId));
     if (RANK[req.membership.role] < RANK[need.role]) {
       throw new AppException(ErrorCode.forbidden, HttpStatus.FORBIDDEN, `Needs the account's ${need.role} role`);
     }
@@ -73,6 +85,8 @@ export class AccountAccessGuard implements CanActivate {
       if (pending > 0) throw accountPendingDeletion();
       if (suspended > 0 && !this.reflector.get<boolean | undefined>(WHEN_SUSPENDED, context.getHandler())) throw accountSuspended();
     }
+    // A locked workspace is read, not changed (renewing-lines.md). After the account's own states: they say more.
+    if (locked && !READS.has(req.method) && !this.reflector.get<boolean | undefined>(WHEN_LOCKED, context.getHandler())) throw workspaceLocked();
     return true;
   }
 
@@ -83,15 +97,15 @@ export class AccountAccessGuard implements CanActivate {
     return { memberId: member.id, accountId, role: member.role };
   }
 
-  private async workspace(userId: string, workspaceId: unknown): Promise<Membership> {
+  private async workspace(userId: string, workspaceId: unknown): Promise<{ membership: Membership; locked: boolean }> {
     if (!isUuid(workspaceId)) throw notFound();
     const workspace = await this.prisma.workspace.findUnique({
       where: { id: workspaceId },
-      select: { accountId: true, account: { select: { members: { where: { userId }, select: { id: true, role: true, workspaces: { where: { workspaceId }, select: { workspaceId: true } } } } } } },
+      select: { accountId: true, lockedAt: true, account: { select: { members: { where: { userId }, select: { id: true, role: true, workspaces: { where: { workspaceId }, select: { workspaceId: true } } } } } } },
     });
     const member = workspace?.account.members[0];
     if (!workspace || !member || (!manages(member.role) && member.workspaces.length === 0)) throw notFound();
-    return { memberId: member.id, accountId: workspace.accountId, role: member.role, workspaceId };
+    return { membership: { memberId: member.id, accountId: workspace.accountId, role: member.role, workspaceId }, locked: workspace.lockedAt !== null };
   }
 }
 
@@ -100,6 +114,8 @@ const forbiddenFor: Record<AccountRole, string> = {
   admin: "`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
   member: "`account_pending_deletion`, `account_suspended` or `csrf_invalid`",
 };
+/** Added on workspace routes: a change in a locked workspace is refused unless the route is marked @WhenLocked. */
+const LOCKED_NOTE = ". A change in a locked workspace: `workspace_locked` (reading still works)";
 
 /** The route's `{accountId}` must be an account the caller belongs to, with at least `role`. */
 export const AccountAccess = (role: AccountRole) =>
@@ -118,7 +134,7 @@ export const WorkspaceAccess = (role: AccountRole) =>
     ApiParam({ name: "workspaceId", format: "uuid", description: "A workspace the caller can open." }),
     UseGuards(AccountAccessGuard),
     ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such workspace, or the caller cannot open it." }),
-    ApiForbiddenResponse({ type: ErrorResponse, description: forbiddenFor[role] }),
+    ApiForbiddenResponse({ type: ErrorResponse, description: forbiddenFor[role] + LOCKED_NOTE }),
   );
 
 /** The caller's membership, on routes with @AccountAccess or @WorkspaceAccess. */

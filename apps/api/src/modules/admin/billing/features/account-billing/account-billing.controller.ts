@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Put } from "@nestjs/common
 import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
-import { AccountBillingDto, BillingRecords, SetBillingCountryDto } from "@/modules/core/billing/billing.module";
+import { AccountBillingDto, BillingRecords, Lines, LinesDto, SetBillingCountryDto } from "@/modules/core/billing/billing.module";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
 
 /** One account's billing, on its admin page (subscriptions-and-payments.md, Routes). Staff admins. */
@@ -13,7 +13,23 @@ import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admi
 @StaffOnly("admin")
 @Controller("customer-accounts/:accountId")
 export class AccountBillingController {
-  constructor(private readonly records: BillingRecords) {}
+  constructor(
+    private readonly records: BillingRecords,
+    private readonly lines: Lines,
+  ) {}
+
+  @Get("lines")
+  @ApiOperation({
+    operationId: "customerAccounts_getLines",
+    summary: "An account's slots and next renewal",
+    description: "Read-only, as the owner sees it (renewing-lines.md): the paid slots and the workspace that uses each, what the plan covers, the next renewal line by line, and the locked workspaces.",
+  })
+  @ApiDataResponse(LinesDto)
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
+  async getLines(@Param("accountId", ParseUUIDPipe) accountId: string): Promise<LinesDto> {
+    await this.records.account(accountId);
+    return this.lines.list(accountId);
+  }
 
   @Get("billing")
   @ApiOperation({ operationId: "customerAccounts_getBilling", summary: "An account's billing", description: "Read-only: subscription, paid periods with their locked terms, payments, saved cards (brand and last digits only) and refund requests." })

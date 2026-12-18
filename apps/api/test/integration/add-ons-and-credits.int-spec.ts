@@ -8,7 +8,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const DAY = 24 * 60 * 60 * 1000;
 const limit = (max: number | null) => (max === null ? { unlimited: true } : { unlimited: false, max });
 const STARTER = { users: limit(3), workspaces: limit(1), aiCredits: limit(500), storageMb: limit(1024) };
-const PRICES = { users: { egypt: 9_900, global: 300 }, workspaces: { egypt: 19_900, global: 600 }, aiCredits: { egypt: 4_900, global: 200 } };
+const PRICES = { users: { egypt: 9_900, global: 300 }, aiCredits: { egypt: 4_900, global: 200 } };
 const addOns = (accountId: string) => `/v1/accounts/${accountId}/add-ons`;
 let keys = 0;
 const key = () => `00000000-0000-4000-8000-${String(++keys).padStart(12, "0")}`;
@@ -84,57 +84,60 @@ describe("Add-ons and AI credits (integration)", () => {
   const templates = async () => (await t.emails()).map((e) => e.template);
 
   describe("add-ons", () => {
-    it("the owner buys two workspaces at the region's price: they count at once, for good", async () => {
+    it("the owner buys room for two more people at the region's price: it counts at once, for good", async () => {
       await setPrices();
       const a = await subscribed();
       const offers = (await a.browser.get(addOns(a.accountId)).expect(200)).body.data;
       expect(offers).toMatchObject({ region: "egypt", open: true, simulated: true, bought: [] });
-      expect(offers.offers).toContainEqual({ feature: "workspaces", unitPrice: 19_900, currency: "EGP", packSize: null, unavailable: null });
+      expect(offers.offers).toContainEqual({ feature: "users", unitPrice: 9_900, currency: "EGP", packSize: null, unavailable: null });
+      // An extra workspace is a renewing line now (renewing-lines.md), not an add-on.
+      expect(offers.offers.map((o: { feature: string }) => o.feature)).toEqual(["users", "aiCredits"]);
 
       const purchaseKey = key();
-      const bought = (await buy(a.browser, a.accountId, "workspaces", 2, purchaseKey).expect(201)).body.data;
-      expect(bought).toMatchObject({ status: "succeeded", addOn: { feature: "workspaces", quantity: 2, removedAt: null }, checkoutUrl: null });
-      expect(egypt.calls.at(-1)).toMatchObject({ operation: "checkout", amount: 39_800 });
+      const bought = (await buy(a.browser, a.accountId, "users", 2, purchaseKey).expect(201)).body.data;
+      expect(bought).toMatchObject({ status: "succeeded", addOn: { feature: "users", quantity: 2, removedAt: null }, checkoutUrl: null });
+      expect(egypt.calls.at(-1)).toMatchObject({ operation: "checkout", amount: 19_800 });
       // The same key again answers the same purchase.
-      expect((await buy(a.browser, a.accountId, "workspaces", 2, purchaseKey).expect(201)).body.data.paymentId).toBe(bought.paymentId);
+      expect((await buy(a.browser, a.accountId, "users", 2, purchaseKey).expect(201)).body.data.paymentId).toBe(bought.paymentId);
       expect(await t.prisma.payment.count({ where: { purpose: "add_on" } })).toBe(1);
 
-      const row = (await usage(a.browser, a.accountId)).features.find((f: { feature: string }) => f.feature === "workspaces");
-      expect(row).toMatchObject({ limit: { unlimited: false, max: 3 }, used: 1, addOns: 2 });
+      const row = (await usage(a.browser, a.accountId)).features.find((f: { feature: string }) => f.feature === "users");
+      expect(row).toMatchObject({ limit: { unlimited: false, max: 5 }, used: 1, addOns: 2 });
       // auth_me carries the same usage, so the app knows the limits from the start.
       const me = (await a.browser.get("/v1/auth/me").expect(200)).body.data;
       expect(me.accounts[0].usage.features).toContainEqual(row);
       expect(me.accounts[0].usage.credits).toMatchObject({ allowance: 500, monthly: 500 });
-      await a.browser.post(`/v1/accounts/${a.accountId}/workspaces`, { name: "Second" }).expect(201);
-      await a.browser.post(`/v1/accounts/${a.accountId}/workspaces`, { name: "Third" }).expect(201);
-      expect((await a.browser.post(`/v1/accounts/${a.accountId}/workspaces`, { name: "Fourth" }).expect(403)).body.errorCode).toBe("limit_reached");
+      // Workspaces are not bought this way: the plan's one is still the limit.
+      expect((await a.browser.post(`/v1/accounts/${a.accountId}/workspaces`, { name: "Second" }).expect(403)).body.errorCode).toBe("limit_reached");
 
       const [payment] = (await a.browser.get(`/v1/accounts/${a.accountId}/payments`).expect(200)).body.data.filter((p: { addOn: unknown }) => p.addOn);
-      expect(payment).toMatchObject({ amount: 39_800, addOn: { feature: "workspaces", quantity: 2, credits: null }, packageName: null });
+      expect(payment).toMatchObject({ amount: 19_800, addOn: { feature: "users", quantity: 2, credits: null }, packageName: null, lines: [] });
       expect(await templates()).toContain("add_on_bought");
     });
 
     it("is refused while the flag is off, without a price, on an unlimited feature, without a plan, and for members", async () => {
       const a = await subscribed({ ...STARTER, users: limit(null) });
       await t.setFlag("add_ons", false);
-      expect((await buy(a.browser, a.accountId, "workspaces", 1).expect(403)).body.errorCode).toBe("add_ons_closed");
+      expect((await buy(a.browser, a.accountId, "aiCredits", 1).expect(403)).body.errorCode).toBe("add_ons_closed");
       await t.setFlag("add_ons", true);
-      expect((await buy(a.browser, a.accountId, "workspaces", 1).expect(409)).body.errorCode).toBe("add_on_unavailable");
+      expect((await buy(a.browser, a.accountId, "aiCredits", 1).expect(409)).body.errorCode).toBe("add_on_unavailable");
       await setPrices();
       expect((await buy(a.browser, a.accountId, "users", 1).expect(409)).body.errorCode).toBe("add_on_unavailable");
-      await buy(a.browser, a.accountId, "workspaces", 0).expect(400);
-      await buy(a.browser, a.accountId, "workspaces", 101).expect(400);
+      await buy(a.browser, a.accountId, "aiCredits", 0).expect(400);
+      await buy(a.browser, a.accountId, "aiCredits", 101).expect(400);
+      // A workspace is no longer sold once and for good.
+      await buy(a.browser, a.accountId, "workspaces", 1).expect(400);
 
       const workspaceId = (await t.prisma.workspace.findFirstOrThrow({ where: { accountId: a.accountId } })).id;
       const m = await fx.member(a.accountId, [workspaceId]);
-      await buy(m.browser, a.accountId, "workspaces", 1).expect(403);
+      await buy(m.browser, a.accountId, "aiCredits", 1).expect(403);
       // Members see the list, read-only.
       await m.browser.get(addOns(a.accountId)).expect(200);
 
       const none = await fx.account("owner-2@example.test", ["Test Business 9"]);
       const list = (await none.browser.get(addOns(none.accountId)).expect(200)).body.data;
-      expect(list.offers.map((o: { unavailable: string }) => o.unavailable)).toEqual(["no_plan", "no_plan", "no_plan"]);
-      expect((await buy(none.browser, none.accountId, "workspaces", 1).expect(409)).body.errorCode).toBe("add_on_unavailable");
+      expect(list.offers.map((o: { unavailable: string }) => o.unavailable)).toEqual(["no_plan", "no_plan"]);
+      expect((await buy(none.browser, none.accountId, "aiCredits", 1).expect(409)).body.errorCode).toBe("add_on_unavailable");
       expect(await t.prisma.payment.count({ where: { purpose: "add_on" } })).toBe(0);
     });
 
@@ -142,7 +145,7 @@ describe("Add-ons and AI credits (integration)", () => {
       await setPrices();
       const a = await subscribed();
       egypt.willAnswer("fail");
-      expect((await buy(a.browser, a.accountId, "workspaces", 1).expect(402)).body.errorCode).toBe("payment_failed");
+      expect((await buy(a.browser, a.accountId, "users", 1).expect(402)).body.errorCode).toBe("payment_failed");
       expect(await t.prisma.accountAddOn.count()).toBe(0);
       expect(await t.prisma.payment.findFirst({ where: { purpose: "add_on" } })).toMatchObject({ status: "failed" });
     });
@@ -150,15 +153,13 @@ describe("Add-ons and AI credits (integration)", () => {
     it("a refund removes the add-on: the limit goes back, nothing is deleted", async () => {
       await setPrices();
       const a = await subscribed();
-      const { paymentId } = (await buy(a.browser, a.accountId, "workspaces", 1).expect(201)).body.data;
-      await a.browser.post(`/v1/accounts/${a.accountId}/workspaces`, { name: "Second" }).expect(201);
+      const { paymentId } = (await buy(a.browser, a.accountId, "users", 1).expect(201)).body.data;
       const asked = (await a.browser.post(`/v1/accounts/${a.accountId}/payments/${paymentId}/refund-request`, { reason: "Bought by mistake." }).expect(201)).body.data;
-      await admin.post(`/v1/admin/refund-requests/${asked.id}/approve`, { amount: 19_900 }).expect(200);
+      await admin.post(`/v1/admin/refund-requests/${asked.id}/approve`, { amount: 9_900 }).expect(200);
 
       expect(await t.prisma.accountAddOn.findFirstOrThrow()).toMatchObject({ removedAt: expect.any(Date) });
-      expect(await t.prisma.workspace.count({ where: { accountId: a.accountId } })).toBe(2);
-      const row = (await usage(a.browser, a.accountId)).features.find((f: { feature: string }) => f.feature === "workspaces");
-      expect(row).toMatchObject({ limit: { max: 1 }, used: 2, addOns: 0 });
+      const row = (await usage(a.browser, a.accountId)).features.find((f: { feature: string }) => f.feature === "users");
+      expect(row).toMatchObject({ limit: { max: 3 }, used: 1, addOns: 0 });
       // The subscription is untouched by an add-on's refund.
       expect(await t.prisma.subscription.findFirstOrThrow()).toMatchObject({ status: "active" });
     });
@@ -284,6 +285,26 @@ describe("Add-ons and AI credits (integration)", () => {
       const audit = await t.prisma.auditEvent.findMany({ where: { action: "add_on_prices.updated" }, orderBy: { occurredAt: "asc" } });
       expect(audit).toHaveLength(2);
       expect(audit[1]).toMatchObject({ before: { "prices.users.egypt": 9_900, "prices.users.global": 300 }, after: { "prices.users.egypt": 12_000, "prices.users.global": null } });
+    });
+
+    it("set the renewing lines' monthly prices beside them, audited; left out, they stay as they are", async () => {
+      await setPrices();
+      const unset = (await admin.get("/v1/admin/add-on-prices").expect(200)).body.data.setting;
+      expect(unset.linePrices).toEqual({ workspaces: { egypt: null, global: null }, websites: { egypt: null, global: null } });
+
+      const linePrices = { workspaces: { egypt: 19_900, global: 500 }, websites: { egypt: 29_900, global: null } };
+      const saved = (await admin.put("/v1/admin/add-on-prices", { revision: unset.revision, prices: PRICES, creditPackSize: 500, linePrices }).expect(200)).body.data.setting;
+      expect(saved.linePrices).toEqual(linePrices);
+      // The test clock stands still, so the two saves' events share a time: pick this save's by what it changed.
+      const audits = await t.prisma.auditEvent.findMany({ where: { action: "add_on_prices.updated" } });
+      expect(audits).toHaveLength(2);
+      const audit = audits.find((event) => (event.after as Record<string, unknown>)["linePrices.workspaces.egypt"] === 19_900);
+      expect(audit).toMatchObject({ before: { "linePrices.workspaces.egypt": null, "linePrices.websites.egypt": null }, after: { "linePrices.workspaces.egypt": 19_900, "linePrices.workspaces.global": 500, "linePrices.websites.egypt": 29_900 } });
+
+      // A save that does not send them (an older page) keeps them.
+      const kept = (await admin.put("/v1/admin/add-on-prices", { revision: saved.revision, prices: PRICES, creditPackSize: 600 }).expect(200)).body.data.setting;
+      expect(kept.linePrices).toEqual(linePrices);
+      expect((await admin.put("/v1/admin/add-on-prices", { revision: kept.revision, prices: PRICES, creditPackSize: 600, linePrices: { ...linePrices, websites: { egypt: 0, global: null } } }).expect(400)).body.errorCode).toBe("validation_failed");
     });
 
     it("see sales, totals per currency, an account's add-ons, balances and ledger", async () => {

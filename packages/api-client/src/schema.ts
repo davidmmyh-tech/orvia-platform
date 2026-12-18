@@ -1066,6 +1066,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/customer-accounts/{accountId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's slots and next renewal
+         * @description Read-only, as the owner sees it (renewing-lines.md): the paid slots and the workspace that uses each, what the plan covers, the next renewal line by line, and the locked workspaces.
+         */
+        get: operations["customerAccounts_getLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/customer-accounts/{accountId}/billing": {
         parameters: {
             query?: never;
@@ -2531,9 +2551,29 @@ export interface paths {
         put?: never;
         /**
          * Subscribe and pay
-         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription.
+         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.
          */
         post: operations["subscriptions_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a first purchase would charge
+         * @description Every member; nothing is charged or changed. The plan and the slots asked for as one total, each slot with the workspace it is for, what one slot of each kind costs for the period, and which workspaces in use keep their place: with fewer places than workspaces, those in `keepWorkspaceIds` first, then the oldest.
+         */
+        post: operations["subscriptions_quote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2762,6 +2802,90 @@ export interface paths {
          * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.
          */
         post: operations["addOns_buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paid slots, and what one more costs
+         * @description Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price in the account's region and the charge for the days left of the paid period, or why it cannot be bought.
+         */
+        get: operations["lines_list"];
+        put?: never;
+        /**
+         * Buy one slot
+         * @description The owner only. One slot, charged for the days left of the paid period at the region's monthly price now (rounded up); it then renews with the plan. Price, currency and payment slot come from the account, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.
+         */
+        post: operations["lines_buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/renewal-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose what renews
+         * @description The owner only. Which workspaces stay at the next renewal, which keep their website, and how many free slots renew. Nothing changes until the renewal: then a workspace let go is locked and its slot is not charged. Workspaces left out keep their tick. Answers the list with the renewal as it now stands.
+         */
+        put: operations["lines_setRenewalList"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/workspaces/{workspaceId}/website": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a workspace's website on or off
+         * @description The owner only. On takes a free website place: one the plan covers, or a paid slot. Off frees the place at once. Until stores exist the switch only holds the place. Answers the list.
+         */
+        put: operations["lines_setWebsite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/workspaces/{workspaceId}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock a workspace
+         * @description The owner only. Takes a free workspace place: one the plan covers, or a paid slot. A workspace that is not locked is left as it is. Answers the list.
+         */
+        post: operations["lines_unlockWorkspace"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4796,7 +4920,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -5328,6 +5452,11 @@ export interface components {
             description: components["schemas"]["PackageDescriptionDto"];
             limits: components["schemas"]["LimitsDto"];
             rollover: components["schemas"]["RolloverDto"];
+            /**
+             * @description Websites the package pays for with no slot.
+             * @example 0
+             */
+            websitesCovered: number;
             /** @description The current version's prices, by region then period. */
             prices: components["schemas"]["PriceDto"][];
             card: components["schemas"]["PackageCardDto"];
@@ -5364,6 +5493,11 @@ export interface components {
             description?: components["schemas"]["PackageDescriptionDto"];
             limits?: components["schemas"]["LimitsDto"];
             rollover?: components["schemas"]["RolloverDto"];
+            /**
+             * @description Websites the package pays for with no slot: that many workspaces can switch their website on at no extra charge.
+             * @example 0
+             */
+            websitesCovered?: number;
         };
         SetCardDto: {
             /**
@@ -5521,13 +5655,19 @@ export interface components {
         AddOnPriceListDto: {
             /** @description One extra person. */
             users: components["schemas"]["RegionPricesDto"];
-            /** @description One extra workspace. */
-            workspaces: components["schemas"]["RegionPricesDto"];
             /** @description One pack of AI credits (its size: `creditPackSize`). */
             aiCredits: components["schemas"]["RegionPricesDto"];
         };
+        LinePriceListDto: {
+            /** @description One extra workspace, for one month. */
+            workspaces: components["schemas"]["RegionPricesDto"];
+            /** @description One workspace's website, for one month. */
+            websites: components["schemas"]["RegionPricesDto"];
+        };
         AddOnPriceSettingDto: {
             prices: components["schemas"]["AddOnPriceListDto"];
+            /** @description The renewing lines' monthly prices; each null until set. */
+            linePrices: components["schemas"]["LinePriceListDto"];
             /** @example 500 */
             creditPackSize: number | null;
             /** @example 2 */
@@ -5538,9 +5678,9 @@ export interface components {
             updatedBy: string | null;
         };
         /** @enum {string} */
-        AddOnFeature: "users" | "workspaces" | "aiCredits";
+        BoughtAddOnFeature: "users" | "workspaces" | "aiCredits";
         AddOnSalesDto: {
-            feature: components["schemas"]["AddOnFeature"];
+            feature: components["schemas"]["BoughtAddOnFeature"];
             region: components["schemas"]["PriceRegion"];
             /**
              * @description Purchases confirmed.
@@ -5561,6 +5701,27 @@ export interface components {
              */
             amount: number;
         };
+        LineSlotNumbersDto: {
+            /**
+             * @description Slots paid for now, across all accounts.
+             * @example 12
+             */
+            paid: number;
+            /**
+             * @description Of those, the ones the owner set to stop at the next renewal.
+             * @example 1
+             */
+            stopping: number;
+        };
+        LineNumbersDto: {
+            workspaces: components["schemas"]["LineSlotNumbersDto"];
+            websites: components["schemas"]["LineSlotNumbersDto"];
+            /**
+             * @description Workspaces locked now: beyond what their account's plan and paid slots cover.
+             * @example 3
+             */
+            lockedWorkspaces: number;
+        };
         AddOnPricesStateDto: {
             /** @description Null: never saved, so nothing can be bought. */
             setting: components["schemas"]["AddOnPriceSettingDto"] | null;
@@ -5579,6 +5740,7 @@ export interface components {
              * @example 2
              */
             accountsAtZero: number;
+            lines: components["schemas"]["LineNumbersDto"];
         };
         SetAddOnPricesDto: {
             /**
@@ -5592,6 +5754,8 @@ export interface components {
              * @example 500
              */
             creditPackSize: number | null;
+            /** @description The renewing lines' monthly prices. Left out: they stay as they are. */
+            linePrices?: components["schemas"]["LinePriceListDto"];
         };
         /** @enum {string} */
         PaymentKind: "charge" | "refund";
@@ -5610,11 +5774,28 @@ export interface components {
             ar: string;
         };
         PaymentAddOnDto: {
-            feature: components["schemas"]["AddOnFeature"];
+            feature: components["schemas"]["BoughtAddOnFeature"];
             /** @example 2 */
             quantity: number;
             /** @description Credit packs: the credits in all. */
             credits: number | null;
+        };
+        /**
+         * @description Null: the plan itself.
+         * @enum {string}
+         */
+        LineFeature: "workspaces" | "websites";
+        PaymentLineDto: {
+            /** @description Null: the plan itself. */
+            feature: components["schemas"]["LineFeature"] | null;
+            /** @example 9950 */
+            amount: number;
+            /** @description Slots: the monthly price used. */
+            monthlyPrice: number | null;
+            /** @description Slots bought inside a period: the days charged. Null: a whole period. */
+            days: number | null;
+            /** @description The workspace that used the slot when it was charged, as named then. Null: a free slot, or the plan. */
+            workspaceName: string | null;
         };
         /** @enum {string} */
         RefundRequestStatus: "requested" | "refunded" | "refused";
@@ -5626,7 +5807,7 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
-        PaymentPurpose: "subscription_start" | "renewal" | "add_on";
+        PaymentPurpose: "subscription_start" | "renewal" | "add_on" | "line";
         AdminPaymentDto: {
             /** Format: uuid */
             id: string;
@@ -5653,6 +5834,8 @@ export interface components {
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
             addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            /** @description Charges that include renewing lines: what was charged, line by line. Empty otherwise. */
+            lines: components["schemas"]["PaymentLineDto"][];
             period: components["schemas"]["BillingPeriod"] | null;
             /**
              * Format: date-time
@@ -5808,6 +5991,166 @@ export interface components {
              */
             reason: string;
         };
+        LinesCoveredDto: {
+            /**
+             * @description Workspaces the plan covers with no slot, with what Orvia gave. Null: no bound.
+             * @example 1
+             */
+            workspaces: number | null;
+            /**
+             * @description Websites the plan covers with no slot.
+             * @example 0
+             */
+            websites: number;
+        };
+        LineChargeDto: {
+            /**
+             * @description Smallest unit, rounded up.
+             * @example 9950
+             */
+            amount: number;
+            /**
+             * @description The days charged; today counts whole.
+             * @example 15
+             */
+            days: number;
+            /**
+             * @description The days in the whole period.
+             * @example 30
+             */
+            ofDays: number;
+        };
+        /**
+         * @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can.
+         * @enum {string}
+         */
+        LineUnavailableReason: "no_subscription" | "past_due" | "ending" | "unlimited" | "not_sold";
+        LineOfferDto: {
+            feature: components["schemas"]["LineFeature"];
+            /**
+             * @description One month, in the region's currency (smallest unit). A period costs it times its months. Null: not sold in the region.
+             * @example 19900
+             */
+            monthlyPrice: number | null;
+            currency: components["schemas"]["Currency"];
+            /** @description What buying one now charges. Null while it cannot be bought. */
+            charge: components["schemas"]["LineChargeDto"] | null;
+            /**
+             * Format: date-time
+             * @description What that charge pays until: the paid period's end, when the line renews with the plan.
+             */
+            paidUntil: string | null;
+            /** @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can. */
+            unavailable: components["schemas"]["LineUnavailableReason"] | null;
+        };
+        LineSlotDto: {
+            /** Format: uuid */
+            id: string;
+            feature: components["schemas"]["LineFeature"];
+            /**
+             * @description The monthly price it was last charged at.
+             * @example 19900
+             */
+            monthlyPrice: number;
+            currency: components["schemas"]["Currency"];
+            /** Format: date-time */
+            paidUntil: string;
+            /** @description It renews with the plan at `paidUntil`. False: it ends then. */
+            renews: boolean;
+            /**
+             * @description The workspace using it, by name. Null: free, for the next workspace created (or website switched on) at no charge.
+             * @example Second shop
+             */
+            usedBy: string | null;
+        };
+        RenewalWorkspaceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Second shop */
+            name: string;
+            /** @description The owner's tick. */
+            keep: boolean;
+            /** @description It keeps its place at the renewal. False: it is locked then (let go, or beyond what the next plan and the ticked slots cover). */
+            stays: boolean;
+            /** @description Its website is switched on now. */
+            websiteOn: boolean;
+            /** @description The owner's tick for its website. */
+            keepWebsite: boolean;
+            /** @description Its website stays on at the renewal. */
+            websiteStays: boolean;
+        };
+        SlotCountDto: {
+            /**
+             * @description Slots that count now.
+             * @example 2
+             */
+            now: number;
+            /**
+             * @description Of them, nobody uses now.
+             * @example 1
+             */
+            free: number;
+            /**
+             * @description Slots the next renewal charges.
+             * @example 2
+             */
+            renewing: number;
+            /**
+             * @description Of those, slots nobody would use.
+             * @example 1
+             */
+            freeRenewing: number;
+        };
+        RenewalSlotsDto: {
+            workspaces: components["schemas"]["SlotCountDto"];
+            websites: components["schemas"]["SlotCountDto"];
+        };
+        RenewalDto: {
+            /** Format: date-time */
+            renewsAt: string;
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description The plan's own price.
+             * @example 34900
+             */
+            planAmount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description The plan and every slot that renews.
+             * @example 54800
+             */
+            total: number;
+            /** @description The slots charged, each with the workspace it is for, at the monthly prices in force now. */
+            lines: components["schemas"]["PaymentLineDto"][];
+            /** @description Workspaces in use, oldest first. */
+            workspaces: components["schemas"]["RenewalWorkspaceDto"][];
+            slots: components["schemas"]["RenewalSlotsDto"];
+        };
+        LockedWorkspaceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Third shop */
+            name: string;
+            /** Format: date-time */
+            lockedAt: string;
+        };
+        LinesDto: {
+            region: components["schemas"]["PriceRegion"];
+            /** @description Buying is open (flag add_ons). */
+            open: boolean;
+            /** @description The region's payment slot is running. */
+            paymentsOpen: boolean;
+            /** @description The region's slot runs the simulator: a payment now is a test. */
+            simulated: boolean;
+            covered: components["schemas"]["LinesCoveredDto"];
+            offers: components["schemas"]["LineOfferDto"][];
+            /** @description Slots that count now: workspaces first, each kind oldest first. */
+            slots: components["schemas"]["LineSlotDto"][];
+            /** @description The next renewal as it stands. Null when none is coming: no active subscription, one set to end, or a package that ended. */
+            renewal: components["schemas"]["RenewalDto"] | null;
+            /** @description Locked workspaces: beyond what the plan and its slots cover. Read-only until unlocked into a free place. */
+            locked: components["schemas"]["LockedWorkspaceDto"][];
+        };
         SubscriptionPeriodDto: {
             /**
              * @description 1 for the first paid period.
@@ -5941,7 +6284,7 @@ export interface components {
             /** @description Staff set this limit for the account; it replaces the plan's. */
             overridden: boolean;
             /**
-             * @description People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.
+             * @description What was paid for on top of the plan, included in `limit`: people bought as add-ons, or paid workspace slots (renewing lines). Credit packs are in `credits`.
              * @example 0
              */
             addOns: number;
@@ -6038,7 +6381,8 @@ export interface components {
         AccountAddOnDto: {
             /** Format: uuid */
             id: string;
-            feature: components["schemas"]["AddOnFeature"];
+            /** @description workspaces: bought before extra workspaces became renewing lines; kept as history, it no longer counts. */
+            feature: components["schemas"]["BoughtAddOnFeature"];
             /**
              * @description How many: people, workspaces or packs.
              * @example 2
@@ -7617,6 +7961,8 @@ export interface components {
             accountId: string;
             /** @example Test Business 1 */
             name: string;
+            /** @description Locked: beyond what the account's plan and paid slots cover (renewing-lines.md). It is read, not changed, until the owner unlocks it. */
+            locked: boolean;
         };
         MeDto: {
             user: components["schemas"]["MeSignedInUserDto"];
@@ -8122,6 +8468,87 @@ export interface components {
             /** @description The region's slot runs the simulator: a payment now is a test, and no money moves. */
             simulated: boolean;
         };
+        QuoteLineOfferDto: {
+            feature: components["schemas"]["LineFeature"];
+            /** @description The monthly price in the account's region. Null: not sold there. */
+            monthlyPrice: number | null;
+            /** @description What one slot costs for the chosen period. Null: not sold. */
+            amount: number | null;
+            /**
+             * @description Why it cannot be included. Null: it can.
+             * @enum {string|null}
+             */
+            unavailable: "unlimited" | "not_sold" | null;
+        };
+        QuoteCoveredDto: {
+            /** @description Workspaces the package covers with no slot. Null: no bound. */
+            workspaces: number | null;
+            /**
+             * @description Websites the package covers with no slot.
+             * @example 0
+             */
+            websites: number;
+        };
+        QuoteWorkspaceDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Second shop */
+            name: string;
+            /** @description It keeps its place with this purchase. False: it is locked when the payment is confirmed. */
+            stays: boolean;
+        };
+        SubscriptionQuoteDto: {
+            period: components["schemas"]["BillingPeriod"];
+            /**
+             * @description The plan's own price.
+             * @example 34900
+             */
+            planAmount: number;
+            currency: components["schemas"]["Currency"];
+            /**
+             * @description The plan and every slot asked for.
+             * @example 54800
+             */
+            total: number;
+            /** @description The slots charged, workspaces first, each with the workspace it is for. */
+            lines: components["schemas"]["PaymentLineDto"][];
+            /** @description False: lines are closed (flag `add_ons`), so the purchase is the plan alone. */
+            linesOpen: boolean;
+            offers: components["schemas"]["QuoteLineOfferDto"][];
+            covered: components["schemas"]["QuoteCoveredDto"];
+            /**
+             * @description Workspace slots it takes to keep every workspace in use.
+             * @example 1
+             */
+            slotsToKeepAll: number;
+            /** @description Workspaces in use, oldest first. */
+            workspaces: components["schemas"]["QuoteWorkspaceDto"][];
+        };
+        FirstSlotsDto: {
+            /**
+             * @description Extra workspace slots, on top of what the package covers.
+             * @example 1
+             */
+            workspaces: number;
+            /**
+             * @description Website slots, on top of what the package covers.
+             * @example 0
+             */
+            websites: number;
+        };
+        SubscriptionChoiceDto: {
+            /**
+             * Format: uuid
+             * @description An active package.
+             */
+            packageId: string;
+            /** @description A period the package sells in the account's region. */
+            period: components["schemas"]["BillingPeriod"];
+            /** @description Slots paid for with the plan, in the same payment, for the same period. Left out: none. */
+            lines?: components["schemas"]["FirstSlotsDto"];
+            /** @description When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay. */
+            keepWorkspaceIds?: string[];
+        };
         StartSubscriptionDto: {
             /**
              * Format: uuid
@@ -8130,6 +8557,10 @@ export interface components {
             packageId: string;
             /** @description A period the package sells in the account's region. */
             period: components["schemas"]["BillingPeriod"];
+            /** @description Slots paid for with the plan, in the same payment, for the same period. Left out: none. */
+            lines?: components["schemas"]["FirstSlotsDto"];
+            /** @description When the account has more workspaces in use than the plan and the slots make room for: the ones to keep first. The rest are locked when the payment is confirmed; nothing is deleted. Left out: the oldest stay. */
+            keepWorkspaceIds?: string[];
             /**
              * Format: uuid
              * @description Made by the client once per attempt: the same key again answers the same subscription instead of starting another.
@@ -8170,6 +8601,8 @@ export interface components {
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
             addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            /** @description Charges that include renewing lines: what was charged, line by line. Empty otherwise. */
+            lines: components["schemas"]["PaymentLineDto"][];
             period: components["schemas"]["BillingPeriod"] | null;
             /**
              * Format: date-time
@@ -8217,6 +8650,8 @@ export interface components {
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
             addOn: components["schemas"]["PaymentAddOnDto"] | null;
+            /** @description Charges that include renewing lines: what was charged, line by line. Empty otherwise. */
+            lines: components["schemas"]["PaymentLineDto"][];
             period: components["schemas"]["BillingPeriod"] | null;
             /**
              * Format: date-time
@@ -8251,6 +8686,8 @@ export interface components {
             /** @description Oldest first. */
             gifts: components["schemas"]["GiftDto"][];
         };
+        /** @enum {string} */
+        AddOnFeature: "users" | "aiCredits";
         /**
          * @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.
          * @enum {string}
@@ -8259,7 +8696,7 @@ export interface components {
         AddOnOfferDto: {
             feature: components["schemas"]["AddOnFeature"];
             /**
-             * @description One person, workspace or pack, in the region's currency (smallest unit). Null: not sold in the region.
+             * @description One person or pack, in the region's currency (smallest unit). Null: not sold in the region.
              * @example 9900
              */
             unitPrice: number | null;
@@ -8295,10 +8732,10 @@ export interface components {
             checkoutUrl: string | null;
         };
         BuyAddOnDto: {
-            /** @description users and workspaces add to the limit; aiCredits buys credit packs. */
+            /** @description users adds to the limit; aiCredits buys credit packs. */
             feature: components["schemas"]["AddOnFeature"];
             /**
-             * @description How many people, workspaces or packs.
+             * @description How many people or packs.
              * @example 2
              */
             quantity: number;
@@ -8307,6 +8744,57 @@ export interface components {
              * @description Made by the client once per attempt: the same key again answers the same purchase instead of buying twice.
              */
             purchaseKey: string;
+        };
+        LinePurchaseDto: {
+            /** @description succeeded: the slot counts now. pending: it counts once the provider confirms. */
+            status: components["schemas"]["PaymentStatus"];
+            /** Format: uuid */
+            paymentId: string;
+            /** @description Once paid. */
+            slot: components["schemas"]["LineSlotDto"] | null;
+            /** @description A real provider's page to pay on; null with the simulator. */
+            checkoutUrl: string | null;
+        };
+        BuyLineDto: {
+            /** @description workspaces: room for one more workspace. websites: one more workspace's website. */
+            feature: components["schemas"]["LineFeature"];
+            /**
+             * Format: uuid
+             * @description Made by the client once per attempt: the same key again answers the same purchase instead of charging twice.
+             */
+            purchaseKey: string;
+        };
+        RenewalListItemDto: {
+            /**
+             * Format: uuid
+             * @description A workspace of the account that is in use (not locked).
+             */
+            workspaceId: string;
+            /** @description False: let this workspace go at the next renewal. It is locked then, and nothing is deleted. */
+            keep: boolean;
+            /** @description False: switch its website off at the next renewal. */
+            keepWebsite: boolean;
+        };
+        FreeSlotsDto: {
+            /**
+             * @description Free workspace slots to renew. More than there are: all of them.
+             * @example 0
+             */
+            workspaces: number;
+            /**
+             * @description Free website slots to renew.
+             * @example 0
+             */
+            websites: number;
+        };
+        SetRenewalListDto: {
+            workspaces: components["schemas"]["RenewalListItemDto"][];
+            /** @description How many slots nobody uses still renew. Left out: all of them. */
+            freeSlots?: components["schemas"]["FreeSlotsDto"];
+        };
+        SetWebsiteDto: {
+            /** @description True: switch the workspace's website on, into a free website place. False: off, which frees the place at once. */
+            on: boolean;
         };
         /**
          * @description Whether the team can reply now: `open`; `closed` (flag `ai_chat` off); `unavailable` (no AI provider, or prices not set). Campaigns stay readable either way.
@@ -10339,6 +10827,11 @@ export interface components {
              */
             add_ons: boolean;
             /**
+             * @description A workspace's website can be paid for and switched on. Off: the website line is hidden.
+             * @example true
+             */
+            sites: boolean;
+            /**
              * @description Chat replies. Off: conversations stay readable; writing is disabled.
              * @example true
              */
@@ -10443,6 +10936,11 @@ export interface components {
             description: components["schemas"]["PackageDescriptionDto"];
             limits: components["schemas"]["PublicLimitsDto"];
             rollover: components["schemas"]["RolloverDto"];
+            /**
+             * @description Websites the package pays for with no slot.
+             * @example 0
+             */
+            websitesCovered: number;
             prices: components["schemas"]["PublicPriceDto"][];
             card: components["schemas"]["PackageCardDto"];
         };
@@ -13758,6 +14256,56 @@ export interface operations {
             };
             /** @description `conflict`: already decided. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_getLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17249,7 +17797,7 @@ export interface operations {
             /**
              * @description `reauth_required`, `forbidden` (a member) or `csrf_invalid`
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -17324,7 +17872,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17978,7 +18526,11 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /**
+             * @description `add_ons_closed`: slots were asked for while lines are off; `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17996,7 +18548,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region). */
+            /** @description `subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region), `line_unavailable` (a slot asked for that cannot be bought). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18007,6 +18559,79 @@ export interface operations {
             };
             /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionChoiceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionQuoteDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_unavailable`; `line_unavailable`: a slot was asked for that is not sold in the region, or that a package with no bound on workspaces has no use for. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18781,6 +19406,357 @@ export interface operations {
             };
         };
     };
+    lines_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lines_buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyLineDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinePurchaseDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `add_ons_closed` (flag add_ons off); `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lines_setRenewalList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetRenewalListDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinesDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no live subscription, or a workspace that is not in use in this account.
+             *
+             *     `not_found`: no such account, or the caller is not in it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lines_setWebsite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWebsiteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinesDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `website_not_paid`: no website place is free; `plan_required`: no paying subscription (a trial builds, it does not publish); `workspace_locked`; `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such workspace in this account.
+             *
+             *     `not_found`: no such account, or the caller is not in it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lines_unlockWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LinesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `limit_reached`: no workspace place is free (buy a slot first); `plan_required`; `forbidden` (not the owner).
+             *
+             *     `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such workspace in this account.
+             *
+             *     `not_found`: no such account, or the caller is not in it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     planRequest_send: {
         parameters: {
             query?: never;
@@ -18882,7 +19858,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18937,7 +19913,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18998,7 +19974,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19047,7 +20023,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19103,7 +20079,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19155,7 +20131,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19211,7 +20187,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19262,7 +20238,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19348,7 +20324,7 @@ export interface operations {
             /**
              * @description `ai_feedback_closed` (flag `ai_feedback` off), or the workspace refusals: `forbidden`, `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19420,7 +20396,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `plan_required`, `credits_exhausted`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19493,7 +20469,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19561,7 +20537,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19629,7 +20605,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19697,7 +20673,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19765,7 +20741,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19833,7 +20809,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19901,7 +20877,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -19969,7 +20945,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -20047,7 +21023,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -20104,7 +21080,7 @@ export interface operations {
             /**
              * @description `brief_closed` (flag `workspace_brief` off), `forbidden` (a member: only the owner and admins edit), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -20163,7 +21139,7 @@ export interface operations {
             /**
              * @description `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -20216,7 +21192,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20275,7 +21251,7 @@ export interface operations {
             /**
              * @description `plan_required`, `credits_exhausted`, `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -20364,7 +21340,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20430,7 +21406,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20496,7 +21472,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20561,7 +21537,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20620,7 +21596,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20684,7 +21660,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20766,7 +21742,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20817,7 +21793,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20881,7 +21857,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20942,7 +21918,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21001,7 +21977,7 @@ export interface operations {
             /**
              * @description `team_closed` (flag `agents` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`. Keeping work asked of the Product designer: `forbidden` for a member, and `plan_required` with no plan.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -21076,7 +22052,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21141,7 +22117,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21202,7 +22178,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21263,7 +22239,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21337,7 +22313,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21402,7 +22378,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21460,7 +22436,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21512,7 +22488,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21572,7 +22548,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21626,7 +22602,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -21707,7 +22683,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -21776,7 +22752,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -21841,7 +22817,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -21919,7 +22895,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -21987,7 +22963,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            /** @description `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -22072,7 +23048,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22147,7 +23123,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22227,7 +23203,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22292,7 +23268,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22361,7 +23337,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22433,7 +23409,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22512,7 +23488,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22585,7 +23561,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22650,7 +23626,7 @@ export interface operations {
             /**
              * @description `social_closed` (flag `social_publishing` off, or no provider configured), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22709,7 +23685,7 @@ export interface operations {
             /**
              * @description `social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22771,7 +23747,7 @@ export interface operations {
             /**
              * @description `social_closed`, `forbidden` (a member), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22898,7 +23874,7 @@ export interface operations {
             /**
              * @description One of the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -22966,7 +23942,7 @@ export interface operations {
             /**
              * @description `storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23071,7 +24047,7 @@ export interface operations {
             /**
              * @description One of the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23137,7 +24113,7 @@ export interface operations {
             /**
              * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23210,7 +24186,7 @@ export interface operations {
             /**
              * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23270,7 +24246,7 @@ export interface operations {
             /**
              * @description `storage_full` (details: `limitBytes`, `usedBytes`), or `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins add and delete files), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23329,7 +24305,7 @@ export interface operations {
             /**
              * @description One of the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23397,7 +24373,7 @@ export interface operations {
             /**
              * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23465,7 +24441,7 @@ export interface operations {
             /**
              * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23543,7 +24519,7 @@ export interface operations {
             /**
              * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {
@@ -23600,7 +24576,7 @@ export interface operations {
             /**
              * @description `files_closed` (flag `brand_assets` off), `plan_required` (adding or saving a file with no plan: it does not fit in the base storage and what was given), `forbidden` (a member: only the owner and admins change the brand), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
              *
-             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
              */
             403: {
                 headers: {

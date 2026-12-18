@@ -10,6 +10,7 @@ import { AUDIENCE_RETRY_DAYS, DAY_MS, HISTORY_ATTEMPTS, HISTORY_RETRY_MINUTES, H
 import { ChannelAudienceReader } from "./channel-audience";
 import { ChannelNumbers, type SyncAccount, syncSelect } from "./channel-numbers";
 import { SocialAccounts } from "./social-accounts";
+import { IN_USE_WORKSPACE } from "@/modules/core/accounts/accounts.module";
 
 /** The most accounts one sweep takes of each kind of work: the rest wait a minute. */
 const SWEEP_HISTORIES = 5;
@@ -45,7 +46,8 @@ export class SocialAnalytics {
     const provider = this.provider;
     if (!provider || !(await this.accounts.isOpen())) return { histories: 0, reads: 0, audiences: 0 };
     const now = this.clock.now();
-    const usable = { provider: provider.name, state: "connected" } as const;
+    // A locked workspace's channels are not read (renewing-lines.md); reading picks up where it stopped once it is unlocked.
+    const usable = { ...IN_USE_WORKSPACE, provider: provider.name, state: "connected" } as const;
     const due = (field: "historyRetryAt" | "numbersDueAt" | "audienceDueAt") => ({ OR: [{ [field]: null }, { [field]: { lte: now } }] });
 
     const histories = await this.prisma.socialAccount.findMany({ where: { ...usable, historyState: { in: ["waiting", "importing"] }, ...due("historyRetryAt") }, orderBy: { connectedAt: "asc" }, take: SWEEP_HISTORIES, select: syncSelect });

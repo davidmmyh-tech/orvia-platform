@@ -35,5 +35,23 @@ export const billingRules = moduleRules("billing", [
   }),
   keep({ id: "billing.payment_events", model: "PaymentEventReceipt", personalData: false, description: "The ids of the provider's events already handled.", reason: "A provider can send the same event again long after the first time; the id is how it is handled once. It holds the provider's name, the event id and a date.", reviewBy: "2027-12-01" }),
   keep({ id: "billing.receipt_counters", model: "ReceiptCounter", personalData: false, description: "The last receipt number of each year.", reason: "Receipt numbers run in sequence per year; without the row a number would be given twice. One row per year.", reviewBy: "2027-12-01" }),
+  withParent({ id: "billing.subscription_lines", model: "SubscriptionLine", parent: "Subscription", personalData: false, description: "A subscription's paid slots (extra workspaces, websites) go with the subscription. What was charged for them stays on the payment's lines." }),
+  keep({
+    id: "billing.payment_lines",
+    model: "PaymentLine",
+    personalData: true,
+    description: "What a payment charged, line by line: the plan and each slot, with the workspace's name as it was then. It stays with its payment.",
+    reason: `Part of the payment it belongs to: it says what the money was for. ${OPEN}`,
+    legalBasis: `An accounting record. ${OPEN}`,
+    reviewBy: "2027-12-01",
+  }),
+  anonymise({
+    id: "billing.payment_line_names",
+    model: "PaymentLine",
+    personalData: true,
+    fields: ["workspaceName"],
+    trigger: { type: "account-deleted" },
+    description: "The workspace's name is cleared from a payment's lines when its account is purged. The amounts stay.",
+  }),
   withParent({ id: "billing.add_ons", model: "AccountAddOn", parent: "Account", personalData: false, description: "Add-ons an account bought go with the account; the payment stays." }),
 ]);

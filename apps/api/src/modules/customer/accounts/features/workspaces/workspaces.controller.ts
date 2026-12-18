@@ -8,7 +8,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { Clock } from "@/infra/clock/clock";
 import { assertRecentPassword, type AuthenticatedUser, CurrentUser, MeWorkspaceDto } from "@/modules/core/auth/auth.module";
-import { AccountAccess, CurrentMember, type Membership, WorkspaceAccess, WorkspaceNameField } from "@/modules/core/accounts/accounts.module";
+import { AccountAccess, CurrentMember, type Membership, WhenLocked, WorkspaceAccess, WorkspaceNameField } from "@/modules/core/accounts/accounts.module";
 import { WorkspacesService } from "./workspaces.service";
 
 export class WorkspaceNameDto {
@@ -48,6 +48,7 @@ export class WorkspacesController {
   @Delete("workspaces/:workspaceId")
   @HttpCode(204)
   @WorkspaceAccess("admin")
+  @WhenLocked()
   @ApiOperation({
     operationId: "workspaces_delete",
     summary: "Delete a workspace and its work",

@@ -23,6 +23,9 @@ export const accountPendingDeletion = () => new AppException(ErrorCode.account_p
 /** Staff suspended the account: nobody works in it until they lift it. `auth_me` gives the reason. */
 export const accountSuspended = () => new AppException(ErrorCode.account_suspended, HttpStatus.FORBIDDEN, "Account suspended");
 
+/** The workspace is locked: beyond what the plan and its paid slots cover. Read-only until a place covers it again. */
+export const workspaceLocked = () => new AppException(ErrorCode.workspace_locked, HttpStatus.FORBIDDEN, "The workspace is locked");
+
 /** A workspace id that is not one of the account's. */
 export const unknownWorkspaces = () =>
   new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Unknown workspace", [{ field: "workspaceIds", rule: "workspaceOfAccount" }]);

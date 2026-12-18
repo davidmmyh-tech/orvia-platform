@@ -47,6 +47,8 @@ enum PaymentPurpose {
   subscription_start
   renewal
   add_on
+  /// A renewing line bought in the middle of a period (billing/renewing-lines.md).
+  line
 
   @@map("payment_purpose")
 }
@@ -89,6 +91,7 @@ model Subscription {
   scheduledPackage Package?             @relation("SubscriptionScheduledPackage", fields: [scheduledPackageId], references: [id], onDelete: SetNull)
   periods          SubscriptionPeriod[]
   payments         Payment[]
+  lines            SubscriptionLine[]
 
   @@unique([accountId, startKey])
   @@index([status, periodEndsAt])
@@ -111,6 +114,8 @@ model SubscriptionPeriod {
   limits           Json
   rolloverEnabled  Boolean       @map("rollover_enabled")
   rolloverCap      Int?          @map("rollover_cap")
+  /// Copied from the package version, like the limits.
+  websitesCovered  Int           @default(0) @map("websites_covered")
   /// The charge that paid for it.
   paymentId        String        @unique @map("payment_id") @db.Uuid
 
@@ -166,6 +171,7 @@ model Payment {
   refundRequests RefundRequest[]     @relation("RefundRequestPayment")
   refundPaid     RefundRequest?      @relation("RefundRequestRefund")
   addOn          AccountAddOn?
+  lines          PaymentLine[]
 
   @@unique([provider, providerPaymentId])
   @@unique([accountId, purchaseKey])
@@ -232,4 +238,64 @@ model ReceiptCounter {
   last Int
 
   @@map("receipt_counters")
+}
+
+// ---- Renewing lines (docs/features/billing/renewing-lines.md) ----
+
+/// What a renewing line pays for: one more workspace, or one workspace's website.
+enum LineFeature {
+  workspaces
+  websites
+
+  @@map("line_feature")
+}
+
+/// One paid slot on a subscription. It renews with the plan while `renews` is set. Which
+/// workspace uses it is not stored: the account may have as many active workspaces (or websites)
+/// as its package covers plus its slots, and `workspaces.locked_at` / `website_on_at` say which.
+model SubscriptionLine {
+  id             String      @id @default(uuid()) @db.Uuid
+  subscriptionId String      @map("subscription_id") @db.Uuid
+  feature        LineFeature
+  /// The monthly price it was last charged at, in the smallest unit: what the bill shows until
+  /// the renewal, which takes the price in force then.
+  monthlyPrice   Int         @map("monthly_price")
+  currency       Currency
+  startedAt      DateTime    @map("started_at")
+  /// The end of the period it is paid for.
+  paidUntil      DateTime    @map("paid_until")
+  /// The owner's tick in the renewal list. False: it ends at `paidUntil`.
+  renews         Boolean     @default(true)
+  /// Set when it stopped counting: its period ended unrenewed, its payment was refunded, or the
+  /// subscription ended.
+  endedAt        DateTime?   @map("ended_at")
+  /// The charge that first paid for it.
+  paymentId      String      @map("payment_id") @db.Uuid
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, feature, endedAt])
+  @@index([paymentId])
+  @@map("subscription_lines")
+}
+
+/// What one payment charged, line by line: the plan (no feature) and each slot. Written with the
+/// charge and never changed, so a receipt reads what was charged then.
+model PaymentLine {
+  id            String       @id @default(uuid()) @db.Uuid
+  paymentId     String       @map("payment_id") @db.Uuid
+  /// Null: the plan itself.
+  feature       LineFeature?
+  amount        Int
+  /// Slots: the monthly price used.
+  monthlyPrice  Int?         @map("monthly_price")
+  /// Slots bought mid-period: the days charged. Null: a whole period.
+  days          Int?
+  /// The workspace that used the slot when it was charged, as it was named then. Null: a free slot, or the plan.
+  workspaceName String?      @map("workspace_name")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("payment_lines")
 }

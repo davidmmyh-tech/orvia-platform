@@ -23,6 +23,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
   @flag("Add-ons can be bought. Off: Buy more is disabled.")
   add_ons: boolean;
 
+  @flag("A workspace's website can be paid for and switched on. Off: the website line is hidden.")
+  sites: boolean;
+
   @flag("Chat replies. Off: conversations stay readable; writing is disabled.")
   ai_chat: boolean;
 

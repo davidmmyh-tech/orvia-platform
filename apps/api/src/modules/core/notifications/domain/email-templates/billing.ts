@@ -3,6 +3,11 @@ import { ADDED, day, PERIOD_NAME, TEST_EN, TEST_AR, END_REASON } from "./shared"
 import type { Catalog } from "./types";
 
 const count = (quantity: number, locale: "en" | "ar") => quantity.toLocaleString(locale === "ar" ? "ar-EG" : "en");
+/** A renewing line, in words. */
+const LINE = {
+  en: { workspaces: "Extra workspace", websites: "Website" },
+  ar: { workspaces: "مساحة عمل إضافية", websites: "موقع" },
+} as const;
 /** What a gift is, in words: the amount and the thing. */
 const GIFT = {
   en: {
@@ -193,6 +198,56 @@ export const billingEmails = {
       paragraphs: [
         `مرحبًا ${p.name}،`,
         p.feature === "aiCredits" ? `أصبح لدى فريقك ${ADDED.ar(p)}. لا ينتهي ويُستخدم بعد الرصيد الشهري.` : `أصبح لدى فريقك ${ADDED.ar(p)} فوق خطتك، بشكل دائم.`,
+        `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`,
+        ...(p.test ? [TEST_AR] : []),
+      ],
+      button: { label: "عرض الإيصال", link: p.link },
+    }),
+  },
+  renewal_lines: {
+    en: (p) => ({
+      subject: "Your Orvia renewal, line by line",
+      paragraphs: [
+        `Hi ${p.name},`,
+        `On ${day(p.renewsOn, "en")}, your plan renews for ${PERIOD_NAME.en[p.period]} in one payment of ${formatMoney(p.total, p.currency, "en")}:`,
+        `${p.packageName}: ${formatMoney(p.planAmount, p.currency, "en")}`,
+        ...p.lines.map((line) => `${LINE.en[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (not in use yet)"}: ${formatMoney(line.amount, p.currency, "en")}`),
+        ...(p.locking > 0 ? [`${count(p.locking, "en")} ${p.locking === 1 ? "workspace is" : "workspaces are"} not in this renewal and will be locked then. Nothing is deleted, and you can unlock later.`] : []),
+        "You can choose what renews under Billing before then.",
+      ],
+      button: { label: "See billing", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "تجديد خطتك في أورفيا، بندًا بندًا",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        `في ${day(p.renewsOn, "ar")}، تتجدد خطتك لمدة ${PERIOD_NAME.ar[p.period]} بدفعة واحدة قدرها ${formatMoney(p.total, p.currency, "ar")}:`,
+        `${p.packageName}: ${formatMoney(p.planAmount, p.currency, "ar")}`,
+        ...p.lines.map((line) => `${LINE.ar[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (غير مستخدمة بعد)"}: ${formatMoney(line.amount, p.currency, "ar")}`),
+        ...(p.locking > 0 ? [`مساحات عمل خارج هذا التجديد وستُقفل حينها: ${count(p.locking, "ar")}. لا يُحذف شيء، ويمكنك فتحها لاحقًا.`] : []),
+        "يمكنك اختيار ما يتجدد من صفحة الفوترة قبل ذلك.",
+      ],
+      button: { label: "عرض الفوترة", link: p.link },
+    }),
+  },
+  line_bought: {
+    en: (p) => ({
+      subject: "Added to your Orvia plan",
+      paragraphs: [
+        `Hi ${p.name},`,
+        p.feature === "workspaces" ? "Your plan now has room for one more workspace." : "Your plan now covers one more workspace's website.",
+        `You paid for the ${count(p.days, "en")} ${p.days === 1 ? "day" : "days"} left until ${day(p.endsOn, "en")}. From then it renews with your plan, unless you stop it under Billing.`,
+        `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`,
+        ...(p.test ? [TEST_EN] : []),
+      ],
+      button: { label: "See the receipt", link: p.link },
+    }),
+    ar: (p) => ({
+      subject: "أُضيف إلى خطتك في أورفيا",
+      paragraphs: [
+        `مرحبًا ${p.name}،`,
+        p.feature === "workspaces" ? "أصبحت خطتك تتسع لمساحة عمل إضافية." : "أصبحت خطتك تشمل موقع مساحة عمل إضافية.",
+        `دفعت عن الأيام المتبقية (${count(p.days, "ar")}) حتى ${day(p.endsOn, "ar")}. بعدها تتجدد مع خطتك، ما لم توقفها من صفحة الفوترة.`,
         `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`,
         ...(p.test ? [TEST_AR] : []),
       ],

@@ -70,6 +70,10 @@ model PackageVersion {
   /// Unused monthly AI credits carry over, up to rolloverCap.
   rolloverEnabled Boolean  @default(false) @map("rollover_enabled")
   rolloverCap     Int?     @map("rollover_cap")
+  /// Workspaces whose website (a published store) the package covers with no line of their own
+  /// (billing/renewing-lines.md). Beside the limits, not one of them: it is not a count staff
+  /// override or give, and it shows nowhere until stores exist.
+  websitesCovered Int      @default(0) @map("websites_covered")
   createdAt       DateTime @map("created_at")
   /// Staff who saved it; no foreign key, like audit events.
   createdById     String?  @map("created_by_id") @db.Uuid

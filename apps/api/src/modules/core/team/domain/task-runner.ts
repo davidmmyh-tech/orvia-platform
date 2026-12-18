@@ -3,6 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { Redis } from "ioredis";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
+import { IN_USE_WORKSPACE } from "@/modules/core/accounts/accounts.module";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -85,7 +86,8 @@ export class TaskRunner {
     await this.posts.catchUp();
     const retryBefore = new Date(this.clock.now().getTime() - TASK_PAUSE_MINUTES * 60_000);
     const rows = await this.prisma.campaignTask.findMany({
-      where: { OR: [{ status: "queued", OR: [{ error: null }, { updatedAt: { lt: retryBefore } }] }, { status: "changes_requested" }, READY] },
+      // A locked workspace's tasks wait where they are (renewing-lines.md) and start again once it is unlocked.
+      where: { ...IN_USE_WORKSPACE, OR: [{ status: "queued", OR: [{ error: null }, { updatedAt: { lt: retryBefore } }] }, { status: "changes_requested" }, READY] },
       distinct: ["workspaceId"],
       select: { workspaceId: true },
       take: SWEEP_WORKSPACES,
@@ -105,7 +107,7 @@ export class TaskRunner {
       while (tried.length < MAX_PER_RUN) {
         // Off: what is queued stays queued, and starts again when it is turned back on.
         if (!(await this.flags.isEnabled("agents"))) break;
-        const task = await this.prisma.campaignTask.findFirst({ where: { workspaceId, id: { notIn: tried }, OR: [{ status: { in: ["queued", "changes_requested"] } }, READY] }, orderBy: [{ createdAt: "asc" }, { position: "asc" }], select: taskSelect });
+        const task = await this.prisma.campaignTask.findFirst({ where: { ...IN_USE_WORKSPACE, workspaceId, id: { notIn: tried }, OR: [{ status: { in: ["queued", "changes_requested"] } }, READY] }, orderBy: [{ createdAt: "asc" }, { position: "asc" }], select: taskSelect });
         if (!task) break;
         tried.push(task.id);
         await this.redis.pexpire(lock, LOCK_MS);

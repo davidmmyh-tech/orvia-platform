@@ -30,6 +30,9 @@ export const storageFull = (limitBytes: number, usedBytes: number) =>
 /** No paying subscription and no running trial: adding is refused until the owner subscribes. */
 export const planRequired = () => new AppException(ErrorCode.plan_required, HttpStatus.FORBIDDEN, "The account has no plan");
 
+/** Every website the plan covers or a paid slot pays for is in use: one more needs a slot (billing/renewing-lines.md). */
+export const websiteNotPaid = () => new AppException(ErrorCode.website_not_paid, HttpStatus.FORBIDDEN, "No website slot is free");
+
 /** Both credit balances are at 0 (or too low for the action): new AI work waits for a reset or a pack. */
 export const creditsExhausted = () => new AppException(ErrorCode.credits_exhausted, HttpStatus.FORBIDDEN, "No AI credits left");
 

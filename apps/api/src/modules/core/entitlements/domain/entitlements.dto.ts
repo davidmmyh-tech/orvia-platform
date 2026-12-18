@@ -2,7 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from "class-validator";
 import { CreditEntryKind, LimitFeature } from "@/generated/prisma/enums";
-import { ADD_ON_FEATURES, type AddOnFeature, GIFT_FEATURES, PLAN_SOURCES, type PlanSource } from "./limit-rules";
+import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, GIFT_FEATURES, PLAN_SOURCES, type PlanSource } from "./limit-rules";
 
 /** The largest number a limit can hold, as on packages. */
 export const MAX_LIMIT = 1_000_000;
@@ -33,7 +33,7 @@ export class UsageRowDto {
   @ApiProperty({ description: "Staff set this limit for the account; it replaces the plan's." })
   overridden: boolean;
 
-  @ApiProperty({ description: "People or workspaces bought as add-ons, included in `limit`. Credit packs are in `credits`.", example: 0 })
+  @ApiProperty({ description: "What was paid for on top of the plan, included in `limit`: people bought as add-ons, or paid workspace slots (renewing lines). Credit packs are in `credits`.", example: 0 })
   addOns: number;
 
   @ApiProperty({ description: "People, workspaces or MB of storage given by Orvia, included in `limit`. Given credits are in `credits.packs`.", example: 0 })
@@ -141,7 +141,7 @@ export class LimitOverrideDto {
 /** An add-on an account bought (add-ons-and-credits.md). */
 export class AccountAddOnDto {
   @ApiProperty({ format: "uuid" }) id: string;
-  @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature" }) feature: AddOnFeature;
+  @ApiProperty({ enum: BOUGHT_ADD_ON_FEATURES, enumName: "BoughtAddOnFeature", description: "workspaces: bought before extra workspaces became renewing lines; kept as history, it no longer counts." }) feature: BoughtAddOnFeature;
   @ApiProperty({ description: "How many: people, workspaces or packs.", example: 2 }) quantity: number;
   @ApiProperty({ type: Number, nullable: true, description: "Credit packs: the credits bought." }) credits: number | null;
   @ApiProperty({ format: "uuid" }) paymentId: string;

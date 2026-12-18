@@ -115,6 +115,15 @@ model Workspace {
   createdAt    DateTime @map("created_at")
   /// What its files take in storage, variants and uploads in progress included: a running total, changed with the file rows.
   storageBytes BigInt   @default(0) @map("storage_bytes")
+  /// Locked (billing/renewing-lines.md): beyond what the account's plan and paid slots cover.
+  /// Read-only until a slot covers it again. Nothing is deleted.
+  lockedAt             DateTime? @map("locked_at")
+  /// Its website is switched on: it uses one of the account's website slots.
+  websiteOnAt          DateTime? @map("website_on_at")
+  /// The owner's renewal list: false means this workspace is let go at the next renewal.
+  keepAtRenewal        Boolean   @default(true) @map("keep_at_renewal")
+  /// The same for its website.
+  websiteKeepAtRenewal Boolean   @default(true) @map("website_keep_at_renewal")
 
   account        Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
   access         WorkspaceAccess[]

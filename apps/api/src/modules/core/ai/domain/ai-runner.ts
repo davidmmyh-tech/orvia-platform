@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { assertWorkspaceInUse } from "@/modules/core/accounts/accounts.module";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
@@ -145,6 +146,8 @@ export class AiRunner {
     const images = prepared.map((picture) => picture.image);
     const imageTokens = prepared.reduce((sum, picture) => sum + picture.tokens, 0);
     const holdMicroUsd = holdCostOf(input.turns, input.maxOutputTokens, rates, imageTokens);
+    // No credits are spent in a locked workspace (renewing-lines.md), whoever asks: a request or the worker.
+    if (input.workspaceId) await assertWorkspaceInUse(this.prisma, input.workspaceId);
     const hold = await this.credits.hold(input.accountId, creditsFor(holdMicroUsd, creditMicroUsd), input.action);
 
     return {

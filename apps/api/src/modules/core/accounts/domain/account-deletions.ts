@@ -212,6 +212,8 @@ export class AccountDeletions {
     const userDeleted = await this.prisma.$transaction(async (tx) => {
       // Payments stay, without their account or the card's details (retention rule billing.payment_cards).
       await tx.payment.updateMany({ where: { accountId: row.accountId }, data: { cardBrand: null, cardLast4: null } });
+      // What each payment charged stays; the workspace names on its lines do not (billing.payment_line_names).
+      await tx.paymentLine.updateMany({ where: { payment: { accountId: row.accountId } }, data: { workspaceName: null } });
       // Workspaces, members, access rows, invites and suspensions go with it (ON DELETE CASCADE).
       await tx.account.deleteMany({ where: { id: row.accountId } });
       // Recovery requests hold no foreign key (admin-views-bounces-and-recovery.md): deleted here, with the answers.

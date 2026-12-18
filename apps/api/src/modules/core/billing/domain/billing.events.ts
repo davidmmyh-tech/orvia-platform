@@ -36,6 +36,20 @@ export const AddOnsEvent = {
   removed: "add_ons.removed",
 } as const;
 
+/** Renewing lines (renewing-lines.md). */
+export const LinesEvent = {
+  started: "line.purchase_started",
+  bought: "line.bought",
+  failed: "line.failed",
+  ended: "line.ended",
+  renewed: "line.renewed",
+  renewalListChanged: "renewal_list.changed",
+  workspaceLocked: "workspace.locked",
+  workspaceUnlocked: "workspace.unlocked",
+  websiteOn: "workspace.website_on",
+  websiteOff: "workspace.website_off",
+} as const;
+
 export const RefundsEvent = {
   requested: "refunds.requested",
   decided: "refunds.decided",

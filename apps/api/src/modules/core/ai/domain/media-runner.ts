@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { assertWorkspaceInUse } from "@/modules/core/accounts/accounts.module";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
@@ -140,6 +141,8 @@ export class MediaRunner {
     const megapixels = input.kind === "image" ? megapixelsOf(input.width, input.height) : null;
 
     const holdMicroUsd = mediaHoldOf(facts.prices, { megapixels, inputs, quality: input.kind === "image" ? (input.quality ?? null) : null });
+    // No credits are spent in a locked workspace (renewing-lines.md), whoever asks: a request or the worker.
+    await assertWorkspaceInUse(this.prisma, input.workspaceId);
     const hold = await this.credits.hold(input.accountId, creditsFor(holdMicroUsd, creditMicroUsd), input.action);
 
     return {

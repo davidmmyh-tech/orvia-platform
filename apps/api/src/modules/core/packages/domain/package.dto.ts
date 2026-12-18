@@ -173,6 +173,13 @@ export class UpdatePackageDto extends RevisionDto {
   @ValidateNested()
   @Type(() => RolloverDto)
   rollover?: RolloverDto;
+
+  @ApiPropertyOptional({ description: "Websites the package pays for with no slot: that many workspaces can switch their website on at no extra charge.", minimum: 0, maximum: MAX_LIMIT, example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_LIMIT)
+  websitesCovered?: number;
 }
 
 export class SetCardDto extends RevisionDto {
@@ -340,6 +347,9 @@ export class PackageDto {
   @ApiProperty({ type: RolloverDto })
   rollover: RolloverDto;
 
+  @ApiProperty({ description: "Websites the package pays for with no slot.", example: 0 })
+  websitesCovered: number;
+
   @ApiProperty({ type: [PriceDto], description: "The current version's prices, by region then period." })
   prices: PriceDto[];
 
@@ -395,6 +405,9 @@ export class PublicPackageDto {
 
   @ApiProperty({ type: RolloverDto })
   rollover: RolloverDto;
+
+  @ApiProperty({ description: "Websites the package pays for with no slot.", example: 0 })
+  websitesCovered: number;
 
   @ApiProperty({ type: [PublicPriceDto] })
   prices: PublicPriceDto[];

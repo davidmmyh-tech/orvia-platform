@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiOperation, ApiPaymentRequiredResponse, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiPaymentRequiredResponse, ApiServiceUnavailableResponse, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { AccountAccess, CurrentMember, DuringDeletion, type Membership, WhenSuspended } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { ScheduleChangeDto, StartSubscriptionDto, SubscriptionDto, Subscriptions, SubscriptionStateDto } from "@/modules/core/billing/billing.module";
+import { ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, Subscriptions, SubscriptionStateDto } from "@/modules/core/billing/billing.module";
 
 const stateInvalid = "`subscription_state_invalid`: not allowed in the subscription's state.";
 
@@ -25,6 +25,23 @@ export class SubscriptionController {
     return this.subscriptions.state(caller.accountId);
   }
 
+  @Post("quote")
+  @HttpCode(HttpStatus.OK)
+  @AccountAccess("member")
+  @WhenSuspended()
+  @ApiOperation({
+    operationId: "subscriptions_quote",
+    summary: "What a first purchase would charge",
+    description:
+      "Every member; nothing is charged or changed. The plan and the slots asked for as one total, each slot with the workspace it is for, what one slot of each kind costs for the period, and which workspaces in use keep their place: with fewer places than workspaces, those in `keepWorkspaceIds` first, then the oldest.",
+  })
+  @ApiDataResponse(SubscriptionQuoteDto)
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`package_unavailable`; `line_unavailable`: a slot was asked for that is not sold in the region, or that a package with no bound on workspaces has no use for." })
+  quote(@CurrentMember() caller: Membership, @Body() body: SubscriptionChoiceDto): Promise<SubscriptionQuoteDto> {
+    return this.subscriptions.quote(caller.accountId, body);
+  }
+
   @Post()
   @AccountAccess("owner")
   @WhenSuspended()
@@ -32,11 +49,12 @@ export class SubscriptionController {
     operationId: "subscriptions_start",
     summary: "Subscribe and pay",
     description:
-      "The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription.",
+      "The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.",
   })
   @ApiDataResponse(SubscriptionDto, { status: HttpStatus.CREATED })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region)." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region), `line_unavailable` (a slot asked for that cannot be bought)." })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed`: slots were asked for while lines are off; `forbidden` (not the owner)." })
   @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
   start(@CurrentMember() caller: Membership, @Body() body: StartSubscriptionDto): Promise<SubscriptionDto> {

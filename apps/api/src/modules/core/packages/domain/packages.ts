@@ -56,6 +56,7 @@ function contentOf(version: VersionRow, card: unknown): PackageContent {
     description: version.description as LocalizedText,
     limits: storedLimits(version.limits),
     rollover: { enabled: version.rolloverEnabled, cap: version.rolloverCap },
+    websitesCovered: version.websitesCovered,
     prices: sortPrices(version.prices.map(({ region, period, amount }) => ({ region, period, amount }))),
     card: card as PackageCard,
   };
@@ -67,6 +68,7 @@ const versionData = (content: PackageContent) => ({
   limits: content.limits as Prisma.InputJsonValue,
   rolloverEnabled: content.rollover.enabled,
   rolloverCap: content.rollover.enabled ? content.rollover.cap : null,
+  websitesCovered: content.websitesCovered,
 });
 
 const priceRows = (content: PackageContent) => content.prices.map((p) => ({ ...p, currency: currencyOf(p.region) }));
@@ -119,7 +121,7 @@ export class Packages {
             versions: {
               create: {
                 version: 1,
-                ...versionData({ name: body.name, description: { en: "", ar: "" }, limits: emptyLimits(), rollover: { enabled: false, cap: null }, prices: [], card: emptyCard() }),
+                ...versionData({ name: body.name, description: { en: "", ar: "" }, limits: emptyLimits(), rollover: { enabled: false, cap: null }, websitesCovered: 0, prices: [], card: emptyCard() }),
                 createdAt: now,
                 createdById: actorId,
               },
@@ -140,7 +142,7 @@ export class Packages {
     }
   }
 
-  /** Details, limits and rollover. */
+  /** Details, limits, rollover and the websites covered. */
   update(packageId: string, body: UpdatePackageDto, actorId: string): Promise<PackageDto> {
     return this.save(packageId, body.revision, actorId, (before) => {
       const limits = body.limits
@@ -152,8 +154,9 @@ export class Packages {
         description: body.description ? { en: body.description.en, ar: body.description.ar } : before.description,
         limits,
         rollover: body.rollover ? { enabled: body.rollover.enabled, cap: body.rollover.enabled ? body.rollover.cap : null } : before.rollover,
+        websitesCovered: body.websitesCovered ?? before.websitesCovered,
       };
-      const changed = (["name", "description", "limits", "rollover"] as const).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]));
+      const changed = (["name", "description", "limits", "rollover", "websitesCovered"] as const).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]));
       return {
         after,
         action: AuditAction.packageUpdated,
@@ -374,6 +377,7 @@ export class Packages {
           description: content.description,
           limits: { users: publicLimit(content.limits.users), workspaces: publicLimit(content.limits.workspaces), aiCredits: publicLimit(content.limits.aiCredits), storageMb: publicLimit(content.limits.storageMb) },
           rollover: content.rollover,
+          websitesCovered: content.websitesCovered,
           prices: priceRows(content),
           card: content.card,
         };
@@ -505,6 +509,7 @@ export class Packages {
         description: content.description,
         limits: { users: limitDto(content.limits.users), workspaces: limitDto(content.limits.workspaces), aiCredits: limitDto(content.limits.aiCredits), storageMb: limitDto(content.limits.storageMb) },
         rollover: content.rollover,
+        websitesCovered: content.websitesCovered,
         prices: priceRows(content),
         card: content.card,
         missing: missingForPublish(content),

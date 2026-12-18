@@ -26,6 +26,7 @@ import {
   SEND_ATTEMPTS,
 } from "./channel-rules";
 import { SocialAccounts } from "./social-accounts";
+import { assertWorkspaceInUse, IN_USE_WORKSPACE } from "@/modules/core/accounts/accounts.module";
 import type { PostPublishDto, SocialNumbersDto } from "./social.dto";
 import { SocialEvent } from "./social.events";
 
@@ -88,6 +89,8 @@ export class PostPublisher {
   /**
    * Every minute, in the worker: posts whose time passed too long ago become `missed`, the due
    * ones are sent, and the ones still publishing are asked about. Nothing while publishing is off.
+   * A locked workspace's posts are not sent (renewing-lines.md): one whose time passes meanwhile
+   * becomes `missed` like any other, and a person sends it again once the workspace is unlocked.
    */
   async sweep(): Promise<{ missed: number; sent: number; checked: number }> {
     if (!(await this.accounts.isOpen())) return { missed: 0, sent: 0, checked: 0 };
@@ -101,7 +104,7 @@ export class PostPublisher {
     // A send whose answer never came (the worker stopped mid-call): tried again with the same key.
     await this.prisma.post.updateMany({ where: { publishState: "publishing", providerPostRef: null, publishStartedAt: { lt: ago(LOST_SEND_MINUTES) } }, data: { publishState: "scheduled", publishRetryAt: now, publishAttempts: { decrement: 1 }, updatedAt: now } });
 
-    const due = await this.prisma.post.findMany({ where: { publishState: "scheduled", scheduledAt: { lte: now }, OR: [{ publishRetryAt: null }, { publishRetryAt: { lte: now } }] }, orderBy: { scheduledAt: "asc" }, take: SWEEP_SENDS, select: { id: true } });
+    const due = await this.prisma.post.findMany({ where: { ...IN_USE_WORKSPACE, publishState: "scheduled", scheduledAt: { lte: now }, OR: [{ publishRetryAt: null }, { publishRetryAt: { lte: now } }] }, orderBy: { scheduledAt: "asc" }, take: SWEEP_SENDS, select: { id: true } });
     let sent = 0;
     for (const post of due) if (await this.sendSafely(post.id)) sent += 1;
 
@@ -199,6 +202,8 @@ export class PostPublisher {
     await this.accounts.open();
     const post = await this.prisma.post.findFirst({ where, select: { id: true, workspaceId: true, channel: true, publishState: true, publishReason: true } });
     if (!post) throw notFound();
+    // Staff too: nothing is published from a locked workspace.
+    await assertWorkspaceInUse(this.prisma, post.workspaceId);
     const now = this.clock.now();
     const taken = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.post.updateMany({
@@ -229,7 +234,7 @@ export class PostPublisher {
     if (!provider) return false;
     const startedAt = this.clock.now();
     // One sender per post: only the update that finds it scheduled goes on.
-    const taken = await this.prisma.post.updateMany({ where: { id: postId, publishState: "scheduled" }, data: { publishState: "publishing", publishStartedAt: startedAt, publishAttempts: { increment: 1 }, publishReason: null, updatedAt: startedAt } });
+    const taken = await this.prisma.post.updateMany({ where: { ...IN_USE_WORKSPACE, id: postId, publishState: "scheduled" }, data: { publishState: "publishing", publishStartedAt: startedAt, publishAttempts: { increment: 1 }, publishReason: null, updatedAt: startedAt } });
     if (taken.count === 0) return false;
     const post = await this.prisma.post.findUniqueOrThrow({ where: { id: postId }, select: sendSelect });
     const account = post.channel ? await this.prisma.socialAccount.findUnique({ where: { workspaceId_channel: { workspaceId: post.workspaceId, channel: post.channel } }, select: accountSelect }) : null;

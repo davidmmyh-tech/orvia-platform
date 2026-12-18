@@ -77,6 +77,9 @@ export const ErrorCode = {
   storage_unavailable: "storage_unavailable",
   add_ons_closed: "add_ons_closed",
   add_on_unavailable: "add_on_unavailable",
+  line_unavailable: "line_unavailable",
+  website_not_paid: "website_not_paid",
+  workspace_locked: "workspace_locked",
   // AI and chat (docs/features/ai-and-chat.md)
   ai_unavailable: "ai_unavailable",
   ai_chat_closed: "ai_chat_closed",
@@ -102,6 +105,7 @@ export const ErrorCode = {
   brief_products_full: "brief_products_full",
   brand_colors_full: "brand_colors_full",
   brief_draft_failed: "brief_draft_failed",
+  sites_closed: "sites_closed",
   // Social publishing (docs/features/social-publishing.md)
   social_closed: "social_closed",
   social_unavailable: "social_unavailable",

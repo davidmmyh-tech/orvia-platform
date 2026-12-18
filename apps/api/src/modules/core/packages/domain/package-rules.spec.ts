@@ -6,6 +6,7 @@ const ready = (): PackageContent => ({
   description: { en: "A test package.", ar: "باقة اختبار." },
   limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 1_024 } },
   rollover: { enabled: false, cap: null },
+  websitesCovered: 0,
   prices: [
     { region: "egypt", period: "month_1", amount: 100_000 },
     { region: "global", period: "month_12", amount: 50_000 },

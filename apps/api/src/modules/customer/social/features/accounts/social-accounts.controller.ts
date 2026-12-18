@@ -5,7 +5,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { SOCIAL_CHANNELS, type SocialChannel } from "@/infra/providers/social/social.port";
-import { CurrentMember, type Membership, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
+import { CurrentMember, type Membership, WhenLocked, WorkspaceAccess } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
 import { ChooseSocialOptionDto, SetTiktokChoicesDto, SocialAccountDto, SocialAccounts, SocialAccountsDto, SocialConnectionDto, SocialSignInDto, TiktokOptionsDto } from "@/modules/core/social/social.module";
 
@@ -102,6 +102,7 @@ export class SocialAccountsController {
   @Delete(":channel")
   @HttpCode(HttpStatus.NO_CONTENT)
   @WorkspaceAccess("admin")
+  @WhenLocked()
   @channelParam
   @ApiOperation({ operationId: "socialAccounts_disconnect", summary: "Disconnect a channel's account", description: "Removes it here and at the provider. Its posts stay on the calendar and are not sent. Works while publishing is off. Recorded as `social_account.disconnected`." })
   @ApiNoContentResponse({ description: "Disconnected." })

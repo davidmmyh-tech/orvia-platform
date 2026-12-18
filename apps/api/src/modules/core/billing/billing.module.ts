@@ -13,6 +13,10 @@ import { AddOnPurchases } from "./domain/add-ons/add-on-purchases";
 import { AddOns } from "./domain/add-ons/add-ons";
 import { BillingMail } from "./domain/billing-mail";
 import { BillingRecords } from "./domain/billing-records";
+import { LinePurchases } from "./domain/lines/line-purchases";
+import { Lines } from "./domain/lines/lines";
+import { LineUses } from "./domain/lines/line-uses";
+import { RenewalQuotes } from "./domain/lines/renewal-quotes";
 import { PaymentEvents } from "./domain/payments/payment-events";
 import { Payments } from "./domain/payments/payments";
 import { Refunds } from "./domain/payments/refunds";
@@ -28,6 +32,7 @@ export { PaymentEvents } from "./domain/payments/payment-events";
 export * from "./domain/billing.dto";
 export { periodEnd } from "./domain/billing-rules";
 export { ADD_ON_FEATURES, ADD_ON_SETTING_ID, type AddOnPrices, MAX_ADD_ON_PRICE, MAX_PACK_SIZE, parseAddOnPrices } from "./domain/add-ons/add-on-rules";
+export { LINE_FEATURES, type LinePrices, parseLinePrices } from "./domain/lines/line-rules";
 
 /**
  * Subscriptions and payments (docs/features/billing/subscriptions-and-payments.md): the owner's
@@ -36,11 +41,13 @@ export { ADD_ON_FEATURES, ADD_ON_SETTING_ID, type AddOnPrices, MAX_ADD_ON_PRICE,
  */
 // For this module's features in the caller groups.
 export { AddOns } from "./domain/add-ons/add-ons";
+export { Lines } from "./domain/lines/lines";
+export { LineUses } from "./domain/lines/line-uses";
 
 @Module({
   imports: [AccountsModule, CustomerAuthModule, NotificationsModule, FlagsModule, EntitlementsModule],
-  providers: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases],
-  exports: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases],
+  providers: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes],
+  exports: [Payments, Subscriptions, PaymentEvents, Refunds, BillingRecords, BillingMail, AddOns, AddOnPurchases, Lines, LinePurchases, LineUses, RenewalQuotes],
 })
 export class BillingModule implements OnModuleInit {
   constructor(

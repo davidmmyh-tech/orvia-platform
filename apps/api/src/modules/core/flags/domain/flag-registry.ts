@@ -16,6 +16,8 @@ export const FLAG_KEYS = [
   "customer_subscriptions",
   /** Buying add-ons (docs/features/billing/add-ons-and-credits.md). Off: nothing can be bought; add-ons bought keep counting. */
   "add_ons",
+  /** A workspace's website (docs/features/billing/renewing-lines.md). Off: no website slot is sold and no website is switched on; the dashboard hides the line. Slots already paid keep counting and renewing. */
+  "sites",
   /** The workspace chat (docs/features/ai-and-chat.md). Off: no new replies (the kill switch); conversations stay readable. */
   "ai_chat",
   /** Rating and reporting outputs (docs/features/output-feedback.md). Off: no new feedback; what was given stays for staff. */
@@ -42,5 +44,5 @@ export const isFlagKey = (value: string): value is FlagKey => (FLAG_KEYS as read
  * The flags the customer apps read (`flags_get`), to hide or disable what is off before anyone
  * asks. Staff-only switches (`account_purge_paused`, `retention_paused`) are left out. The API still refuses on its own.
  */
-export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "agents", "social_publishing"] as const satisfies readonly FlagKey[];
+export const CUSTOMER_FLAG_KEYS = ["customer_signup", "customer_invites", "account_recovery", "customer_subscriptions", "add_ons", "sites", "ai_chat", "ai_feedback", "workspace_brief", "brand_assets", "ai_media", "agents", "social_publishing"] as const satisfies readonly FlagKey[];
 export type CustomerFlagKey = (typeof CUSTOMER_FLAG_KEYS)[number];

@@ -8,6 +8,7 @@ import type { IncomingPaymentEvent, PaymentEvent } from "@/infra/providers/payme
 import { ProviderError, ProviderRejected } from "@/infra/providers/provider-error";
 import { PaymentsEvent } from "../billing.events";
 import { PENDING_LIMIT_MS, RECONCILE_AFTER_MS } from "../billing-rules";
+import { LinePurchases } from "../lines/line-purchases";
 import { Payments } from "./payments";
 import { Subscriptions } from "../subscriptions";
 
@@ -25,6 +26,7 @@ export class PaymentEvents {
     private readonly prisma: PrismaService,
     private readonly payments: Payments,
     private readonly subscriptions: Subscriptions,
+    private readonly linePurchases: LinePurchases,
     private readonly clock: Clock,
     private readonly counters: DailyCounters,
     private readonly logger: PinoLogger,
@@ -72,7 +74,9 @@ export class PaymentEvents {
       if (!payment || payment.kind !== "charge" || payment.status !== "succeeded") return;
       // Recorded as a refund row; the subscription it paid for ends at once.
       await this.prisma.$transaction((tx) => this.payments.recordRefund(tx, payment, Math.min(event.amount, payment.amount), `chargeback-${payment.id}`));
-      if (payment.subscriptionId) await this.subscriptions.cancelNow(payment.subscriptionId, "chargeback");
+      // A line's payment: only its slot ends.
+      if (payment.purpose === "line") await this.linePurchases.endByRefund(payment.id);
+      else if (payment.subscriptionId) await this.subscriptions.cancelNow(payment.subscriptionId, "chargeback");
     }
   }
 

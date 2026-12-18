@@ -1,5 +1,5 @@
-import type { Payment, RefundRequest, Subscription, SubscriptionPeriod } from "@/generated/prisma/client";
-import type { AddOnFeature } from "./add-ons/add-on-rules";
+import type { Payment, PaymentLine, RefundRequest, Subscription, SubscriptionPeriod } from "@/generated/prisma/client";
+import type { BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import type { AdminPaymentDto, LocalizedTextDto, PackageRefDto, PaymentDto, SubscriptionDto, SubscriptionPeriodDto } from "./billing.dto";
 
 /** How a subscription is read for its views: its packages' current names and its latest period. */
@@ -56,17 +56,24 @@ export function toSubscriptionDto(row: SubscriptionRow, checkoutUrl: string | nu
   };
 }
 
+/** A payment's lines as a receipt lists them: the plan, then workspaces, then websites; used slots by name before free ones. */
+const rank = (line: PaymentLine) => (line.feature === null ? 0 : line.feature === "workspaces" ? 1 : 2);
+const byLine = (a: PaymentLine, b: PaymentLine) =>
+  rank(a) - rank(b) || Number(a.workspaceName === null) - Number(b.workspaceName === null) || (a.workspaceName ?? "").localeCompare(b.workspaceName ?? "") || a.id.localeCompare(b.id);
+
 /** How a payment is read for its views. */
 export const PAYMENT_VIEW = {
   packageVersion: { select: { name: true } },
   period: { select: { startsAt: true, endsAt: true } },
   refunds: { select: { amount: true, status: true } },
   refundRequests: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, status: true, createdAt: true } },
+  lines: true,
 } as const;
 
 export type PaymentRow = Payment & {
   packageVersion: { name: unknown } | null;
   period: { startsAt: Date; endsAt: Date } | null;
+  lines: PaymentLine[];
   refunds: { amount: number; status: Payment["status"] }[];
   refundRequests: Pick<RefundRequest, "id" | "status" | "createdAt">[];
 };
@@ -86,7 +93,8 @@ export function toPaymentDto(row: PaymentRow): PaymentDto {
     card: row.cardBrand && row.cardLast4 ? { brand: row.cardBrand, last4: row.cardLast4 } : null,
     failureCode: row.failureCode,
     packageName: (row.packageVersion?.name as LocalizedTextDto | undefined) ?? null,
-    addOn: row.addOnFeature && row.addOnQuantity ? { feature: row.addOnFeature as AddOnFeature, quantity: row.addOnQuantity, credits: row.addOnCredits } : null,
+    addOn: row.addOnFeature && row.addOnQuantity ? { feature: row.addOnFeature as BoughtAddOnFeature, quantity: row.addOnQuantity, credits: row.addOnCredits } : null,
+    lines: [...row.lines].sort(byLine).map((line) => ({ feature: line.feature, amount: line.amount, monthlyPrice: line.monthlyPrice, days: line.days, workspaceName: line.workspaceName })),
     period: row.billingPeriod,
     periodStartsAt: iso(row.period?.startsAt ?? null),
     periodEndsAt: iso(row.period?.endsAt ?? null),

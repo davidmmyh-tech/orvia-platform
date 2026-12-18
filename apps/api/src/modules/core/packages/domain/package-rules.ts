@@ -23,6 +23,8 @@ export type PackageContent = {
   description: LocalizedText;
   limits: StoredLimits;
   rollover: { enabled: boolean; cap: number | null };
+  /** Websites the package pays for with no slot (billing/renewing-lines.md). */
+  websitesCovered: number;
   prices: PriceInput[];
   /** The landing card's copy around the name and prices. */
   card: PackageCard;

@@ -70,6 +70,59 @@ describe("renderEmail", () => {
     }
   });
 
+  it("renders the email for a line bought inside a period: what it adds, the days paid and when it renews", () => {
+    const params = { name: "Test Owner", days: 15, endsOn: "2026-04-05T09:00:00.000Z", amount: 9_950, currency: "EGP", receiptNumber: "2026-000002", test: true, link: "http://dashboard.test/l" };
+    const line = (feature: string, locale: "en" | "ar", extra: object = {}) => renderEmail({ template: "line_bought", to: "owner@example.test", locale, params: { ...params, feature, ...extra } } as unknown as EmailMessage);
+    const workspace = line("workspaces", "en").text;
+    expect(workspace).toContain("room for one more workspace");
+    expect(workspace).toContain("15 days left until April 5, 2026");
+    expect(workspace).toContain("renews with your plan");
+    expect(workspace).toContain("Receipt 2026-000002");
+    expect(workspace).toContain("99.5");
+    expect(workspace).toContain("TEST: no money was taken");
+    expect(line("workspaces", "en", { days: 1 }).text).toContain("1 day left");
+    expect(line("websites", "en").text).toContain("one more workspace's website");
+    for (const feature of ["workspaces", "websites"]) {
+      const { subject, text } = line(feature, "ar");
+      expect(subject).toBe("أُضيف إلى خطتك في أورفيا");
+      expect(text).toContain("Test Owner");
+      expect(text).toContain("2026-000002");
+    }
+  });
+
+  it("renders the renewal's list: the plan, each slot with its workspace's name, the total, and what it would lock", () => {
+    const params = {
+      name: "Test Owner",
+      packageName: "Test starter",
+      period: "month_1",
+      renewsOn: "2026-04-05T09:00:00.000Z",
+      planAmount: 34_900,
+      lines: [
+        { feature: "workspaces", workspaceName: "Second shop", amount: 19_900 },
+        { feature: "websites", workspaceName: null, amount: 29_900 },
+      ],
+      locking: 0,
+      total: 84_700,
+      currency: "EGP",
+      link: "http://dashboard.test/l",
+    };
+    const notice = (locale: "en" | "ar", extra: object = {}) => renderEmail({ template: "renewal_lines", to: "owner@example.test", locale, params: { ...params, ...extra } } as unknown as EmailMessage);
+    const { text } = notice("en");
+    expect(text).toContain("On April 5, 2026, your plan renews for 1 month in one payment of");
+    expect(text).toContain("847");
+    expect(text).toContain("Test starter:");
+    expect(text).toContain("Extra workspace (Second shop):");
+    expect(text).toContain("Website (not in use yet):");
+    expect(text).not.toContain("locked");
+    expect(notice("en", { locking: 1 }).text).toContain("1 workspace is not in this renewal and will be locked then. Nothing is deleted");
+    expect(notice("en", { locking: 2 }).text).toContain("2 workspaces are not in this renewal");
+    const arabic = notice("ar", { locking: 1 });
+    expect(arabic.subject).toBe("تجديد خطتك في أورفيا، بندًا بندًا");
+    expect(arabic.text).toContain("Test Owner");
+    expect(arabic.text).toContain("مساحة عمل إضافية (Second shop)");
+    expect(arabic.text).toContain("لا يُحذف شيء");
+  });
+
   it("renders every billing email in both languages, with the amount and the test label", () => {
     const params = {
       name: "Test Owner",

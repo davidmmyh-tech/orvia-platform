@@ -13,7 +13,8 @@ import { AccountDeletions } from "./domain/account-deletions";
 import { AccountLifecycle } from "./domain/account-lifecycle";
 
 /** Public surface for other modules (they import only this file). */
-export { AccountAccess, CurrentMember, DuringDeletion, WhenSuspended, WorkspaceAccess } from "./domain/account-access.guard";
+export { AccountAccess, CurrentMember, DuringDeletion, WhenLocked, WhenSuspended, WorkspaceAccess } from "./domain/account-access.guard";
+export { assertWorkspaceInUse, IN_USE_WORKSPACE } from "./domain/workspace-locks";
 export { AccountLifecycle } from "./domain/account-lifecycle";
 export type { Membership } from "./domain/membership";
 export { AccountDeletions } from "./domain/account-deletions";
@@ -31,7 +32,7 @@ export { AccountDeletionDto, ScheduledDeletionDto, UserDeletionDto, UserDeletion
 export { AccountsEvent } from "./domain/accounts.events";
 export { WorkspaceIdsField, WorkspaceNameField } from "./domain/fields";
 export { WorkspaceRefDto } from "./domain/workspace-ref.dto";
-export { accountSuspended, forbidden, lastWorkspace, notFound, ownerCannotLeave, unknownWorkspaces } from "./domain/errors";
+export { accountSuspended, forbidden, lastWorkspace, notFound, ownerCannotLeave, unknownWorkspaces, workspaceLocked } from "./domain/errors";
 export { isUuid } from "./domain/uuid";
 export { joinNames } from "./domain/workspace-names";
 export { manages } from "./domain/account-access.guard";

@@ -13,6 +13,7 @@ import { periodUsed, refundable } from "../billing-rules";
 import { PAYMENT_VIEW, toAdminPaymentDto } from "../billing-views";
 import { alreadyDecided, notFound, paymentsUnavailable, refundRequestOpen, refundTooLarge } from "../errors";
 import { AddOnPurchases } from "../add-ons/add-on-purchases";
+import { LinePurchases } from "../lines/line-purchases";
 import { Payments } from "./payments";
 import { Subscriptions } from "../subscriptions";
 
@@ -47,6 +48,7 @@ export class Refunds {
     private readonly payments: Payments,
     private readonly subscriptions: Subscriptions,
     private readonly addOnPurchases: AddOnPurchases,
+    private readonly linePurchases: LinePurchases,
     private readonly mail: BillingMail,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
@@ -134,7 +136,9 @@ export class Refunds {
       );
       return refund;
     });
-    if (payment.subscriptionId) await this.subscriptions.cancelNow(payment.subscriptionId, "refunded");
+    // A line's refund ends its slot and leaves the plan; a period's refund cancels the subscription, and its slots with it.
+    if (payment.purpose === "line") await this.linePurchases.endByRefund(payment.id);
+    else if (payment.subscriptionId) await this.subscriptions.cancelNow(payment.subscriptionId, "refunded");
     // An add-on's refund removes it; a credit pack takes back what is left of it.
     if (payment.purpose === "add_on") await this.addOnPurchases.remove(payment.id);
     this.logger.info({ event: RefundsEvent.decided, requestId: row.id, paymentId: payment.id, outcome: "refunded", amount, currency: payment.currency, actorId: staffId }, "Refund request decided");

@@ -39,6 +39,7 @@ export const localPackages: PublicPackages = {
       description: { en: "For one brand getting started.", ar: "لعلامة واحدة في بدايتها." },
       limits: { users: { unlimited: false, max: 2 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1_024 } },
       rollover: { enabled: false, cap: null },
+      websitesCovered: 0,
       prices: [
         { region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" },
         { region: "egypt", period: "month_12", amount: 1_500_000, currency: "EGP" },
@@ -62,6 +63,7 @@ export const localPackages: PublicPackages = {
       description: { en: "For a few brands and the people who run them.", ar: "لعدة علامات ومن يديرونها." },
       limits: { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 3 }, aiCredits: { unlimited: false, max: 2_000 }, storageMb: { unlimited: false, max: 5_120 } },
       rollover: { enabled: true, cap: 1_000 },
+      websitesCovered: 0,
       prices: [
         { region: "egypt", period: "month_1", amount: 450_000, currency: "EGP" },
         { region: "egypt", period: "month_3", amount: 1_215_000, currency: "EGP" },
@@ -87,6 +89,7 @@ export const localPackages: PublicPackages = {
       description: { en: "More room for growing brands.", ar: "مساحة أكبر للعلامات النامية." },
       limits: { users: { unlimited: true }, workspaces: { unlimited: false, max: 10 }, aiCredits: { unlimited: false, max: 6_000 }, storageMb: { unlimited: false, max: 20_480 } },
       rollover: { enabled: true, cap: 3_000 },
+      websitesCovered: 0,
       prices: [
         { region: "egypt", period: "month_1", amount: 1_050_000, currency: "EGP" },
         { region: "egypt", period: "month_12", amount: 10_500_000, currency: "EGP" },
