@@ -18,6 +18,7 @@ Built and agreed one at a time, in this order.
 | B | Trial and limits enforced (`entitlements`), the trial's landing card | [trial-and-limits.md](trial-and-limits.md) (built) |
 | D | Add-ons, AI credits and their balances | [add-ons-and-credits.md](add-ons-and-credits.md) (built) |
 | E | Gifts from staff: credits, storage, people and workspaces on top of the plan, for good | [gifts.md](gifts.md) (built 2026-12-14) |
+| F | Renewing lines: paid slots for extra workspaces and for websites, renewed with the plan | [renewing-lines.md](renewing-lines.md) (built 2026-12-18) |
 
 C comes before B on purpose: paying is the base, and limits read what was paid for.
 

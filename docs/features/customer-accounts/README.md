@@ -50,7 +50,7 @@ The path picks the guard: `/v1/admin/*` gets the staff guard, every other path t
 
 ## Workspace requests
 
-Workspace data lives under `/v1/workspaces/{workspaceId}/…`. The guard loads the caller's membership of that workspace's account and refuses (`not_found`, so ids cannot be probed) when they cannot open it. Account and billing routes live under `/v1/accounts/{accountId}/…` and check membership, and the least role stated (owner, admin or member). Workspaces are tenants: each has its own data and work. The dashboard keeps the current workspace in its path (`/w/{workspaceId}/…`), so switching is navigation, with no server state; outside `/w/…` it works in the last workspace opened, shown in the top bar's workspace menu.
+Workspace data lives under `/v1/workspaces/{workspaceId}/…`. The guard loads the caller's membership of that workspace's account and refuses (`not_found`, so ids cannot be probed) when they cannot open it. Account and billing routes live under `/v1/accounts/{accountId}/…` and check membership, and the least role stated (owner, admin or member). Workspaces are tenants: each has its own data and work. The dashboard keeps the current workspace in its path (`/w/{workspaceId}/…`), so switching is navigation, with no server state; outside `/w/…` it works in the last workspace opened, shown in the top bar's workspace menu. The same guard refuses a change in a locked workspace with `workspace_locked` ([renewing-lines.md](../billing/renewing-lines.md)): reads stay open, and a route that must stay open there is marked `@WhenLocked`.
 
 ## Emails
 

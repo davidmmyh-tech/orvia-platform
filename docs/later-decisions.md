@@ -2,6 +2,8 @@
 
 Decisions left for later on purpose: what is done for now, and what must happen before the decision is made. Add a row whenever something is left "for now" or "later"; remove it once decided, and record the decision where it belongs (a feature doc or plan).
 
+Rows that wait for a lawyer or an accountant have their question in [legal-questions.md](legal-questions.md).
+
 | Decision left for later | For now | Decide when | Raised |
 | --- | --- | --- | --- |
 | Which payment providers: one for Egypt (EGP), one global (USD). A local gateway, or a global one that needs no company documents, if possible | Both slots run the simulator, which activates the plan at once; production refuses it | Before real money | 2026-12-11, 2026-12-12 |
@@ -41,8 +43,8 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | Postgres and staging off the app server (SETUP.md section 9, leaving the single VPS) | One VPS runs everything | With paying customers, or when memory is short | 2026-12-14 |
 | Keyset pagination and monthly partitions for the tables that only grow (audit events, credit ledger, AI messages) | Plain tables | When one passes a few million rows | 2026-12-14 |
 | A read replica for admin lists and reports | One database | After Postgres moves off the app server | 2026-12-14 |
-| An outbox table where a database write must also enqueue a job | The job is enqueued after the write commits; a crash between the two loses it | Before real money | 2026-12-14 |
-| Object storage, with direct uploads and signed links | Files in a folder on the server, behind the storage port; every file is sent through the API | When files outgrow one server's disk, or the API runs on more than one machine | 2026-12-14 |
+| An outbox table where a database write must also enqueue a job | The job is enqueued after the write commits; a crash between the two loses it | Before real money; built with store orders (plan 10, stage 14) | 2026-12-14 |
+| Object storage, with direct uploads and signed links | Files in a folder on the server, behind the storage port; every file is sent through the API | Before the store's catalog (plan 10, stage 10; owner, 2026-12-18): a public store must not stream pictures through the API | 2026-12-14 |
 | Backing up customers' files | Not backed up: the nightly backup holds the database only; files sit on the `storage-data` volume | Before `brand_assets` is turned on for real customers | 2026-12-14 |
 | An alert when the nightly storage check holds, fails or finds files with no blob | Shown on the admin's File storage page and logged; nobody is told | Before `brand_assets` is turned on for real customers | 2026-12-14 |
 | A media model per use case (post design, product photo, 3D) instead of one per kind | One image model and one 3D model for everything, chosen in the admin | With the Designer (plan 08, step 7) | 2026-12-14 |
@@ -82,3 +84,31 @@ Decisions left for later on purpose: what is done for now, and what must happen 
 | Social analytics beyond the first version: answering, hiding or deleting comments, stories, a video's retention, when followers are online, paid posts, exporting a report | Not built (`docs/features/social-analytics.md`, Notes) | When the first version is used for real | 2026-12-16 |
 | A longer history when a channel is connected, and a switch for analytics alone | 90 days and 200 posts a channel; on and off with `social_publishing` | If people ask for older posts, or analytics must be stopped while publishing stays on | 2026-12-16 |
 | Keeping a copy of a post's comments | Read from the channel when the post is opened, held 10 minutes, never stored | If comments must be searched, counted by mood or shown when the channel is down | 2026-12-16 |
+| Digital products in a store (private, expiring download links) | Not sold; the product type and per-line fulfillment allow them (plan 10) | After object storage with signed links exists | 2026-12-17 |
+| Service products: a request first, real booking (slots, calendars, reminders) after | Not sold; the product type allows them (plan 10) | When merchants who sell services ask | 2026-12-17 |
+| Event pages, with or without ticketing | Skipped: marketing pages cover products and discounts (plan 10) | If merchants ask, and once "event" is defined | 2026-12-17 |
+| More store templates, and a private template made for one account as a paid service (same repo, written and reviewed by us) | One generic template (plan 10) | When the first template is used for real; the slot contract is written with the second | 2026-12-17 |
+| A free-layout page editor (GrapesJS) as an advanced block | Block trees only, no free HTML (plan 10) | If designers need layouts the blocks cannot make | 2026-12-17 |
+| A shared page cache so `apps/sites` can run as several copies | One copy; each copy would hold its own page cache (plan 10) | Before a second copy of the sites app | 2026-12-17 |
+| Checking a shopper's phone with a code before an order counts | Rate limits, and the merchant confirms before shipping (plan 10) | If fake cash-on-delivery orders are a real problem | 2026-12-17 |
+| A merchant's own sending domain for store emails, and a merchant's own tracking pixel | Store emails come from Orvia's stores sending domain; tracking is first-party only (plan 10) | When merchants ask | 2026-12-17 |
+| Helping a store be found beyond the basics: Search Console data, IndexNow, product feeds, real reviews, redirects the merchant types | Not built; a store has its sitemap and structured data, and the merchant adds it to Search Console themselves (plan 10, shared rules) | When stores are indexed for real | 2026-12-17 |
+| Abandoned-cart reminders | Not sent; carts are saved on the server, so they are possible (plan 10) | When stores take real orders | 2026-12-17 |
+| Revenue per post for a store the merchant already has elsewhere (tracked links plus a pixel or order webhook) | Only stores built on Orvia report revenue (plan 10) | When merchants with an existing store ask | 2026-12-17 |
+| Buying a domain for the merchant through a registrar's API | Not done: Orvia would pay for and resell domains; the wizard links to a registrar (plan 10) | Only with a legal answer | 2026-12-17 |
+| Bank and wallet transfers as a way to pay in a store (the shopper pays the merchant outside Orvia and presses "I have paid") | Cash, or online through the merchant's own gateway (plan 10) | When merchants ask | 2026-12-18 |
+| Which gateways a store can connect for online payment, for Egypt and elsewhere | The port and its simulator only; cash always works (plan 10, stage 19) | Before online payment is turned on for real: each gateway must let a merchant hold their own account and send us its signed messages | 2026-12-18 |
+| Taking a fee on a store's sales, or paying merchants out ourselves | Never: the money goes from the shopper to the merchant's own gateway account (plan 10) | Only with a registered company and a legal answer | 2026-12-18 |
+| A person typing or pasting their own HTML into a custom page | Only the Web designer writes it; a person edits texts and pictures (plan 10, stage 22) | If merchants with a developer ask | 2026-12-18 |
+| Lead forms on a store's pages | No lead form section; a page's call to action is a product, a discount or WhatsApp (plan 10) | When merchants ask; needs a leads list, spam protection and a retention rule | 2026-12-18 |
+| Shipping or returning an order in parts | One status for the whole order; lines keep their own fulfillment fields (plan 10) | When merchants ship in parts | 2026-12-18 |
+| Discounts that add up on one order | Only the best one applies (plan 10) | If merchants ask | 2026-12-18 |
+| Limits on a store's products and pages per package | None (plan 10) | With real prices, or when a store's size costs something | 2026-12-18 |
+| How long a locked workspace (not renewed) keeps its data, and the warnings before it is deleted | Kept with no end date, read-only, its store unavailable (plan 10) | Before launch, with the privacy policy (legal question 4.5) | 2026-12-18 |
+| A draft copy of a published page, so edits wait for a publish | The person's own edits go live on save; only the team's drafts wait as proposals (plan 10) | If merchants publish mistakes | 2026-12-18 |
+| Telling the merchant of a new order by WhatsApp or a push notice | An email to the people the merchant lists, and a count in the dashboard (plan 10) | When stores take real orders | 2026-12-18 |
+| Removing "Powered by" from a store | Always shown, mounted by the platform (plan 10) | If merchants ask; it could be a line or part of a package | 2026-12-18 |
+| A renewing line charged every month whatever the plan's period | Lines are priced per month and charged for the plan's own period, in one payment (plan 10, part C) | If customers on long periods want a workspace or website for a month or two | 2026-12-18 |
+| Ending an order the merchant never approves | It waits; it holds no stock (plan 10) | If old unapproved orders pile up | 2026-12-18 |
+| Extra users as a renewing line | Bought once and kept; only extra workspaces and websites renew (plan 10) | If one-time users cost more than they bring | 2026-12-18 |
+| A time zone for the workspace, shared with its store | The store has its own, set from its country; posts still follow the approver's clock (plan 10) | With the workspace's own time zone, already listed above | 2026-12-18 |

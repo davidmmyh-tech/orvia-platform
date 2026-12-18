@@ -25,7 +25,7 @@ flowchart TD
 ```
 
 - **One service** (`Entitlements`) answers `limitFor(account, feature)` and `check(account, feature)`. Invites and workspaces call it inside the same transaction that writes, so two requests at once cannot both pass the last free place.
-- **What counts:** `users` = the account's members (owner included) plus invites still waiting; `workspaces` = the account's workspaces. `aiCredits` is a monthly balance (part D).
+- **What counts:** `users` = the account's members (owner included) plus invites still waiting; `workspaces` = the account's workspaces that are not locked ([renewing-lines.md](renewing-lines.md)). `aiCredits` is a monthly balance (part D).
 - **Unreadable limits refuse.** A stored limit that does not parse reads as 0, so a bad row never grants more.
 - **Lower limits never delete anything.** An account above a new limit keeps everything; it only cannot add more until it is under it.
 - `pending_payment` is not a plan: during a first payment the account works on its trial, if one is running.
@@ -83,7 +83,7 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | Invite someone | members page (existing); owner, admins | `invites_create` | waits | sent; `limit_reached` (users), `plan_required` |
 | Add a workspace | workspaces page (existing), or the workspace menu; owner, admins | `workspaces_create` | waits | added; `limit_reached` (workspaces), `plan_required` |
-| Buy more | at a limit, in place of Invite someone and Add workspace (and in the workspace menu, "Buy more workspaces"); owner. Admins see it disabled, with who can buy. With no plan: "Choose a plan" | none: opens billing with that add-on's dialog (`?buy=`) | none | see Add more (add-ons-and-credits.md) |
+| Buy more | at the people limit, in place of Invite someone; owner. At the workspace limit it opens the workspace slot's dialog on the billing page (renewing-lines.md), or says "not on sale" while a slot cannot be bought. Admins see it disabled, with who can buy. With no plan: "Choose a plan" | none: opens billing with that add-on's dialog (`?buy=`) | none | see Add more (add-ons-and-credits.md) |
 | See usage | `…/billing`; members | `usage_get` | loading rows | "2 of 3 people", "Unlimited" |
 | Choose a plan | no-plan panel on the work pages; owner, who also sees how many people and workspaces the team has | none: the plans page | none | as subscribing (subscriptions-and-payments.md) |
 | Ask the owner | no-plan panel on the work pages; admins and members | `planRequest_send` | waits | "We emailed the owner" (`plan_requested`); asked already today shows as done (`rate_limited`); `conflict` once there is a plan |
