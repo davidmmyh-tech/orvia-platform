@@ -4,6 +4,7 @@ import { queryClient } from "@/lib/api";
 import {
   getAccountBilling,
   getAccountLimits,
+  getAccountLines,
   getCreditLedger,
   getBillingOverview,
   getRefundRequest,
@@ -39,6 +40,12 @@ export const accountBillingQuery = (accountId: string) =>
   queryOptions({
     queryKey: ["billing", "accounts", accountId],
     queryFn: ({ signal }) => getAccountBilling(accountId, signal),
+  });
+
+export const accountLinesQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: ["billing", "accounts", accountId, "lines"],
+    queryFn: ({ signal }) => getAccountLines(accountId, signal),
   });
 
 export const accountLimitsQuery = (accountId: string) =>

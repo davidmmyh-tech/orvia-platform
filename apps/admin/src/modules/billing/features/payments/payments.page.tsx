@@ -42,7 +42,9 @@ export function PaymentsPage({ filter, onFilter, accountLink }: Props) {
       ? "Refund"
       : p.packageName
         ? `${p.packageName.en}, ${p.purpose === "renewal" ? "renewal" : "start"}`
-        : "Charge";
+        : p.purpose === "line"
+          ? "Renewing line"
+          : "Charge";
 
   return (
     <section className="space-y-8">

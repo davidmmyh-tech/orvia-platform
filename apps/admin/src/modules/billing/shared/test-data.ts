@@ -16,6 +16,7 @@ export const adminPayment = {
   period: "month_1",
   periodStartsAt: "2026-01-05T09:00:00.000Z",
   periodEndsAt: "2026-02-05T09:00:00.000Z",
+  lines: [],
   refundOfId: null,
   refunded: 0,
   refundRequest: { id: "r1", status: "requested", createdAt: "2026-01-10T09:00:00.000Z" },

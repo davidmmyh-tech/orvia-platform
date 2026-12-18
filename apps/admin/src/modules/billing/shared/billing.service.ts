@@ -77,6 +77,18 @@ export async function getAccountBilling(
   );
 }
 
+export type AccountLines = components["schemas"]["LinesDto"];
+
+/** An account's paid slots, next renewal and locked workspaces, as its owner sees them. */
+export async function getAccountLines(accountId: string, signal?: AbortSignal): Promise<AccountLines> {
+  return unwrap(
+    await api.GET("/v1/admin/customer-accounts/{accountId}/lines", {
+      params: { path: { accountId } },
+      signal,
+    }),
+  );
+}
+
 export async function setBillingCountry(
   accountId: string,
   body: { country: string; reason: string },

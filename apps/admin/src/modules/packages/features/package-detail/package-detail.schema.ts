@@ -59,6 +59,11 @@ export const limitsSchema = (complete: boolean) =>
       aiCredits: limitField(complete),
       storageMb: limitField(complete),
       rollover: z.object({ enabled: z.boolean(), cap: z.string().trim() }),
+      // Mirrors the API's bounds on a version's websitesCovered (0 to its MAX_LIMIT).
+      websitesCovered: z
+        .string()
+        .trim()
+        .refine(wholeNumber, `Use a whole number from 0 to ${MAX.toLocaleString("en")}.`),
     })
     .superRefine((value, ctx) => {
       if (!value.rollover.enabled) return;
@@ -97,6 +102,7 @@ export const toLimitsValues = (pkg: Package): LimitsValues => ({
     enabled: pkg.rollover.enabled,
     cap: pkg.rollover.cap === null ? "" : String(pkg.rollover.cap),
   },
+  websitesCovered: String(pkg.websitesCovered),
 });
 
 /** An empty number is "not set yet" (drafts only). */
@@ -109,14 +115,14 @@ const toLimit = (value: { unlimited: boolean; max: string }): Limit | null =>
 
 export function toLimitsRequest(
   values: LimitsValues,
-): Pick<UpdatePackageBody, "limits" | "rollover"> {
+): Pick<UpdatePackageBody, "limits" | "rollover" | "websitesCovered"> {
   const limits = Object.fromEntries(
     LIMIT_KEYS.map((key: LimitKey) => [key, toLimit(values[key])]),
   ) as unknown as Limits;
   const rollover: Rollover = values.rollover.enabled
     ? { enabled: true, cap: Number(values.rollover.cap) }
     : { enabled: false, cap: null };
-  return { limits, rollover };
+  return { limits, rollover, websitesCovered: Number(values.websitesCovered) };
 }
 
 /** One feature line: both languages, always (an empty line has no place on the card). */

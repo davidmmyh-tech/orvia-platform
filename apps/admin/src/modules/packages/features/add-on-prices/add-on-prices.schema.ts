@@ -7,7 +7,10 @@ import type { AddOnPriceSetting, SetAddOnPricesBody } from "../../shared/package
  * the final amount; empty is not sold there. And the credits in one pack. Pure; the API checks the same.
  */
 
-export const ADD_ON_FEATURES = ["users", "workspaces", "aiCredits"] as const;
+/** Sold once and kept. An extra workspace is a renewing line (billing/renewing-lines.md), priced apart. */
+export const ADD_ON_FEATURES = ["users", "aiCredits"] as const;
+/** Renewing lines (billing/renewing-lines.md): priced per month, charged for the plan's own period. */
+export const LINE_FEATURES = ["workspaces", "websites"] as const;
 export const REGIONS = ["egypt", "global"] as const;
 const MAX_PRICE = 100_000_000;
 const MAX_PACK_SIZE = 1_000_000;
@@ -23,7 +26,12 @@ const cell = z
 const row = z.object({ egypt: cell, global: cell });
 
 export const addOnPricesSchema = z
-  .object({ users: row, workspaces: row, aiCredits: row, packSize: z.string().trim() })
+  .object({
+    users: row,
+    aiCredits: row,
+    packSize: z.string().trim(),
+    lines: z.object({ workspaces: row, websites: row }),
+  })
   .superRefine((value, ctx) => {
     const priced = value.aiCredits.egypt !== "" || value.aiCredits.global !== "";
     if (value.packSize === "") {
@@ -50,16 +58,21 @@ const amount = (value: string) => (value === "" ? null : parseAmount(value));
 
 export const EMPTY_VALUES: AddOnPricesValues = {
   users: { egypt: "", global: "" },
-  workspaces: { egypt: "", global: "" },
   aiCredits: { egypt: "", global: "" },
   packSize: "",
+  lines: { workspaces: { egypt: "", global: "" }, websites: { egypt: "", global: "" } },
 };
 
 export const toValues = (s: AddOnPriceSetting): AddOnPricesValues => ({
   users: { egypt: text(s.prices.users.egypt), global: text(s.prices.users.global) },
-  workspaces: { egypt: text(s.prices.workspaces.egypt), global: text(s.prices.workspaces.global) },
   aiCredits: { egypt: text(s.prices.aiCredits.egypt), global: text(s.prices.aiCredits.global) },
   packSize: s.creditPackSize === null ? "" : String(s.creditPackSize),
+  lines: Object.fromEntries(
+    LINE_FEATURES.map((f) => [
+      f,
+      { egypt: text(s.linePrices[f].egypt), global: text(s.linePrices[f].global) },
+    ]),
+  ) as AddOnPricesValues["lines"],
 });
 
 export const toRequest = (revision: number, v: AddOnPricesValues): SetAddOnPricesBody => ({
@@ -68,4 +81,10 @@ export const toRequest = (revision: number, v: AddOnPricesValues): SetAddOnPrice
     ADD_ON_FEATURES.map((f) => [f, { egypt: amount(v[f].egypt), global: amount(v[f].global) }]),
   ) as SetAddOnPricesBody["prices"],
   creditPackSize: v.packSize === "" ? null : Number(v.packSize),
+  linePrices: Object.fromEntries(
+    LINE_FEATURES.map((f) => [
+      f,
+      { egypt: amount(v.lines[f].egypt), global: amount(v.lines[f].global) },
+    ]),
+  ) as NonNullable<SetAddOnPricesBody["linePrices"]>,
 });

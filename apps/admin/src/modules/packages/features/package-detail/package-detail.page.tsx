@@ -33,6 +33,9 @@ type Props = {
 
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
+const WEBSITES_HINT =
+  "How many workspaces can switch their website on with no website slot. 0: every website is a paid slot.";
+
 /** One package: its details, limits, landing card, prices and versions. Staff admins only (the route and the API check). */
 export function PackageDetailPage({ packageId, back, statusActions }: Props) {
   const { pkg, open, edit, details, limits, card, features } = usePackageDetail(packageId);
@@ -185,6 +188,7 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                   ? `Roll over, up to ${(data.rollover.cap ?? 0).toLocaleString("en")}`
                   : "Don't roll over",
               ],
+              ["Websites covered", data.websitesCovered.toLocaleString("en")],
             ]}
           />
         }
@@ -267,6 +271,23 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
               />
             </Field>
           </div>
+          <Field
+            id="websites-covered"
+            label="Websites covered"
+            hint={WEBSITES_HINT}
+            error={limitErrors.websitesCovered}
+          >
+            <Input
+              inputMode="numeric"
+              dir="ltr"
+              className="max-w-40"
+              {...fieldAria("websites-covered", {
+                hint: WEBSITES_HINT,
+                error: limitErrors.websitesCovered,
+              })}
+              {...limits.form.register("websitesCovered")}
+            />
+          </Field>
           <SectionButtons pending={limits.pending} onCancel={limits.cancel} />
         </form>
       </Section>

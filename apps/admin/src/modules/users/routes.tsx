@@ -3,7 +3,7 @@
  * (admin-views-bounces-and-recovery.md). Admins only.
  */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { AccountBillingSection, AccountLimitsSection } from "@/modules/billing";
+import { AccountBillingSection, AccountLimitsSection, AccountLinesSection } from "@/modules/billing";
 import { signedInRoute } from "@/root-route";
 import { AccountDetailPage } from "./features/account-detail/account-detail.page";
 import { AccountsPage } from "./features/accounts/accounts.page";
@@ -79,6 +79,7 @@ function AccountRoute() {
       billing={
         <div className="space-y-10">
           <AccountBillingSection accountId={accountId} />
+          <AccountLinesSection accountId={accountId} />
           <AccountLimitsSection accountId={accountId} />
         </div>
       }

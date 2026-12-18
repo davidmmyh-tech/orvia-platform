@@ -17,13 +17,18 @@ import {
 import type { ReactNode } from "react";
 import type { AddOnPricesState } from "../../shared/packages.service";
 import { Section, SectionButtons, Summary } from "../../shared/section";
-import { ADD_ON_FEATURES, REGIONS } from "./add-on-prices.schema";
+import { ADD_ON_FEATURES, LINE_FEATURES, REGIONS } from "./add-on-prices.schema";
 import { useAddOnPrices } from "./use-add-on-prices";
 
 const FEATURE = {
   users: "One extra person",
-  workspaces: "One extra workspace",
+  // No longer sold once: the label stays for sales made before extra workspaces became renewing lines.
+  workspaces: "One extra workspace (sold before lines)",
   aiCredits: "One AI credit pack",
+} as const;
+const LINE = {
+  workspaces: "One extra workspace, a month",
+  websites: "One workspace's website, a month",
 } as const;
 const REGION = { egypt: "Egypt (EGP)", global: "Global (USD)" } as const;
 const CURRENCY = { egypt: "EGP", global: "USD" } as const;
@@ -71,8 +76,11 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
       </div>
       <Alert>
         <AlertDescription>
-          Owners buy extra people, workspaces and AI credit packs once; they stay on the account.
-          Prices apply to purchases from now. Buying is open while the flag add_ons is on.
+          Owners buy extra people and AI credit packs once; they stay on the account. An extra
+          workspace and a workspace's website renew with the plan: priced per month, charged for
+          the plan's own period, and for the days left when bought inside one. Prices apply to
+          purchases and renewals from now. Buying is open while the flag add_ons is on; websites
+          also need the flag sites.
         </AlertDescription>
       </Alert>
       <Numbers data={state.data} />
@@ -95,6 +103,12 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
                     ? "Not set"
                     : saved.creditPackSize.toLocaleString("en"),
                 ],
+                ...LINE_FEATURES.map((f): [string, ReactNode] => [
+                  LINE[f],
+                  REGIONS.map((r) => `${REGION[r]}: ${price(saved.linePrices[f][r], r)}`).join(
+                    " · ",
+                  ),
+                ]),
               ]}
             />
           )
@@ -133,6 +147,22 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
             error={errors.packSize}
             {...page.form.register("packSize")}
           />
+          {LINE_FEATURES.map((f) => (
+            <fieldset key={f} className="grid gap-3 sm:grid-cols-2">
+              <legend className="mb-2 text-sm font-medium">{LINE[f]}</legend>
+              {REGIONS.map((r) => (
+                <TextField
+                  key={r}
+                  id={`line-${f}-${r}`}
+                  label={REGION[r]}
+                  inputMode="decimal"
+                  dir="ltr"
+                  error={errors.lines?.[f]?.[r]}
+                  {...page.form.register(`lines.${f}.${r}`)}
+                />
+              ))}
+            </fieldset>
+          ))}
           {saved ? (
             <SectionButtons pending={page.pending} onCancel={page.cancel} />
           ) : (
@@ -159,6 +189,19 @@ function Numbers({ data }: { data: AddOnPricesState }) {
           ] as [string, number][]
         ).map(([label, value]) => (
           <StatCard key={label} label={label} value={value.toLocaleString("en")} />
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {(
+          [
+            ["Extra workspaces paid for", data.lines.workspaces.paid],
+            ["Of those, stopping at renewal", data.lines.workspaces.stopping],
+            ["Websites paid for", data.lines.websites.paid],
+            ["Of those, stopping at renewal", data.lines.websites.stopping],
+            ["Workspaces locked now", data.lines.lockedWorkspaces],
+          ] as [string, number][]
+        ).map(([label, value], index) => (
+          <StatCard key={index} label={label} value={value.toLocaleString("en")} />
         ))}
       </div>
       <Table>

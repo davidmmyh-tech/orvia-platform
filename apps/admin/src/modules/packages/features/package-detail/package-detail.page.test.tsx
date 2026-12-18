@@ -37,6 +37,14 @@ describe("PackageDetailPage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Most credits rolled over" }), {
       target: { value: "250" },
     });
+    fireEvent.change(screen.getByRole("textbox", { name: "Websites covered" }), {
+      target: { value: "x" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/Use a whole number from 0 to/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Websites covered" }), {
+      target: { value: "2" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "PATCH")).toBe(true));
@@ -49,6 +57,7 @@ describe("PackageDetailPage", () => {
         storageMb: { unlimited: false, max: 2048 },
       },
       rollover: { enabled: true, cap: 250 },
+      websitesCovered: 2,
     });
   });
 

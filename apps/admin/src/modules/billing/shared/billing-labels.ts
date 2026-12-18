@@ -16,6 +16,12 @@ export const SLOT_LABELS: Record<components["schemas"]["PriceRegion"], string> =
   global: "Global",
 };
 
+/** A renewing line (billing/renewing-lines.md). */
+export const LINE_LABELS: Record<components["schemas"]["LineFeature"], string> = {
+  workspaces: "Extra workspace",
+  websites: "Website",
+};
+
 export const PAYMENT_STATUS: Record<
   components["schemas"]["PaymentStatus"],
   { label: string; tone: "info" | "ok" | "bad" }

@@ -40,7 +40,14 @@ export function RefundDetailPage({
       "Payment",
       `${p.receiptNumber ?? "No receipt"}, ${money(r.paid, r.currency)}, ${when(p.settledAt ?? p.createdAt)}`,
     ],
-    ["For", p.packageName && p.period ? `${p.packageName.en}, ${PERIOD_LABELS[p.period]}` : "—"],
+    [
+      "For",
+      p.packageName && p.period
+        ? `${p.packageName.en}, ${PERIOD_LABELS[p.period]}`
+        : p.purpose === "line"
+          ? "A renewing line. Refunding ends its slot; the plan stays."
+          : "—",
+    ],
     [
       "Paid period",
       r.period
