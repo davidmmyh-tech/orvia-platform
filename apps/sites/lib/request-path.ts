@@ -1,0 +1,107 @@
+import { slugOfHost, storePath } from "./host-rules";
+import type { PreviewLookup } from "./preview-lookup";
+import { isPreviewHost, previewPath, previewRequest } from "./preview-rules";
+import { splitLanguage } from "@orvia/templates";
+import type { Lookup, StoreLanguages } from "./store-lookup";
+import { MISSING_PATH, routeOf } from "./store-routes";
+
+/**
+ * What the proxy does with a request (docs/features/sites/request-path.md): send it to its store's
+ * pages, to a preview's, or refuse it. A host is never served another store's pages, because the
+ * store's segment always comes from the host and is always written, whatever path was asked for.
+ * The preview host serves a store only by its token, and only for looking
+ * (docs/features/sites/preview.md).
+ */
+export type Decision =
+  /** `missing`: no route answers the path, so the store's own "not found" page is shown, with a 404. */
+  | { kind: "rewrite"; slug: string; pathname: string; missing: boolean }
+  | { kind: "preview"; storeId: string; pathname: string; missing: boolean }
+  /** An address a store gave up: the visitor is sent to the same page on the store's new one. */
+  | { kind: "moved"; to: string }
+  /** The store's default language asked for under its code: the page's one address is without it. `kept`: a browser may remember it (never in a preview). */
+  | { kind: "redirect"; to: string; kept: boolean }
+  /** The app's own route for the API (`/api/revalidate`), on a host that is no store's. */
+  | { kind: "internal" }
+  /** `notice`: the page that says why, or null when the answer has no body. */
+  | { kind: "refuse"; status: 403 | 404; notice: null }
+  | { kind: "refuse"; status: 404; notice: "noStore" | "noPreview" }
+  | { kind: "refuse"; status: 429; notice: "tooMany" }
+  | { kind: "refuse"; status: 503; notice: "down" | "unavailable"; retryAfterSeconds: number };
+
+/** What a visitor is told to wait when the lookup is down. */
+export const LOOKUP_RETRY_SECONDS = 30;
+/** What a visitor, and a search engine, is told to wait for a store that is unavailable (publishing.md). */
+export const UNAVAILABLE_RETRY_SECONDS = 3600;
+/** Where the API tells this app to forget a store. Reached only on a host that is no store's, and guarded by the internal key. */
+export const REVALIDATE_PATH = "/api/revalidate";
+/** The container's health check. On a host that is no store's, like the route above. */
+export const HEALTH_PATH = "/api/health";
+/** The app's own routes: served only where the host is no store's (inside the server), never on a store's address. */
+const OWN_PATHS = new Set([REVALIDATE_PATH, HEALTH_PATH]);
+
+const LOOKING = new Set(["GET", "HEAD"]);
+
+/**
+ * Where a path of a store is inside the app (docs/features/sites/templates.md, "Languages"). A
+ * page always gets its language written: the store's default one for a path with none, the other
+ * for a path under its code. The default language's own code is not an address of its own: it is
+ * sent to the path without it, permanently, which is also what keeps old addresses working when
+ * a store changes its default language. A language the store does not have is "not found".
+ */
+type Placed = { pathname: string; missing: boolean } | { redirectTo: string };
+export function place(pathname: string, store: StoreLanguages, where: "public" | "preview"): Placed {
+  const asked = splitLanguage(pathname);
+  if (asked.language === null) {
+    const route = routeOf(pathname, where);
+    // A picture or a call: one address whatever the language.
+    if (route === "plain") return { pathname, missing: false };
+    return { pathname: `/${store.language}${route ? (pathname === "/" ? "" : pathname) : MISSING_PATH}`, missing: route === null };
+  }
+  if (asked.language === store.language) return { redirectTo: asked.rest };
+  const served = store.languages.includes(asked.language);
+  const page = served && routeOf(asked.rest, where) === "page";
+  return { pathname: `/${served ? asked.language : store.language}${page ? (asked.rest === "/" ? "" : asked.rest) : MISSING_PATH}`, missing: !page };
+}
+
+export interface Asked {
+  host: string | null;
+  pathname: string;
+  method: string;
+}
+
+export interface Lookups {
+  store: (slug: string) => Promise<Lookup>;
+  preview: (token: string) => Promise<PreviewLookup>;
+}
+
+export async function decide({ host, pathname, method }: Asked, storesDomain: string, lookups: Lookups): Promise<Decision> {
+  if (isPreviewHost(host, storesDomain)) {
+    // A preview is for looking: nothing that changes anything is let through, whatever the token.
+    if (!LOOKING.has(method.toUpperCase())) return { kind: "refuse", status: 403, notice: null };
+    const asked = previewRequest(pathname);
+    if (asked === null) return { kind: "refuse", status: 404, notice: "noPreview" };
+    const found = await lookups.preview(asked.token);
+    if (found.kind === "unknown") return { kind: "refuse", status: 404, notice: "noPreview" };
+    if (found.kind === "limited") return { kind: "refuse", status: 429, notice: "tooMany" };
+    if (found.kind === "down") return { kind: "refuse", status: 503, notice: "down", retryAfterSeconds: LOOKUP_RETRY_SECONDS };
+    const placed = place(asked.rest || "/", found, "preview");
+    if ("redirectTo" in placed) return { kind: "redirect", to: `/${asked.token}${placed.redirectTo === "/" ? "" : placed.redirectTo}`, kept: false };
+    return { kind: "preview", storeId: found.id, pathname: previewPath(asked.token, placed.pathname), missing: placed.missing };
+  }
+
+  // Not a store's host, or a first label no slug can be: refused before any lookup.
+  const slug = slugOfHost(host, storesDomain);
+  if (slug === null) return OWN_PATHS.has(pathname) ? { kind: "internal" } : { kind: "refuse", status: 404, notice: "noStore" };
+  const found = await lookups.store(slug);
+  if (found.kind === "unknown") return { kind: "refuse", status: 404, notice: "noStore" };
+  if (found.kind === "down") return { kind: "refuse", status: 503, notice: "down", retryAfterSeconds: LOOKUP_RETRY_SECONDS };
+  // Published and not to be shown now: every path of the store says so, with the status a search engine waits on.
+  if (found.kind === "unavailable") return { kind: "refuse", status: 503, notice: "unavailable", retryAfterSeconds: UNAVAILABLE_RETRY_SECONDS };
+  if (found.kind === "moved") return { kind: "moved", to: found.to };
+  const looking = LOOKING.has(method.toUpperCase());
+  const placed = place(pathname, found, "public");
+  // Only looking is sent on or answered with the store's "not found" page; a call to nothing gets the bare status.
+  if ("redirectTo" in placed) return looking ? { kind: "redirect", to: placed.redirectTo, kept: true } : { kind: "refuse", status: 404, notice: null };
+  if (placed.missing && !looking) return { kind: "refuse", status: 404, notice: null };
+  return { kind: "rewrite", slug, pathname: storePath(slug, placed.pathname), missing: placed.missing };
+}

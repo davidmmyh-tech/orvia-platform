@@ -1,0 +1,45 @@
+import { resolve } from "node:path";
+
+/**
+ * The sites e2e run's own world, apart from your dev servers and data and from the other apps'
+ * e2e runs: its own database, Redis db, API (:4120) and sites server (:3101).
+ * Override with SITES_E2E_DATABASE_URL / SITES_E2E_REDIS_URL.
+ */
+export const API_PORT = 4120;
+export const SITES_PORT = 3101;
+/** Stores answer at `<slug>.localhost:<port>`: a browser sends every `*.localhost` name to this machine. */
+export const STORES_DOMAIN = "localhost";
+export const E2E_DATABASE_URL = process.env.SITES_E2E_DATABASE_URL ?? "postgresql://orvia:orvia@localhost:5432/orvia_sites_e2e";
+export const E2E_REDIS_URL = process.env.SITES_E2E_REDIS_URL ?? "redis://localhost:6379/15";
+/** Fake: only this run's API and sites server share it. */
+export const INTERNAL_KEY = "e2e-storefront-internal-key-not-real";
+
+export const API_DIR = resolve(__dirname, "../../api");
+
+export const storeUrl = (slug: string, path = "/"): string => `http://${slug}.${STORES_DOMAIN}:${String(SITES_PORT)}${path}`;
+export const storeHost = (slug: string): string => `${slug}.${STORES_DOMAIN}:${String(SITES_PORT)}`;
+/** The sites server by its plain address, for requests that name their host in a header. */
+export const SERVER_URL = `http://localhost:${String(SITES_PORT)}`;
+export const API_URL = `http://localhost:${String(API_PORT)}`;
+
+/** The two stores every run starts with (e2e/global-setup.ts). */
+export const STORE_1 = { id: "00000000-0000-4000-8000-0000000000c1", slug: "test-store-1", language: "en", languages: ["en", "ar"] };
+/** The first store's preview link: its own, so a test that resets the draft's link never meets it. The token is fake and fixed. */
+export const STORE_1_PREVIEW_TOKEN = "e2e-preview-token-not-real-000000000000000P";
+/** The second store's language is Arabic. */
+export const STORE_2 = { id: "00000000-0000-4000-8000-0000000000c2", slug: "test-store-2", language: "ar", languages: ["ar"] };
+/** A third store, set up and never published, with a preview link. The token is fake and fixed. */
+export const DRAFT_STORE = { id: "00000000-0000-4000-8000-0000000000c3", slug: "test-store-3", previewToken: "e2e-preview-token-not-real-000000000000000A" };
+/** Published, in a workspace that has no website: what a visitor meets is the "unavailable" page. */
+export const UNAVAILABLE_STORE = { id: "00000000-0000-4000-8000-0000000000c4", slug: "test-store-4" };
+/** Published and public, for the test that takes a store down and puts it back: no other test visits it. */
+export const TOGGLED_STORE = { id: "00000000-0000-4000-8000-0000000000c5", slug: "test-store-5" };
+/** Published, paid for, and suspended by staff: gone for visitors, its preview too. The token is fake and fixed. */
+export const SUSPENDED_STORE = { id: "00000000-0000-4000-8000-0000000000c6", slug: "test-store-6", previewToken: "e2e-preview-token-not-real-000000000000000S" };
+/** An address the first store gave up and still holds. */
+export const OLD_SLUG = "test-store-old";
+/** Stands in for the dashboard: the one origin whose frame a preview listens to. No server answers there; a test serves its page itself. */
+export const EDITOR_ORIGIN = "http://editor.test";
+export const previewUrl = (token: string, path = ""): string => `http://preview.${STORES_DOMAIN}:${String(SITES_PORT)}/${token}${path}`;
+/** The preview host, for a request sent by the test itself (which cannot look the name up). */
+export const PREVIEW_HOST = new URL(previewUrl("x")).host;

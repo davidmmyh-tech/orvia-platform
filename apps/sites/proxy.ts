@@ -1,0 +1,73 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { movedLocation, removeTracking } from "./lib/host-rules";
+import { noticeLocale, noticePage } from "./lib/notice-page";
+import { PREVIEW_HEADERS, previewFraming } from "./lib/preview-rules";
+import { resolvePreview } from "./lib/previews";
+import { decide } from "./lib/request-path";
+import { settings } from "./lib/settings";
+import { shopperIp } from "./lib/shopper-request";
+import { INTERNAL_HEADERS, STORE_ID_HEADER } from "./lib/storefront-api";
+import { resolveStore } from "./lib/stores";
+
+/** How long a browser may remember where an old address leads: the store may move again, or take the address back. */
+const MOVED_CACHE_SECONDS = 3600;
+
+/**
+ * Every request starts here (docs/features/sites/request-path.md): the host says which store it is for,
+ * and the request is rewritten to that store's pages at `/<slug>/…`. Always rewritten, so one
+ * store's pages can never be reached under another store's host; the store's segment never shows
+ * in the address. On the preview host the token in the address says which store, and the request
+ * goes to `/preview/<token>/…` (docs/features/sites/preview.md). A store that is not to be shown,
+ * and a host that is no store's, get a page that says so with its real status
+ * (docs/features/sites/publishing.md). The rules are in `lib/request-path.ts`.
+ */
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { storesDomain, trustedProxies, editorOrigins } = settings();
+  const host = request.headers.get("host");
+  const decision = await decide({ host, pathname: request.nextUrl.pathname, method: request.method }, storesDomain, {
+    store: resolveStore,
+    preview: (token) => resolvePreview(token, shopperIp(request.headers.get("x-forwarded-for"), trustedProxies)),
+  });
+  if (decision.kind === "internal") return NextResponse.next();
+  if (decision.kind === "refuse") {
+    const headers: Record<string, string> = { "cache-control": "no-store", "x-robots-tag": "noindex" };
+    if (decision.status === 503) headers["retry-after"] = String(decision.retryAfterSeconds);
+    if (decision.notice === null) return new NextResponse(null, { status: decision.status, headers });
+    // The page is in the language the browser asks for: no store's language is known here.
+    const page = noticePage(decision.notice, noticeLocale(request.headers.get("accept-language")));
+    return new NextResponse(page, { status: decision.status, headers: { ...headers, "content-type": "text/html; charset=utf-8", vary: "accept-language" } });
+  }
+  // The scheme the visitor used: the proxy in front says it, or this server was asked directly.
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const protocol = forwarded === "https" || forwarded === "http" ? forwarded : request.nextUrl.protocol === "https:" ? "https" : "http";
+  if (decision.kind === "moved") {
+    const location = movedLocation(protocol, host ?? "", decision.to, request.nextUrl.pathname, request.nextUrl.search);
+    return new NextResponse(null, { status: 301, headers: { location, "cache-control": `public, max-age=${String(MOVED_CACHE_SECONDS)}` } });
+  }
+
+  if (decision.kind === "redirect") {
+    // The same page on the host that was asked, at its one address.
+    const kept: Record<string, string> = decision.kept ? { "cache-control": `public, max-age=${String(MOVED_CACHE_SECONDS)}` } : PREVIEW_HEADERS;
+    return new NextResponse(null, { status: 301, headers: { location: `${protocol}://${host ?? ""}${decision.to}${request.nextUrl.search}`, ...kept } });
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = decision.pathname;
+  removeTracking(url.searchParams);
+  // What only this app may say to the API is never taken from a visitor.
+  const headers = new Headers(request.headers);
+  for (const name of INTERNAL_HEADERS) headers.delete(name);
+  // A path no route answers shows the store's own "not found" page, and says 404.
+  const status = decision.missing ? { status: 404 } : {};
+  if (decision.kind === "rewrite") return NextResponse.rewrite(url, { request: { headers }, ...status });
+
+  // A preview: the store this proxy found goes to the page in a header only it can write.
+  headers.set(STORE_ID_HEADER, decision.storeId);
+  const response = NextResponse.rewrite(url, { request: { headers }, ...status });
+  for (const [name, value] of Object.entries(PREVIEW_HEADERS)) response.headers.set(name, value);
+  response.headers.set("content-security-policy", previewFraming(editorOrigins));
+  return response;
+}
+
+/** Everything but the build's own files, which belong to no store. A store's `/api/…` routes are covered. */
+export const config = { matcher: ["/((?!_next/static/|_next/image/).*)"] };

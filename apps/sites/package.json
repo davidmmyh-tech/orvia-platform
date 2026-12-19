@@ -1,0 +1,53 @@
+{
+  "name": "@orvia/sites",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/almarai": "^5.3.1",
+    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/cairo": "^5.3.1",
+    "@fontsource/changa": "^5.3.1",
+    "@fontsource/el-messiri": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/markazi-text": "^5.3.1",
+    "@fontsource/noto-kufi-arabic": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
+    "@fontsource/noto-sans-arabic": "^5.3.1",
+    "@fontsource/readex-pro": "^5.3.1",
+    "@fontsource/reem-kufi": "^5.3.1",
+    "@fontsource/rubik": "^5.3.1",
+    "@fontsource/tajawal": "^5.3.1",
+    "@orvia/brand": "workspace:*",
+    "@orvia/i18n": "workspace:*",
+    "@orvia/templates": "workspace:*",
+    "ioredis": "^6.1.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@orvia/config": "workspace:*",
+    "@orvia/testing": "workspace:*",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

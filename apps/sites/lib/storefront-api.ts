@@ -1,0 +1,45 @@
+import "server-only";
+import { settings } from "./settings";
+
+/**
+ * The one way this app talks to the API: /v1/storefront/* on the internal network, with the
+ * internal key (docs/features/sites/request-path.md). The header names are the API's
+ * (apps/api/src/common/security/internal-key.ts); the API reads the store and the shopper's
+ * address only next to a valid key.
+ */
+const INTERNAL_KEY_HEADER = "x-orvia-internal-key";
+export const STORE_ID_HEADER = "x-orvia-store-id";
+const SHOPPER_IP_HEADER = "x-orvia-shopper-ip";
+
+/** Headers a visitor must never be able to send on to a page or the API. The proxy removes them from every request. */
+export const INTERNAL_HEADERS = [INTERNAL_KEY_HEADER, STORE_ID_HEADER, SHOPPER_IP_HEADER];
+
+/** How long one call may take before the visitor is told to come back. */
+const API_TIMEOUT_MS = 5000;
+
+export interface ApiCall {
+  method?: string;
+  /** The store the call is for. Left out only when finding which store a host is. */
+  storeId?: string;
+  /** The shopper the call is made for. Left out when a page is rendered for the cache: no one is asking. */
+  shopperIp?: string | null;
+  body?: BodyInit | null;
+  contentType?: string | null;
+  /** For a page's data: how long it is kept and the tags that clear it. Left out: never kept. */
+  page?: { tags: string[]; seconds: number };
+}
+
+export function callApi(path: string, { method = "GET", storeId, shopperIp, body, contentType, page }: ApiCall = {}): Promise<Response> {
+  const { apiUrl, internalKey } = settings();
+  const headers = new Headers({ [INTERNAL_KEY_HEADER]: internalKey, accept: "application/json" });
+  if (storeId) headers.set(STORE_ID_HEADER, storeId);
+  if (shopperIp) headers.set(SHOPPER_IP_HEADER, shopperIp);
+  if (contentType) headers.set("content-type", contentType);
+  return fetch(`${apiUrl}/v1/storefront${path}`, {
+    method,
+    headers,
+    body,
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    ...(page ? { next: { tags: page.tags, revalidate: page.seconds } } : { cache: "no-store" as const }),
+  });
+}

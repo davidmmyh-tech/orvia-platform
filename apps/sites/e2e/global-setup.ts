@@ -1,0 +1,68 @@
+import { resetE2eStores, runSql } from "@orvia/testing/e2e";
+import { STORE_1_PREVIEW_TOKEN } from "./env";
+import { API_DIR, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
+
+/**
+ * Every run starts from an empty install with stores open to the public (`storefront` on) and two
+ * published stores, each in an account and workspace of its own that pays for a plan and has its
+ * website; a draft store with a preview link; a published store whose workspace has no website
+ * (unavailable); one more public store for the test that takes it down; and an address the first
+ * store gave up. The first store has a brief, brand colours and saved settings of its own; the
+ * others are drawn from their template's defaults: the e2e database is migrated and emptied, its Redis db flushed (the remembered hosts too).
+ * Needs local services up (`pnpm services:up`); playwright.config.ts builds the API and this app.
+ */
+const TWO_STORES = `BEGIN;
+INSERT INTO accounts (id, billing_country, currency, activated_at, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000a1', 'EG', 'EGP', now(), now()),
+  ('00000000-0000-4000-8000-0000000000a2', 'EG', 'EGP', now(), now());
+INSERT INTO workspaces (id, account_id, name, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', 'Test Business 1', now()),
+  ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a2', 'Test Business 2', now()),
+  ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a2', 'Test Business 3', now()),
+  ('00000000-0000-4000-8000-0000000000b4', '00000000-0000-4000-8000-0000000000a2', 'Test Business 4', now()),
+  ('00000000-0000-4000-8000-0000000000b5', '00000000-0000-4000-8000-0000000000a2', 'Test Business 5', now()),
+  ('00000000-0000-4000-8000-0000000000b6', '00000000-0000-4000-8000-0000000000a2', 'Test Business 6', now());
+-- A plan each account pays for, and a website staff gave: what makes a published store public.
+INSERT INTO packages (id, key, status, sort_order, current_version, created_at, published_at, card)
+  VALUES ('00000000-0000-4000-8000-0000000000e1', 'e2e-starter', 'active', 1, 1, now(), now(), '{}');
+INSERT INTO package_versions (id, package_id, version, name, description, limits, created_at)
+  VALUES ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000e1', 1,
+  '{"en":"Test Starter","ar":"باقة الاختبار"}', '{"en":"A test package.","ar":"باقة اختبار."}',
+  '{"users":{"unlimited":false,"max":3},"workspaces":{"unlimited":false,"max":5},"aiCredits":{"unlimited":false,"max":500},"storageMb":{"unlimited":false,"max":1024}}', now());
+INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key, created_at, activated_at) VALUES
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000a1', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f1', now(), now()),
+  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000a2', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f2', now(), now());
+UPDATE workspaces SET website_given_at = now() WHERE id <> '00000000-0000-4000-8000-0000000000b4';
+INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('storefront', true, now());
+INSERT INTO stores (id, workspace_id, slug, country, languages, default_language, set_up_at, published_at, created_at, updated_at) VALUES
+  ('${STORE_1.id}', '00000000-0000-4000-8000-0000000000b1', '${STORE_1.slug}', 'EG', ARRAY['en','ar'], 'en', now(), now(), now(), now()),
+  ('${STORE_2.id}', '00000000-0000-4000-8000-0000000000b2', '${STORE_2.slug}', 'EG', ARRAY['ar'], 'ar', now(), now(), now(), now()),
+  ('${UNAVAILABLE_STORE.id}', '00000000-0000-4000-8000-0000000000b4', '${UNAVAILABLE_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), now(), now(), now()),
+  ('${TOGGLED_STORE.id}', '00000000-0000-4000-8000-0000000000b5', '${TOGGLED_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), now(), now(), now());
+INSERT INTO stores (id, workspace_id, slug, country, languages, default_language, set_up_at, published_at, suspended_at, preview_token, created_at, updated_at) VALUES
+  ('${SUSPENDED_STORE.id}', '00000000-0000-4000-8000-0000000000b6', '${SUSPENDED_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), now(), now(), '${SUSPENDED_STORE.previewToken}', now(), now());
+INSERT INTO store_slug_holds (id, slug, account_id, store_id, released_at, held_until) VALUES
+  ('00000000-0000-4000-8000-0000000000d1', '${OLD_SLUG}', '00000000-0000-4000-8000-0000000000a1', '${STORE_1.id}', now(), now() + interval '90 days');
+INSERT INTO stores (id, workspace_id, slug, country, languages, default_language, set_up_at, preview_token, created_at, updated_at) VALUES
+  ('${DRAFT_STORE.id}', '00000000-0000-4000-8000-0000000000b3', '${DRAFT_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), '${DRAFT_STORE.previewToken}', now(), now());
+UPDATE stores SET preview_token = '${STORE_1_PREVIEW_TOKEN}' WHERE id = '${STORE_1.id}';
+-- What the first store's site has whatever its template: a line, a link, and one policy of the four written.
+UPDATE stores SET site_content = '{"announcement":{"show":true,"text":{"en":"Free delivery on test orders","ar":"توصيل مجاني لطلبات الاختبار"}},"social":[{"network":"instagram","url":"https://www.instagram.com/test-brand-1"}],"policies":{"shipping":{"en":"Sent within two test days.","ar":""}}}' WHERE id = '${STORE_1.id}';
+-- The first store's own facts and settings (docs/features/sites/templates.md).
+INSERT INTO workspace_briefs (workspace_id, business, channels, created_at, updated_at) VALUES
+  ('00000000-0000-4000-8000-0000000000b1',
+   '{"name":"Test Brand 1","offer":"Handmade test bags for people who test.","category":"handmade","sellsVia":["social_pages"],"customersIn":"Cairo"}',
+   '{"items":[{"channel":"instagram","handle":"https://www.instagram.com/test-brand-1"},{"channel":"whatsapp","handle":"+20 100 000 0000"}]}', now(), now());
+INSERT INTO brand_colors (id, workspace_id, hex, role, created_at) VALUES
+  ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-0000000000b1', '#0A7F5B', 'main', now()),
+  ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-0000000000b1', '#C9A227', 'accent', now());
+INSERT INTO store_template_settings (id, store_id, template_key, version, settings, updated_at) VALUES
+  ('00000000-0000-4000-8000-000000000201', '${STORE_1.id}', 'essential', 1,
+   '{"theme":{"headingFont":"Cairo"},"home":{"hero":{"title":{"en":"Bags that last","ar":"حقائب تدوم"}}},"notFound":{"title":{"en":"Nothing on this shelf"}},"footer":{"note":{"en":"Made in a test."}}}', now());
+COMMIT;`;
+
+export default async function globalSetup(): Promise<void> {
+  const stores = { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR };
+  await resetE2eStores(stores);
+  runSql(stores, TWO_STORES);
+}

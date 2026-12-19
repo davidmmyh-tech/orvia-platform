@@ -1,0 +1,33 @@
+import { pageOfPath } from "@orvia/templates";
+
+/** Where a store's pictures are served from, under its own host (and under the token in a preview). */
+export const MEDIA_PREFIX = "/media/";
+/** Where a visitor reports the store. Not in a preview: nothing is sent from one. */
+export const REPORT_PATH = "/report";
+/**
+ * The one address inside the app that every path no route answers is sent to, so a store's "not
+ * found" page is rendered and kept once, not once for each address somebody makes up.
+ */
+export const MISSING_PATH = "/-/missing";
+/** The calls a store's page makes to its own host (`app/[store]/api`). A new route is added here. */
+const API_PATHS = new Set(["/api/reports", "/api/store"]);
+/** What a search engine asks a store's host for (docs/features/sites/seo.md): one of each per host, whatever the language. */
+export const SITEMAP_PATH = "/sitemap.xml";
+export const ROBOTS_PATH = "/robots.txt";
+const CRAWLER_PATHS = new Set([SITEMAP_PATH, ROBOTS_PATH]);
+
+/**
+ * What answers this path of a store (docs/features/sites/templates.md), or null: "not found",
+ * decided here so the answer carries a real 404, the app's own routes (`/api/health`,
+ * `/api/revalidate`) included, which no store's host reaches.
+ *
+ * `page`: a document, which exists in each of the store's languages (one of the pages every
+ * store has, or the platform's report page on a public store). `plain`: a picture or a call the
+ * page makes, which has one address whatever the language.
+ */
+export function routeOf(pathname: string, where: "public" | "preview"): "page" | "plain" | null {
+  if (pageOfPath(pathname || "/") !== null) return "page";
+  if (pathname.startsWith(MEDIA_PREFIX)) return "plain";
+  if (where !== "public") return null;
+  return pathname === REPORT_PATH ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) ? "plain" : null;
+}
