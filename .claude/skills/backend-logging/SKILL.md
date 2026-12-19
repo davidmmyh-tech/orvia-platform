@@ -5,7 +5,7 @@ description: Logging rules for apps/api (NestJS backend). Use when adding or rev
 
 # Backend logging (apps/api)
 
-Logger: `nestjs-pino`. One-time logger setup (packages, env vars, module config) is in `SETUP.md` in the project root, section 8.
+Logger: `nestjs-pino`. One-time logger setup (packages, env vars, module config) is in `docs/SETUP.md`, section 8.
 
 ## Rules
 
@@ -74,7 +74,7 @@ To debug an incident in production, set `LOG_LEVEL=debug` for a short time, link
 | `req.id` | Request id, added automatically by the logger. Never set it by hand. |
 | `userId`, `teamId`, `<entity>Id` | Internal ids only. |
 | `durationMs`, `count` | Timing and batch size. |
-| `errorCode` | Our stable code, for example `PROVIDER_TIMEOUT`. Map vendor errors to it at the adapter. |
+| `errorCode` | Our stable code, for example `provider_timeout`. Map vendor errors to it at the adapter. |
 | `err` | The error object (use this key so the stack is written). |
 
 ## Audit events

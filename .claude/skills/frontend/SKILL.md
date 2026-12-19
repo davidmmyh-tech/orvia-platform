@@ -19,7 +19,7 @@ The landing app follows only the parts marked *(landing too)*. Testing rules are
 
 - Every stat number (a count, total, balance or percentage shown as a figure with its label) is a `StatCard` (`@orvistra/ui/app/stat-card`), the KPI card of the dashboard designs, laid out in a grid. Never a hand-made tile.
 - Hints on hover or focus use shadcn's `Tooltip` (`@orvistra/ui/ui/tooltip`, which brings its own provider), never a `title` attribute.
-- Light and dark: `ThemeSwitch` (`@orvistra/ui/app/theme-switch`) sets `<html data-theme>`; each app's `index.html` applies the saved theme before the first paint. Style with tokens and the `dark:` variant only.
+- Light and dark: `ThemeSwitch` (`@orvistra/ui/app/theme-switch`) sets `<html data-theme>`; each app's `index.html` applies the saved theme before the first paint. Style with tokens only; they change with the theme, so app code writes no `dark:` colours (`design` skill).
 - Before writing a component, check `@orvistra/ui/app`. When a second app needs something an app already has, move it to `@orvistra/ui/app` in the same change and delete the copy.
 - `@orvistra/ui/app` components know no router, API or app: links, data and actions come in as props or children. Their text comes from the shared `ui.*` catalog in `@orvistra/i18n` (`catalogs/ui.ts`), read with `useI18n<SharedKey>()`.
 - Pure helpers for them (`file-rules.ts`, `date-value.ts`) live in `packages/ui/src/lib` with their unit tests.

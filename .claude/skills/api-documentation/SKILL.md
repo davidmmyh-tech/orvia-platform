@@ -5,7 +5,7 @@ description: API documentation rules for apps/api (NestJS). Use when adding or c
 
 # API documentation (apps/api)
 
-API docs use Swagger, generated from the code. Swagger UI is served in staging and locally, never in production: `/docs/admin` for staff routes (`/v1/admin/*`), `/docs` for the rest. `openapi.json` stays one full spec. Controllers and DTOs, documented with `@nestjs/swagger`, produce `apps/api/openapi.json`. `@orvistra/api-client` is generated from that spec. One-time setup is in `SETUP.md` (step 6c).
+API docs use Swagger, generated from the code. Swagger UI is served in staging and locally, never in production: `/docs/admin` for staff routes (`/v1/admin/*`), `/docs` for the rest. `openapi.json` stays one full spec. Controllers and DTOs, documented with `@nestjs/swagger`, produce `apps/api/openapi.json`. `@orvistra/api-client` is generated from that spec. One-time setup is in `docs/SETUP.md` (step 6c).
 
 ## Rules
 
@@ -15,7 +15,7 @@ API docs use Swagger, generated from the code. Swagger UI is served in staging a
    - `@ApiTags` with the module name (`approvals`, `teams`); admin-only endpoints also get the `admin` tag;
    - `@ApiOperation` with a short `summary`, and a `description` only when the behaviour is not obvious;
    - a stable `operationId` in `module_action` form (`approvals_submit`). Renaming it renames the generated client function, so treat it as an API;
-   - the auth requirement (`@ApiBearerAuth`), or a note that it is public;
+   - the auth requirement (`@ApiCookieAuth`), or a note that it is public;
    - every response it can return, success and errors.
 4. **Every DTO field has** a description, an example and its constraints (required, format, min and max, enum). Use the DTO class for the body, not an inline type.
 5. **Two response shapes, nothing else.** A success with a body is `{ data }`: return the bare value from the handler (a global interceptor wraps it) and document it with `@ApiDataResponse(Dto)` or `@ApiDataListResponse(Dto)`, never `@ApiOkResponse` or `@ApiCreatedResponse`. A success without a body is a 204. Every error is the shared `ErrorResponse` schema: `statusCode`, `errorCode`, `message`, `requestId`, optional `details`. Document each endpoint's error codes; the `errorCode` values are the same codes used in logs. The response contract test (`response-contract.spec.ts`) fails on any endpoint that breaks this.

@@ -9,7 +9,7 @@ description: Testing rules for the Orvistra monorepo: unit, integration and e2e 
 
 | App | Unit | Integration | E2E |
 | --- | --- | --- | --- |
-| `apps/api` (NestJS) | Jest + `@nestjs/testing` | Jest + `@nestjs/testing` + supertest, real database | Jest + supertest against the full app |
+| `apps/api` (NestJS) | Jest + `@nestjs/testing` | Jest + `@nestjs/testing` + supertest, real database | None yet; the apps' e2e covers the API |
 | `apps/dashboard`, `apps/admin` (React) | Vitest + Testing Library | Vitest with mocked API responses | Playwright against the running app with the API |
 | `apps/sites` (Next, every store's pages) | Vitest, the pure rules in `lib/` | — | Playwright against its production build with the API |
 | `packages/ui`, `packages/api-client` | Vitest (+ Testing Library for components) | — | covered by the apps' e2e |
@@ -64,12 +64,12 @@ Do not set a global coverage percentage yet. Review coverage on these areas inst
 
 - Unit tests sit next to the code: `approvals.service.spec.ts`, `Button.test.tsx`.
 - API integration tests: `apps/api/test/integration/*.int-spec.ts`.
-- API e2e tests: `apps/api/test/e2e/*.e2e-spec.ts`.
+- API e2e tests: none yet (`apps/api/test/e2e/*.e2e-spec.ts` when one is written).
 - Playwright tests: `apps/<app>/e2e/*.spec.ts`.
 
 ## Commands
 
-Run from the repo root. Test tools must be set up first (see `SETUP.md` in the project root).
+Run from the repo root. Test tools must be set up first (see `docs/SETUP.md`).
 
 | Command | What it runs |
 | --- | --- |
@@ -80,7 +80,7 @@ Run from the repo root. Test tools must be set up first (see `SETUP.md` in the p
 | `pnpm --filter @orvistra/api test` | API unit tests |
 | `pnpm --filter @orvistra/api test:watch` | API unit tests, watch mode |
 | `pnpm --filter @orvistra/api test:int` | API integration tests |
-| `pnpm --filter @orvistra/api test:e2e` | API e2e tests |
+| `pnpm --filter @orvistra/api test:e2e` | API e2e tests (none yet; passes with no tests) |
 | `pnpm --filter @orvistra/dashboard test` | Dashboard unit tests |
 | `pnpm --filter @orvistra/dashboard test:e2e` | Dashboard e2e tests |
 | `pnpm --filter @orvistra/admin test` | Admin unit tests |
