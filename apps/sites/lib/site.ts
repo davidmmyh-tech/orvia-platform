@@ -5,10 +5,12 @@ import {
   defaultSettings,
   isPolicy,
   isTemplateKey,
+  type CatalogPage,
   type Language,
   languagePrefix,
   LANGUAGES,
   type Link,
+  PAGE_KEYS,
   type PageKey,
   pageOfPath,
   pagePath,
@@ -21,7 +23,7 @@ import {
   type TemplateKey,
   templates,
 } from "@orvistra/templates";
-import type { StoreTextKey, ViewProps } from "@orvistra/templates/view";
+import type { CatalogView, StoreTextKey, ViewProps } from "@orvistra/templates/view";
 import type { Metadata } from "next";
 import { type LogoPictures, logoPictures, shownPicture } from "./picture-addresses";
 import { REPORT_PATH } from "./store-routes";
@@ -91,20 +93,32 @@ const storeText = (language: Language): Translator<StorefrontKey> => createTrans
  * Everything a template is handed to draw one page. `base` is what comes before the store's own
  * paths in the address: nothing on its host, `/<token>` in a preview.
  */
-export function viewProps(site: Site, page: PageKey | "notFound", base: string): ViewProps<unknown> {
+/** What a page is handed beside the site: the store's catalog as this page shows it, the page's own path when it is one of the catalog's, and the pictures its content names. */
+export interface PageExtra {
+  catalog?: CatalogView | null;
+  path?: string;
+  pictures?: Record<string, PictureFacts>;
+}
+
+export function viewProps(site: Site, page: PageKey | CatalogPage | "notFound", base: string, extra: PageExtra = {}): ViewProps<unknown> {
   const t = storeText(site.language);
+  const pictures = extra.pictures ? { ...site.pictures, ...extra.pictures } : site.pictures;
+  const isOwn = (value: string): value is PageKey => (PAGE_KEYS as readonly string[]).includes(value);
+  const inOther = (language: Language): string => (isOwn(page) ? pageAddress(base, page, site, language) : extra.path ? `${base}${languagePrefix(language, site.facts.defaultLanguage)}${extra.path}` : pageAddress(base, "home", site, language));
   const pageHref = (to: PageKey): string => pageAddress(base, to, site);
   return {
     settings: site.settings,
     facts: site.facts,
     language: site.language,
     page,
+    catalog: extra.catalog ?? null,
+    address: (path) => `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}${path}`,
     // The same page in the store's other languages; a page that is not there leads to that language's home.
-    alternates: site.facts.languages.filter((language) => language !== site.language).map((language) => ({ language, href: pageAddress(base, page === "notFound" ? "home" : page, site, language) })),
+    alternates: site.facts.languages.filter((language) => language !== site.language).map((language) => ({ language, href: inOther(language) })),
     href: (to: PageKey | Link) => (typeof to === "string" ? pageHref(to) : to.kind === "page" ? pageHref(to.page) : to.url),
     picture: (fileId) => {
-      if (!fileId || !Object.hasOwn(site.pictures, fileId)) return null;
-      return shownPicture(base, fileId, site.pictures[fileId]!);
+      if (!fileId || !Object.hasOwn(pictures, fileId)) return null;
+      return shownPicture(base, fileId, pictures[fileId]!);
     },
     // Every key a template may ask for has its text: the catalog's type refuses a missing one.
     text: (key: StoreTextKey) => t(`storefront.${key}`),
@@ -123,6 +137,30 @@ export interface PageMeta {
   canonical: string | null;
   /** Where a visitor whose language the store does not have is sent: the page in the store's default language. */
   fallback: string | null;
+  /** False: an address that is one way of looking at another page (a sorted or narrowed list, a search) and is not to be listed. */
+  listed?: boolean;
+  /** The picture shown with a shared link, in place of the logo: a product's own. */
+  picture?: { url: string; width?: number; height?: number } | null;
+}
+
+/**
+ * A catalog page's word about itself (docs/features/sites/seo.md). `path`: the page's own path in
+ * the store, the same in every language; `canonical`: the path of its one address, which a
+ * narrowed list names instead of its own.
+ */
+export function catalogMeta(site: Site, base: string, page: { title: string; description: string | null; path: string; canonical: string; listed: boolean; picture?: PageMeta["picture"] }): PageMeta {
+  const many = site.facts.languages.length > 1;
+  const at = (path: string, language: Language): string => `${base}${languagePrefix(language, site.facts.defaultLanguage)}${path}`;
+  return {
+    title: `${page.title} | ${site.facts.name}`,
+    description: page.description ? clipText(page.description, SITE_BOUNDS.seoDescription) : site.facts.offer ? clipText(site.facts.offer, SITE_BOUNDS.seoDescription) : null,
+    logo: pageMeta(site, "home", base).logo,
+    canonical: at(page.canonical, site.language),
+    fallback: many ? at(page.canonical, site.facts.defaultLanguage) : null,
+    languages: many ? Object.fromEntries(site.facts.languages.map((language) => [language, at(page.canonical, language)])) : {},
+    listed: page.listed,
+    picture: page.picture ?? null,
+  };
 }
 
 /**
@@ -157,7 +195,8 @@ export function storeMetadata(meta: PageMeta, site: Pick<Site, "language" | "fac
   const base = { title: meta.title, ...(meta.description ? { description: meta.description } : {}), ...(icons ? { icons } : {}) };
   if (!where) return base;
   // A page at no address, and every page where stores are not to be listed, asks not to be.
-  const listed = where.indexable && meta.canonical !== null;
+  const listed = where.indexable && meta.canonical !== null && meta.listed !== false;
+  const shared = meta.picture ?? meta.logo?.share ?? null;
   const languages = Object.keys(meta.languages).length > 0 ? { ...meta.languages, ...(meta.fallback ? { "x-default": meta.fallback } : {}) } : null;
   return {
     ...base,
@@ -171,7 +210,7 @@ export function storeMetadata(meta: PageMeta, site: Pick<Site, "language" | "fac
       ...(meta.description ? { description: meta.description } : {}),
       ...(meta.canonical ? { url: meta.canonical } : {}),
       locale: localeOf(site.language, site.facts.country),
-      ...(meta.logo ? { images: [meta.logo.share] } : {}),
+      ...(shared ? { images: [shared] } : {}),
     },
   };
 }

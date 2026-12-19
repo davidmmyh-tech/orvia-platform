@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PreviewLookup } from "./preview-lookup";
-import { decide, LOOKUP_RETRY_SECONDS, UNAVAILABLE_RETRY_SECONDS } from "./request-path";
+import { decide, LOOKUP_RETRY_SECONDS, place, UNAVAILABLE_RETRY_SECONDS } from "./request-path";
 import type { Lookup } from "./store-lookup";
 
 const ID = "00000000-0000-4000-8000-0000000000a1";
@@ -140,4 +140,22 @@ describe("decide", () => {
       expect(await ask(`/${token}`, async () => ({ kind: "down" }))).toEqual({ kind: "refuse", status: 503, notice: "down", retryAfterSeconds: LOOKUP_RETRY_SECONDS });
     });
   });
+
+describe("the catalog's pages (docs/features/commerce/storefront-catalog.md)", () => {
+  it("places them apart from the kept pages, under their language", () => {
+    expect(place("/products", found, "public")).toEqual({ pathname: "/en/-/catalog/products", missing: false });
+    expect(place("/products/test-bag-0a1b2c3d", found, "preview")).toEqual({ pathname: "/en/-/catalog/products/test-bag-0a1b2c3d", missing: false });
+    expect(place("/en/categories/bags", both, "public")).toEqual({ pathname: "/en/-/catalog/categories/bags", missing: false });
+    expect(place("/search", both, "public")).toEqual({ pathname: "/ar/-/catalog/search", missing: false });
+    expect(place("/ar/search", both, "public")).toEqual({ redirectTo: "/search" });
+  });
+
+  it("answers \"not found\" for the place itself and for an address that is none of theirs", () => {
+    for (const path of ["/-/catalog/products", "/products/test-bag", "/categories", "/en/-/catalog/search"]) expect(place(path, both, "public"), path).toMatchObject({ missing: true });
+  });
+
+  it("gives a picture no language", () => {
+    expect(place("/en/media/00000000-0000-4000-8000-0000000000f2", both, "public")).toMatchObject({ missing: true });
+  });
+});
 });

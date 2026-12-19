@@ -1,4 +1,4 @@
-import { pageOfPath } from "@orvistra/templates";
+import { catalogRouteOf, pageOfPath } from "@orvistra/templates";
 
 /** Where a store's pictures are served from, under its own host (and under the token in a preview). */
 export const MEDIA_PREFIX = "/media/";
@@ -9,6 +9,12 @@ export const REPORT_PATH = "/report";
  * found" page is rendered and kept once, not once for each address somebody makes up.
  */
 export const MISSING_PATH = "/-/missing";
+/**
+ * Where the catalog's pages (products, a category, one product, search) live inside the app: apart
+ * from the kept pages, because they read the address's parameters and are drawn for each visit
+ * (docs/features/commerce/storefront-catalog.md). Never an address a visitor can ask for.
+ */
+export const CATALOG_PREFIX = "/-/catalog";
 /** The calls a store's page makes to its own host (`app/[store]/api`). A new route is added here. */
 const API_PATHS = new Set(["/api/reports", "/api/store"]);
 /** What a search engine asks a store's host for (docs/features/sites/seo.md): one of each per host, whatever the language. */
@@ -22,11 +28,13 @@ const CRAWLER_PATHS = new Set([SITEMAP_PATH, ROBOTS_PATH]);
  * `/api/revalidate`) included, which no store's host reaches.
  *
  * `page`: a document, which exists in each of the store's languages (one of the pages every
- * store has, or the platform's report page on a public store). `plain`: a picture or a call the
+ * store has, or the platform's report page on a public store). `catalog`: a document too, one of
+ * the catalog's; whether its product or category exists is the page's to find out. `plain`: a picture or a call the
  * page makes, which has one address whatever the language.
  */
-export function routeOf(pathname: string, where: "public" | "preview"): "page" | "plain" | null {
+export function routeOf(pathname: string, where: "public" | "preview"): "page" | "catalog" | "plain" | null {
   if (pageOfPath(pathname || "/") !== null) return "page";
+  if (catalogRouteOf(pathname) !== null) return "catalog";
   if (pathname.startsWith(MEDIA_PREFIX)) return "plain";
   if (where !== "public") return null;
   return pathname === REPORT_PATH ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) ? "plain" : null;

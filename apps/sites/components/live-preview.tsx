@@ -1,8 +1,8 @@
 "use client";
 
-import { type PageKey, PREVIEW_SOURCE, readEditorMessage, readSettings, type ReadyMessage, type TemplateDefinition, templates } from "@orvistra/templates";
+import { type CatalogPage, isCatalogPage, languagePrefix, type PageKey, PREVIEW_SOURCE, readEditorMessage, readSettings, type ReadyMessage, type TemplateDefinition, templates } from "@orvistra/templates";
 import { useEffect, useState } from "react";
-import { pageAddress, type Site } from "@/lib/site";
+import { pageAddress, type PageExtra, type Site } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
 import { StoreFooter } from "./store-footer";
 import { StorePage } from "./store-page";
@@ -16,7 +16,7 @@ import { StoreRoot } from "./store-root";
  * schema like any stored ones; anything that does not read is ignored and the page stays as it is.
  * The store's facts never come by message.
  */
-export function LivePreview({ site, slug, page, base, editorOrigins }: { site: Site; slug: string; page: PageKey | "notFound"; base: string; editorOrigins: readonly string[] }) {
+export function LivePreview({ site, slug, page, base, editorOrigins, catalog, path, pictures }: { site: Site; slug: string; page: PageKey | CatalogPage | "notFound"; base: string; editorOrigins: readonly string[] } & PageExtra) {
   const [live, setLive] = useState({ settings: site.settings, pictures: site.pictures });
 
   useEffect(() => {
@@ -28,8 +28,11 @@ export function LivePreview({ site, slug, page, base, editorOrigins }: { site: S
       if (message.type === "show") {
         // Another page, or the same one in another language, is another address: the frame goes there, and says it is ready again.
         const language = message.language && site.facts.languages.includes(message.language) ? message.language : site.language;
-        const to = message.page ?? (page === "notFound" ? "home" : page);
-        if (to !== page || language !== site.language) window.location.assign(pageAddress(base, to, site, language));
+        // One of the catalog's pages has no key the editor knows: it stays where it is, in the language asked for.
+        const here = page === "notFound" || isCatalogPage(page) ? null : page;
+        const to = message.page ?? here;
+        if (to !== null && (to !== page || language !== site.language)) window.location.assign(pageAddress(base, to, site, language));
+        else if (to === null && language !== site.language) window.location.assign(path ? `${base}${languagePrefix(language, site.facts.defaultLanguage)}${path}` : pageAddress(base, "home", site, language));
         return;
       }
       if (message.template !== site.template) return;
@@ -43,7 +46,7 @@ export function LivePreview({ site, slug, page, base, editorOrigins }: { site: S
       for (const origin of editorOrigins) window.parent.postMessage(ready, origin);
     }
     return () => window.removeEventListener("message", onMessage);
-  }, [editorOrigins, site, page, base]);
+  }, [editorOrigins, site, page, base, path]);
 
   const shown: Site = { ...site, ...live };
   const { t } = storefrontText(site.language);
@@ -57,7 +60,7 @@ export function LivePreview({ site, slug, page, base, editorOrigins }: { site: S
         </p>
       }
     >
-      <StorePage site={shown} page={page} base={base} />
+      <StorePage site={shown} page={page} base={base} catalog={catalog} path={path} pictures={pictures} />
       {/* Nothing is sent from a preview: the footer's words are there without the link. */}
       <StoreFooter language={site.language} reportHref={null} />
     </StoreRoot>

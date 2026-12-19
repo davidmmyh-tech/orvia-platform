@@ -3,7 +3,7 @@ import type { PreviewLookup } from "./preview-lookup";
 import { isPreviewHost, previewPath, previewRequest } from "./preview-rules";
 import { splitLanguage } from "@orvistra/templates";
 import type { Lookup, StoreLanguages } from "./store-lookup";
-import { MISSING_PATH, routeOf } from "./store-routes";
+import { CATALOG_PREFIX, MISSING_PATH, routeOf } from "./store-routes";
 
 /**
  * What the proxy does with a request (docs/features/sites/request-path.md): send it to its store's
@@ -49,18 +49,22 @@ const LOOKING = new Set(["GET", "HEAD"]);
  * a store changes its default language. A language the store does not have is "not found".
  */
 type Placed = { pathname: string; missing: boolean } | { redirectTo: string };
+/** A document's place under its language: a catalog page under the catalog's own prefix, a path no route answers at the one "not found". */
+const inside = (route: ReturnType<typeof routeOf>, rest: string): string => (route === "catalog" ? `${CATALOG_PREFIX}${rest}` : route === "page" ? (rest === "/" ? "" : rest) : MISSING_PATH);
 export function place(pathname: string, store: StoreLanguages, where: "public" | "preview"): Placed {
   const asked = splitLanguage(pathname);
   if (asked.language === null) {
     const route = routeOf(pathname, where);
     // A picture or a call: one address whatever the language.
     if (route === "plain") return { pathname, missing: false };
-    return { pathname: `/${store.language}${route ? (pathname === "/" ? "" : pathname) : MISSING_PATH}`, missing: route === null };
+    return { pathname: `/${store.language}${inside(route, pathname)}`, missing: route === null };
   }
   if (asked.language === store.language) return { redirectTo: asked.rest };
   const served = store.languages.includes(asked.language);
-  const page = served && routeOf(asked.rest, where) === "page";
-  return { pathname: `/${served ? asked.language : store.language}${page ? (asked.rest === "/" ? "" : asked.rest) : MISSING_PATH}`, missing: !page };
+  const found = served ? routeOf(asked.rest, where) : null;
+  // A picture or a call has no language: under one it is "not found".
+  const route = found === "plain" ? null : found;
+  return { pathname: `/${served ? asked.language : store.language}${inside(route, asked.rest)}`, missing: route === null };
 }
 
 export interface Asked {

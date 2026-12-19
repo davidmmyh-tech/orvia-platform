@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StorePage } from "@/components/store-page";
+import { readShop } from "@/lib/catalog-page";
 import { readSite, readStore } from "@/lib/page-data";
 import { jsonLd, storeOrigin, structuredData } from "@/lib/seo";
 import { settings } from "@/lib/settings";
@@ -39,7 +40,7 @@ export default async function Page({ params }: Props) {
     <>
       {/* Who the store is, for a search engine: the platform's, on the home page only (docs/features/sites/seo.md). */}
       {page === "home" && structuredData(site, storeOrigin(store.slug, settings().storesDomain)).map((item, index) => <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />)}
-      <StorePage site={site} page={page} base="" />
+      <StorePage site={site} page={page} base="" catalog={await readShop(store.id, "kept", lang, "", page === "home")} />
     </>
   );
 }

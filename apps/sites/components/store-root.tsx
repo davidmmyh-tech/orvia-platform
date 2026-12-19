@@ -3,6 +3,7 @@ import { views } from "@orvistra/templates/view";
 import type { CSSProperties, ReactNode } from "react";
 import type { Site } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";
+import { CopyLinks } from "./copy-links";
 
 /**
  * What wraps every page of a store inside its document (docs/features/sites/templates.md): the
@@ -20,6 +21,7 @@ export function StoreRoot({ site, slug, banner, children }: { site: Site; slug: 
       </a>
       {banner}
       {children}
+      <CopyLinks copied={t("storefront.product.share.copied")} />
     </div>
   );
 }

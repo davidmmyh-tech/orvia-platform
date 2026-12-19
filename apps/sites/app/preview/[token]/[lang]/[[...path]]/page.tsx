@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { LivePreview } from "@/components/live-preview";
+import { readShop } from "@/lib/catalog-page";
 import { readSite, readStoreNow } from "@/lib/page-data";
 import { settings } from "@/lib/settings";
 import { inLanguage, pageAt, pageMeta, storeMetadata } from "@/lib/site";
@@ -33,5 +34,6 @@ export default async function PreviewPage({ params }: Props) {
   const storeId = (await headers()).get(STORE_ID_HEADER);
   const store = storeId ? await readStoreNow(storeId) : null;
   if (!store) notFound();
-  return <LivePreview site={inLanguage(await readSite(store.id, "now"), lang)} slug={store.slug} page={pageAt(path)} base={`/${token}`} editorOrigins={settings().editorOrigins} />;
+  const page = pageAt(path);
+  return <LivePreview site={inLanguage(await readSite(store.id, "now"), lang)} slug={store.slug} page={page} base={`/${token}`} editorOrigins={settings().editorOrigins} catalog={await readShop(store.id, "now", lang, `/${token}`, page === "home")} />;
 }

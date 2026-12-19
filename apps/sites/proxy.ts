@@ -6,7 +6,7 @@ import { resolvePreview } from "./lib/previews";
 import { decide } from "./lib/request-path";
 import { settings } from "./lib/settings";
 import { shopperIp } from "./lib/shopper-request";
-import { INTERNAL_HEADERS, STORE_ID_HEADER } from "./lib/storefront-api";
+import { INTERNAL_HEADERS, PLACED_HEADER, STORE_ID_HEADER } from "./lib/storefront-api";
 import { resolveStore } from "./lib/stores";
 
 /** How long a browser may remember where an old address leads: the store may move again, or take the address back. */
@@ -57,6 +57,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // What only this app may say to the API is never taken from a visitor.
   const headers = new Headers(request.headers);
   for (const name of INTERNAL_HEADERS) headers.delete(name);
+  headers.set(PLACED_HEADER, decision.pathname);
   // A path no route answers shows the store's own "not found" page, and says 404.
   const status = decision.missing ? { status: 404 } : {};
   if (decision.kind === "rewrite") return NextResponse.rewrite(url, { request: { headers }, ...status });

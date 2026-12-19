@@ -10,9 +10,11 @@ import { settings } from "./settings";
 const INTERNAL_KEY_HEADER = "x-orvistra-internal-key";
 export const STORE_ID_HEADER = "x-orvistra-store-id";
 const SHOPPER_IP_HEADER = "x-orvistra-shopper-ip";
+/** Where the proxy placed the request inside the app: read by a "not found" page, which is told nothing else about the store it is for. */
+export const PLACED_HEADER = "x-orvistra-placed";
 
 /** Headers a visitor must never be able to send on to a page or the API. The proxy removes them from every request. */
-export const INTERNAL_HEADERS = [INTERNAL_KEY_HEADER, STORE_ID_HEADER, SHOPPER_IP_HEADER];
+export const INTERNAL_HEADERS = [INTERNAL_KEY_HEADER, STORE_ID_HEADER, SHOPPER_IP_HEADER, PLACED_HEADER];
 
 /** How long one call may take before the visitor is told to come back. */
 const API_TIMEOUT_MS = 5000;

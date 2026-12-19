@@ -1,5 +1,9 @@
 import "server-only";
+import { headers } from "next/headers";
 import { cache } from "react";
+import { apiListSearch, type CatalogData, isKeptList, type ListQuery, type ProductData, type ProductsData } from "./catalog-view";
+import type { CatalogAddresses } from "./seo";
+import { shopperIp } from "./shopper-request";
 import { type Site, type SiteData, siteOf } from "./site";
 import { callApi } from "./storefront-api";
 import { settings } from "./settings";
@@ -60,4 +64,52 @@ export async function readStoreNow(storeId: string): Promise<StoreRef | null> {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Reading the store answered ${String(res.status)}`);
   return ((await res.json()) as { data: StoreRef }).data;
+}
+
+/** Kept with the store's pages and cleared with them, or asked now (a preview). */
+const keptFor = (storeId: string, how: "kept" | "now") => (how === "kept" ? { page: { tags: [storeTag(storeId)], seconds: PAGE_CACHE_SECONDS } } : {});
+
+/** The store's catalog in short (docs/features/commerce/storefront-catalog.md): its currency, its categories, what a list can be narrowed by. */
+export const readCatalog = cache(async (storeId: string, how: "kept" | "now"): Promise<CatalogData> => {
+  const res = await callApi("/catalog", { storeId, ...keptFor(storeId, how) });
+  if (!res.ok) throw new Error(`Reading the catalog answered ${String(res.status)}`);
+  return ((await res.json()) as { data: CatalogData }).data;
+});
+
+/** The address this visit came from, for a call made in its name. Only in a page drawn for each visit. */
+async function visitor(): Promise<string | null> {
+  return shopperIp((await headers()).get("x-forwarded-for"), settings().trustedProxies);
+}
+
+export type ListAnswer = { kind: "found"; data: ProductsData } | { kind: "missing" } | { kind: "limited" };
+
+/**
+ * One page of a list. A plain list is kept with the store's pages; a narrowed one, a far page and
+ * every search are asked each time in the visitor's name, so the API's limits count them and
+ * nothing a visitor makes up is kept.
+ */
+export async function readProducts(storeId: string, how: "kept" | "now", query: ListQuery, minorUnits: number, category: string | null): Promise<ListAnswer> {
+  const kept = how === "kept" && isKeptList(query);
+  const path = `/catalog/${query.q ? "search" : "products"}${apiListSearch(query, minorUnits, category)}`;
+  const res = await callApi(path, { storeId, ...(kept ? keptFor(storeId, "kept") : { shopperIp: await visitor() }) });
+  if (res.status === 429) return { kind: "limited" };
+  // A category that is gone, or parameters the API does not take: nothing is at this address.
+  if (res.status === 404 || res.status === 400) return { kind: "missing" };
+  if (!res.ok) throw new Error(`Reading the products answered ${String(res.status)}`);
+  return { kind: "found", data: ((await res.json()) as { data: ProductsData }).data };
+}
+
+/** One product by the key in its address; null when the store shows none with it. */
+export async function readProduct(storeId: string, how: "kept" | "now", key: string): Promise<ProductData | null> {
+  const res = await callApi(`/catalog/products/${key}`, { storeId, ...keptFor(storeId, how) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Reading the product answered ${String(res.status)}`);
+  return ((await res.json()) as { data: ProductData }).data;
+}
+
+/** Every address the catalog has, for the sitemap. */
+export async function readCatalogAddresses(storeId: string): Promise<CatalogAddresses> {
+  const res = await callApi("/catalog/addresses", { storeId, ...keptFor(storeId, "kept") });
+  if (!res.ok) throw new Error(`Reading the catalog's addresses answered ${String(res.status)}`);
+  return ((await res.json()) as { data: CatalogAddresses }).data;
 }
