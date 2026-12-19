@@ -6,7 +6,7 @@
 #   orvistra-deploy <commit sha>
 #
 # On its input: one line with a token that may read the images, then this commit's deploy/ folder
-# as a gzipped tar. It puts that folder at /opt/orvistra/release, pulls the commit's three images and
+# as a gzipped tar. It puts that folder at /opt/orvistra/release, pulls the commit's five images and
 # brings production up (compose.prod.yml), migrations first. Only a service whose image or settings
 # changed restarts: an app the commit did not touch keeps running. Running it again with the same
 # commit changes nothing and answers whether production is healthy.
@@ -37,6 +37,8 @@ export STORES_DOMAIN="${STORES_DOMAIN:-}" STAGING_STORES_DOMAIN="${STAGING_STORE
 export API_IMAGE="$IMAGE_REGISTRY/orvistra-api:$sha"
 export LANDING_IMAGE="$IMAGE_REGISTRY/orvistra-landing:$sha"
 export SITES_IMAGE="$IMAGE_REGISTRY/orvistra-sites:$sha"
+export DASHBOARD_IMAGE="$IMAGE_REGISTRY/orvistra-dashboard:$sha"
+export ADMIN_IMAGE="$IMAGE_REGISTRY/orvistra-admin:$sha"
 
 # The registry's host is the part before the first slash.
 registry="${IMAGE_REGISTRY%%/*}"
@@ -65,7 +67,7 @@ cd "$RELEASE"
 
 echo "Pulling the images of $sha"
 printf '%s' "$token" | docker login "$registry" --username deploy --password-stdin > /dev/null
-docker compose -f compose.prod.yml pull --quiet api landing sites
+docker compose -f compose.prod.yml pull --quiet api landing sites dashboard admin
 docker logout "$registry" > /dev/null
 
 # Each service is named by what its image holds, not by the commit's tag. CI gives a commit that
@@ -78,7 +80,9 @@ pinned() {
 API_IMAGE="$(pinned "$API_IMAGE")"
 LANDING_IMAGE="$(pinned "$LANDING_IMAGE")"
 SITES_IMAGE="$(pinned "$SITES_IMAGE")"
-export API_IMAGE LANDING_IMAGE SITES_IMAGE
+DASHBOARD_IMAGE="$(pinned "$DASHBOARD_IMAGE")"
+ADMIN_IMAGE="$(pinned "$ADMIN_IMAGE")"
+export API_IMAGE LANDING_IMAGE SITES_IMAGE DASHBOARD_IMAGE ADMIN_IMAGE
 
 # The connection this runs over comes through the tunnel, which this very step may replace. So the
 # step runs apart from the connection and writes to a file: a dropped connection does not stop it,

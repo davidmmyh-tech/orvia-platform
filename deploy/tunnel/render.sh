@@ -5,7 +5,7 @@
 # after the next deploy. The first rule that matches a request wins.
 #
 #   TUNNEL_ID              the tunnel's UUID (cloudflared tunnel create)
-#   ORVISTRA_DOMAIN           the brand's domain: the landing, and api.<domain>
+#   ORVISTRA_DOMAIN           the brand's domain: the landing, api., app. (dashboard) and admin.<domain>
 #   STORES_DOMAIN          production stores answer at <slug>.<this>. Empty: no route (not bought yet)
 #   STAGING_STORES_DOMAIN  staging stores answer at <slug>.<this>: a test domain. Empty: no route
 #
@@ -46,6 +46,8 @@ printf 'tunnel: %s\n' "$TUNNEL_ID"
 printf 'credentials-file: /etc/cloudflared/credentials.json\n'
 printf 'ingress:\n'
 route "api.$ORVISTRA_DOMAIN" http://api-production:4000 "$STOREFRONT"
+route "app.$ORVISTRA_DOMAIN" http://dashboard-production:8080
+route "admin.$ORVISTRA_DOMAIN" http://admin-production:8080
 route "staging-api.$ORVISTRA_DOMAIN" http://api-staging:4000 "$STOREFRONT"
 route "$ORVISTRA_DOMAIN" http://landing-production:3000 "$REVALIDATE"
 route "staging.$ORVISTRA_DOMAIN" http://landing-staging:3000 "$REVALIDATE"

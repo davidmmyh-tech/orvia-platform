@@ -1,5 +1,5 @@
 # Production on the VPS (SETUP.md step 0.10). Run from deploy/ on the server:
-#   API_IMAGE=<registry>/orvistra-api:<sha> LANDING_IMAGE=<registry>/orvistra-landing:<sha> SITES_IMAGE=<registry>/orvistra-sites:<sha> docker compose -f compose.prod.yml up -d --wait
+#   API_IMAGE=<registry>/orvistra-api:<sha> LANDING_IMAGE=... SITES_IMAGE=... DASHBOARD_IMAGE=... ADMIN_IMAGE=... docker compose -f compose.prod.yml up -d --wait
 # Secrets live in /etc/orvistra/production/*.env (root-only), never in this repo.
 name: orvistra-production
 
@@ -102,6 +102,35 @@ services:
       timeout: 5s
       retries: 3
     deploy: { resources: { limits: { memory: 384m } } }
+
+  # The dashboard and the admin: static files behind nginx (deploy/static/nginx.conf), built by CI
+  # with this environment's API address baked in. They have no secrets and no env file. The admin is
+  # also behind Cloudflare Access (deploy/README.md).
+  dashboard:
+    logging: *logging
+    image: ${DASHBOARD_IMAGE:?Set DASHBOARD_IMAGE to the image tag to deploy}
+    restart: unless-stopped
+    networks:
+      edge: { aliases: [dashboard-production] }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy: { resources: { limits: { memory: 64m } } }
+
+  admin:
+    logging: *logging
+    image: ${ADMIN_IMAGE:?Set ADMIN_IMAGE to the image tag to deploy}
+    restart: unless-stopped
+    networks:
+      edge: { aliases: [admin-production] }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    deploy: { resources: { limits: { memory: 64m } } }
 
   # Makes the storage's public folder before the sites app mounts it (a folder that is not there
   # cannot be mounted), owned by the api's user, which writes it. At every `up`; changes nothing after the first.

@@ -1,7 +1,7 @@
 # Every pull request and every push to main: the checks, each as people run it locally. On main each
-# of the three images is built as well, if what it is built from changed, and when everything passed
+# of the five images is built as well, if what it is built from changed, and when everything passed
 # the commit goes to production (deploy.yml), where only a service whose image changed restarts.
-# Dashboard and admin are not here: Cloudflare Pages builds them from the repository.
+# The dashboard and admin are static builds served from containers on the server, like the rest.
 name: CI
 
 on:
@@ -117,7 +117,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        app: [api, landing, sites]
+        app: [api, landing, sites, dashboard, admin]
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
@@ -157,6 +157,11 @@ jobs:
             ${{ steps.source.outputs.tag }}
           # Ties the package to this repository, so its own token may read it at a deploy.
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          # Read by the dashboard and admin builds only (Vite bakes them in); the others ignore them.
+          # The repository variable ORVISTRA_DOMAIN is the brand's domain, for example example.com.
+          build-args: |
+            VITE_API_URL=https://api.${{ vars.ORVISTRA_DOMAIN }}
+            VITE_WEBSITE_URL=https://${{ vars.ORVISTRA_DOMAIN }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
 

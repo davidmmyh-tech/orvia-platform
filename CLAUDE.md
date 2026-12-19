@@ -4,6 +4,7 @@ Orvistra: hire your marketing team in minutes.
 
 ## Decisions
 
+- Dashboard and admin are static builds in nginx containers on the VPS, built by CI like the other images, decided 2026-12-19 (it replaced Cloudflare Pages): `app.<domain>`, `admin.<domain>`; Vite values are baked at build from the `ORVISTRA_DOMAIN` repository variable (`deploy/README.md` step 10).
 - Landing is a Next server (SSR) in a container on the VPS, decided 2026-12-11. Pages render per request from CMS content Next caches until a publish revalidates it; a copy change needs no deploy.
 - English is the default at the root; Arabic under `/ar`. No `/en` or `[locale]` segment.
 - Landing: switching language is a full reload (separate root layouts, correct `<html lang/dir>`). Accepted on purpose. The dashboard switches in place.
