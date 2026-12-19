@@ -56,3 +56,10 @@ export async function listStoreReports(status: StoreReportStatus, cursor: string
 export async function closeStoreReport(reportId: string): Promise<StoreReport> {
   return unwrap(await api.POST("/v1/admin/store-reports/{reportId}/close", { params: { path: { reportId } } }));
 }
+
+export type DraftNumbers = components["schemas"]["DraftNumbersDto"];
+
+/** The Store manager's runs across every store (commerce/store-manager.md). */
+export async function getDraftNumbers(signal?: AbortSignal): Promise<DraftNumbers> {
+  return unwrap(await api.GET("/v1/admin/catalog/drafts/numbers", { signal }));
+}
