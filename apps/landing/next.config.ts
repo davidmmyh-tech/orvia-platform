@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
 /**
- * A Next server (`output: "standalone"`), run in Docker on the VPS behind Caddy. Pages render
+ * A Next server (`output: "standalone"`), run in Docker on the VPS behind the tunnel (deploy/tunnel). Pages render
  * per request from CMS content that Next caches until a publish revalidates it
  * (lib/content.ts, app/api/revalidate). The build needs no CMS.
  */

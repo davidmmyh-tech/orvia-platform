@@ -1,5 +1,5 @@
 # Production on the VPS (SETUP.md step 0.10). Run from deploy/ on the server:
-#   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> docker compose -f compose.prod.yml up -d --wait
+#   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> SITES_IMAGE=<registry>/orvia-sites:<sha> docker compose -f compose.prod.yml up -d --wait
 # Secrets live in /etc/orvia/production/*.env (root-only), never in this repo.
 name: orvia-production
 
@@ -18,19 +18,38 @@ x-app: &app
   volumes: [storage-data:/data/storage]
 
 services:
-  # The only service with open ports. Also routes staging (compose.staging.yml).
-  proxy:
+  # Writes the tunnel's routes (tunnel/render.sh) before the tunnel starts, at every `up`.
+  tunnel-config:
     logging: *logging
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
+    image: busybox:1.37
+    restart: "no"
+    network_mode: none
     environment:
+      TUNNEL_ID: ${TUNNEL_ID:?Set TUNNEL_ID to the tunnel's UUID}
       ORVIA_DOMAIN: ${ORVIA_DOMAIN:?Set ORVIA_DOMAIN, for example example.com}
+      STORES_DOMAIN: ${STORES_DOMAIN:-}
+      STAGING_STORES_DOMAIN: ${STAGING_STORES_DOMAIN:-}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - /etc/orvia/certs:/etc/caddy/certs:ro
-      - caddy-data:/data
+      - ./tunnel/render.sh:/render.sh:ro
+      - tunnel-config:/out
+    command: ["sh", "-c", "sh /render.sh > /out/config.yml"]
+
+  # The server's only way in, for production and staging (compose.staging.yml): it connects out
+  # to the edge, so no port is open here. Its routes: tunnel/render.sh.
+  tunnel:
+    logging: *logging
+    # The same version as tunnel/check.sh.
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config/config.yml", "run"]
+    # Request addresses are logged only at debug; a preview link's token is in its address (docs/features/sites/preview.md).
+    environment: { TUNNEL_LOGLEVEL: info }
+    volumes:
+      - tunnel-config:/etc/cloudflared/config:ro
+      # From `cloudflared tunnel create`; readable by the container's user (65532).
+      - /etc/orvia/tunnel/credentials.json:/etc/cloudflared/credentials.json:ro
     networks: [edge]
+    depends_on: { tunnel-config: { condition: service_completed_successfully } }
     deploy: { resources: { limits: { memory: 128m } } }
 
   migrate:
@@ -66,7 +85,7 @@ services:
     deploy: { resources: { limits: { memory: 512m } } }
 
   # The landing (Next server). Reads CMS content from api on the internal network; the worker
-  # calls its /api/revalidate after a publish. Caddy refuses that path from outside.
+  # calls its /api/revalidate after a publish. The tunnel refuses that path from outside.
   landing:
     logging: *logging
     image: ${LANDING_IMAGE:?Set LANDING_IMAGE to the image tag to deploy}
@@ -75,6 +94,38 @@ services:
     networks:
       internal: {}
       edge: { aliases: [landing-production] }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  # Makes the storage's public folder before the sites app mounts it (a folder that is not there
+  # cannot be mounted), owned by the api's user, which writes it. At every `up`; changes nothing after the first.
+  storage-public:
+    logging: *logging
+    image: busybox:1.37
+    restart: "no"
+    network_mode: none
+    volumes: [storage-data:/data/storage]
+    command: ["sh", "-c", "mkdir -p /data/storage/public && chown 1000:1000 /data/storage /data/storage/public"]
+
+  # Every store's pages (Next server, docs/features/sites/). Asks the api which store a host is,
+  # on the internal network; the api calls its /api/revalidate after a store changes.
+  sites:
+    logging: *logging
+    image: ${SITES_IMAGE:?Set SITES_IMAGE to the image tag to deploy}
+    env_file: /etc/orvia/production/sites.env
+    restart: unless-stopped
+    # The storage's public folder only, read-only (PUBLIC_FILES_DIR, docs/features/sites/pictures.md):
+    # the public copies of stores' pictures. Customers' files beside it are not in this container.
+    volumes:
+      - { type: volume, source: storage-data, target: /data/public, read_only: true, volume: { subpath: public } }
+    depends_on: { storage-public: { condition: service_completed_successfully } }
+    networks:
+      internal: {}
+      edge: { aliases: [sites-production] }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 15s
@@ -139,11 +190,11 @@ services:
 
 networks:
   internal: {}
-  # Shared with staging so one Caddy serves both. Create once: docker network create orvia-edge
+  # Shared with staging so one tunnel serves both. Create once: docker network create orvia-edge
   edge: { external: true, name: orvia-edge }
 
 volumes:
   storage-data:
   postgres-data:
   redis-data:
-  caddy-data:
+  tunnel-config:

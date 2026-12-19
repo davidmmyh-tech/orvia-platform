@@ -15,7 +15,7 @@ function sameSecret(sent: string | null, expected: string | undefined): boolean 
  * Called by the API's worker after a CMS publish or rollback (docs/features/landing-cms.md).
  * Marks the cached CMS content stale and reads it again at once. Until the read completes,
  * visits get the previous copy ("max"), so a slow or down API never breaks the landing.
- * Caddy refuses this path from outside; the worker reaches it on the internal network.
+ * The tunnel refuses this path from outside (deploy/tunnel); the worker reaches it on the internal network.
  */
 export async function POST(request: Request): Promise<Response> {
   if (!sameSecret(request.headers.get(SECRET_HEADER), process.env.LANDING_REVALIDATE_SECRET)) {

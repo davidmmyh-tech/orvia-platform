@@ -1,6 +1,7 @@
 # Staging on the same VPS, with its own database, Redis and secrets, and lower limits.
-# The production Caddy routes staging-api.<domain> and staging.<domain> here. Run from deploy/:
-#   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> docker compose -f compose.staging.yml up -d --wait
+# The production tunnel routes staging-api.<domain>, staging.<domain> and the staging stores here
+# (tunnel/render.sh). Run from deploy/:
+#   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> SITES_IMAGE=<registry>/orvia-sites:<sha> docker compose -f compose.staging.yml up -d --wait
 name: orvia-staging
 
 # Every container's log is capped: 5 files of 10 MB, the oldest dropped (plan 09, application logs).
@@ -51,7 +52,7 @@ services:
     deploy: { resources: { limits: { memory: 256m } } }
 
   # The landing (Next server). Reads CMS content from api on the internal network; the worker
-  # calls its /api/revalidate after a publish. Caddy refuses that path from outside.
+  # calls its /api/revalidate after a publish. The tunnel refuses that path from outside.
   landing:
     logging: *logging
     image: ${LANDING_IMAGE:?Set LANDING_IMAGE to the image tag to deploy}
@@ -60,6 +61,38 @@ services:
     networks:
       internal: {}
       edge: { aliases: [landing-staging] }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  # Makes the storage's public folder before the sites app mounts it (a folder that is not there
+  # cannot be mounted), owned by the api's user, which writes it. At every `up`; changes nothing after the first.
+  storage-public:
+    logging: *logging
+    image: busybox:1.37
+    restart: "no"
+    network_mode: none
+    volumes: [storage-data:/data/storage]
+    command: ["sh", "-c", "mkdir -p /data/storage/public && chown 1000:1000 /data/storage /data/storage/public"]
+
+  # Every store's pages (Next server, docs/features/sites/). Asks the api which store a host is,
+  # on the internal network; the api calls its /api/revalidate after a store changes.
+  sites:
+    logging: *logging
+    image: ${SITES_IMAGE:?Set SITES_IMAGE to the image tag to deploy}
+    env_file: /etc/orvia/staging/sites.env
+    restart: unless-stopped
+    # The storage's public folder only, read-only (PUBLIC_FILES_DIR, docs/features/sites/pictures.md):
+    # the public copies of stores' pictures. Customers' files beside it are not in this container.
+    volumes:
+      - { type: volume, source: storage-data, target: /data/public, read_only: true, volume: { subpath: public } }
+    depends_on: { storage-public: { condition: service_completed_successfully } }
+    networks:
+      internal: {}
+      edge: { aliases: [sites-staging] }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 30s
