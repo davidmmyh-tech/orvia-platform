@@ -1,5 +1,5 @@
 import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
-import { STORE_1_PREVIEW_TOKEN } from "./env";
+import { CATALOG, STORE_1_PREVIEW_TOKEN } from "./env";
 import { API_DIR, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 
 /**
@@ -59,6 +59,34 @@ INSERT INTO brand_colors (id, workspace_id, hex, role, created_at) VALUES
 INSERT INTO store_template_settings (id, store_id, template_key, version, settings, updated_at) VALUES
   ('00000000-0000-4000-8000-000000000201', '${STORE_1.id}', 'essential', 1,
    '{"theme":{"headingFont":"Cairo"},"home":{"hero":{"title":{"en":"Bags that last","ar":"حقائب تدوم"}}},"notFound":{"title":{"en":"Nothing on this shelf"}},"footer":{"note":{"en":"Made in a test."}}}', now());
+-- The first store's catalog (docs/features/commerce/storefront-catalog.md).
+UPDATE stores SET currency = 'EGP' WHERE id = '${STORE_1.id}';
+INSERT INTO categories (id, store_id, slug, name, position, created_at, updated_at) VALUES
+  ('00000000-0000-4000-8000-000000000301', '${STORE_1.id}', '${CATALOG.category}', '{"en":"Bags","ar":"حقائب"}', 0, now(), now());
+INSERT INTO products (id, store_id, slug, title, description, featured, published_at, created_at, updated_at) VALUES
+  ('${CATALOG.tote.id}', '${STORE_1.id}', 'test-tote', '{"en":"Test tote","ar":"حقيبة قماشية"}', '{"en":"A canvas tote for tests.","ar":"حقيبة قماشية للاختبار."}', true, now() - interval '3 hours', now(), now()),
+  ('0a1b2c3e-0000-4000-8000-000000000001', '${STORE_1.id}', 'test-backpack', '{"en":"Test backpack","ar":"حقيبة ظهر"}', '{"en":"A backpack for tests.","ar":""}', false, now() - interval '2 hours', now(), now()),
+  ('0a1b2c3f-0000-4000-8000-000000000001', '${STORE_1.id}', 'test-pouch', '{"en":"Test pouch","ar":"محفظة اختبار"}', '{"en":"","ar":""}', false, now() - interval '1 hour', now(), now()),
+  ('0a1b2c40-0000-4000-8000-000000000001', '${STORE_1.id}', 'test-hidden', '{"en":"Test hidden","ar":""}', '{"en":"","ar":""}', false, NULL, now(), now());
+INSERT INTO product_categories (product_id, category_id) VALUES
+  ('${CATALOG.tote.id}', '00000000-0000-4000-8000-000000000301'),
+  ('0a1b2c3e-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000301');
+INSERT INTO product_options (id, product_id, position, name) VALUES ('00000000-0000-4000-8000-000000000311', '${CATALOG.tote.id}', 0, '{"en":"Size","ar":"المقاس"}');
+INSERT INTO product_option_values (id, option_id, position, label) VALUES
+  ('00000000-0000-4000-8000-000000000321', '00000000-0000-4000-8000-000000000311', 0, '{"en":"Small","ar":"صغير"}'),
+  ('00000000-0000-4000-8000-000000000322', '00000000-0000-4000-8000-000000000311', 1, '{"en":"Large","ar":"كبير"}');
+INSERT INTO product_variants (id, product_id, store_id, combination, price, sale_price, cost, stock, position, created_at, updated_at) VALUES
+  ('${CATALOG.tote.small}', '${CATALOG.tote.id}', '${STORE_1.id}', '00000000-0000-4000-8000-000000000321', 45000, NULL, 20000, 5, 0, now(), now()),
+  ('${CATALOG.tote.large}', '${CATALOG.tote.id}', '${STORE_1.id}', '00000000-0000-4000-8000-000000000322', 50000, 40000, 20000, 0, 1, now(), now()),
+  ('0a1b2c3e-0000-4000-8000-0000000000a1', '0a1b2c3e-0000-4000-8000-000000000001', '${STORE_1.id}', '', 120000, NULL, NULL, 2, 0, now(), now()),
+  ('${CATALOG.pouch.variant}', '0a1b2c3f-0000-4000-8000-000000000001', '${STORE_1.id}', '', 10000, NULL, NULL, 9, 0, now(), now()),
+  ('0a1b2c40-0000-4000-8000-0000000000a1', '0a1b2c40-0000-4000-8000-000000000001', '${STORE_1.id}', '', 10000, NULL, NULL, 9, 0, now(), now());
+INSERT INTO product_variant_values (variant_id, option_id, value_id) VALUES
+  ('${CATALOG.tote.small}', '00000000-0000-4000-8000-000000000311', '00000000-0000-4000-8000-000000000321'),
+  ('${CATALOG.tote.large}', '00000000-0000-4000-8000-000000000311', '00000000-0000-4000-8000-000000000322');
+INSERT INTO product_sections (id, product_id, position, title, content) VALUES
+  ('00000000-0000-4000-8000-000000000331', '${CATALOG.tote.id}', 0, '{"en":"Care","ar":"العناية"}',
+   '{"en":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Wash cold. See our "},{"type":"text","text":"returns","marks":[{"type":"link","attrs":{"href":"/policies/returns"}}]}]}]},"ar":null}');
 COMMIT;`;
 
 export default async function globalSetup(): Promise<void> {

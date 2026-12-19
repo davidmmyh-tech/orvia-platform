@@ -43,3 +43,16 @@ export const EDITOR_ORIGIN = "http://editor.test";
 export const previewUrl = (token: string, path = ""): string => `http://preview.${STORES_DOMAIN}:${String(SITES_PORT)}/${token}${path}`;
 /** The preview host, for a request sent by the test itself (which cannot look the name up). */
 export const PREVIEW_HOST = new URL(previewUrl("x")).host;
+
+/**
+ * The first store's catalog (e2e/global-setup.ts), priced in EGP: a tote in two sizes (small 450 and
+ * in stock; large 500, on sale at 400, sold out), a backpack at 1200, both in "bags"; a pouch in no
+ * category, which one test reprices; and a product that is not published.
+ */
+export const CATALOG = {
+  category: "bags",
+  tote: { id: "0a1b2c3d-0000-4000-8000-000000000001", path: "/products/test-tote-0a1b2c3d", small: "0a1b2c3d-0000-4000-8000-0000000000a1", large: "0a1b2c3d-0000-4000-8000-0000000000a2" },
+  backpack: { path: "/products/test-backpack-0a1b2c3e" },
+  pouch: { path: "/products/test-pouch-0a1b2c3f", variant: "0a1b2c3f-0000-4000-8000-0000000000a1" },
+  hidden: { path: "/products/test-hidden-0a1b2c40" },
+};
