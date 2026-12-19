@@ -7,6 +7,7 @@ import { analyticsMessages } from "@/modules/analytics/messages";
 import { authMessages } from "@/modules/auth/messages";
 import { billingMessages } from "@/modules/billing/messages";
 import { brandMessages } from "@/modules/brand/messages";
+import { catalogMessages } from "@/modules/catalog/messages";
 import { siteMessages } from "@/modules/site/messages";
 import { briefMessages } from "@/modules/brief/messages";
 import { settingsMessages } from "@/modules/settings/messages";
@@ -38,6 +39,7 @@ const navMessages = defineMessages("nav", {
     brief: "Your business",
     brand: "Your brand",
     website: "Your website",
+    products: "Products",
     files: "Files",
     storage: "Storage: {used} of {limit} used",
     "storage.unlimited": "Storage: {used} used",
@@ -78,6 +80,7 @@ const navMessages = defineMessages("nav", {
     brief: "نشاطك",
     brand: "علامتك",
     website: "موقعك",
+    products: "المنتجات",
     files: "الملفات",
     storage: "التخزين: {used} من {limit} مستخدمة",
     "storage.unlimited": "التخزين: {used} مستخدمة",
@@ -193,6 +196,7 @@ export const { I18nProvider, useT, messages } = createI18n(
   briefMessages,
   brandMessages,
   siteMessages,
+  catalogMessages,
   settingsMessages,
   workspaceMessages,
 );

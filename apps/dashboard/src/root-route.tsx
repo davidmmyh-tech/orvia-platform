@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Files, Globe, House, Megaphone, Palette, Share2, Store, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Files, Globe, House, Megaphone, Package, Palette, Share2, Store, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -181,6 +181,16 @@ function AppShell() {
             >
               <Globe aria-hidden />
               {t("nav.website")}
+            </Link>
+          )}
+          {workspaceId && sitesOpen && (
+            <Link
+              to="/w/$workspaceId/products"
+              params={{ workspaceId }}
+              className={sideNavLinkClassName}
+            >
+              <Package aria-hidden />
+              {t("nav.products")}
             </Link>
           )}
           {workspaceId && brandOpen && (

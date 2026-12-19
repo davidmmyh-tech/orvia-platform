@@ -1,0 +1,43 @@
+import { ApiError } from "@orvia/api-client";
+import { errorKeyOf } from "@orvia/api-client/form";
+import type { MessageKey } from "@/lib/i18n";
+
+/**
+ * Which text says why the API refused a catalog change. A refusal names a field and a rule
+ * (commerce/catalog.md); the ones a person can act on have their own text, by the field's last
+ * name and the rule. Anything else gets the error's general text. Pure.
+ */
+const KNOWN = [
+  "options.in_stock",
+  "options.would_collide",
+  "options.too_many_variants",
+  "options.too_many",
+  "values.too_many",
+  "values.empty",
+  "valueIds.exists",
+  "valueIds.too_many_variants",
+  "variant.in_stock",
+  "variant.last",
+  "sku.taken",
+  "slug.taken",
+  "slug.invalid",
+  "salePrice.under_price",
+  "currency.fixed",
+  "name.too_many",
+  "pictures.not_a_picture",
+  "pictureFileId.not_a_picture",
+  "title.required",
+] as const;
+type Known = (typeof KNOWN)[number];
+
+export function problemKey(error: unknown): MessageKey {
+  if (error instanceof ApiError && error.errorCode === "validation_failed") {
+    for (const detail of error.details) {
+      // "options.1.values" is about "values"; "pictures.0" is about "pictures".
+      const name = detail.field.split(".").filter((part) => !/^\d+$/.test(part)).at(-1) ?? "";
+      const problem = `${name}.${detail.rule}`;
+      if ((KNOWN as readonly string[]).includes(problem)) return `catalog.problem.${problem as Known}`;
+    }
+  }
+  return errorKeyOf(error);
+}

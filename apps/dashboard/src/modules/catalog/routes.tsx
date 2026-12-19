@@ -1,0 +1,109 @@
+/** The dashboard's catalog pages, under `/w/$workspaceId/products` (commerce/catalog.md, Routes). */
+import { Button } from "@orvia/ui/ui/button";
+import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { FlagClosed } from "@/lib/flag-gate";
+import { workspaceLeftBytes } from "@/lib/limits";
+import { signedInRoute, useMe } from "@/root-route";
+import { ProductPage } from "./features/product/product.page";
+import { ProductsPage } from "./features/products/products.page";
+import { CatalogSettingsPage } from "./features/settings/settings.page";
+
+/** A workspace the user cannot open sends them home. */
+const opens = (workspaces: ReadonlyArray<{ id: string }>, workspaceId: string) => {
+  if (!workspaces.some((w) => w.id === workspaceId)) throw redirect({ to: "/" });
+};
+
+const websiteLink = (workspaceId: string) => (label: string) => (
+  <Button asChild variant="outline" size="sm">
+    <Link to="/w/$workspaceId/website" params={{ workspaceId }}>
+      {label}
+    </Link>
+  </Button>
+);
+const settingsLink = (workspaceId: string) => (label: string) => (
+  <Button asChild variant="outline" size="sm">
+    <Link to="/w/$workspaceId/products/settings" params={{ workspaceId }}>
+      {label}
+    </Link>
+  </Button>
+);
+const backToProducts = (workspaceId: string) => (label: string) => (
+  <Button asChild variant="ghost" size="sm">
+    <Link to="/w/$workspaceId/products" params={{ workspaceId }}>
+      {label}
+    </Link>
+  </Button>
+);
+
+/** The store's products. The catalog is part of the website: with `sites` off, the page says so in its place. */
+const productsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/products",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function ProductsRoute() {
+    const { workspaceId } = productsRoute.useParams();
+    const navigate = useNavigate();
+    return (
+      <FlagClosed flag="sites">
+        {/* A new page for another workspace: no filter carries over. */}
+        <ProductsPage
+          key={workspaceId}
+          workspaceId={workspaceId}
+          productLink={(productId, label) => (
+            <Link to="/w/$workspaceId/products/$productId" params={{ workspaceId, productId }} className="underline-offset-4 hover:underline">
+              {label}
+            </Link>
+          )}
+          settingsLink={settingsLink(workspaceId)}
+          websiteLink={websiteLink(workspaceId)}
+          onCreated={(productId) => void navigate({ to: "/w/$workspaceId/products/$productId", params: { workspaceId, productId } })}
+        />
+      </FlagClosed>
+    );
+  },
+});
+
+/** The store's currency and stock rule, its categories and its specs. */
+const settingsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/products/settings",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function CatalogSettingsRoute() {
+    const { workspaceId } = settingsRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <CatalogSettingsPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+/** One product. */
+const productRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/products/$productId",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function ProductRoute() {
+    const { workspaceId, productId } = productRoute.useParams();
+    const me = useMe();
+    const navigate = useNavigate();
+    return (
+      <FlagClosed flag="sites">
+        {/* Another product is another page: nothing open carries over. */}
+        <ProductPage
+          key={productId}
+          workspaceId={workspaceId}
+          productId={productId}
+          leftBytes={workspaceLeftBytes(me, workspaceId)}
+          back={backToProducts(workspaceId)}
+          settingsLink={settingsLink(workspaceId)}
+          websiteLink={websiteLink(workspaceId)}
+          onCopied={(copyId) => void navigate({ to: "/w/$workspaceId/products/$productId", params: { workspaceId, productId: copyId } })}
+          onDeleted={() => void navigate({ to: "/w/$workspaceId/products", params: { workspaceId } })}
+        />
+      </FlagClosed>
+    );
+  },
+});
+
+export const catalogRoutes = [productsRoute, settingsRoute, productRoute] as const;
