@@ -1,11 +1,12 @@
 /**
- * The admin's monitoring pages: the server overview at `/monitoring` and the logs at
- * `/monitoring/logs` (server-monitoring.md). Admins only.
+ * The admin's monitoring pages: the server overview at `/monitoring`, the logs at
+ * `/monitoring/logs` (server-monitoring.md) and the outbox at `/monitoring/outbox` (outbox.md). Admins only.
  */
 import { createRoute, redirect } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { ServerOverviewPage } from "./features/server-overview/server-overview.page";
 import { ViewLogsPage } from "./features/view-logs/view-logs.page";
+import { OutboxPage } from "./features/outbox/outbox.page";
 import { MonitoringLayout } from "./shared/monitoring-layout";
 
 /** Admin only, as the API is: an editor is sent to the content. */
@@ -30,4 +31,10 @@ const logsRoute = createRoute({
   component: ViewLogsPage,
 });
 
-export const monitoringRoutes = [monitoringRoute.addChildren([overviewRoute, logsRoute])] as const;
+const outboxRoute = createRoute({
+  getParentRoute: () => monitoringRoute,
+  path: "/outbox",
+  component: OutboxPage,
+});
+
+export const monitoringRoutes = [monitoringRoute.addChildren([overviewRoute, logsRoute, outboxRoute])] as const;

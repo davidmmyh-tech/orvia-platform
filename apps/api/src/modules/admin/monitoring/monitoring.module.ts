@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 import { MonitoringService } from "./domain/monitoring.service";
 import { GetOverviewController } from "./features/get-overview/get-overview.controller";
 import { ListLogsController } from "./features/list-logs/list-logs.controller";
+import { OutboxController } from "./features/outbox/outbox.controller";
+import { OutboxModule } from "@/modules/core/outbox/outbox.module";
 import { RequestTimingMiddleware } from "./features/record-requests/request-timing.middleware";
 
 /**
@@ -13,11 +15,12 @@ export { RequestTimingMiddleware } from "./features/record-requests/request-timi
 
 /**
  * Server monitoring (docs/features/server-monitoring.md): health and performance of the API
- * process, its host and the database, and its recent logs. Admin only. The API imports it;
+ * process, its host and the database, its recent logs, and the outbox (docs/features/outbox.md). Admin only. The API imports it;
  * the worker does not.
  */
 @Module({
-  controllers: [GetOverviewController, ListLogsController],
+  imports: [OutboxModule],
+  controllers: [GetOverviewController, ListLogsController, OutboxController],
   providers: [MonitoringService, RequestTimingMiddleware],
   exports: [MonitoringService, RequestTimingMiddleware],
 })

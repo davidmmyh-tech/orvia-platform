@@ -12,6 +12,8 @@ export type LogEntry = components["schemas"]["LogEntryDto"];
 export type LogLevel = components["schemas"]["LogLevel"];
 export type LogPage = components["schemas"]["LogPageDto"];
 export type LogsQuery = { level: LogLevel; q?: string; before?: string; limit: number };
+export type OutboxPage = components["schemas"]["OutboxPageDto"];
+export type OutboxMessage = components["schemas"]["OutboxMessageDto"];
 
 /** API calls of the monitoring module. Hooks and queries call these, never `api` directly. */
 
@@ -36,4 +38,17 @@ export async function getOverview(signal?: AbortSignal): Promise<MonitoringOverv
 export async function listLogs({ level, q, before, limit }: LogsQuery, signal?: AbortSignal): Promise<LogPage> {
   const query = { level, limit, q: q || undefined, before: before === undefined ? undefined : Number(before) };
   return unwrap(await api.GET("/v1/admin/monitoring/logs", { params: { query }, signal }));
+}
+
+/** The outbox: its numbers and the rows that stopped being tried (outbox.md). */
+export async function getOutbox(signal?: AbortSignal): Promise<OutboxPage> {
+  return unwrap(await api.GET("/v1/admin/monitoring/outbox", { signal }));
+}
+
+export async function retryOutbox(id: string): Promise<void> {
+  unwrap(await api.POST("/v1/admin/monitoring/outbox/{id}/retry", { params: { path: { id } } }));
+}
+
+export async function discardOutbox(id: string): Promise<void> {
+  unwrap(await api.POST("/v1/admin/monitoring/outbox/{id}/discard", { params: { path: { id } } }));
 }

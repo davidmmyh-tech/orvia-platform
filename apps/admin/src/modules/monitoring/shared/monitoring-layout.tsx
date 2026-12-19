@@ -18,6 +18,9 @@ export function MonitoringLayout() {
         <Link to="/monitoring/logs" className={tabClassName}>
           Logs
         </Link>
+        <Link to="/monitoring/outbox" className={tabClassName}>
+          Outbox
+        </Link>
       </nav>
       <Outlet />
     </section>

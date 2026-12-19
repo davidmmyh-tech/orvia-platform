@@ -366,6 +366,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/monitoring/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The outbox: what is waiting, and what stopped being tried
+         * @description Admin role only. How many rows wait, how many stopped being tried, when the oldest waiting one was written, and the rows that stopped (newest first, at most 100).
+         */
+        get: operations["monitoring_outbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/outbox/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a row that stopped again
+         * @description Admin role only. It is tried at once, then like a new row. Audited.
+         */
+        post: operations["monitoring_retryOutbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/outbox/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give up on a row that stopped
+         * @description Admin role only. The row is deleted and never sent. Audited.
+         */
+        post: operations["monitoring_discardOutbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/audit-events": {
         parameters: {
             query?: never;
@@ -6000,6 +6060,36 @@ export interface components {
              * @example 1042
              */
             nextCursor: string | null;
+        };
+        OutboxNumbersDto: {
+            /** @description Rows not sent yet and still being tried. */
+            waiting: number;
+            /** @description Rows that stopped being tried and wait for staff. */
+            failed: number;
+            /** @description When the oldest row still being tried was written; null when none is. */
+            oldestWaitingAt: string | null;
+        };
+        OutboxMessageDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description What it is (`store.changed`). */
+            kind: string;
+            /** @description Its payload: ids only. */
+            payload: {
+                [key: string]: unknown;
+            };
+            createdAt: string;
+            /** @description Sends that failed. */
+            attempts: number;
+            /** @description Stable code of the last failure. */
+            lastError: string | null;
+            /** @description When it stopped being tried. */
+            failedAt: string | null;
+        };
+        OutboxPageDto: {
+            numbers: components["schemas"]["OutboxNumbersDto"];
+            /** @description The rows that stopped being tried, newest first (at most 100). */
+            failed: components["schemas"]["OutboxMessageDto"][];
         };
         /** @enum {string} */
         AuditActorType: "staff" | "user" | "system";
@@ -14327,6 +14417,155 @@ export interface operations {
             };
             /** @description `forbidden`: not an admin. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    monitoring_outbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OutboxPageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    monitoring_retryOutbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `outbox_not_failed`: it is still being tried, or was sent. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    monitoring_discardOutbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not an admin. `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `outbox_not_failed`: it is still being tried, or was sent. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
