@@ -1,0 +1,21 @@
+/** Log event names for the catalog (backend-logging skill). Ids only: never a title, a price or a SKU. */
+export const CommerceEvent = {
+  catalogSaved: "catalog.saved",
+  productCreated: "product.created",
+  productSaved: "product.saved",
+  productOptionsSaved: "product.options_saved",
+  productPublished: "product.published",
+  productUnpublished: "product.unpublished",
+  productArchived: "product.archived",
+  productRestored: "product.restored",
+  productDeleted: "product.deleted",
+  productDuplicated: "product.duplicated",
+  variantAdded: "product.variant_added",
+  variantSaved: "product.variant_saved",
+  variantRemoved: "product.variant_removed",
+  stockSet: "product.stock_set",
+  specSaved: "spec.saved",
+  specDeleted: "spec.deleted",
+  categorySaved: "category.saved",
+  categoryDeleted: "category.deleted",
+} as const;

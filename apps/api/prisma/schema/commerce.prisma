@@ -1,0 +1,275 @@
+// ---- The catalog (docs/features/commerce/catalog.md) ----
+
+/// What a product is. Only `physical` is sold today; nothing may assume every product ships.
+enum ProductType {
+  physical
+  digital
+  service
+
+  @@map("product_type")
+}
+
+/// Why a variant's stock changed. Orders add their own reasons (reserved, returned) with stage 14.
+enum StockReason {
+  /// The number was typed by a person.
+  set
+
+  @@map("stock_reason")
+}
+
+/// One thing a store sells. Its price, stock and SKU live on its variants, never here: a product
+/// with no options has exactly one variant with no option values, so they always have one home.
+model Product {
+  id          String      @id @default(uuid()) @db.Uuid
+  storeId     String      @map("store_id") @db.Uuid
+  type        ProductType @default(physical)
+  /// Its part of its address in the store; unique in the store.
+  slug        String
+  /// `{ en, ar }`: the text in each language, empty where not written.
+  title       Json
+  /// `{ en, ar }`: a short plain description.
+  description Json
+  /// Its value for each of the store's specs, by the spec's id: `{ en, ar }` for a text, a number, or a choice's id. Checked against the specs on save; a value whose spec or choice is gone is left out when read.
+  specs       Json        @default("{}")
+  /// Shown first on the store's home page.
+  featured    Boolean     @default(false)
+  /// Set by publishing. A product is shown on the store only while this is set and it is not archived.
+  publishedAt DateTime?   @map("published_at")
+  /// Out of the store and the lists, kept for the orders that name it.
+  archivedAt  DateTime?   @map("archived_at")
+  createdAt   DateTime    @map("created_at")
+  updatedAt   DateTime    @map("updated_at")
+  /// Null once the person is deleted.
+  createdById String?     @map("created_by_id") @db.Uuid
+
+  store      Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdBy  User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  options    ProductOption[]
+  variants   ProductVariant[]
+  pictures   ProductPicture[]
+  categories ProductCategory[]
+  buyerFields ProductBuyerField[]
+  sections   ProductSection[]
+
+  @@unique([storeId, slug])
+  @@index([storeId, archivedAt, createdAt, id])
+  @@map("products")
+}
+
+/// A kind of choice a shopper makes on one product (size, colour): the merchant's own, per product.
+model ProductOption {
+  id        String @id @default(uuid()) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  position  Int
+  /// `{ en, ar }`
+  name      Json
+
+  product Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values  ProductOptionValue[]
+  chosen  ProductVariantValue[]
+
+  @@index([productId, position])
+  @@map("product_options")
+}
+
+/// One value of an option (Large, Red). Renaming, translating or reordering it changes no variant.
+model ProductOptionValue {
+  id       String @id @default(uuid()) @db.Uuid
+  optionId String @map("option_id") @db.Uuid
+  position Int
+  /// `{ en, ar }`
+  label    Json
+
+  option ProductOption         @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  chosen ProductVariantValue[]
+
+  @@index([optionId, position])
+  @@map("product_option_values")
+}
+
+/// One combination that can be bought, known for good by its id. Only combinations the merchant
+/// keeps exist. Orders will point here, never at option values.
+model ProductVariant {
+  id            String    @id @default(uuid()) @db.Uuid
+  productId     String    @map("product_id") @db.Uuid
+  /// The product's store, kept here so a SKU is unique in the store.
+  storeId       String    @map("store_id") @db.Uuid
+  /// Its value ids, sorted and joined: empty for a product with no options. One variant per combination.
+  combination   String
+  sku           String?
+  /// In the store's currency, whole minor units. Null: not given yet.
+  price         Int?
+  /// A lower price it sells at now; `price` is then shown crossed out.
+  salePrice     Int?      @map("sale_price")
+  /// What making it costs the merchant. Theirs alone: never sent to the store's pages.
+  cost          Int?
+  /// The stored total; every change is a row of `stock_movements`. Null: not counted yet.
+  stock         Int?
+  /// A picture of its own, among the product's.
+  pictureFileId String?   @map("picture_file_id") @db.Uuid
+  position      Int
+  /// Out of the store, kept for the orders that name it.
+  archivedAt    DateTime? @map("archived_at")
+  createdAt     DateTime  @map("created_at")
+  updatedAt     DateTime  @map("updated_at")
+
+  product   Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values    ProductVariantValue[]
+  movements StockMovement[]
+
+  @@unique([productId, combination])
+  @@unique([storeId, sku])
+  @@index([productId, position])
+  @@map("product_variants")
+}
+
+/// The value a variant has for one of its product's options.
+model ProductVariantValue {
+  variantId String @map("variant_id") @db.Uuid
+  optionId  String @map("option_id") @db.Uuid
+  valueId   String @map("value_id") @db.Uuid
+
+  variant ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  option  ProductOption      @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  /// A value some variant has is never deleted from under it.
+  value   ProductOptionValue @relation(fields: [valueId], references: [id], onDelete: Restrict)
+
+  @@id([variantId, optionId])
+  @@index([valueId])
+  @@map("product_variant_values")
+}
+
+/// One change of a variant's stock: by how much, and the total after it.
+model StockMovement {
+  id          String      @id @default(uuid()) @db.Uuid
+  storeId     String      @map("store_id") @db.Uuid
+  variantId   String      @map("variant_id") @db.Uuid
+  reason      StockReason
+  delta       Int
+  balance     Int
+  createdAt   DateTime    @map("created_at")
+  /// Null once the person is deleted.
+  createdById String?     @map("created_by_id") @db.Uuid
+
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  createdBy User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt])
+  @@index([createdAt])
+  @@map("stock_movements")
+}
+
+/// A store's category. One flat list; a product can be in several.
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  storeId   String   @map("store_id") @db.Uuid
+  slug      String
+  /// `{ en, ar }`
+  name      Json
+  position  Int
+  createdAt DateTime @map("created_at")
+  updatedAt DateTime @map("updated_at")
+
+  store    Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products ProductCategory[]
+
+  @@unique([storeId, slug])
+  @@index([storeId, position])
+  @@map("categories")
+}
+
+model ProductCategory {
+  productId  String @map("product_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
+  @@map("product_categories")
+}
+
+/// One of a product's pictures, in order: the first is its cover. A file of the workspace.
+model ProductPicture {
+  id        String @id @default(uuid()) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  /// Not a relation: a deleted file's picture is left out when the product is read.
+  fileId    String @map("file_id") @db.Uuid
+  position  Int
+  /// `{ en, ar }`: what the picture shows, for someone who cannot see it.
+  alt       Json
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, fileId])
+  @@index([productId, position])
+  @@map("product_pictures")
+}
+
+/// What a spec holds.
+enum SpecType {
+  text
+  number
+  choice
+
+  @@map("spec_type")
+}
+
+/// A fact the store's products can state (material, weight): defined once per store, valued per
+/// product. Never makes a variant and never touches stock: that is an option's job.
+model SpecDefinition {
+  id         String   @id @default(uuid()) @db.Uuid
+  storeId    String   @map("store_id") @db.Uuid
+  position   Int
+  /// `{ en, ar }`
+  name       Json
+  type       SpecType
+  /// For a choice: `[{ id, label: { en, ar } }]`, in order. Empty otherwise.
+  choices    Json     @default("[]")
+  /// A choice shoppers can narrow the store's products by. Only a choice can be.
+  filterable Boolean  @default(false)
+  createdAt  DateTime @map("created_at")
+  updatedAt  DateTime @map("updated_at")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, position])
+  @@map("spec_definitions")
+}
+
+/// Something asked of the shopper when they add the product to the cart (an engraving, a note),
+/// kept on the order line. A short text today.
+model ProductBuyerField {
+  id        String  @id @default(uuid()) @db.Uuid
+  productId String  @map("product_id") @db.Uuid
+  position  Int
+  /// `{ en, ar }`
+  label     Json
+  required  Boolean @default(false)
+  /// The longest answer taken.
+  maxLength Int     @map("max_length")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+  @@map("product_buyer_fields")
+}
+
+/// One formatted section of a product's page (what makes it special, its details), in the
+/// merchant's order. The content is a checked tree per language (`readRichText` of
+/// `@orvia/templates`), never HTML.
+model ProductSection {
+  id        String @id @default(uuid()) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  position  Int
+  /// `{ en, ar }`
+  title     Json
+  /// `{ en, ar }`: each a document, or null where not written.
+  content   Json
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+  @@map("product_sections")
+}
