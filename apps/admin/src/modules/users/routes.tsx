@@ -4,6 +4,7 @@
  */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { AccountBillingSection, AccountLimitsSection, AccountLinesSection } from "@/modules/billing";
+import { AccountWebsitesSection } from "@/modules/sites";
 import { signedInRoute } from "@/root-route";
 import { AccountDetailPage } from "./features/account-detail/account-detail.page";
 import { AccountsPage } from "./features/accounts/accounts.page";
@@ -80,6 +81,7 @@ function AccountRoute() {
         <div className="space-y-10">
           <AccountBillingSection accountId={accountId} />
           <AccountLinesSection accountId={accountId} />
+          <AccountWebsitesSection accountId={accountId} />
           <AccountLimitsSection accountId={accountId} />
         </div>
       }

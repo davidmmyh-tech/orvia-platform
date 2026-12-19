@@ -16,6 +16,8 @@ import {
   Package,
   ToggleRight,
   Sparkles,
+  Flag,
+  Store,
   Undo2,
   UserCheck,
   Users,
@@ -83,6 +85,18 @@ function AppShell() {
             <Link to="/accounts" search={{ q: undefined }} className={sideNavLinkClassName}>
               <Building2 aria-hidden />
               Accounts
+            </Link>
+          )}
+          {staff.role === "admin" && (
+            <Link to="/stores" search={{ filter: undefined, q: undefined }} className={sideNavLinkClassName}>
+              <Store aria-hidden />
+              Stores
+            </Link>
+          )}
+          {staff.role === "admin" && (
+            <Link to="/store-reports" search={{ status: undefined }} className={sideNavLinkClassName}>
+              <Flag aria-hidden />
+              Store reports
             </Link>
           )}
           {staff.role === "admin" && (

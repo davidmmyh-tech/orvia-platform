@@ -15,7 +15,7 @@ import { useTeamTasks } from "./use-team-tasks";
 const n = (value: number) => value.toLocaleString("en");
 const time = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
-const ROLE_NAMES: Record<RoleId, string> = { strategist: "Strategist", copywriter: "Copywriter", social: "Social manager", designer: "Designer", product: "Product designer" };
+const ROLE_NAMES: Record<RoleId, string> = { strategist: "Strategist", copywriter: "Copywriter", social: "Social manager", designer: "Designer", product: "Product designer", web: "Web designer" };
 /** A role's name. One the API answers before this page has a name for it is shown by its id, never as an empty place. */
 const roleName = (role: string): string => (ROLE_NAMES as Record<string, string | undefined>)[role] ?? role;
 const STATUS: Record<TaskStatus, string> = {
@@ -108,6 +108,7 @@ export function TeamTasks({ accountLink }: { accountLink: (accountId: string) =>
                     <TableHead>On plans</TableHead>
                     <TableHead>In talks</TableHead>
                     <TableHead>On tasks</TableHead>
+                    <TableHead>On sites</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -121,6 +122,7 @@ export function TeamTasks({ accountLink }: { accountLink: (accountId: string) =>
                       <TableCell>{n(row.planCredits)}</TableCell>
                       <TableCell>{n(row.talkCredits)}</TableCell>
                       <TableCell>{n(row.taskCredits)}</TableCell>
+                      <TableCell>{n(row.siteCredits)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

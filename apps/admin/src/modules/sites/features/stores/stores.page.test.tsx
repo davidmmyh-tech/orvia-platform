@@ -1,0 +1,134 @@
+import { fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
+import { apiError, mockApi, ok, renderWithApp } from "@/test/render";
+import type { AdminStore, StoreNumbers } from "../../shared/sites.service";
+import { StoresPage } from "./stores.page";
+
+const STORES = "/v1/admin/stores";
+const NUMBERS = "/v1/admin/stores/numbers";
+
+const numbers: StoreNumbers = { setUp: 12, published: 5, suspended: 1, setUpLast7Days: 3, publishedLast7Days: 2, openReports: 4, blockedAddresses: 6, fillsUsed: 9, fillsFailed: 2, fillsRunning: 1 };
+const store = (extra: Partial<AdminStore> = {}): AdminStore => ({
+  id: "s1",
+  slug: "test-store-1",
+  url: "https://test-store-1.stores.test",
+  accountId: "a1",
+  workspaceId: "w1",
+  workspaceName: "Test Business 1",
+  ownerEmail: "owner-1@example.test",
+  state: "published",
+  setUpAt: "2026-01-02T10:00:00.000Z",
+  publishedAt: "2026-01-03T10:00:00.000Z",
+  suspendedAt: null,
+  openReports: 2,
+  ...extra,
+});
+
+function renderPage(props: Partial<ComponentProps<typeof StoresPage>> = {}) {
+  const calls = { onFilter: vi.fn(), onSearch: vi.fn(), onClear: vi.fn() };
+  const view = renderWithApp(
+    <StoresPage
+      filter="all"
+      q=""
+      {...calls}
+      accountLink={(item, children) => <a href={`/accounts/${item.accountId}`}>{children}</a>}
+      reportsLink={(children) => <a href="/store-reports">{children}</a>}
+      actions={(item) => <button type="button">{`Act on ${item.slug}`}</button>}
+      {...props}
+    />,
+  );
+  return { ...view, ...calls };
+}
+
+describe("StoresPage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("loads, then shows the numbers and each store with its owner, state, reports and actions", async () => {
+    mockApi({
+      [`GET ${NUMBERS}`]: () => ok(numbers),
+      [`GET ${STORES}`]: () =>
+        ok({ items: [store(), store({ id: "s2", slug: "test-store-2", url: null, state: "suspended", suspendedAt: "2026-01-04T10:00:00.000Z", publishedAt: null, ownerEmail: "", openReports: 0 })], nextCursor: null }),
+    });
+    renderPage();
+    expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+    // Each number keeps its place while it is read.
+    expect(within(screen.getByRole("group", { name: "Published" })).getByText("—")).toBeInTheDocument();
+
+    const first = (await screen.findByRole("rowheader", { name: /test-store-1/ })).closest("tr")!;
+    expect(within(first).getByRole("link", { name: "test-store-1" })).toHaveAttribute("href", "https://test-store-1.stores.test");
+    expect(within(first).getByText("Test Business 1")).toBeInTheDocument();
+    expect(within(first).getByRole("link", { name: "owner-1@example.test" })).toHaveAttribute("href", "/accounts/a1");
+    expect(within(first).getByText("Published")).toBeInTheDocument();
+    expect(within(first).getByRole("button", { name: "Act on test-store-1" })).toBeInTheDocument();
+
+    const second = screen.getByRole("rowheader", { name: /test-store-2/ }).closest("tr")!;
+    expect(within(second).queryByRole("link", { name: "test-store-2" })).not.toBeInTheDocument();
+    expect(within(second).getByText("Suspended")).toBeInTheDocument();
+    expect(within(second).getByText("Never")).toBeInTheDocument();
+    expect(within(second).getByText("No owner")).toBeInTheDocument();
+
+    const published = await screen.findByRole("group", { name: "Published" });
+    expect(within(published).getByText("5")).toBeInTheDocument();
+    expect(within(published).getByText("2 in the last 7 days")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Suspended" })).getByText("6 addresses taken back")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Sites drafted, 30 days" })).getByText("2 failed, 1 running now")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Open reports" })).getByRole("link", { name: "Read the reports" })).toHaveAttribute("href", "/store-reports");
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+  });
+
+  it("asks the API for the filter and the search, and loads the next page", async () => {
+    const requests = mockApi({
+      [`GET ${NUMBERS}`]: () => ok(numbers),
+      [`GET ${STORES}`]: (request) =>
+        new URL(request.url).searchParams.get("cursor") ? ok({ items: [store({ id: "s2", slug: "test-store-2" })], nextCursor: null }) : ok({ items: [store()], nextCursor: "next-1" }),
+    });
+    const { onSearch } = renderPage({ filter: "reported", q: "test" });
+    await screen.findByRole("rowheader", { name: /test-store-1/ });
+    const asked = new URL(requests.find((request) => new URL(request.url).pathname === STORES)!.url).searchParams;
+    expect(asked.get("filter")).toBe("reported");
+    expect(asked.get("q")).toBe("test");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByRole("rowheader", { name: /test-store-2/ })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: /test-store-1/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "  shop " } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(onSearch).toHaveBeenCalledWith("shop");
+  });
+
+  it("says when there is no store yet, and when none matches, with the way back to all", async () => {
+    mockApi({ [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
+    const first = renderPage();
+    expect(await screen.findByText(/No store has an address yet\./)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    first.unmount();
+
+    const { onClear } = renderPage({ filter: "suspended" });
+    expect(await screen.findByText("No store matches.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all stores" }));
+    expect(onClear).toHaveBeenCalled();
+  });
+
+  it("says what failed, the list or the numbers, each with its own way to try again", async () => {
+    let fail = true;
+    mockApi({
+      [`GET ${NUMBERS}`]: () => (fail ? apiError(403, "forbidden") : ok(numbers)),
+      [`GET ${STORES}`]: () => (fail ? apiError(403, "forbidden") : ok({ items: [store()], nextCursor: null })),
+    });
+    renderPage();
+    expect(await screen.findByText(/The stores could not be read\./)).toBeInTheDocument();
+    expect(await screen.findByText(/The numbers could not be read\./)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    // The filter and the search stay usable.
+    expect(screen.getByLabelText("Search")).toBeEnabled();
+
+    fail = false;
+    for (const button of screen.getAllByRole("button", { name: "Try again" })) fireEvent.click(button);
+    expect(await screen.findByRole("rowheader", { name: /test-store-1/ })).toBeInTheDocument();
+    expect(await within(screen.getByRole("group", { name: "Stores set up" })).findByText("12")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+});

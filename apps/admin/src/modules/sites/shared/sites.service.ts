@@ -1,0 +1,51 @@
+import type { components } from "@orvia/api-client";
+import { api, unwrap } from "@/lib/api";
+
+/** API calls of the sites module. Hooks and queries call these, never `api` directly. */
+
+type Schemas = components["schemas"];
+export type AccountWebsites = Schemas["AccountWebsitesDto"];
+export type WorkspaceWebsiteRow = Schemas["WorkspaceWebsiteRowDto"];
+export type GiveWebsiteBody = Schemas["GiveWebsiteDto"];
+export type StoreState = Schemas["StoreState"];
+
+export async function getAccountWebsites(accountId: string, signal?: AbortSignal): Promise<AccountWebsites> {
+  return unwrap(await api.GET("/v1/admin/customer-accounts/{accountId}/websites", { params: { path: { accountId } }, signal }));
+}
+
+export async function giveWebsite(accountId: string, workspaceId: string, body: GiveWebsiteBody): Promise<AccountWebsites> {
+  return unwrap(await api.PUT("/v1/admin/customer-accounts/{accountId}/websites/{workspaceId}", { params: { path: { accountId, workspaceId } }, body }));
+}
+
+export type AdminStore = Schemas["AdminStoreDto"];
+export type AdminStoresPage = Schemas["AdminStoresPageDto"];
+export type StoreListFilter = Schemas["StoreListFilter"];
+export type StoreNumbers = Schemas["StoreNumbersDto"];
+export type StoreReport = Schemas["StoreReportDto"];
+export type StoreReportsPage = Schemas["StoreReportsPageDto"];
+export type StoreReportReason = Schemas["StoreReportReason"];
+export type StoreReportStatus = Schemas["StoreReportStatus"];
+
+export async function listStores(filter: StoreListFilter, q: string | undefined, cursor: string | undefined, signal?: AbortSignal): Promise<AdminStoresPage> {
+  return unwrap(await api.GET("/v1/admin/stores", { params: { query: { filter, q, cursor } }, signal }));
+}
+
+export async function getStoreNumbers(signal?: AbortSignal): Promise<StoreNumbers> {
+  return unwrap(await api.GET("/v1/admin/stores/numbers", { signal }));
+}
+
+export async function suspendStore(storeId: string, suspended: boolean, reason: string): Promise<AdminStore> {
+  return unwrap(await api.PUT("/v1/admin/stores/{storeId}/suspension", { params: { path: { storeId } }, body: { suspended, reason } }));
+}
+
+export async function takeBackAddress(storeId: string, reason: string): Promise<AdminStore> {
+  return unwrap(await api.POST("/v1/admin/stores/{storeId}/address/take-back", { params: { path: { storeId } }, body: { reason } }));
+}
+
+export async function listStoreReports(status: StoreReportStatus, cursor: string | undefined, signal?: AbortSignal): Promise<StoreReportsPage> {
+  return unwrap(await api.GET("/v1/admin/store-reports", { params: { query: { status, cursor } }, signal }));
+}
+
+export async function closeStoreReport(reportId: string): Promise<StoreReport> {
+  return unwrap(await api.POST("/v1/admin/store-reports/{reportId}/close", { params: { path: { reportId } } }));
+}
