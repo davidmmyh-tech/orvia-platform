@@ -27,6 +27,9 @@ export const DAILY_COUNTERS = [
   // The brief shortcut (workspace-brief.md): drafts that gave something to check, and drafts that gave nothing usable.
   "brief_drafts_used",
   "brief_drafts_failed",
+  // The fill action (sites/fill.md): runs that wrote a store's texts, and runs that wrote nothing.
+  "site_fills_used",
+  "site_fills_failed",
   // Files (files-and-storage.md): uploads stored, uploads that failed or never finished, and deleted files' blobs that could not be removed.
   "uploads_done",
   "uploads_failed",

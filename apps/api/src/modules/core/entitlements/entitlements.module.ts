@@ -10,12 +10,12 @@ import { Trials } from "./domain/trials";
 export { entitlementsRules } from "./retention";
 
 /** Public surface for other modules (they import only this file). */
-export { Entitlements, fromLimitValue, type Plan, toLimitValue } from "./domain/entitlements";
+export { Entitlements, fromLimitValue, type Plan, toLimitValue, type WorkspaceWebsite } from "./domain/entitlements";
 export { type CreditHold, Credits, type CreditSettlement } from "./domain/credits";
 export { TRIAL_SETTING_ID, Trials } from "./domain/trials";
 export { PlanRequests } from "./domain/plan-requests";
 export { Gifts } from "./domain/gifts";
-export { ADD_ON_FEATURES, type AddOnFeature, asBoughtAddOn, BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, type CountedFeature, DEFAULT_BASE_STORAGE_MB, LIMIT_FEATURES, STORAGE_SETTING_ID, type Limits, parseLimits, PAYING_STATUSES, PLAN_SOURCES, type PlanSource, planSource, trialRunning } from "./domain/limit-rules";
+export { ADD_ON_FEATURES, type AddOnFeature, asBoughtAddOn, BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature, type CountedFeature, DEFAULT_BASE_STORAGE_MB, LIMIT_FEATURES, STORAGE_SETTING_ID, type Limits, parseLimits, NO_PLAN_WORKSPACES, PAYING_STATUSES, PLAN_SOURCES, type PlanSource, planSource, trialRunning } from "./domain/limit-rules";
 export * from "./domain/entitlements.dto";
 
 /**

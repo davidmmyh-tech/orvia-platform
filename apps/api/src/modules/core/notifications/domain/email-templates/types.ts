@@ -19,6 +19,11 @@ export type EmailParams = {
   member_removed: { name: string; workspaces: string };
   role_changed: { name: string; fromName: string; role: "admin" | "member" };
   workspace_deleted: { name: string; workspace: string };
+  /** To the owner, when staff suspend a workspace's store (sites/abuse-controls.md). Never the reason. `address`: the store's host. */
+  store_suspended: { name: string; workspace: string; address: string };
+  store_restored: { name: string; workspace: string; address: string };
+  /** To the owner, when staff take a store's address back. `address`: the one taken. */
+  store_address_taken_back: { name: string; workspace: string; address: string };
   /** To the owner who asked. `workspaces`: the account's workspace names, joined. `dueAt`: ISO date. `userGoes`: their user goes with it. */
   account_deletion_started: { name: string; workspaces: string; dueAt: string; userGoes: boolean; link: string };
   account_deletion_canceled: { name: string; workspaces: string };

@@ -1,3 +1,5 @@
+import { BASE_DATABASE_URL, BASE_REDIS_URL, workerDatabaseUrl, workerRedisUrl } from "./worker-stores";
+
 // Set in code, not in the script, so it works on Windows (SETUP.md step 3).
 process.env.LOG_LEVEL ??= "silent";
 process.env.NODE_ENV ??= "test";
@@ -30,8 +32,13 @@ process.env.EMAIL_PROVIDER_API_KEY = "";
 process.env.EMAIL_PROVIDER = "simulated";
 process.env.PAYMENTS_EGYPT_PROVIDER = "simulated";
 process.env.PAYMENTS_GLOBAL_PROVIDER = "simulated";
-process.env.DATABASE_URL ??= "postgresql://orvia:orvia@localhost:5432/orvia_test";
-process.env.REDIS_URL ??= "redis://localhost:6379/1";
+// One database and one Redis db per Jest worker (test/worker-stores.ts). The base is kept apart, so
+// a worker that sets this up twice does not add its number twice.
+process.env.TEST_DATABASE_BASE_URL ??= process.env.DATABASE_URL ?? BASE_DATABASE_URL;
+process.env.TEST_REDIS_BASE_URL ??= process.env.REDIS_URL ?? BASE_REDIS_URL;
+const worker = Number(process.env.JEST_WORKER_ID ?? "1");
+process.env.DATABASE_URL = workerDatabaseUrl(process.env.TEST_DATABASE_BASE_URL, worker);
+process.env.REDIS_URL = workerRedisUrl(process.env.TEST_REDIS_BASE_URL, worker);
 // The cache shares the test Redis db (forced), so the flush between tests empties rate limits and cached reads too.
 process.env.CACHE_REDIS_URL = process.env.REDIS_URL;
 // Forced: tests send no traces, whatever a local .env says.
@@ -40,6 +47,14 @@ process.env.TELEMETRY_OTLP_ENDPOINT = "";
 process.env.ADMIN_ORIGINS ??= "http://admin.test";
 // The dashboard; customer routes refuse other origins, and email links point here.
 process.env.DASHBOARD_URL ??= "http://dashboard.test";
+// The stores domain, so a store's address can be asserted (store.int-spec.ts). Fake.
+process.env.STORES_DOMAIN = "stores.test";
+process.env.STORES_PREVIEW_URL = "https://preview.stores.test";
+// The sites app is never called from tests.
+process.env.SITES_REVALIDATE_URL = "";
+// The sites app's key for /v1/storefront/* (storefront-access.int-spec.ts), and the one before it. Fake.
+process.env.STOREFRONT_INTERNAL_KEY = "test-storefront-internal-key-current-not-real";
+process.env.STOREFRONT_INTERNAL_KEY_PREVIOUS = "test-storefront-internal-key-previous-not-real";
 // Signs simulated email webhooks (admin-views-bounces-and-recovery.int-spec.ts). Fake.
 // Signs simulated payment events (subscriptions-and-payments.int-spec.ts). Fake.
 process.env.PAYMENTS_SIMULATOR_SECRET ??= "test-payments-simulator-secret-not-real";

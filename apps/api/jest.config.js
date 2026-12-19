@@ -20,6 +20,9 @@ const shared = {
 };
 
 module.exports = {
+  // Integration tests sign people in (password hashing) and run four files at a time: past Jest's
+  // 5 s default on a busy machine. Jest reads this here only, never inside a project.
+  testTimeout: 30_000,
   projects: [
     { ...shared, displayName: "unit", testMatch: ["<rootDir>/src/**/*.spec.ts"] },
     {
@@ -27,8 +30,6 @@ module.exports = {
       displayName: "integration",
       testMatch: ["<rootDir>/test/integration/**/*.int-spec.ts"],
       globalSetup: "<rootDir>/test/integration/global-setup.ts",
-      // Each test signs people in (password hashing): past Jest's 5 s default on a busy machine.
-      testTimeout: 30_000,
     },
     { ...shared, displayName: "e2e", testMatch: ["<rootDir>/test/e2e/**/*.e2e-spec.ts"] },
   ],

@@ -37,6 +37,9 @@ export class TaskRoleNumbersDto {
 
   @ApiProperty({ description: "Of them, its tasks: drafts, pictures and 3D models.", example: 100 })
   taskCredits: number;
+
+  @ApiProperty({ description: "Of them, drafting a store's site: the Web designer's draft and the Designer's pictures for it.", example: 0 })
+  siteCredits: number;
 }
 
 export class TeamTaskDto {

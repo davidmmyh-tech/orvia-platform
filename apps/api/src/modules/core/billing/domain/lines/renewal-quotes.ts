@@ -79,14 +79,15 @@ export class RenewalQuotes {
 
   /**
    * A first purchase: the plan and the slots asked for, each for the whole period at today's
-   * monthly price. `keep`: the workspaces to keep first when there is not room for all.
+   * monthly price. `keep`: the workspaces to keep first when there is not room for all. Locked
+   * workspaces are in the list too: a plan that starts brings back what it has room for.
    * A kind of line that cannot be included is charged nothing and says why in its offer.
    */
   async first(accountId: string, terms: RenewalTerms, ask: { workspaces: number; websites: number }, keep?: readonly string[]): Promise<FirstQuote> {
     const [setting, covered, workspaces] = await Promise.all([
       this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID }, select: { linePrices: true } }),
       this.entitlements.workspacesUnder(accountId, terms.limits),
-      this.prisma.workspace.findMany({ where: { accountId, lockedAt: null }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, name: true, createdAt: true } }),
+      this.prisma.workspace.findMany({ where: { accountId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, name: true, createdAt: true } }),
     ]);
     const prices = parseLinePrices(setting?.linePrices);
     const offers = LINE_FEATURES.map((feature) => {

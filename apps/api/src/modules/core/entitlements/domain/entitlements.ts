@@ -56,9 +56,22 @@ export const fromLimitValue = (value: LimitValueDto): Limit => (value.unlimited 
 
 /**
  * Answers what an account may add (trial-and-limits.md): a paying subscription's current period,
- * else the running trial, else what the last plan stated for people and workspaces, with staff
+ * else the running trial, else what the last plan stated for people and one workspace, with staff
  * overrides, add-ons and gifts in place. The one place limits are checked. Always enforced.
  */
+/** What the plan says about one workspace's website. */
+export interface WorkspaceWebsite {
+  accountId: string;
+  source: PlanSource;
+  locked: boolean;
+  /** Switched on by the owner: it uses one of the account's website places. */
+  on: boolean;
+  /** Given by staff: it uses none. */
+  given: boolean;
+  /** The workspace's store may be public. */
+  has: boolean;
+}
+
 @Injectable()
 export class Entitlements {
   constructor(
@@ -94,8 +107,9 @@ export class Entitlements {
     if (source === "subscription") for (const line of subscription?.lines ?? []) slots[line.feature] += 1;
     const addOns: Record<CountedFeature, number> = { users: 0, workspaces: slots.workspaces };
     for (const row of bought) if (row.feature === "users") addOns.users = row._sum.quantity ?? 0;
-    // With no plan, people and workspaces never expire (decided 2026-12-15): their limit stays what
-    // the last plan stated. Monthly credits and the plan's storage are gone, and their overrides wait.
+    // With no plan, people never expire (decided 2026-12-15): their limit stays what the last plan
+    // stated. One workspace stays in use (decided 2026-12-18). Monthly credits and the plan's
+    // storage are gone, and their overrides wait.
     const base = source === "subscription" ? parseLimits(subscription?.periods[0]?.limits) : source === "trial" ? parseLimits(trial?.limits) : withoutPlan(parseLimits(await this.lastStated(accountId, trial?.limits, db)));
     const replaced: Partial<Limits> = {};
     for (const row of overrides) {
@@ -155,6 +169,48 @@ export class Entitlements {
       this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "websites", reason: "website_not_paid", used }, "Refused: no website slot is free");
       throw websiteNotPaid();
     }
+  }
+
+  /**
+   * What the plan says about one workspace's website (sites/store.md): the one answer to "may this
+   * workspace's store be public". It has its website when it is switched on (within what the plan
+   * covers or a slot pays for) or staff gave it one, and only while the account pays for a plan
+   * and the workspace is not locked. Null for a workspace that is gone.
+   */
+  async website(workspaceId: string, db: Db = this.prisma): Promise<WorkspaceWebsite | null> {
+    const workspace = await db.workspace.findUnique({ where: { id: workspaceId }, select: { accountId: true, lockedAt: true, websiteOnAt: true, websiteGivenAt: true } });
+    if (!workspace) return null;
+    const { source } = await this.plan(workspace.accountId, db);
+    const locked = workspace.lockedAt !== null;
+    const on = workspace.websiteOnAt !== null;
+    const given = workspace.websiteGivenAt !== null;
+    return { accountId: workspace.accountId, source, locked, on, given, has: source === "subscription" && !locked && (on || given) };
+  }
+
+  /**
+   * Staff give one workspace a website beyond what its plan covers, or take it back, with a
+   * reason (audited). A given website uses no slot and is charged to no one; it counts only while
+   * the account pays for a plan. Nothing happens when it already is as asked.
+   */
+  async giveWebsite(accountId: string, workspaceId: string, given: boolean, reason: string, actorId: string): Promise<void> {
+    const changed = await this.prisma.$transaction(async (tx) => {
+      const workspace = await tx.workspace.findFirst({ where: { id: workspaceId, accountId }, select: { websiteGivenAt: true } });
+      if (!workspace) throw accountNotFound();
+      if ((workspace.websiteGivenAt !== null) === given) return false;
+      await tx.workspace.update({ where: { id: workspaceId }, data: { websiteGivenAt: given ? this.clock.now() : null } });
+      await this.audit.record(
+        {
+          actor: staffActor(actorId),
+          action: given ? AuditAction.workspaceWebsiteGiven : AuditAction.workspaceWebsiteRemoved,
+          target: { type: AuditTarget.workspace, id: workspaceId },
+          before: { given: !given },
+          after: { given, accountId, reason: reason.trim() },
+        },
+        tx,
+      );
+      return true;
+    });
+    if (changed) this.logger.info({ event: given ? EntitlementsEvent.websiteGiven : EntitlementsEvent.websiteRemoved, accountId, workspaceId, actorId }, given ? "Website given to a workspace" : "Given website removed from a workspace");
   }
 
   /** What one feature is limited to. */

@@ -11,8 +11,8 @@ import type { StorageCheck } from "@/generated/prisma/client";
 import { FilesEvent } from "./files.events";
 import { FILES_CLEANUP_QUEUE, MAX_DELETE_ATTEMPTS } from "./storage-cleanup";
 
-/** Where blobs with a row live: a workspace's files, and accounts' exports. Nothing else is looked at. */
-export const CHECKED_PREFIXES = ["workspaces/", "exports/"] as const;
+/** Where blobs with a row live: a workspace's files, accounts' exports, and the public copies of stores' pictures (sites/pictures.md). Nothing else is looked at. */
+export const CHECKED_PREFIXES = ["workspaces/", "exports/", "public/"] as const;
 /** A half-written blob older than this is a write that never finished. */
 export const UNFINISHED_AFTER_MS = 24 * 60 * 60 * 1000;
 /** A file this new may still be on its way to storage: not reported as missing. */
@@ -68,6 +68,8 @@ export class StorageChecks {
             .flat()
             .map((row) => row.storageKey),
         );
+        // A public copy is known by its store's row, which lists the keys made for it; a deleted store's copies have none.
+        for (const row of await this.prisma.storePublicPicture.findMany({ where: { keys: { hasSome: part } }, select: { keys: true } })) for (const key of row.keys) known.add(key);
         orphans.push(...part.filter((key) => !known.has(key)));
       }
       const held = !options.force && shouldHold(orphans.length, keys.length);

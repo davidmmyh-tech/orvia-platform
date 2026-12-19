@@ -85,8 +85,33 @@ export const envSchema = z
      * the only one customer routes accept (customer-accounts/README.md, isolation). https outside local.
      */
     DASHBOARD_URL: z.url().default("http://localhost:5173"),
-    /** Proxy hops in front of the API (Caddy = 1). 0 locally. */
+    /** Proxy hops in front of the API (1 on the server, behind the tunnel). 0 locally. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /**
+     * The domain every store's host ends with, without a scheme or a port (the sites app's
+     * STORES_DOMAIN): the API uses it only to tell the dashboard a store's address. Unset: no address is told.
+     */
+    STORES_DOMAIN: z.preprocess((value) => (value === "" ? undefined : value), z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)*$/).optional()),
+    /**
+     * Where the sites app serves previews: the fixed preview host of the stores domain, with its
+     * scheme and port (docs/features/sites/preview.md), for example http://preview.localhost:3001.
+     * Unset: no preview link is given (`preview_unavailable`).
+     */
+    STORES_PREVIEW_URL: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
+    /**
+     * The sites app's revalidate endpoint, called when a store is published, unpublished or
+     * changes its address (docs/features/sites/publishing.md), on the internal network
+     * (http://sites:3001/api/revalidate), with STOREFRONT_INTERNAL_KEY. Unset: those calls are
+     * skipped, and a change shows when the sites app's own time limits pass.
+     */
+    SITES_REVALIDATE_URL: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
+    /**
+     * The key the sites app sends with every call to /v1/storefront/* (docs/features/sites/request-path.md):
+     * the same value as its own STOREFRONT_INTERNAL_KEY. Unset: every storefront route is refused.
+     */
+    STOREFRONT_INTERNAL_KEY: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
+    /** The key before the last change, still accepted, so the two sides can be changed one after the other. Emptied once both use the new one. */
+    STOREFRONT_INTERNAL_KEY_PREVIOUS: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
     SWAGGER_ENABLED: z.stringbool().default(false),
     /** Opens first-time setup on a server (docs/features/first-time-setup.md). Not needed locally. */
     SETUP_TOKEN: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),

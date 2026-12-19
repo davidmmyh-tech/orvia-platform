@@ -7,7 +7,9 @@ import { DESIGN_ACTION, TASK_ACTION } from "./task-rules";
 
 describe("what kind of work an AI call was", () => {
   it("names the chat, the plan and a talk; every other action of the team is a task's", () => {
-    expect(WORK_KINDS).toEqual(["chat", "plan", "talk", "task"]);
+    expect(WORK_KINDS).toEqual(["chat", "plan", "talk", "task", "site"]);
+    // Drafting a store's site: the Web designer's draft and the Designer's pictures for it.
+    for (const action of ["site.fill", "site.pictures", "site.picture"]) expect(workKindOf(action)).toBe("site");
     for (const action of CHAT_ACTIONS) expect(workKindOf(action)).toBe("chat");
     expect(workKindOf(PLAN_ACTION)).toBe("plan");
     expect(workKindOf(TALK_ACTION)).toBe("talk");

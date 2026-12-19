@@ -88,3 +88,53 @@ export async function asJpeg(input: Buffer, quality: number): Promise<Buffer> {
     throw new UnreadableImage(error);
   }
 }
+
+/** One copy made for a public page: its bytes and the size it came out at. */
+export interface PublicCopy {
+  bytes: Buffer;
+  width: number;
+  height: number;
+}
+
+/** A picture at each of these widths, as WebP, never enlarged (docs/features/sites/pictures.md). Plain resizing: no model is asked. */
+export async function webpAtWidths(input: Buffer, widths: readonly number[]): Promise<Map<number, PublicCopy>> {
+  try {
+    const source = sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" }).rotate();
+    const copies = new Map<number, PublicCopy>();
+    for (const width of widths) {
+      const { data, info } = await source.clone().resize({ width, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+      copies.set(width, { bytes: data, width: info.width, height: info.height });
+    }
+    return copies;
+  } catch (error) {
+    throw new UnreadableImage(error);
+  }
+}
+
+/**
+ * A logo as a square PNG of `size`, whole and centred with room around it. `background`: the
+ * colour it sits on (a phone's home screen shows no transparency); null leaves it transparent,
+ * for a browser tab.
+ */
+export async function logoIcon(input: Buffer, size: number, background: string | null): Promise<Buffer> {
+  return onCanvas(input, size, size, 0.8, background, "png");
+}
+
+/** A logo as the picture shown with a shared link: whole and centred on the store's background, in that picture's shape. */
+export async function sharePicture(input: Buffer, width: number, height: number, background: string): Promise<Buffer> {
+  return onCanvas(input, width, height, 0.6, background, "jpeg");
+}
+
+async function onCanvas(input: Buffer, width: number, height: number, share: number, background: string | null, format: "png" | "jpeg"): Promise<Buffer> {
+  try {
+    const logo = await sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "error" })
+      .rotate()
+      .resize({ width: Math.round(width * share), height: Math.round(height * share), fit: "inside" })
+      .png()
+      .toBuffer();
+    const canvas = sharp({ create: { width, height, channels: 4, background: background ?? { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: logo, gravity: "centre" }]);
+    return await (format === "png" ? canvas.png({ compressionLevel: 9 }) : canvas.flatten({ background: background ?? "#ffffff" }).jpeg({ quality: 88, mozjpeg: true })).toBuffer();
+  } catch (error) {
+    throw new UnreadableImage(error);
+  }
+}

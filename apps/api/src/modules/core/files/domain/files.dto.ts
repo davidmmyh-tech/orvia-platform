@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from "class-validator";
 import { LogoSlot, PhotoLabel, WorkspaceFileKind } from "@/generated/prisma/enums";
-import { FILE_VARIANTS, type FileVariant, HIDDEN_KINDS, LOGO_SLOTS, PHOTO_LABELS, UPLOAD_KINDS, type UploadKind } from "./file-rules";
+import { FILE_DESCRIPTION_MAX, FILE_NAME_MAX, FILE_VARIANTS, type FileVariant, HIDDEN_KINDS, LOGO_SLOTS, PHOTO_LABELS, UPLOAD_KINDS, type UploadKind } from "./file-rules";
 
 export const FILES_PAGE_SIZE = 50;
 
@@ -30,15 +30,32 @@ export class UploadFileDto {
   productId?: string;
 }
 
-/** What can be changed on a stored photo. A field left out stays as it is; null clears it. */
+const given = (_: unknown, value: unknown) => value !== null && value !== undefined;
+const trimmed = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() || null : value);
+
+/** What can be changed on a stored file. A field left out stays as it is; null clears it. */
 export class UpdateFileDto {
-  @ApiPropertyOptional({ enum: PhotoLabel, enumName: "PhotoLabel", nullable: true })
-  @ValidateIf((_: unknown, value: unknown) => value !== null && value !== undefined)
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: FILE_NAME_MAX, description: "What people call it. Any listed file. Empty is null.", example: "Classic tote, front" })
+  @Transform(trimmed)
+  @ValidateIf(given)
+  @IsString()
+  @MaxLength(FILE_NAME_MAX)
+  name?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: FILE_DESCRIPTION_MAX, description: "What it shows, in the person's words. Any listed file. Empty is null.", example: "The tote on a white table, seen from the front." })
+  @Transform(trimmed)
+  @ValidateIf(given)
+  @IsString()
+  @MaxLength(FILE_DESCRIPTION_MAX)
+  description?: string | null;
+
+  @ApiPropertyOptional({ enum: PhotoLabel, enumName: "PhotoLabel", nullable: true, description: "A photo only: what it shows." })
+  @ValidateIf(given)
   @IsIn(PHOTO_LABELS)
   label?: PhotoLabel | null;
 
-  @ApiPropertyOptional({ type: String, format: "uuid", nullable: true })
-  @ValidateIf((_: unknown, value: unknown) => value !== null && value !== undefined)
+  @ApiPropertyOptional({ type: String, format: "uuid", nullable: true, description: "A photo only: the product of the brief it shows." })
+  @ValidateIf(given)
   @IsUUID()
   productId?: string | null;
 }
@@ -98,8 +115,11 @@ export class WorkspaceFileDto {
 
   @ApiProperty({ enum: WorkspaceFileKind, enumName: "WorkspaceFileKind" }) kind: WorkspaceFileKind;
 
-  @ApiProperty({ type: String, nullable: true, description: "The name it was uploaded with, for people to recognise it. Null for files the team made.", example: "classic-tote.jpg" })
+  @ApiProperty({ type: String, nullable: true, description: "What people call it: the name it was uploaded with until someone changes it (`files_update`). Null for files the team made that nobody named.", example: "classic-tote.jpg" })
   name: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "What it shows, in a person's words. Null: not said.", example: "The tote on a white table, seen from the front." })
+  description: string | null;
 
   @ApiProperty({ example: "image/jpeg" }) mimeType: string;
 

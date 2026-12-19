@@ -53,6 +53,10 @@ model User {
   plansApproved  CampaignPlan[]     @relation("PlanApprovedBy")
   filesUploaded  WorkspaceFile[]
   brandsUpdated  WorkspaceBrand[]
+  storeSettingsUpdated StoreTemplateSettings[]
+  storeSiteFills       StoreSiteFill[]
+  productsCreated      Product[]
+  stockMovements       StockMovement[]
   exportsAsked   AccountExport[]
 
   @@map("users")
@@ -74,6 +78,7 @@ model Account {
 
   members        AccountMember[]
   workspaces     Workspace[]
+  slugHolds      StoreSlugHold[]
   invites        Invite[]
   exports        AccountExport[]
   suspensions    AccountSuspension[]
@@ -120,6 +125,9 @@ model Workspace {
   lockedAt             DateTime? @map("locked_at")
   /// Its website is switched on: it uses one of the account's website slots.
   websiteOnAt          DateTime? @map("website_on_at")
+  /// Staff gave this workspace a website, beyond what the plan covers or a slot pays for
+  /// (sites/store.md). It uses no slot, and counts only while the account has a paying plan.
+  websiteGivenAt       DateTime? @map("website_given_at")
   /// The owner's renewal list: false means this workspace is let go at the next renewal.
   keepAtRenewal        Boolean   @default(true) @map("keep_at_renewal")
   /// The same for its website.
@@ -133,6 +141,7 @@ model Workspace {
   aiCalls        AiCall[]
   outputFeedback OutputFeedback[]
   brief          WorkspaceBrief?
+  store          Store?
   campaignPlans  CampaignPlan[]
   campaignTasks  CampaignTask[]
   taskDrafts     TaskDraft[]

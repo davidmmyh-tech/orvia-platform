@@ -7,6 +7,7 @@ import { AccountsEvent, lastWorkspace } from "@/modules/core/accounts/accounts.m
 import type { MeWorkspaceDto } from "@/modules/core/auth/auth.module";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
+import { Stores } from "@/modules/core/sites/sites.module";
 
 /**
  * Adding, renaming and deleting an account's workspaces (members-and-workspaces.md). Who may call
@@ -19,6 +20,7 @@ export class WorkspacesService {
     private readonly audit: AuditLog,
     private readonly entitlements: Entitlements,
     private readonly notifications: Notifications,
+    private readonly stores: Stores,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -62,6 +64,8 @@ export class WorkspacesService {
       const access = await tx.workspaceAccess.findMany({ where: { workspaceId }, select: { member: { select: { id: true, user: { select: { name: true, email: true, locale: true } } } } } });
       const onlyThis = await tx.invite.findMany({ where: { accountId, workspaces: { every: { workspaceId } } }, select: { id: true } });
       await tx.invite.deleteMany({ where: { id: { in: onlyThis.map((i) => i.id) } } });
+      // Its store goes with it; the store's address stays held for a while (sites/publishing.md).
+      await this.stores.holdAddressOfDeleted(tx, workspaceId, accountId);
       // Access rows and invite links to it go with it (ON DELETE CASCADE).
       await tx.workspace.delete({ where: { id: workspaceId } });
       await this.audit.record({ actor: userActor(userId), action: AuditAction.workspaceDeleted, target: { type: AuditTarget.workspace, id: workspaceId }, before: { accountId, invitesRemoved: onlyThis.length } }, tx);

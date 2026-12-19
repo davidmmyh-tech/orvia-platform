@@ -1,0 +1,199 @@
+/// A workspace's store (docs/features/sites/README.md). Every workspace has one; it has no
+/// address until it is set up (slug, country, languages), and keeps that address while it exists.
+model Store {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @unique @map("workspace_id") @db.Uuid
+  /// The first label of its host on the stores domain: lowercase letters, digits and single
+  /// hyphens. Null until the store is set up.
+  slug        String?  @unique
+  /// Where it sells from (ISO 3166-1 alpha-2). Null until set up.
+  country     String?  @db.Char(2)
+  /// The languages its pages exist in: `en`, `ar` or both. Empty until set up.
+  languages   String[]
+  /// The language a visitor gets first; one of `languages`. Null until set up.
+  defaultLanguage String? @map("default_language")
+  /// When its address, country and languages were first saved.
+  setUpAt     DateTime? @map("set_up_at")
+  /// Set by publishing, cleared by unpublishing. What a visitor sees also depends on the
+  /// workspace and its website (the store's state is computed, never stored).
+  publishedAt DateTime? @map("published_at")
+  /// Set by staff, with the reason in the audit trail.
+  suspendedAt DateTime? @map("suspended_at")
+  /// The token in the store's preview link (docs/features/sites/preview.md). Whoever holds it can look at the draft; null until the link is first asked for, replaced when it is reset.
+  previewToken String?  @unique @map("preview_token")
+  /// What its site has whatever its template: the announcement line, social links and policies
+  /// (`siteSchema` of `@orvia/templates`). Null until something is written.
+  siteContent Json?    @map("site_content")
+  /// The template its pages are drawn with: a key of `@orvia/templates`.
+  templateKey String   @default("essential") @map("template_key")
+  /// The one currency its prices are in (ISO 4217). Null until chosen; fixed once a product has a price.
+  currency    String?  @db.Char(3)
+  /// At or under this many, a variant's stock is "low" in the dashboard. Null: nothing is.
+  lowStock    Int?     @map("low_stock")
+  /// In a store with two languages: whether a product needs its title in both before it is ready, or in one.
+  productTextInAll Boolean @default(false) @map("product_text_in_all")
+  createdAt   DateTime @map("created_at")
+  updatedAt   DateTime @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  slugHolds StoreSlugHold[]
+  templateSettings StoreTemplateSettings[]
+  siteFills StoreSiteFill[]
+  publicPictures StorePublicPicture[]
+  products  Product[]
+  categories Category[]
+  specDefinitions SpecDefinition[]
+  reports   StoreReport[]
+
+  @@map("stores")
+}
+
+/// One template's settings as a store saved them (plan 10, "The template model"): each template's
+/// shape is its own, so they are kept whole, as JSON checked by that template's schema on save.
+/// A row per template the store has ever edited, so going back to a template finds its settings.
+/// No row: the template's defaults.
+model StoreTemplateSettings {
+  id          String   @id @default(uuid()) @db.Uuid
+  storeId     String   @map("store_id") @db.Uuid
+  templateKey String   @map("template_key")
+  /// The version of the template's schema these were saved with; older ones are brought forward when read.
+  version     Int
+  settings    Json
+  updatedAt   DateTime @map("updated_at")
+  /// Null once the person is deleted.
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  store     Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([storeId, templateKey])
+  @@map("store_template_settings")
+}
+
+/// One run of the fill action on a store's site (docs/features/sites/fill.md): who asked, how it
+/// ended and what it took. What it wrote is in the site's settings, never here. At most one per
+/// store is `queued` or `working` (a partial unique index in its migration).
+model StoreSiteFill {
+  id          String    @id @default(uuid()) @db.Uuid
+  storeId     String    @map("store_id") @db.Uuid
+  templateKey String    @map("template_key")
+  version     Int
+  /// The one group of settings it writes; null: every group.
+  groupKey    String?   @map("group_key")
+  /// What the person asked for in their own words, if anything.
+  note        String?
+  /// queued, working, done or failed.
+  status      String
+  /// Why it failed: a key (`credits_exhausted`, `failed`…). Null otherwise.
+  error       String?
+  /// How many settings it wrote.
+  filled      Int       @default(0)
+  credits     Int       @default(0)
+  /// Whether the Designer was asked for pictures too.
+  withPictures  Boolean @default(false) @map("with_pictures")
+  /// The places a picture was asked for, and how many were made.
+  picturesAsked Int     @default(0) @map("pictures_asked")
+  pictures      Int     @default(0)
+  /// Why fewer pictures were made than asked for: a key. Null otherwise.
+  pictureError  String? @map("picture_error")
+  /// On a public store: `open` until the person decides, then `applied` or `discarded`. Null: the run wrote the site itself.
+  proposal      String?
+  /// An open proposal's changes, by setting. Cleared when it is decided.
+  changes       Json?
+  decidedAt     DateTime? @map("decided_at")
+  /// Null once the person is deleted.
+  requestedById String? @map("requested_by_id") @db.Uuid
+  createdAt   DateTime  @map("created_at")
+  startedAt   DateTime? @map("started_at")
+  finishedAt  DateTime? @map("finished_at")
+
+  store       Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  requestedBy User? @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+  @@map("store_site_fills")
+}
+
+/// A slug a store gave up by taking another: no other account may take it until `heldUntil`,
+/// so a link to the old address cannot be picked up by someone else.
+model StoreSlugHold {
+  id         String   @id @default(uuid()) @db.Uuid
+  slug       String   @unique
+  /// The account that held it; it may take it back at any time. Null once that account is deleted.
+  accountId  String?  @map("account_id") @db.Uuid
+  /// The store that gave it up: a visitor on this address is sent to that store's new one. Null once the store is gone.
+  storeId    String?  @map("store_id") @db.Uuid
+  releasedAt DateTime @map("released_at")
+  heldUntil  DateTime @map("held_until")
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  store   Store?   @relation(fields: [storeId], references: [id], onDelete: SetNull)
+
+  @@index([heldUntil])
+  @@index([storeId])
+  @@map("store_slug_holds")
+}
+
+enum StoreReportReason {
+  scam
+  illegal_products
+  counterfeit
+  offensive
+  other
+
+  @@map("store_report_reason")
+}
+
+/// A visitor's report about a store (docs/features/sites/abuse-controls.md). Open until staff
+/// close it; the reporter's address is cleared 90 days after that.
+model StoreReport {
+  id           String            @id @default(uuid()) @db.Uuid
+  storeId      String            @map("store_id") @db.Uuid
+  reason       StoreReportReason
+  /// The visitor's own words; may be empty.
+  note         String
+  /// Where staff may write back, if the visitor gave one.
+  contactEmail String?           @map("contact_email")
+  createdAt    DateTime          @map("created_at")
+  closedAt     DateTime?         @map("closed_at")
+  closedById   String?           @map("closed_by_id") @db.Uuid
+
+  store    Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  closedBy StaffUser? @relation("StoreReportClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@index([closedAt, createdAt])
+  @@index([storeId])
+  @@map("store_reports")
+}
+
+/// An address staff took back from a store, for imitating a known brand: no store can take it
+/// again. The reason and who did it are in the audit trail.
+model BlockedSlug {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique
+  blockedAt DateTime @map("blocked_at")
+
+  @@map("blocked_slugs")
+}
+
+/// The public copies of one picture a public store's pages show (docs/features/sites/pictures.md):
+/// set sizes made by the worker, kept under the storage's public folder and served with no access
+/// check. The file itself stays private. No row: the page shows the picture through the API.
+model StorePublicPicture {
+  storeId String   @map("store_id") @db.Uuid
+  /// The workspace's file the copies were made from. Not a relation: a deleted file's copies are removed by the next sync.
+  fileId  String   @map("file_id") @db.Uuid
+  /// The recipe the copies were made by, and for a logo the background they sit on: part of their address, so a change makes new addresses.
+  version String
+  /// The copies that exist: `640.webp`, `icon-180.png`, `share.jpg`.
+  names   String[]
+  /// Each copy's key in storage, for the nightly check and for removing them.
+  keys    String[]
+  madeAt  DateTime @map("made_at")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@id([storeId, fileId])
+  @@index([keys], type: Gin)
+  @@map("store_public_pictures")
+}

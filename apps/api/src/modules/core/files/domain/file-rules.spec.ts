@@ -73,6 +73,9 @@ describe("file rules", () => {
     expect(downloadName("tote bag.JPG", "id-1", "image/webp")).toBe("tote bag.webp");
     expect(downloadName(null, "id-1", "image/png")).toBe("id-1.png");
     expect(downloadName(".png", "id-1", "image/png")).toBe("id-1.png");
+    // A name a person typed keeps its dots: only an extension is taken off.
+    expect(downloadName("Spring 2.5 offer", "id-1", "image/png")).toBe("Spring 2.5 offer.png");
+    expect(downloadName("Summer tote", "id-1", "image/jpeg")).toBe("Summer tote.jpg");
   });
 
   it("sizes a thumbnail by its longest side, never larger than the picture", () => {

@@ -92,12 +92,16 @@ export function parseLimits(value: unknown): Limits {
   ) as Limits;
 }
 
+/** How many workspaces an account with no plan keeps in use (owner, 2026-12-18); the others are locked until a plan returns. */
+export const NO_PLAN_WORKSPACES = 1;
+
 /**
- * The limits of an account whose plan ended (trial-and-limits.md, With no plan, decided 2026-12-15):
- * people and workspaces stay as the last plan stated them; what a plan gives month by month
- * (AI credits, storage) is gone. The base storage every account has is added after.
+ * The limits of an account whose plan ended (trial-and-limits.md, With no plan): people stay as the
+ * last plan stated them (decided 2026-12-15); one workspace stays in use (decided 2026-12-18);
+ * what a plan gives month by month (AI credits, storage) is gone. The base storage every account
+ * has is added after.
  */
-export const withoutPlan = (stated: Limits): Limits => ({ ...stated, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
+export const withoutPlan = (stated: Limits): Limits => ({ ...stated, workspaces: { unlimited: false, max: NO_PLAN_WORKSPACES }, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
 
 /** One stored override, or null when it does not parse. */
 export function parseLimit(value: unknown): Limit | null {

@@ -109,14 +109,18 @@ export class FilesController {
 
   @Patch(":fileId")
   @WorkspaceAccess("admin")
-  @ApiOperation({ operationId: "files_update", summary: "Change a photo's label or product", description: "What a photo shows, and the product of the brief it is linked to. A field left out stays; null clears it. Photos only." })
+  @ApiOperation({
+    operationId: "files_update",
+    summary: "Change a file's name, description, label or product",
+    description: "Any listed file: what it is called and a description of what it shows. A photo also: its label, and the product of the brief it is linked to. A field left out stays; null clears it. The name also names the download.",
+  })
   @ApiDataResponse(WorkspaceFileDto)
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: not a photo (`only_for_photos`), or a `productId` that is not a product of this workspace (`not_found`)." })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: a name or description too long, a name with nothing left once cleaned (`isNotEmpty`), a `label` or `productId` on a file that is not a photo (`only_for_photos`), or a `productId` that is not a product of this workspace (`not_found`)." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
   async update(@CurrentMember() caller: Membership, @Param("fileId", ParseUUIDPipe) fileId: string, @Body() body: UpdateFileDto): Promise<WorkspaceFileDto> {
     await this.files.assertOpen();
-    return this.files.updatePhoto(caller.workspaceId!, fileId, { label: body.label, productId: body.productId });
+    return this.files.update(caller.workspaceId!, fileId, { name: body.name, description: body.description, label: body.label, productId: body.productId });
   }
 
   @Post(":fileId/keep")

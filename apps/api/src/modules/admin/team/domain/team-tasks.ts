@@ -75,6 +75,7 @@ export class TeamTasks {
         planCredits: credits.plan,
         talkCredits: credits.talk,
         taskCredits: credits.task,
+        siteCredits: credits.site,
       };
     });
   }

@@ -309,7 +309,8 @@ export class Subscriptions {
     if (!first && (slots.renewed || slots.ended)) this.logger.info({ event: LinesEvent.renewed, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, ...slots }, "Slots renewed with the plan");
     // Whatever the period does not make room for is locked or switched off; nothing is deleted. A
     // first purchase too: a trial may have held more workspaces than the plan and its slots cover.
-    await this.uses.settle(sub.accountId, { newPeriod: true });
+    // A plan that starts also brings back what was locked while there was none, up to its room.
+    await this.uses.settle(sub.accountId, { newPeriod: true, restore: first });
     const fields = { accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, slot: payment.slot, simulated: payment.simulated };
     if (first) {
       this.logger.info({ event: SubscriptionsEvent.activated, ...fields }, "Subscription active");
@@ -374,6 +375,8 @@ export class Subscriptions {
   private async end(sub: { id: string; status: SubscriptionStatus; accountId: string; packageId: string }, transition: Transition, reason: SubscriptionEndReason, email = reason !== "payment_failed"): Promise<void> {
     await this.prisma.$transaction((tx) => this.move(tx, sub, transition, { canceledAt: this.clock.now(), endReason: reason, nextRetryAt: null, cancelAtPeriodEnd: false, scheduledPackageId: null, scheduledPeriod: null }));
     this.logger.info({ event: SubscriptionsEvent.canceled, accountId: sub.accountId, subscriptionId: sub.id, reason }, "Subscription canceled");
+    // With no plan one workspace stays in use; the others are locked until a plan returns.
+    await this.uses.settle(sub.accountId);
     if (!email) return;
     const name = await this.packageName(sub.packageId);
     await this.mail.toOwner(sub.accountId, `subscription-canceled-${sub.id}`, (owner) => ({
@@ -427,7 +430,10 @@ export class Subscriptions {
     }
 
     const notices = await this.sendNotices(now);
-    this.logger.info({ event: SubscriptionsEvent.renewalsRan, due: due.length, ...summary, expired: stale.length, notices }, "Renewal job ran");
+    // Trials end by the clock: accounts left with no plan keep one workspace in use.
+    const noPlan = await this.uses.settleWithoutPlan();
+    summary.errors += noPlan.errors;
+    this.logger.info({ event: SubscriptionsEvent.renewalsRan, due: due.length, ...summary, expired: stale.length, notices, lockedWithoutPlan: noPlan.locked }, "Renewal job ran");
     await this.counters.markRun("renewals_ran");
     return summary;
   }

@@ -10,13 +10,13 @@ import { POSTS_NOTE } from "./post-rules";
 import { SHOTS_NOTE } from "./product-rules";
 
 /** In the order they are shown. */
-export const ROLE_IDS = ["strategist", "copywriter", "social", "designer", "product"] as const;
+export const ROLE_IDS = ["strategist", "copywriter", "social", "designer", "product", "web"] as const;
 export type RoleId = (typeof ROLE_IDS)[number];
 
 export const isRoleId = (value: string): value is RoleId => (ROLE_IDS as readonly string[]).includes(value);
 
-/** What a role's task ends as: a task list, a text draft, or a picture or 3D model. */
-export type RoleOutput = "plan" | "text" | "media";
+/** What a role's work ends as: a task list, a text draft, a picture or 3D model, or a store's site. */
+export type RoleOutput = "plan" | "text" | "media" | "site";
 
 /**
  * What a role can do (docs/features/team-roles.md, The registry). Code asks for an ability, never
@@ -25,8 +25,9 @@ export type RoleOutput = "plan" | "text" | "media";
  * - `plan_tasks`: a plan may give it tasks.
  * - `direct_work`: a person asks it for work from its own page, outside any plan.
  * - `talk`: it can be talked to alone.
+ * - `draft_site`: it drafts the store's site, asked from the site's editor (docs/features/sites/fill.md).
  */
-export const ROLE_ABILITIES = ["lead_chat", "plan_tasks", "direct_work", "talk"] as const;
+export const ROLE_ABILITIES = ["lead_chat", "plan_tasks", "direct_work", "talk", "draft_site"] as const;
 export type RoleAbility = (typeof ROLE_ABILITIES)[number];
 
 /** The team a role belongs to. A role for another use case gets a team of its own. */
@@ -63,6 +64,8 @@ export const ROLES: Record<RoleId, Role> = {
   designer: role("designer", ["plan_tasks", "talk"], "media", 2_000, "You are the Designer of this business's marketing team. You make the pictures a task asks for, by describing each one for an image model.\n" + PICTURE_NOTE),
   // Asked directly, from a photo of the product (decided 2026-12-15): product shots, written here; a 3D model is made from the photo alone.
   product: role("product", ["direct_work", "talk"], "media", 1_200, "You are the Product designer of this business's marketing team. You make product shots: pictures of one product, from a photo of it, in the setting the task asks for.\n" + SHOTS_NOTE),
+  // Asked from the site's editor (decided 2026-12-19): it drafts the store's site, and the Designer makes its pictures beside it. How it answers is the fill action's (core/sites, site-fill-rules.ts).
+  web: role("web", ["draft_site", "talk"], "site", 8_000, "You are the Web designer of this business's marketing team. You draft the business's online store from its brief: the words on each page, which sections of the home page are shown, and how each is laid out. You do not make pictures: the Designer does, and you are told where one will be."),
 };
 
 export const can = (id: RoleId, ability: RoleAbility): boolean => ROLES[id].abilities.includes(ability);

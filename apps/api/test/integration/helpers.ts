@@ -46,16 +46,19 @@ export async function createTestApp() {
 
   const prisma = app.get(PrismaService);
   const redis = app.get<Redis>(REDIS);
+  /** Every table of the schema, read once: a new table needs no list to be added to. */
+  let tables: string[] | undefined;
   return {
     app,
     clock,
     prisma,
     http: () => request(app.getHttpServer()),
-    /** Each test owns its data: empty tables and Redis (sessions, rate limits). */
+    /** Each test owns its data: every table emptied, and Redis (sessions, rate limits). */
     reset: async () => {
-      await prisma.$executeRawUnsafe(
-        "TRUNCATE TABLE staff_users, content_entries, content_versions, landing_refreshes, feature_flags, audit_events, users, accounts, account_members, workspaces, workspace_access, pending_signups, user_tokens, invites, invite_workspaces, account_deletions, account_suspensions, account_recovery_requests, email_suppressions, packages, package_versions, package_prices, vat_notes, pricing_texts, subscriptions, subscription_periods, subscription_lines, payment_lines, payments, saved_cards, payment_events, refund_requests, receipt_counters, trial_settings, account_trials, trial_claims, account_limit_overrides, add_on_settings, account_add_ons, credit_balances, credit_entries, ai_settings, chat_conversations, chat_messages, chat_message_files, campaigns, campaign_plans, campaign_tasks, task_drafts, task_draft_pictures, role_chats, role_chat_messages, posts, social_accounts, retention_runs, ai_daily_spend, ai_account_balances, ai_model_rates, ai_media_models, account_gifts, account_gift_views, ai_calls, output_feedback, staff_alerts, workspace_briefs, brief_products, workspace_files, storage_deletions, workspace_brands, brand_colors, account_exports, storage_checks, storage_settings CASCADE",
-      );
+      // TRUNCATE, not DELETE: it leaves each table as new, so rows read back in the order they were
+      // written. Deleting is faster, and tests that sort by a time the still clock gives twice then fail.
+      tables ??= (await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`).map((row) => row.tablename);
+      await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${tables.map((table) => `"${table}"`).join(", ")}`);
       await redis.flushdb();
     },
     /** Emails queued for the worker, oldest first. The worker does not run in these tests. */

@@ -46,6 +46,7 @@ export const LinesEvent = {
   renewalListChanged: "renewal_list.changed",
   workspaceLocked: "workspace.locked",
   workspaceUnlocked: "workspace.unlocked",
+  settleFailed: "workspace.settle_failed",
   websiteOn: "workspace.website_on",
   websiteOff: "workspace.website_off",
 } as const;

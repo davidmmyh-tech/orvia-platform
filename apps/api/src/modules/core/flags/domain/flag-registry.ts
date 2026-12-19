@@ -18,6 +18,8 @@ export const FLAG_KEYS = [
   "add_ons",
   /** A workspace's website (docs/features/billing/renewing-lines.md). Off: no website slot is sold and no website is switched on; the dashboard hides the line. Slots already paid keep counting and renewing. */
   "sites",
+  /** Stores in public (docs/features/sites/publishing.md). Off: no store can be published and every published store answers "unavailable" (the kill switch); building, previews and the dashboard go on. */
+  "storefront",
   /** The workspace chat (docs/features/ai-and-chat.md). Off: no new replies (the kill switch); conversations stay readable. */
   "ai_chat",
   /** Rating and reporting outputs (docs/features/output-feedback.md). Off: no new feedback; what was given stays for staff. */

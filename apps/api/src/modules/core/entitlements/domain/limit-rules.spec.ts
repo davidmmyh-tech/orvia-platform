@@ -64,9 +64,9 @@ describe("limit rules", () => {
     expect(withAddOns({ ...base, storageMb: { unlimited: true } }, { storageMb: 500 }).storageMb).toEqual({ unlimited: true });
   });
 
-  it("with no plan people and workspaces stay as stated; credits and storage go, even unlimited ones", () => {
+  it("with no plan people stay as stated and one workspace stays; credits and storage go, even unlimited ones", () => {
     const stated = parseLimits({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: true }, storageMb: { unlimited: false, max: 1024 } });
-    expect(withoutPlan(stated)).toEqual({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
+    expect(withoutPlan(stated)).toEqual({ users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 1 }, aiCredits: { unlimited: false, max: 0 }, storageMb: { unlimited: false, max: 0 } });
     expect(withoutPlan(parseLimits(null)).users).toEqual({ unlimited: false, max: 0 });
   });
 

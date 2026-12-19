@@ -1,0 +1,355 @@
+import { Injectable } from "@nestjs/common";
+import { missingPolicies, readSiteContent } from "@orvia/templates";
+import { isUUID } from "class-validator";
+import { PinoLogger } from "nestjs-pino";
+import { Prisma } from "@/generated/prisma/client";
+import { AppConfig } from "@/config/app-config";
+import { StoreBriefLink } from "./store-brief-link";
+import { StorePictureRequests } from "./store-picture-requests";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Entitlements, type WorkspaceWebsite } from "@/modules/core/entitlements/entitlements.module";
+import { FeatureFlags } from "@/modules/core/flags/flags.module";
+import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
+import { defaultLanguageRefused, previewUnavailable, publishRefused, sitesClosed, slugRefused, slugTaken, storeNotFound, storeNotSetUp } from "./errors";
+import { SitesCache } from "./sites-cache";
+import { isPreviewToken, newPreviewToken, previewUrl } from "./preview-rules";
+import { type AccountWebsitesDto, type PreviewLinkDto, type SaveStoreDto, type SlugCheckDto, STORE_LANGUAGES, type StoreDto, type StoreLanguage, type StoreLookupDto } from "./sites.dto";
+import { SitesEvent } from "./sites.events";
+import { isSlug, SLUG_HOLD_DAYS, slugProblem, storeUrl, suggestSlug } from "./slug-rules";
+import { scopeOf, type StoreScope } from "./store-scope";
+import { publishRefusal, type StoreState, storeState } from "./store-state-rules";
+
+export interface StoreRef {
+  id: string;
+  slug: string;
+  language: StoreLanguage;
+  languages: StoreLanguage[];
+}
+
+/** A store that is set up always has one; English stands in for a row from before that was required. */
+const languageOf = (value: string | null): StoreLanguage => (value === "ar" ? "ar" : "en");
+/** The languages a store answers in: what it chose, its default among them whatever a row says. */
+const languagesOf = (store: { languages: string[]; defaultLanguage: string | null }): StoreLanguage[] => {
+  const main = languageOf(store.defaultLanguage);
+  return [main, ...STORE_LANGUAGES.filter((language) => language !== main && store.languages.includes(language))];
+};
+/** Whether the four policies are written in the store's default language: what publishing asks for last. */
+const policiesWritten = (store: { siteContent: unknown; defaultLanguage: string | null }): boolean => missingPolicies(readSiteContent(store.siteContent), languageOf(store.defaultLanguage)).length === 0;
+
+type Db = PrismaService | Prisma.TransactionClient;
+type StoreRow = { id: string; slug: string | null; country: string | null; languages: string[]; defaultLanguage: string | null; setUpAt: Date | null; publishedAt: Date | null; suspendedAt: Date | null; siteContent: unknown };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STORE_FIELDS = { id: true, slug: true, country: true, languages: true, defaultLanguage: true, setUpAt: true, publishedAt: true, suspendedAt: true, siteContent: true } as const;
+
+/**
+ * Stores (docs/features/sites/store.md): every workspace has one. Here are its facts and its
+ * address, the state the plan puts it in, and the scope a storefront request acts for.
+ */
+@Injectable()
+export class Stores {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: Entitlements,
+    private readonly flags: FeatureFlags,
+    private readonly config: AppConfig,
+    private readonly audit: AuditLog,
+    private readonly cache: SitesCache,
+    private readonly briefLink: StoreBriefLink,
+    private readonly pictureRequests: StorePictureRequests,
+    private readonly clock: Clock,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(Stores.name);
+  }
+
+  /** The kill switch for the website area: off, its routes answer `sites_closed`. Stores stay as they are. */
+  async assertOpen(): Promise<void> {
+    if (!(await this.flags.isEnabled("sites"))) throw sitesClosed();
+  }
+
+  // ---- The request path ----
+
+  /**
+   * What a host leads to (sites/publishing.md), or null when it leads nowhere: a slug no store
+   * has, a draft's, a suspended store's, or an address given up by a store that is not public.
+   * The state is worked out here each time, so the sites app only has to ask again to know.
+   */
+  async bySlug(slug: string): Promise<StoreLookupDto | null> {
+    if (!isSlug(slug)) return null;
+    const store = await this.prisma.store.findFirst({ where: { slug, publishedAt: { not: null } }, select: { id: true, workspaceId: true, suspendedAt: true, languages: true, defaultLanguage: true } });
+    if (store) {
+      const state = await this.publicState(store);
+      if (state === "published") return { kind: "store", id: store.id, movedTo: null, language: languageOf(store.defaultLanguage), languages: languagesOf(store) };
+      return state === "unavailable" ? { kind: "unavailable", id: store.id, movedTo: null, language: null, languages: [] } : null;
+    }
+    // An address a store gave up: its visitors follow the store, while the hold lasts.
+    const hold = await this.prisma.storeSlugHold.findFirst({
+      where: { slug, heldUntil: { gt: this.clock.now() }, store: { publishedAt: { not: null }, slug: { not: null } } },
+      select: { store: { select: { id: true, slug: true, workspaceId: true, suspendedAt: true } } },
+    });
+    if (!hold?.store?.slug || (await this.publicState(hold.store)) !== "published") return null;
+    return { kind: "moved", id: null, movedTo: hold.store.slug, language: null, languages: [] };
+  }
+
+  /** The state of a store that was published, as a visitor meets it. */
+  private async publicState(store: { workspaceId: string; suspendedAt: Date | null }): Promise<StoreState> {
+    const [website, open] = await Promise.all([this.entitlements.website(store.workspaceId), this.flags.isEnabled("storefront")]);
+    if (!website) return "draft";
+    return storeState({ setUp: true, published: true, suspended: store.suspendedAt !== null }, website, open);
+  }
+
+  /** The scope of a store that exists, or null: the only way a request gets one. */
+  async scope(storeId: string | undefined): Promise<StoreScope | null> {
+    if (!storeId || !isUUID(storeId)) return null;
+    const found = await this.prisma.store.findUnique({ where: { id: storeId }, select: { id: true } });
+    return found ? scopeOf(found.id) : null;
+  }
+
+  /** The request's own store. */
+  async current(scope: StoreScope): Promise<StoreRef> {
+    const found = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { id: true, slug: true, defaultLanguage: true, languages: true } });
+    if (!found.slug) throw storeNotFound();
+    return { id: found.id, slug: found.slug, language: languageOf(found.defaultLanguage), languages: languagesOf(found) };
+  }
+
+  /** The store a preview link leads to, or null: any store, published or not. A text that is not a token asks nothing. */
+  async byPreviewToken(token: string): Promise<StoreRef | null> {
+    if (!isPreviewToken(token)) return null;
+    const found = await this.prisma.store.findUnique({ where: { previewToken: token }, select: { id: true, slug: true, defaultLanguage: true, languages: true, suspendedAt: true } });
+    // A suspended store is shown to nobody, its preview included (sites/abuse-controls.md).
+    return found?.slug && !found.suspendedAt ? { id: found.id, slug: found.slug, language: languageOf(found.defaultLanguage), languages: languagesOf(found) } : null;
+  }
+
+  // ---- The dashboard ----
+
+  /** The workspace's store with its state. The row is made at the first look: every workspace has a store, old ones included. */
+  async forWorkspace(workspaceId: string): Promise<Omit<StoreDto, "canEdit">> {
+    const website = await this.entitlements.website(workspaceId);
+    if (!website) throw storeNotFound();
+    const now = this.clock.now();
+    const store = await this.prisma.store.upsert({ where: { workspaceId }, create: { workspaceId, languages: [], createdAt: now, updatedAt: now }, update: {}, select: STORE_FIELDS });
+    return this.view(store, website, await this.flags.isEnabled("storefront"), store.setUpAt ? null : await this.suggestion(workspaceId, website.accountId));
+  }
+
+  /**
+   * Saves the store's address, country and languages: the set-up the first time, a change after.
+   * The address is the store's for as long as it exists. One it gives up by taking another stays
+   * out of other accounts' reach for `SLUG_HOLD_DAYS`; this account can take it back.
+   */
+  async save(workspaceId: string, input: SaveStoreDto, actorId: string): Promise<Omit<StoreDto, "canEdit">> {
+    const problem = slugProblem(input.slug);
+    if (problem) throw slugRefused(problem);
+    if (!input.languages.includes(input.defaultLanguage)) throw defaultLanguageRefused();
+    // An address staff took back is nobody's to take (sites/abuse-controls.md).
+    if (await this.blocked(input.slug)) throw slugRefused("reserved");
+    await this.forWorkspace(workspaceId);
+    const now = this.clock.now();
+    const website = (await this.entitlements.website(workspaceId))!;
+    const result = await this.prisma
+      .$transaction(async (tx) => {
+        const before = await tx.store.findUniqueOrThrow({ where: { workspaceId }, select: { id: true, slug: true, setUpAt: true, languages: true, defaultLanguage: true, publishedAt: true } });
+        if (before.slug !== input.slug) {
+          if (!(await this.free(tx, input.slug, website.accountId, before.id))) throw slugTaken();
+          await tx.storeSlugHold.deleteMany({ where: { slug: input.slug } });
+          if (before.slug) {
+            const hold = { accountId: website.accountId, storeId: before.id, releasedAt: now, heldUntil: new Date(now.getTime() + SLUG_HOLD_DAYS * DAY_MS) };
+            await tx.storeSlugHold.upsert({ where: { slug: before.slug }, create: { slug: before.slug, ...hold }, update: hold });
+          }
+        }
+        await tx.store.update({
+          where: { id: before.id },
+          data: { slug: input.slug, country: input.country.toUpperCase(), languages: input.languages, defaultLanguage: input.defaultLanguage, setUpAt: before.setUpAt ?? now, updatedAt: now },
+        });
+        // Which language is at the root, and which exist: every address of the store may now lead elsewhere.
+        const languagesChanged = before.setUpAt !== null && (before.defaultLanguage !== input.defaultLanguage || [...before.languages].sort().join() !== [...input.languages].sort().join());
+        return { storeId: before.id, first: before.setUpAt === null, slugChanged: before.slug !== null && before.slug !== input.slug, oldSlug: before.slug, languagesChanged, published: before.publishedAt !== null };
+      })
+      .catch((error: unknown) => {
+        // Two stores asking for one address at the same moment: the database lets one through.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw slugTaken();
+        throw error;
+      });
+    const fields = { accountId: website.accountId, workspaceId, storeId: result.storeId, actorId, slug: input.slug };
+    if (result.first) this.logger.info({ event: SitesEvent.setUp, ...fields }, "Store set up");
+    else this.logger.info({ event: result.slugChanged ? SitesEvent.slugChanged : SitesEvent.saved, ...fields }, result.slugChanged ? "Store address changed" : "Store saved");
+    // Both addresses change what they lead to: the old one now sends its visitors on.
+    if (result.slugChanged) await this.cache.clear(result.storeId, [result.oldSlug, input.slug]);
+    // The brief's link, while it is still the store's old address, follows it.
+    if (result.slugChanged && result.published) await this.briefLink.moved(workspaceId, result.oldSlug, input.slug, actorId);
+    else if (result.languagesChanged) await this.cache.clear(result.storeId, [input.slug]);
+    return this.forWorkspace(workspaceId);
+  }
+
+  /**
+   * Makes the store public (sites/publishing.md): at once, with no review. Refused with the first
+   * thing in the way as the error's key. Publishing a published store changes nothing.
+   */
+  async publish(workspaceId: string, actorId: string): Promise<Omit<StoreDto, "canEdit">> {
+    const [website, open] = await Promise.all([this.entitlements.website(workspaceId), this.flags.isEnabled("storefront")]);
+    if (!website) throw storeNotFound();
+    const now = this.clock.now();
+    const done = await this.prisma.$transaction(async (tx) => {
+      const store = await tx.store.findUnique({ where: { workspaceId }, select: { id: true, slug: true, setUpAt: true, publishedAt: true, suspendedAt: true, siteContent: true, defaultLanguage: true } });
+      const refusal = publishRefusal({ setUp: Boolean(store?.setUpAt), published: Boolean(store?.publishedAt), suspended: Boolean(store?.suspendedAt), policiesWritten: store ? policiesWritten(store) : false }, website, open);
+      if (!store || refusal) throw publishRefused(refusal ?? "store_not_set_up");
+      if (store.publishedAt) return { id: store.id, slug: store.slug, changed: false };
+      await tx.store.update({ where: { id: store.id }, data: { publishedAt: now, updatedAt: now } });
+      await this.audit.record({ actor: userActor(actorId), action: AuditAction.storePublished, target: { type: AuditTarget.store, id: store.id }, before: { published: false }, after: { published: true, workspaceId, accountId: website.accountId, slug: store.slug } }, tx);
+      return { id: store.id, slug: store.slug, changed: true };
+    });
+    if (done.changed) {
+      this.logger.info({ event: SitesEvent.published, accountId: website.accountId, workspaceId, storeId: done.id, actorId, slug: done.slug }, "Store published");
+      await this.cache.clear(done.id, [done.slug]);
+      // Campaigns send people to the store from now on, whatever the brief said before.
+      await this.briefLink.published(workspaceId, done.slug, actorId);
+      // Its pictures get their public copies (sites/pictures.md); until they are made its pages show them through the API.
+      await this.pictureRequests.sync(done.id);
+    }
+    return this.forWorkspace(workspaceId);
+  }
+
+  /** Takes the store back to a draft: its address leads nowhere at once. Nothing is deleted. */
+  async unpublish(workspaceId: string, actorId: string): Promise<Omit<StoreDto, "canEdit">> {
+    const now = this.clock.now();
+    const done = await this.prisma.$transaction(async (tx) => {
+      const store = await tx.store.findUnique({ where: { workspaceId }, select: { id: true, slug: true, publishedAt: true, workspace: { select: { accountId: true } } } });
+      if (!store) throw storeNotFound();
+      if (!store.publishedAt) return { id: store.id, slug: store.slug, accountId: store.workspace.accountId, changed: false };
+      await tx.store.update({ where: { id: store.id }, data: { publishedAt: null, updatedAt: now } });
+      await this.audit.record({ actor: userActor(actorId), action: AuditAction.storeUnpublished, target: { type: AuditTarget.store, id: store.id }, before: { published: true }, after: { published: false, workspaceId, accountId: store.workspace.accountId, slug: store.slug } }, tx);
+      return { id: store.id, slug: store.slug, accountId: store.workspace.accountId, changed: true };
+    });
+    if (done.changed) {
+      this.logger.info({ event: SitesEvent.unpublished, accountId: done.accountId, workspaceId, storeId: done.id, actorId, slug: done.slug }, "Store unpublished");
+      await this.cache.clear(done.id, [done.slug]);
+      await this.briefLink.withdrawn(workspaceId, done.slug, actorId);
+      // Nothing of a draft is public: its copies are removed.
+      await this.pictureRequests.sync(done.id);
+    }
+    return this.forWorkspace(workspaceId);
+  }
+
+  /**
+   * Before a workspace is deleted, in the same transaction: its store's address is held like one
+   * given up, so nobody else takes a name its visitors know the day after. The store goes with
+   * the workspace, so the hold names no store and sends nobody anywhere.
+   */
+  async holdAddressOfDeleted(tx: Prisma.TransactionClient, workspaceId: string, accountId: string): Promise<void> {
+    const store = await tx.store.findUnique({ where: { workspaceId }, select: { slug: true } });
+    if (!store?.slug) return;
+    const now = this.clock.now();
+    const hold = { accountId, storeId: null, releasedAt: now, heldUntil: new Date(now.getTime() + SLUG_HOLD_DAYS * DAY_MS) };
+    await tx.storeSlugHold.upsert({ where: { slug: store.slug }, create: { slug: store.slug, ...hold }, update: hold });
+  }
+
+  /**
+   * The store's preview link (sites/preview.md). The token is made the first time the link is
+   * asked for and stays until it is reset, so the link can be shared. A store that is not set up
+   * has nothing to show.
+   */
+  async previewLink(workspaceId: string, actorId: string): Promise<PreviewLinkDto> {
+    const base = this.config.get("STORES_PREVIEW_URL");
+    if (!base) throw previewUnavailable();
+    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { id: true, setUpAt: true, previewToken: true } });
+    if (!store?.setUpAt) throw storeNotSetUp();
+    let token = store.previewToken;
+    if (!token) {
+      // Two people asking at once: one token is written, and both get it.
+      await this.prisma.store.updateMany({ where: { id: store.id, previewToken: null }, data: { previewToken: newPreviewToken() } });
+      token = (await this.prisma.store.findUniqueOrThrow({ where: { id: store.id }, select: { previewToken: true } })).previewToken!;
+      this.logger.info({ event: SitesEvent.previewLinkMade, workspaceId, storeId: store.id, actorId }, "Preview link made");
+    }
+    return { url: previewUrl(base, token) };
+  }
+
+  /** Ends the preview link: the old address stops at once, and the next ask makes a new one. */
+  async resetPreviewLink(workspaceId: string, actorId: string): Promise<void> {
+    const { count } = await this.prisma.store.updateMany({ where: { workspaceId, previewToken: { not: null } }, data: { previewToken: null } });
+    if (count > 0) this.logger.info({ event: SitesEvent.previewLinkReset, workspaceId, actorId }, "Preview link reset");
+  }
+
+  /** Whether this workspace's store could take a slug now: the answer the form shows while the person types. */
+  async slugCheck(workspaceId: string, slug: string): Promise<SlugCheckDto> {
+    const problem = slugProblem(slug);
+    if (problem) return { slug, available: false, problem };
+    if (await this.blocked(slug)) return { slug, available: false, problem: "reserved" };
+    const website = await this.entitlements.website(workspaceId);
+    if (!website) throw storeNotFound();
+    const own = await this.prisma.store.findUnique({ where: { workspaceId }, select: { id: true } });
+    const free = await this.free(this.prisma, slug, website.accountId, own?.id ?? null);
+    return { slug, available: free, problem: free ? null : "taken" };
+  }
+
+  // ---- Staff ----
+
+  /** Every workspace of an account with its website and its store's state, oldest first. */
+  async forAccount(accountId: string): Promise<AccountWebsitesDto> {
+    const workspaces = await this.prisma.workspace.findMany({
+      where: { accountId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { id: true, name: true, store: { select: STORE_FIELDS } },
+    });
+    const open = await this.flags.isEnabled("storefront");
+    const rows = [];
+    for (const workspace of workspaces) {
+      const website = (await this.entitlements.website(workspace.id))!;
+      const facts = { setUp: Boolean(workspace.store?.setUpAt), published: Boolean(workspace.store?.publishedAt), suspended: Boolean(workspace.store?.suspendedAt) };
+      rows.push({
+        workspaceId: workspace.id,
+        workspaceName: workspace.name,
+        locked: website.locked,
+        website: { on: website.on, given: website.given },
+        has: website.has,
+        slug: workspace.store?.slug ?? null,
+        state: storeState(facts, website, open),
+      });
+    }
+    return { workspaces: rows };
+  }
+
+  // ---- Shared ----
+
+  /** True when no other store has the slug and no other account holds it. */
+  private async free(db: Db, slug: string, accountId: string, ownStoreId: string | null): Promise<boolean> {
+    const [taken, held] = await Promise.all([
+      db.store.findFirst({ where: { slug, ...(ownStoreId ? { id: { not: ownStoreId } } : {}) }, select: { id: true } }),
+      db.storeSlugHold.findFirst({ where: { slug, heldUntil: { gt: this.clock.now() }, NOT: { accountId } }, select: { slug: true } }),
+    ]);
+    return !taken && !held;
+  }
+
+  /** True for an address staff took back: it reads as reserved, for everyone and with no time limit. */
+  private async blocked(slug: string): Promise<boolean> {
+    return (await this.prisma.blockedSlug.findUnique({ where: { slug }, select: { id: true } })) !== null;
+  }
+
+  private async suggestion(workspaceId: string, accountId: string): Promise<StoreDto["suggested"]> {
+    const workspace = await this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true, account: { select: { billingCountry: true } } } });
+    const slug = suggestSlug(workspace.name);
+    return { slug: slug && !(await this.blocked(slug)) && (await this.free(this.prisma, slug, accountId, null)) ? slug : null, country: workspace.account.billingCountry };
+  }
+
+  private view(store: StoreRow, website: WorkspaceWebsite, open: boolean, suggested: StoreDto["suggested"]): Omit<StoreDto, "canEdit"> {
+    const facts = { setUp: store.setUpAt !== null, published: store.publishedAt !== null, suspended: store.suspendedAt !== null, policiesWritten: policiesWritten(store) };
+    const refusal = publishRefusal(facts, website, open);
+    const domain = this.config.get("STORES_DOMAIN");
+    return {
+      id: store.id,
+      setUp: facts.setUp,
+      slug: store.slug,
+      host: store.slug && domain ? `${store.slug}.${domain}` : null,
+      url: storeUrl(store.slug, domain, this.config.get("STORES_PREVIEW_URL")),
+      domain: domain ?? null,
+      slugHoldDays: SLUG_HOLD_DAYS,
+      country: store.country,
+      languages: store.languages as StoreLanguage[],
+      defaultLanguage: store.defaultLanguage as StoreLanguage | null,
+      state: storeState(facts, website, open),
+      publish: { allowed: refusal === null, refusal },
+      website: { on: website.on, given: website.given },
+      suggested,
+    };
+  }
+}

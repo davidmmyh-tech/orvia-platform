@@ -82,9 +82,13 @@ export const madeKeyOf = (workspaceId: string, fileId: string, type: MadeType): 
 /** Every blob of a workspace is under this. */
 export const workspacePrefix = (workspaceId: string): string => `workspaces/${workspaceId}/`;
 
+/** The longest name and description a file carries, in characters. */
+export const FILE_NAME_MAX = 120;
+export const FILE_DESCRIPTION_MAX = 500;
+
 /**
  * A file name safe to show and to put in a download header: the last path segment, control
- * characters and quotes removed, at most 120 characters. Its letters stay as they are in any
+ * characters and quotes removed, at most FILE_NAME_MAX characters. Its letters stay as they are in any
  * script (Arabic included), in one composed form (NFC), and the cut never splits a character.
  * Null when nothing is left.
  */
@@ -92,14 +96,18 @@ export function cleanFileName(name: string | undefined | null): string | null {
   if (!name) return null;
   const last = name.normalize("NFC").split(/[\\/]/).pop() ?? "";
   // eslint-disable-next-line no-control-regex
-  const cleaned = Array.from(last.replace(/[\u0000-\u001f\u007f-\u009f"<>|:*?]/g, "").trim()).slice(0, 120).join("").trim();
+  const cleaned = Array.from(last.replace(/[\u0000-\u001f\u007f-\u009f"<>|:*?]/g, "").trim()).slice(0, FILE_NAME_MAX).join("").trim();
   return cleaned === "" || cleaned === "." || cleaned === ".." ? null : cleaned;
 }
 
-/** The name a download gets: the original without its extension, with the stored type's extension; or the id. */
+/**
+ * The name a download gets: the file's name without its extension, with the stored type's
+ * extension; or the id. Only what looks like an extension is taken off: a name a person typed
+ * ("Spring 2.5 offer") keeps its dot.
+ */
 export function downloadName(originalName: string | null, fileId: string, type: string): string {
   const extension = MADE_EXTENSION[type as MadeType] ?? "bin";
-  const stem = originalName?.replace(/\.[^.]*$/, "").trim();
+  const stem = originalName?.replace(/\.[A-Za-z][A-Za-z0-9]{0,4}$/, "").trim();
   return `${stem || fileId}.${extension}`;
 }
 

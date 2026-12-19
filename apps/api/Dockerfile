@@ -11,11 +11,12 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/config ./packages/config
 COPY packages/testing ./packages/testing
 COPY packages/content ./packages/content
+COPY packages/templates ./packages/templates
 COPY apps/api/package.json apps/api/prisma.config.ts ./apps/api/
 COPY apps/api/prisma ./apps/api/prisma
 RUN pnpm install --frozen-lockfile --filter "@orvia/api..."
 COPY apps/api ./apps/api
-# The API build also builds @orvia/content: the API runs its dist/ (the landing and admin compile its source).
+# The API build also builds @orvia/content and @orvia/templates: the API runs their dist/ (the apps compile their source).
 RUN pnpm --filter @orvia/api build \
  && pnpm --filter @orvia/api deploy --prod --legacy /out
 

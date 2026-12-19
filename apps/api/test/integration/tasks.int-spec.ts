@@ -145,7 +145,7 @@ describe("Running a campaign's tasks (integration)", () => {
 
     it("the team says where each role's tasks are; approving a draft ends its task and starts the one that waited", async () => {
       const a = await setUp();
-      expect(await counts(a)).toEqual({ strategist: none, copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 }, product: none });
+      expect(await counts(a)).toEqual({ strategist: none, copywriter: { ...none, queued: 1 }, social: { ...none, queued: 1 }, designer: { ...none, waiting: 1 }, product: none, web: none });
       // Nothing to review yet.
       expect((await a.browser.post(`${task(a, a.ids[0]!)}/approve`).expect(409)).body.errorCode).toBe("task_not_in_review");
       await runner().runWorkspace(a.workspaceId);
@@ -465,7 +465,7 @@ describe("Running a campaign's tasks (integration)", () => {
       expect(data.byStatus).toHaveLength(8);
       expect([count("failed"), count("in_review"), count("waiting"), count("queued")]).toEqual([1, 1, 1, 0]);
       expect(data).toMatchObject({ stuck: 0, stuckMinutes: TASK_STUCK_MINUTES });
-      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["strategist", 0], ["copywriter", 1], ["social", 1], ["designer", 1], ["product", 0]]);
+      expect(data.byRole.map((row: { role: string; tasks: number }) => [row.role, row.tasks])).toEqual([["strategist", 0], ["copywriter", 1], ["social", 1], ["designer", 1], ["product", 0], ["web", 0]]);
       // Read from the AI call records: each call says which role it was for, and what kind of work it was.
       expect(data.roleDays).toBe(30);
       const copywriter = data.byRole[1];

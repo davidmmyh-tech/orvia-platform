@@ -262,8 +262,9 @@ describe("AI and chat (integration)", () => {
 
       const campaign = await t.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
       expect(campaign.summary).toMatch(/^Test reply: \[Campaign goal\]/);
-      const first = await t.prisma.chatMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" }, take: 2 });
-      expect(campaign.summarizedThroughId).toBe(first[1]!.id);
+      // Found by what it says, not by its place: under the test's still clock a message and its reply share a time, so "the second by time" is not one fixed row.
+      const firstReply = await t.prisma.chatMessage.findFirstOrThrow({ where: { conversationId: id, role: "assistant", content: "Test reply: Message 1" } });
+      expect(campaign.summarizedThroughId).toBe(firstReply.id);
       const calls = await t.prisma.aiCall.findMany({ where: { workspaceId: a.workspaceId } });
       expect(calls.filter((call) => call.action === "chat.summary")).toHaveLength(1);
       expect(campaign.creditsUsed).toBe(calls.reduce((sum, call) => sum + call.credits, 0));

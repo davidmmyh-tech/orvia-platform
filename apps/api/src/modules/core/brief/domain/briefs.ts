@@ -106,6 +106,28 @@ export class Briefs {
     return this.saveSection(workspaceId, userId, "business", value, problems);
   }
 
+  /**
+   * Sets where campaigns send people to the workspace's store (docs/features/sites/seo.md), or
+   * clears it (`to` null). `onlyFrom` given: only while the link is still that address, so one the
+   * person typed since is left alone. A brief with no business section yet has nowhere to keep
+   * it: nothing is written, and the store's address is offered when the section is. Says whether
+   * anything changed.
+   */
+  async sendPeopleTo(workspaceId: string, to: string | null, onlyFrom: string | undefined, actorId: string | null): Promise<boolean> {
+    if (to !== null && to.length > BRIEF_CAPS.sendTo) return false;
+    return this.prisma.$transaction(async (tx) => {
+      // Under a lock: a save of the section at the same moment does not lose this, nor this that.
+      await tx.$queryRaw`SELECT 1 FROM workspace_briefs WHERE workspace_id = ${workspaceId}::uuid FOR UPDATE`;
+      const brief = await tx.workspaceBrief.findUnique({ where: { workspaceId }, select: { business: true } });
+      const business = (brief?.business ?? null) as BriefBusiness | null;
+      if (!business) return false;
+      const now = business.sendTo ?? null;
+      if (now === to || (onlyFrom !== undefined && now !== onlyFrom)) return false;
+      await tx.workspaceBrief.update({ where: { workspaceId }, data: { business: { ...business, sendTo: to } as Prisma.InputJsonValue, updatedAt: this.clock.now(), updatedById: actorId } });
+      return true;
+    });
+  }
+
   saveAudience(workspaceId: string, userId: string, input: BriefAudienceDto): Promise<void> {
     const problems: FieldProblem[] = [];
     const value: BriefAudience = { who: required("who", input.who, problems), why: required("why", input.why, problems), language: input.language, dialect: input.dialect ?? null };

@@ -31,7 +31,8 @@ export { PLAN_ACTION } from "./domain/plan-rules";
 export { EditPlanTaskDto, PlanDto, PlanTaskDto } from "./domain/plan.dto";
 export { RUN_TASKS_QUEUE, type TaskChange, Tasks } from "./domain/tasks";
 export { TaskRunner } from "./domain/task-runner";
-export { DESIGN_ACTION, TASK_ACTION, TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError } from "./domain/task-rules";
+export { DESIGN_ACTION, TASK_ACTION, TASK_ERRORS, TASK_STUCK_MINUTES, type TaskError, taskSystemTurn } from "./domain/task-rules";
+export { pictureForPost, splitPictures } from "./domain/design-rules";
 export { TASK_STATUSES, type TaskStatusName } from "./domain/plan.dto";
 export { teamRules } from "./retention";
 

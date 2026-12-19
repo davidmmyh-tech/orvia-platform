@@ -56,6 +56,28 @@ export const AuditAction = {
   accountLimitOverrideCleared: "account.limit_override_cleared",
   accountGiftGiven: "account.gift_given",
   accountGiftRevoked: "account.gift_revoked",
+  /** Staff gave one workspace a website beyond what its plan covers, or took it back (sites/store.md). */
+  workspaceWebsiteGiven: "workspace.website_given",
+  workspaceWebsiteRemoved: "workspace.website_removed",
+  /** A store went public, or was taken back to a draft, by its owner or an admin (sites/publishing.md). */
+  storePublished: "store.published",
+  storeUnpublished: "store.unpublished",
+  /** Staff took a store away from the public, or gave it back, with a reason (sites/abuse-controls.md). */
+  storeSuspended: "store.suspended",
+  storeRestored: "store.restored",
+  /** Staff took a store's address back, with a reason: the address is blocked and the store is a draft on a generated one. */
+  storeAddressTakenBack: "store.address_taken_back",
+  storeReportClosed: "store.report_closed",
+  /** A store's currency, low-stock number or language rule for products changed (commerce/catalog.md). */
+  catalogSettingsChanged: "catalog.settings_changed",
+  /** A product went on the store or came off it, was archived, restored or deleted (commerce/catalog.md). */
+  productPublished: "product.published",
+  productUnpublished: "product.unpublished",
+  productArchived: "product.archived",
+  productRestored: "product.restored",
+  productDeleted: "product.deleted",
+  /** A variant's price, sale price or cost changed. */
+  productPriceChanged: "product.price_changed",
   /** A retention rule ran live: by the daily job (system) or from the admin (staff). Counts only. */
   retentionRan: "retention.ran",
   alertDismissed: "alert.dismissed",
@@ -96,6 +118,9 @@ export const AuditTarget = {
   member: "member",
   account: "account",
   workspace: "workspace",
+  store: "store",
+  storeReport: "store_report",
+  product: "product",
   recoveryRequest: "account_recovery_request",
   emailSuppression: "email_suppression",
   package: "package",

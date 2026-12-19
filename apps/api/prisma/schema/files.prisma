@@ -50,8 +50,10 @@ model WorkspaceFile {
   parentId     String?             @map("parent_id") @db.Uuid
   /// Relative to the storage root, built from the ids; never from a person's file name.
   storageKey   String              @unique @map("storage_key")
-  /// For the download header only.
+  /// What people call it: the name it was uploaded with until someone changes it. Also names the download.
   originalName String?             @map("original_name")
+  /// What it shows, in a person's own words. Null: not said.
+  description  String?
   /// Read from the content, never from what the browser said.
   mimeType     String              @map("mime_type")
   sizeBytes    Int                 @map("size_bytes")

@@ -466,8 +466,8 @@ describe("Renewing lines (integration)", () => {
       }
       expect(await t.prisma.subscription.findFirstOrThrow()).toMatchObject({ status: "canceled", endReason: "renewal_failed" });
       expect(await t.prisma.subscriptionLine.findFirstOrThrow()).toMatchObject({ endedAt: expect.any(Date) });
-      // With no plan nothing is locked: workspaces keep their state for when a plan returns.
-      expect(await t.prisma.workspace.count({ where: { accountId: a.accountId, lockedAt: null } })).toBe(2);
+      // With no plan one workspace stays in use, the oldest; the other waits, locked, for a plan.
+      expect((await t.prisma.workspace.findMany({ where: { accountId: a.accountId, lockedAt: null } })).map((w) => w.name)).toEqual(["Test Business 1"]);
     });
 
     it("emails the owner the list 7 days before a renewal that charges a slot, once", async () => {
@@ -603,9 +603,11 @@ describe("Renewing lines (integration)", () => {
       expect((await t.prisma.workspace.findMany({ where: { accountId: a.accountId, lockedAt: null } })).map((w) => w.name)).toEqual(["Test Business 1"]);
     });
 
-    it("a failed first payment starts no slot and locks nothing", async () => {
+    it("a failed first payment starts no slot and locks nothing while the trial runs", async () => {
       await setPrices();
       const a = await three();
+      const now = t.clock.now();
+      await t.prisma.accountTrial.create({ data: { accountId: a.accountId, startsAt: now, endsAt: new Date(now.getTime() + 14 * DAY), days: 14, limits: { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 5 }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 100 } } } });
       const pkg = await activePackage();
       egypt.willAnswer("fail");
       expect((await start(a, { packageId: pkg.id, lines: { workspaces: 1, websites: 0 } }).expect(402)).body.errorCode).toBe("payment_failed");
@@ -731,6 +733,64 @@ describe("Renewing lines (integration)", () => {
       expect((await website(none.browser, none.accountId, theirs.id, true).expect(403)).body.errorCode).toBe("plan_required");
       await website(a.browser, a.accountId, theirs.id, true).expect(404);
       await unlock(a, theirs.id).expect(404);
+    });
+  });
+
+  describe("with no plan", () => {
+    const inUse = async (accountId: string) => (await t.prisma.workspace.findMany({ where: { accountId, lockedAt: null }, orderBy: { createdAt: "asc" } })).map((w) => w.name);
+    /** An account on a running trial with three workspaces, each made a second after the last. */
+    async function onTrial() {
+      const a = await fx.account("owner-1@example.test", ["Test Business 1"]);
+      const now = t.clock.now();
+      const limits = { users: { unlimited: false, max: 5 }, workspaces: { unlimited: false, max: 5 }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 100 } };
+      await t.prisma.accountTrial.upsert({ where: { accountId: a.accountId }, create: { accountId: a.accountId, startsAt: now, endsAt: new Date(now.getTime() + 14 * DAY), days: 14, limits }, update: { startsAt: now, endsAt: new Date(now.getTime() + 14 * DAY), days: 14, limits, replacedAt: null } });
+      for (const name of ["Second shop", "Third shop"]) {
+        t.clock.advance(1000);
+        await t.prisma.workspace.create({ data: { accountId: a.accountId, name, createdAt: t.clock.now() } });
+      }
+      return a;
+    }
+
+    it("a trial that ends keeps one workspace in use, the oldest, and locks the rest; a plan brings back what it has room for", async () => {
+      await setPrices();
+      const a = await onTrial();
+      // While the trial runs nothing is locked, whatever the job finds.
+      await renewals();
+      expect(await inUse(a.accountId)).toEqual(["Test Business 1", "Second shop", "Third shop"]);
+
+      await later(a, 15);
+      expect(await renewals()).toMatchObject({ errors: 0 });
+      expect(await inUse(a.accountId)).toEqual(["Test Business 1"]);
+      expect(await workspacesRow(a)).toMatchObject({ limit: { max: 1 }, used: 1 });
+      // Nothing is deleted, and a locked one waits for a plan.
+      expect(await t.prisma.workspace.count({ where: { accountId: a.accountId } })).toBe(3);
+      const third = await workspaceNamed("Third shop");
+      expect((await unlock(a, third.id).expect(403)).body.errorCode).toBe("plan_required");
+      // Running the job again changes nothing.
+      await renewals();
+      expect(await inUse(a.accountId)).toEqual(["Test Business 1"]);
+
+      // The quote names every workspace, the locked ones too; the owner keeps the third with one slot.
+      const pkg = await activePackage();
+      const body = { packageId: pkg.id, period: "month_1", lines: { workspaces: 1, websites: 0 }, keepWorkspaceIds: [third.id] };
+      const quoted = (await a.browser.post(`/v1/accounts/${a.accountId}/subscription/quote`, body).expect(200)).body.data;
+      expect(quoted.workspaces).toEqual([expect.objectContaining({ name: "Test Business 1", stays: true }), expect.objectContaining({ name: "Second shop", stays: false }), expect.objectContaining({ name: "Third shop", stays: true })]);
+      await a.browser.post(`/v1/accounts/${a.accountId}/subscription`, { ...body, startKey: key() }).expect(201);
+      expect(await inUse(a.accountId)).toEqual(["Test Business 1", "Third shop"]);
+      expect(await workspacesRow(a)).toMatchObject({ limit: { max: 2 }, used: 2 });
+    });
+
+    it("a subscription that ends keeps one workspace in use and locks the rest at once", async () => {
+      await setPrices();
+      const a = await subscribed();
+      await buy(a.browser, a.accountId).expect(201);
+      await addWorkspace(a, "Second shop").expect(201);
+      await a.browser.post(`/v1/accounts/${a.accountId}/subscription/cancel`).expect(200);
+      await renew(a);
+      expect(await t.prisma.subscription.findFirstOrThrow()).toMatchObject({ status: "canceled" });
+      expect(await inUse(a.accountId)).toEqual(["Test Business 1"]);
+      expect(await workspaceNamed("Second shop")).toMatchObject({ lockedAt: expect.any(Date) });
+      expect((await addWorkspace(a, "Third shop").expect(403)).body.errorCode).toBe("plan_required");
     });
   });
 

@@ -80,6 +80,7 @@ describe("A locked workspace (integration)", () => {
     // Changing does not, whatever the body: the refusal comes before the request is read.
     await refused(a.browser.patch(a.workspace, { name: "Renamed" }));
     await refused(a.browser.put(`${a.workspace}/brief/business`, {}));
+    await refused(a.browser.patch(`${a.workspace}/store/site`, { template: "essential", version: 1, changes: {} }));
     await refused(a.browser.post(`${a.workspace}/campaigns`, { goal: "Another campaign" }));
     await refused(a.browser.put(`${a.campaign}/summary`, { summary: "Changed" }));
     await refused(a.browser.post(`${a.campaign}/plan`));

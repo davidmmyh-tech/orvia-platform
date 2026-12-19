@@ -8,6 +8,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { createValidationPipe } from "@/common/errors/validation";
 import { requestIdMiddleware } from "@/common/responses/request-id.middleware";
 import { CSRF_HEADER, csrfCookieMiddleware } from "@/common/security/csrf";
+import { INTERNAL_KEY_HEADER, INTERNAL_KEY_SCHEME } from "@/common/security/internal-key";
 import { isAdminPath } from "@/common/security/route-groups";
 
 /** Routes outside the /v1 prefix. */
@@ -68,6 +69,8 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     // Each scheme is named after its cookie, as @ApiCookieAuth(<cookie>) refers to it.
     .addCookieAuth("orvia_staff_session", { type: "apiKey", in: "cookie" }, "orvia_staff_session")
     .addCookieAuth("orvia_customer_session", { type: "apiKey", in: "cookie" }, "orvia_customer_session")
+    // /v1/storefront/*: the sites app's key, never a browser's.
+    .addApiKey({ type: "apiKey", in: "header", name: INTERNAL_KEY_HEADER }, INTERNAL_KEY_SCHEME)
     .build();
   return SwaggerModule.createDocument(app, document, {
     extraModels: [ErrorResponse],

@@ -23,6 +23,7 @@ model StaffUser {
   contentVersions  ContentVersion[] @relation("ContentPublishedBy")
   landingRefreshes LandingRefresh[] @relation("LandingRefreshRequestedBy")
   featureFlags     FeatureFlag[]    @relation("FeatureFlagUpdatedBy")
+  storeReports     StoreReport[]    @relation("StoreReportClosedBy")
   feedbackReviews  OutputFeedback[] @relation("OutputFeedbackReviewedBy")
 
   @@map("staff_users")

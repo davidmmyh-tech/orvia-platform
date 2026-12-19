@@ -209,6 +209,33 @@ describe("Brand assets (integration)", () => {
       expect((await a.browser.get(a.files).expect(200)).body.data.items.find((item: { id: string }) => item.id === shot.id)).toMatchObject({ productId: null });
     });
 
+    it("a file's name and description are changed, on any listed file; the name also names the download", async () => {
+      const a = await setUp();
+      const photo = (await a.browser.upload(a.files, { kind: "photo", label: "team" }, { bytes: jpeg, name: "p.jpg" }).expect(201)).body.data;
+      expect(photo).toMatchObject({ name: "p.jpg", description: null });
+
+      const changed = (await a.browser.patch(`${a.files}/${photo.id}`, { name: "  Spring 2.5 offer  ", description: " The tote, from the front. " }).expect(200)).body.data;
+      // Trimmed; what was left out stays.
+      expect(changed).toMatchObject({ name: "Spring 2.5 offer", description: "The tote, from the front.", photoLabel: "team" });
+      expect((await a.browser.get(`${a.files}/${photo.id}/content?download=1`).expect(200)).headers["content-disposition"]).toContain(encodeURIComponent("Spring 2.5 offer.jpg"));
+      expect((await a.browser.get(`${a.files}?q=spring`).expect(200)).body.data.items.map((item: { id: string }) => item.id)).toEqual([photo.id]);
+
+      // A field left out stays; an empty text or null clears it.
+      expect((await a.browser.patch(`${a.files}/${photo.id}`, { description: "" }).expect(200)).body.data).toMatchObject({ name: "Spring 2.5 offer", description: null });
+      expect((await a.browser.patch(`${a.files}/${photo.id}`, { name: null }).expect(200)).body.data).toMatchObject({ name: null });
+
+      // A logo too: only the label and the product are for photos.
+      const logo = (await a.browser.upload(a.files, { kind: "logo", slot: "main" }, { bytes: logoA, name: "logo.png" }).expect(201)).body.data;
+      expect((await a.browser.patch(`${a.files}/${logo.id}`, { name: "Main logo", description: "On white." }).expect(200)).body.data).toMatchObject({ name: "Main logo", description: "On white." });
+
+      // A path keeps its last part, as an upload's name does; nothing left is refused, and so is too long a text.
+      expect((await a.browser.patch(`${a.files}/${photo.id}`, { name: "a/b/tote" }).expect(200)).body.data.name).toBe("tote");
+      expect((await a.browser.patch(`${a.files}/${photo.id}`, { name: "???" }).expect(400)).body.details).toEqual([{ field: "name", rule: "isNotEmpty" }]);
+      expect((await a.browser.patch(`${a.files}/${photo.id}`, { name: "n".repeat(121) }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await a.browser.patch(`${a.files}/${photo.id}`, { description: "d".repeat(501) }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await a.browser.patch(`${a.files}/${photo.id}`, { name: 5 }).expect(400)).body.errorCode).toBe("validation_failed");
+    });
+
     it("refuses a product of another workspace, a label on a logo, and unknown values", async () => {
       const a = await setUp();
       const other = await fx.account("owner-2@example.test", ["Other Business"]);

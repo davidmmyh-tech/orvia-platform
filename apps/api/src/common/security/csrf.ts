@@ -10,6 +10,7 @@ import { Reflector } from "@nestjs/core";
 import type { NextFunction, Request, Response } from "express";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
+import { isStorefrontPath } from "./route-groups";
 
 /**
  * CSRF protection for cookie auth: double-submit token (SETUP.md step 0.8).
@@ -55,6 +56,9 @@ export class CsrfGuard implements CanActivate {
     if (context.getType() !== "http") return true;
     const req = context.switchToHttp().getRequest<Request>();
     if (SAFE_METHODS.has(req.method)) return true;
+    // No browser calls these: the sites app does, with the internal key, after checking the
+    // shopper's request came from the store's own origin.
+    if (isStorefrontPath(req.originalUrl)) return true;
     if (this.reflector.getAllAndOverride<boolean>(SKIP_CSRF, [context.getHandler(), context.getClass()])) return true;
 
     const cookie = req.cookies?.[CSRF_COOKIE];

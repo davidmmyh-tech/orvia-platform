@@ -1,0 +1,65 @@
+import { BullModule } from "@nestjs/bullmq";
+import { Module } from "@nestjs/common";
+import { AiModule } from "@/modules/core/ai/ai.module";
+import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
+import { FlagsModule } from "@/modules/core/flags/flags.module";
+import { BrandModule } from "@/modules/core/brand/brand.module";
+import { BriefModule } from "@/modules/core/brief/brief.module";
+import { FilesModule } from "@/modules/core/files/files.module";
+import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
+import { StoreModeration } from "./domain/store-moderation";
+import { StoreReports } from "./domain/store-reports";
+import { SitesCache } from "./domain/sites-cache";
+import { StoreBriefLink } from "./domain/store-brief-link";
+import { Stores } from "./domain/stores";
+import { StoreSites } from "./domain/store-sites";
+import { FILL_SITE_QUEUE } from "./domain/site-fill-rules";
+import { SYNC_PICTURES_QUEUE } from "./domain/public-picture-rules";
+import { StorePictureRequests } from "./domain/store-picture-requests";
+import { StorePictures } from "./domain/store-pictures";
+import { SiteFills } from "./domain/site-fills";
+
+/** Public surface for other modules (they import only this file). */
+export { type StoreRef, Stores } from "./domain/stores";
+export { inStore, type StoreScope } from "./domain/store-scope";
+export { isSlug, RESERVED_SLUGS, SLUG_CHOICE_MAX, SLUG_CHOICE_MIN, SLUG_HOLD_DAYS, SLUG_MAX_LENGTH } from "./domain/slug-rules";
+export { PUBLISH_REFUSALS, type PublishRefusal, STORE_STATES, type StoreState } from "./domain/store-state-rules";
+export { AccountWebsitesDto, GiveWebsiteDto, PreviewLinkDto, SaveStoreDto, SlugCheckDto, StoreDto, StoreLookupDto, StoreRefDto } from "./domain/sites.dto";
+export { StoreSites } from "./domain/store-sites";
+export { StoreFactsDto, StoreSiteDto } from "./domain/site.dto";
+export { SaveStoreSiteDto, StoreSiteEditorDto } from "./domain/site-editor.dto";
+export { SiteFills } from "./domain/site-fills";
+export { StorePictures } from "./domain/store-pictures";
+export { PUBLIC_PREFIX, PUBLIC_WIDTHS, SYNC_PICTURES_QUEUE } from "./domain/public-picture-rules";
+export { SiteFillDto, SiteFillStateDto, StartSiteFillDto } from "./domain/site-fill.dto";
+export { FILL_NOTE_MAX, SITE_FILL_ACTION } from "./domain/site-fill-rules";
+export { StoreModeration } from "./domain/store-moderation";
+export { StoreReports } from "./domain/store-reports";
+export {
+  AdminStoreDto,
+  AdminStoresPageDto,
+  CreateStoreReportDto,
+  ListStoreReportsQuery,
+  ListStoresQuery,
+  REPORT_NOTE_MAX,
+  STORE_REPORT_REASONS,
+  StoreNumbersDto,
+  StoreReportDto,
+  StoreReportsPageDto,
+  SuspendStoreDto,
+  TakeBackAddressDto,
+} from "./domain/moderation.dto";
+export { decodeCursor, encodeCursor } from "./domain/list-cursor";
+export { sitesRules } from "./retention";
+
+/**
+ * Stores (docs/features/sites/README.md): each workspace's store, its address and its state, and
+ * the scope every storefront request works inside. No controllers: the dashboard's routes are in
+ * `modules/customer/site`, staff's in `modules/admin/sites`, a visitor's in `modules/storefront`.
+ */
+@Module({
+  imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule],
+  providers: [Stores, SitesCache, StoreBriefLink, StorePictureRequests, StorePictures, StoreModeration, StoreReports, StoreSites, SiteFills],
+  exports: [Stores, StoreModeration, StoreReports, StoreSites, SiteFills, StorePictures],
+})
+export class SitesModule {}

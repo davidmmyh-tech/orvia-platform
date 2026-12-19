@@ -1,0 +1,12 @@
+import { Module } from "@nestjs/common";
+import { StorefrontAccessModule } from "./access/access.module";
+import { StorefrontStoreModule } from "./store/store.module";
+
+/**
+ * What a store's visitor reaches, under /v1/storefront. Not public: only the sites app calls
+ * these, with the internal key, on the internal network (docs/architecture.md).
+ */
+@Module({
+  imports: [StorefrontAccessModule, StorefrontStoreModule],
+})
+export class StorefrontModule {}

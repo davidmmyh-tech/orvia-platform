@@ -3,6 +3,8 @@ export const EntitlementsEvent = {
   refused: "entitlements.refused",
   overrideSet: "entitlements.override_set",
   overrideCleared: "entitlements.override_cleared",
+  websiteGiven: "entitlements.website_given",
+  websiteRemoved: "entitlements.website_removed",
 } as const;
 
 /** Gifts from staff (gifts.md). Ids, features and amounts: never the reason or the message. */

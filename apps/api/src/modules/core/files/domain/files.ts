@@ -32,6 +32,7 @@ const fileSelect = {
   id: true,
   kind: true,
   originalName: true,
+  description: true,
   mimeType: true,
   sizeBytes: true,
   width: true,
@@ -50,6 +51,7 @@ const toDto = (row: FileRow): WorkspaceFileDto => ({
   id: row.id,
   kind: row.kind,
   name: row.originalName,
+  description: row.description,
   mimeType: row.mimeType,
   sizeBytes: row.sizeBytes + row.variants.reduce((sum, variant) => sum + variant.sizeBytes, 0),
   width: row.width,
@@ -325,6 +327,13 @@ export class Files {
     return new Set(rows.map((row) => row.id));
   }
 
+  /** The size of each of these that is a ready picture of the workspace; the others are left out. */
+  async pictureSizes(workspaceId: string, fileIds: string[]): Promise<Map<string, { width: number | null; height: number | null }>> {
+    if (fileIds.length === 0) return new Map();
+    const rows = await this.prisma.workspaceFile.findMany({ where: { id: { in: fileIds }, workspaceId, status: "ready", kind: { in: [...PICTURE_KINDS] } }, select: { id: true, width: true, height: true } });
+    return new Map(rows.map((row) => [row.id, { width: row.width, height: row.height }]));
+  }
+
   /** A ready picture's bytes, to send to a model with a request. Null: no such picture in this workspace. */
   async pictureBytes(workspaceId: string, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
     const file = await this.prisma.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { in: [...PICTURE_KINDS] } }, select: { storageKey: true, mimeType: true } });
@@ -368,14 +377,21 @@ export class Files {
     return { main: main ? toDto(main) : null, dark: dark ? toDto(dark) : null };
   }
 
-  /** Changes what a photo is said to show, or the product it is linked to. */
-  async updatePhoto(workspaceId: string, fileId: string, change: { label?: PhotoLabel | null; productId?: string | null }): Promise<WorkspaceFileDto> {
+  /**
+   * Changes what a listed file is called and said to show, and for a photo its label and the
+   * product it is linked to. A field left out stays; null clears it. A name goes through the same
+   * cleaning as an upload's, and one with nothing left after it is refused.
+   */
+  async update(workspaceId: string, fileId: string, change: { name?: string | null; description?: string | null; label?: PhotoLabel | null; productId?: string | null }): Promise<WorkspaceFileDto> {
+    const name = change.name ? cleanFileName(change.name) : change.name;
+    if (change.name && !name) throw invalid("name", "isNotEmpty");
     return this.prisma.$transaction(async (tx) => {
-      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", kind: { not: "variant" } }, select: { kind: true } });
+      const file = await tx.workspaceFile.findFirst({ where: { id: fileId, workspaceId, status: "ready", working: false, kind: { notIn: [...HIDDEN_KINDS] } }, select: { kind: true } });
       if (!file) throw notFound();
-      if (file.kind !== "photo") throw invalid(change.label !== undefined ? "label" : "productId", "only_for_photos");
+      const forPhotos = change.label !== undefined ? "label" : change.productId !== undefined ? "productId" : null;
+      if (forPhotos && file.kind !== "photo") throw invalid(forPhotos, "only_for_photos");
       if (change.productId) await this.assertProduct(tx, workspaceId, change.productId);
-      return toDto(await tx.workspaceFile.update({ where: { id: fileId }, data: { photoLabel: change.label, productId: change.productId }, select: fileSelect }));
+      return toDto(await tx.workspaceFile.update({ where: { id: fileId }, data: { originalName: name, description: change.description, photoLabel: change.label, productId: change.productId }, select: fileSelect }));
     });
   }
 

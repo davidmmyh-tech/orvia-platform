@@ -1,0 +1,180 @@
+import { Injectable } from "@nestjs/common";
+import { applyChanges, NEUTRAL, picturesIn, readSiteContent, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvia/templates";
+import { Prisma } from "@/generated/prisma/client";
+import { PinoLogger } from "nestjs-pino";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { Clock } from "@/infra/clock/clock";
+import { BrandKits, FONT_CHOICES } from "@/modules/core/brand/brand.module";
+import { Briefs } from "@/modules/core/brief/brief.module";
+import { Files } from "@/modules/core/files/files.module";
+import { settingsRefused, siteOutOfDate, storeNotFound, storeNotSetUp } from "./errors";
+import type { StoreSiteDto } from "./site.dto";
+import type { SaveStoreSiteDto, StoreSiteEditorDto } from "./site-editor.dto";
+import { SitesCache } from "./sites-cache";
+import { colorsByRole, settingsOf, templateOf } from "./site-rules";
+import { SitesEvent } from "./sites.events";
+import { type StoreLanguage, STORE_LANGUAGES } from "./sites.dto";
+import type { StoreScope } from "./store-scope";
+import { planSync, wantedPictures } from "./public-picture-rules";
+import { StorePictureRequests } from "./store-picture-requests";
+
+const storeSelect = { id: true, workspaceId: true, slug: true, country: true, languages: true, defaultLanguage: true, templateKey: true, siteContent: true, updatedAt: true } as const;
+
+/**
+ * A template's settings as they are stored and as they are used. What every store's site has
+ * (`site`: the announcement, the social links, the policies) is kept with the store, so it stays
+ * when the store changes its template; everywhere else it is one of the template's settings.
+ */
+const withSite = (settings: Record<string, unknown>, siteContent: unknown): Record<string, unknown> => ({ ...settings, [SITE_KEY]: readSiteContent(siteContent) });
+const apart = (settings: Record<string, unknown>): { site: unknown; own: Record<string, unknown> } => {
+  const { [SITE_KEY]: site, ...own } = settings;
+  return { site, own };
+};
+type StoreRow = Prisma.StoreGetPayload<{ select: typeof storeSelect }>;
+
+const isLanguage = (value: string): value is StoreLanguage => (STORE_LANGUAGES as readonly string[]).includes(value);
+
+/**
+ * A store's site (docs/features/sites/templates.md): its template, that template's settings, and
+ * the store's facts. The facts are read where they already live (the brief, the brand kit, the
+ * workspace's files) each time, never copied into the store, so a change there shows on the site.
+ */
+@Injectable()
+export class StoreSites {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly briefs: Briefs,
+    private readonly brands: BrandKits,
+    private readonly files: Files,
+    private readonly cache: SitesCache,
+    private readonly pictureRequests: StorePictureRequests,
+    private readonly clock: Clock,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(StoreSites.name);
+  }
+
+  /**
+   * Everything the stores app needs to draw any page of the request's store. Each picture names
+   * its public copies when they are made (sites/pictures.md); when they are not what the store
+   * shows now (a logo changed in the brand kit, a job that was lost), the worker is asked again.
+   */
+  async site(scope: StoreScope): Promise<StoreSiteDto> {
+    const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { ...storeSelect, publishedAt: true, suspendedAt: true } });
+    if (!store?.slug) throw storeNotFound();
+    const site = await this.build(store);
+    const rows = await this.prisma.storePublicPicture.findMany({ where: { storeId: store.id }, select: { fileId: true, version: true, names: true } });
+    const plan = planSync(wantedPictures(this.shown(store, site)), rows);
+    if (plan.make.length + plan.remove.length > 0) void this.pictureRequests.sync(store.id);
+    // Only copies of the version wanted now: a logo on yesterday's background is not offered.
+    const stale = new Set(plan.make.map((picture) => picture.fileId));
+    const pictures = { ...site.pictures };
+    for (const row of rows) if (Object.hasOwn(pictures, row.fileId) && !stale.has(row.fileId)) pictures[row.fileId] = { ...pictures[row.fileId]!, copies: { version: row.version, names: row.names } };
+    return { ...site, pictures };
+  }
+
+  /** What a store shows now, for the worker that makes its public copies. */
+  async shownPictures(storeId: string): Promise<ReturnType<StoreSites["shown"]>> {
+    const store = await this.prisma.store.findUnique({ where: { id: storeId }, select: { ...storeSelect, publishedAt: true, suspendedAt: true } });
+    if (!store?.slug) return { public: false, shown: [], mainLogo: null, background: NEUTRAL.background };
+    return this.shown(store, await this.build(store));
+  }
+
+  private shown(store: { publishedAt: Date | null; suspendedAt: Date | null; templateKey: string }, site: StoreSiteDto): { public: boolean; shown: string[]; mainLogo: string | null; background: string } {
+    const theme = themeSchema.safeParse((site.settings as { theme?: unknown }).theme);
+    const background = resolveTheme(theme.success ? theme.data : themeSchema.parse({}), site.facts).colors.background;
+    return { public: store.publishedAt !== null && store.suspendedAt === null, shown: Object.keys(site.pictures), mainLogo: site.facts.logo.main, background };
+  }
+
+  /** The same, for the dashboard's editor (docs/features/sites/editor.md), with the fonts a font setting offers. */
+  async forEditor(workspaceId: string): Promise<Omit<StoreSiteEditorDto, "canEdit">> {
+    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: storeSelect });
+    if (!store?.slug) throw storeNotSetUp();
+    return { ...(await this.build(store)), fontChoices: [...FONT_CHOICES] };
+  }
+
+  /**
+   * Changes some of the site's settings (docs/features/sites/editor.md). There is no draft: what
+   * is saved is the store's, and a public store shows it within seconds. The changes are applied
+   * to the settings as they are now, under a lock on the store, so two people editing different
+   * settings both keep their change; the whole is checked by the template's schema, and nothing
+   * is saved when any change is refused.
+   */
+  async save(workspaceId: string, input: SaveStoreSiteDto, actorId: string | null): Promise<Omit<StoreSiteEditorDto, "canEdit">> {
+    const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { ...storeSelect, publishedAt: true, suspendedAt: true } });
+    if (!store?.slug) throw storeNotSetUp();
+    const template = templateOf(store.templateKey);
+    // An editor left open across a release, or showing another template: it reads the site again.
+    if (input.template !== template.key || input.version !== template.version) throw siteOutOfDate();
+
+    // A picture setting names a file: it must be a ready picture of this workspace, now.
+    const named = Object.entries(input.changes).map(([path, value]) => ({ path, ids: picturesIn(template, withValue({}, path, value)) }));
+    const ready = await this.files.picturesAmong(workspaceId, [...new Set(named.flatMap((change) => change.ids))]);
+    const notPictures = named.filter((change) => change.ids.some((id) => !ready.has(id)));
+    if (notPictures.length > 0) throw settingsRefused(notPictures.map(({ path }) => ({ path, rule: "not_a_picture" })));
+
+    const now = this.clock.now();
+    await this.prisma.$transaction(async (tx) => {
+      // The store's own content is read under the lock too: two saves never write over each other.
+      const [locked] = await tx.$queryRaw<Array<{ site_content: unknown }>>`SELECT site_content FROM stores WHERE id = ${store.id}::uuid FOR UPDATE`;
+      const saved = await tx.storeTemplateSettings.findUnique({ where: { storeId_templateKey: { storeId: store.id, templateKey: template.key } }, select: { settings: true, version: true } });
+      // Saved settings nobody can read are replaced by the defaults with this change: the editor showed the defaults.
+      const result = applyChanges(template, withSite(settingsOf(template, saved).settings, locked?.site_content), input.changes);
+      if ("problems" in result) throw settingsRefused(result.problems);
+      const { site, own } = apart(result.settings as Record<string, unknown>);
+      const data = { version: template.version, settings: own as Prisma.InputJsonObject, updatedAt: now, updatedById: actorId };
+      await tx.storeTemplateSettings.upsert({ where: { storeId_templateKey: { storeId: store.id, templateKey: template.key } }, create: { storeId: store.id, templateKey: template.key, ...data }, update: data });
+      if (Object.keys(input.changes).some((path) => path.startsWith(`${SITE_KEY}.`))) await tx.store.update({ where: { id: store.id }, data: { siteContent: site as Prisma.InputJsonObject, updatedAt: now } });
+    });
+    // Which settings, never what they say.
+    this.logger.info({ event: SitesEvent.siteSaved, workspaceId, storeId: store.id, actorId, template: template.key, settings: Object.keys(input.changes) }, "Store site saved");
+    // A public store's pages are kept by the sites app: it is told to draw them again. Not waited for.
+    if (store.publishedAt && !store.suspendedAt) void this.cache.clear(store.id, [store.slug]);
+    // A picture put on a public store's page, or taken off it: its public copies follow.
+    if (store.publishedAt) void this.pictureRequests.sync(store.id);
+    return this.forEditor(workspaceId);
+  }
+
+  private async build(store: StoreRow): Promise<StoreSiteDto> {
+    const template = templateOf(store.templateKey);
+    const saved = await this.prisma.storeTemplateSettings.findUnique({ where: { storeId_templateKey: { storeId: store.id, templateKey: template.key } }, select: { settings: true, version: true, updatedAt: true } });
+    const read = settingsOf(template, saved);
+    const { unreadable } = read;
+    const settings = withSite(read.settings, store.siteContent);
+    // The page still shows (the defaults); this says which store's settings need a look. No content in the log.
+    if (unreadable) this.logger.warn({ event: SitesEvent.settingsUnreadable, storeId: store.id, template: template.key, version: saved?.version }, "A store's saved settings could not be read");
+
+    const [brief, brand, logos] = await Promise.all([this.briefs.get(store.workspaceId), this.brands.facts(store.workspaceId), this.files.logos(store.workspaceId)]);
+    const languages = store.languages.filter(isLanguage);
+    const facts: StoreFacts = {
+      name: brief.brandName,
+      offer: brief.business?.offer.trim() || null,
+      logo: { main: logos.main?.id ?? null, dark: logos.dark?.id ?? null },
+      colors: colorsByRole(brand.colors),
+      fonts: { heading: brand.headingFont, body: brand.bodyFont },
+      channels: (brief.channels?.items ?? []).map(({ channel, handle }) => ({ channel, handle })),
+      country: store.country ?? "",
+      languages: languages.length > 0 ? languages : ["en"],
+      defaultLanguage: store.defaultLanguage && isLanguage(store.defaultLanguage) ? store.defaultLanguage : (languages[0] ?? "en"),
+    };
+    // A proposal waiting for its answer (sites/fill.md) may name pictures the settings do not yet: listed too, so the preview can show it.
+    const open = await this.prisma.storeSiteFill.findFirst({ where: { storeId: store.id, proposal: "open" }, select: { changes: true } });
+    const proposed = open?.changes && typeof open.changes === "object" && !Array.isArray(open.changes) ? Object.entries(open.changes).flatMap(([path, value]) => picturesIn(template, withValue({}, path, value))) : [];
+    const named = [...picturesIn(template, settings), ...proposed, facts.logo.main, facts.logo.dark].filter((id): id is string => id !== null);
+    const pictures = Object.fromEntries(await this.files.pictureSizes(store.workspaceId, named));
+    const updatedAt = saved && saved.updatedAt > store.updatedAt ? saved.updatedAt : store.updatedAt;
+    return { template: template.key, version: template.version, settings, facts, pictures, updatedAt: updatedAt.toISOString() };
+  }
+
+  /**
+   * One picture of the request's store, or null. Only a picture the store's pages show (its logos
+   * and what its settings name): a workspace's other files are never reached from a store.
+   */
+  async picture(scope: StoreScope, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { workspaceId: true } });
+    if (!store) return null;
+    const { pictures } = await this.site(scope);
+    if (!Object.hasOwn(pictures, fileId)) return null;
+    return this.files.pictureBytes(store.workspaceId, fileId);
+  }
+}

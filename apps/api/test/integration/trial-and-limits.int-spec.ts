@@ -186,7 +186,7 @@ describe("Trial and limits (integration)", () => {
   });
 
   describe("with no plan", () => {
-    it("people and workspaces keep the trial's limits, monthly credits and storage go, and me says what ended", async () => {
+    it("people keep the trial's limit, one workspace stays, monthly credits and storage go, and me says what ended", async () => {
       await saveTrial({ days: 14 });
       const a = await signUp();
       expect(a.me.accounts[0]).toMatchObject({ plan: "trial", planEnded: null });
@@ -198,10 +198,10 @@ describe("Trial and limits (integration)", () => {
       expect(me.accounts[0]).toMatchObject({ plan: "none", planEnded: "trial" });
       const seen = await usage(a.browser, a.accountId);
       const limitOf = (feature: string) => seen.features.find((f: { feature: string }) => f.feature === feature).limit;
-      expect([limitOf("users"), limitOf("workspaces"), limitOf("aiCredits"), limitOf("storageMb")]).toEqual([limit(2), limit(2), limit(0), limit(0)]);
+      expect([limitOf("users"), limitOf("workspaces"), limitOf("aiCredits"), limitOf("storageMb")]).toEqual([limit(2), limit(1), limit(0), limit(0)]);
       expect(seen.credits).toMatchObject({ monthly: 0, allowance: 0, nextResetAt: null });
       expect(seen.storage).toMatchObject({ limitBytes: 0, unlimited: false, baseBytes: 0 });
-      expect(await t.app.get(Entitlements).limitFor(a.accountId, "workspaces")).toEqual({ unlimited: false, max: 2 });
+      expect(await t.app.get(Entitlements).limitFor(a.accountId, "workspaces")).toEqual({ unlimited: false, max: 1 });
     });
 
     it("never had a plan: planEnded is null", async () => {
@@ -272,15 +272,14 @@ describe("Trial and limits (integration)", () => {
       for (const name of ["Two", "Three", "Four"]) await addWorkspace(a.browser, a.accountId, name).expect(201);
     });
 
-    it("no plan still adds up to the last plan's limit, then refuses with plan_required", async () => {
+    it("no plan keeps the people it has and one workspace: a second workspace is refused with plan_required", async () => {
       const a = await signUp();
       const workspaceId = a.me.workspaces[0].id as string;
       await invite(a.browser, a.accountId, workspaceId, "person-1@example.test").expect(201);
       const sent = (await t.emails()).find((e) => e.template === "invite")!;
       t.clock.advance(15 * DAY);
       await a.browser.signInCustomer("owner-1@example.test");
-      await addWorkspace(a.browser, a.accountId, "Two").expect(201);
-      expect((await addWorkspace(a.browser, a.accountId, "Three").expect(403)).body.errorCode).toBe("plan_required");
+      expect((await addWorkspace(a.browser, a.accountId, "Two").expect(403)).body.errorCode).toBe("plan_required");
       await a.browser.get(`/v1/accounts/${a.accountId}/members`).expect(200);
       expect(sent).toBeDefined();
     });

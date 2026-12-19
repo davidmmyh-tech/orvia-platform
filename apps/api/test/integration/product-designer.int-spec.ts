@@ -64,7 +64,7 @@ describe("The Product designer (integration)", () => {
   it("is on the team from the start, is never given a plan's work, and says how many photos the models in use take", async () => {
     const a = await setUp(0);
     const roles = (await a.browser.get(a.team).expect(200)).body.data.roles as Array<{ id: string; hired: boolean }>;
-    expect(roles.at(-1)).toMatchObject({ id: "product" });
+    expect(roles.find((role) => role.id === "product")).toBeDefined();
     // The simulated image model takes four pictures, the 3D model eight: six at most are offered, four recommended.
     expect((await a.browser.get(`${a.work}/options`).expect(200)).body.data).toEqual({
       shots: { available: true, maxPhotos: 4, recommendedPhotos: 4 },
@@ -101,7 +101,7 @@ describe("The Product designer (integration)", () => {
     expect((await file(pictureId)).expiresAt).not.toBeNull();
     // It shows in the role's work, and counts as waiting for review in the team.
     expect((await a.browser.get(`${a.team}/roles/product/outputs?status=in_review`).expect(200)).body.data.outputs.map((each: { taskId: string }) => each.taskId)).toEqual([asked.taskId]);
-    expect((await a.browser.get(a.team).expect(200)).body.data.roles.at(-1).tasks).toMatchObject({ inReview: 1 });
+    expect((await a.browser.get(a.team).expect(200)).body.data.roles.find((role: { id: string }) => role.id === "product").tasks).toMatchObject({ inReview: 1 });
 
     // A member reviews but does not save files: keeping is for those who manage them.
     const member = await fx.member(a.accountId, [a.workspaceId]);

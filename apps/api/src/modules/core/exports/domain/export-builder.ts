@@ -102,7 +102,7 @@ export class ExportBuilder {
         orderBy: { id: "asc" },
         take: FILES_PAGE,
         ...(after ? { cursor: { id: after }, skip: 1 } : {}),
-        select: { id: true, workspaceId: true, kind: true, storageKey: true, originalName: true, mimeType: true, sizeBytes: true, width: true, height: true, logoSlot: true, photoLabel: true, productId: true, createdAt: true },
+        select: { id: true, workspaceId: true, kind: true, storageKey: true, originalName: true, description: true, mimeType: true, sizeBytes: true, width: true, height: true, logoSlot: true, photoLabel: true, productId: true, createdAt: true },
       });
       if (page.length === 0) break;
       after = page.at(-1)!.id;
