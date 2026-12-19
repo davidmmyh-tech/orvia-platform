@@ -1,7 +1,7 @@
 /** The catalog module's reads with their cache keys. */
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { getCatalog, getProduct, listCategories, listProducts, listSpecs, type Product, type ProductsFilter } from "./catalog.service";
+import { getCatalog, getProduct, listCategories, listDrafts, listProducts, listSpecs, type Product, type ProductDraft, type ProductsFilter } from "./catalog.service";
 
 export const catalogKey = (workspaceId: string) => ["workspaces", workspaceId, "catalog"] as const;
 
@@ -54,3 +54,17 @@ export function productChanged(workspaceId: string, product: Product): void {
   void queryClient.invalidateQueries({ queryKey: catalogQuery(workspaceId).queryKey });
   void queryClient.invalidateQueries({ queryKey: categoriesKey(workspaceId) });
 }
+
+export const draftsKey = (workspaceId: string) => [...catalogKey(workspaceId), "drafts"] as const;
+
+/** How often the drafts are read again while the Store manager works on one. */
+const DRAFT_POLL_MS = 3000;
+export const isDraftRunning = (draft: Pick<ProductDraft, "status">): boolean => draft.status === "queued" || draft.status === "working";
+
+/** The Store manager's drafts not decided yet: read again while one is being made. */
+export const draftsQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: draftsKey(workspaceId),
+    queryFn: ({ signal }) => listDrafts(workspaceId, signal),
+    refetchInterval: (query) => (query.state.data?.some(isDraftRunning) ? DRAFT_POLL_MS : false),
+  });

@@ -34,6 +34,7 @@ export function ProductPage({
   back,
   settingsLink,
   websiteLink,
+  team,
   onCopied,
   onDeleted,
 }: {
@@ -44,6 +45,8 @@ export function ProductPage({
   back: (label: string) => ReactNode;
   settingsLink?: (label: string) => ReactNode;
   websiteLink?: (label: string) => ReactNode;
+  /** The Store manager's card for this product. */
+  team?: ReactNode;
   onCopied: (productId: string) => void;
   onDeleted: () => void;
 }) {
@@ -73,6 +76,7 @@ export function ProductPage({
     <div className="max-w-4xl space-y-6">
       <div>{back(t("catalog.product.back"))}</div>
       <ProductHeader workspaceId={workspaceId} product={data} onCopied={onCopied} onDeleted={onDeleted} />
+      {team}
       <DetailsCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} {...part("details")} />
       <PicturesCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} leftBytes={leftBytes} />
       <OptionsCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} />

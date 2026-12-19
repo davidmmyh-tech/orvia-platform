@@ -157,3 +157,34 @@ export async function deleteSpec(workspaceId: string, specId: string): Promise<v
 export async function orderSpecs(workspaceId: string, ids: string[]): Promise<Spec[]> {
   return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog/specs/order", { ...at(workspaceId), body: { ids } }));
 }
+
+/** The Store manager's drafts (commerce/store-manager.md). */
+export type ProductDraft = Schemas["ProductDraftDto"];
+export type ProductProposal = Schemas["ProductProposalDto"];
+export type DraftAsk = Schemas["DraftAskDto"];
+export type DraftGroup = Schemas["ProductDraftGroup"];
+export type DraftError = Schemas["ProductDraftError"];
+export type DraftMissing = Schemas["ProductDraftMissing"];
+export type DraftApproval = Schemas["ApproveDraftDto"];
+
+const draft = (workspaceId: string, draftId: string) => ({ params: { path: { workspaceId, draftId } } });
+
+export async function listDrafts(workspaceId: string, signal?: AbortSignal): Promise<ProductDraft[]> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/catalog/drafts", { ...at(workspaceId), signal })).items;
+}
+
+export async function askDrafts(workspaceId: string, items: DraftAsk[]): Promise<ProductDraft[]> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/drafts", { ...at(workspaceId), body: { items } })).items;
+}
+
+export async function redoDraft(workspaceId: string, draftId: string, group: DraftGroup, note: string): Promise<ProductDraft> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/redo", { ...draft(workspaceId, draftId), body: { group, note: note || undefined } }));
+}
+
+export async function approveDraft(workspaceId: string, draftId: string, body: DraftApproval): Promise<Product> {
+  return unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/approve", { ...draft(workspaceId, draftId), body }));
+}
+
+export async function discardDraft(workspaceId: string, draftId: string): Promise<void> {
+  unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/discard", draft(workspaceId, draftId)));
+}

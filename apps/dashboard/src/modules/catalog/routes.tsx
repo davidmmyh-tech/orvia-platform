@@ -4,6 +4,7 @@ import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router
 import { FlagClosed } from "@/lib/flag-gate";
 import { workspaceLeftBytes } from "@/lib/limits";
 import { signedInRoute, useMe } from "@/root-route";
+import { DraftsCard } from "./features/drafts/drafts.card";
 import { ProductPage } from "./features/product/product.page";
 import { ProductsPage } from "./features/products/products.page";
 import { CatalogSettingsPage } from "./features/settings/settings.page";
@@ -42,7 +43,9 @@ const productsRoute = createRoute({
   beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
   component: function ProductsRoute() {
     const { workspaceId } = productsRoute.useParams();
+    const me = useMe();
     const navigate = useNavigate();
+    const open = (productId: string) => void navigate({ to: "/w/$workspaceId/products/$productId", params: { workspaceId, productId } });
     return (
       <FlagClosed flag="sites">
         {/* A new page for another workspace: no filter carries over. */}
@@ -56,7 +59,8 @@ const productsRoute = createRoute({
           )}
           settingsLink={settingsLink(workspaceId)}
           websiteLink={websiteLink(workspaceId)}
-          onCreated={(productId) => void navigate({ to: "/w/$workspaceId/products/$productId", params: { workspaceId, productId } })}
+          team={<DraftsCard workspaceId={workspaceId} leftBytes={workspaceLeftBytes(me, workspaceId)} onApproved={open} />}
+          onCreated={open}
         />
       </FlagClosed>
     );
@@ -98,6 +102,7 @@ const productRoute = createRoute({
           back={backToProducts(workspaceId)}
           settingsLink={settingsLink(workspaceId)}
           websiteLink={websiteLink(workspaceId)}
+          team={<DraftsCard workspaceId={workspaceId} productId={productId} leftBytes={workspaceLeftBytes(me, workspaceId)} onApproved={() => undefined} />}
           onCopied={(copyId) => void navigate({ to: "/w/$workspaceId/products/$productId", params: { workspaceId, productId: copyId } })}
           onDeleted={() => void navigate({ to: "/w/$workspaceId/products", params: { workspaceId } })}
         />

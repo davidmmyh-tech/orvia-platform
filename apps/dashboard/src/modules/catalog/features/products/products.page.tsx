@@ -31,12 +31,15 @@ export function ProductsPage({
   productLink,
   settingsLink,
   websiteLink,
+  team,
   onCreated,
 }: {
   workspaceId: string;
   productLink: (productId: string, label: string) => ReactNode;
   settingsLink?: (label: string) => ReactNode;
   websiteLink?: (label: string) => ReactNode;
+  /** The Store manager's card: the way to ask it for products, and what it has ready. */
+  team?: ReactNode;
   /** Opens the new product's own page. */
   onCreated: (productId: string) => void;
 }) {
@@ -73,6 +76,8 @@ export function ProductsPage({
           </AlertDescription>
         </Alert>
       )}
+
+      {team}
 
       {/* Nothing to narrow in a store with no products. */}
       {catalog.products > 0 && (
