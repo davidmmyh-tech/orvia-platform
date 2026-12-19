@@ -16,6 +16,8 @@ import { StoreSites } from "./domain/store-sites";
 import { FILL_SITE_QUEUE } from "./domain/site-fill-rules";
 import { SYNC_PICTURES_QUEUE } from "./domain/public-picture-rules";
 import { StorePictureRequests } from "./domain/store-picture-requests";
+import { StoreChanges } from "./domain/store-changes";
+import { OutboxModule } from "@/modules/core/outbox/outbox.module";
 import { StorePictureSources } from "./domain/store-picture-sources";
 import { StorePictures } from "./domain/store-pictures";
 import { SiteFills } from "./domain/site-fills";
@@ -30,6 +32,7 @@ export { StoreSites } from "./domain/store-sites";
 export { StoreFactsDto, StorePictureDto, StoreSiteDto } from "./domain/site.dto";
 export { type PictureSource, StorePictureSources } from "./domain/store-picture-sources";
 export { StorePictureRequests } from "./domain/store-picture-requests";
+export { StoreChanges } from "./domain/store-changes";
 export { SitesCache } from "./domain/sites-cache";
 export { SaveStoreSiteDto, StoreSiteEditorDto } from "./domain/site-editor.dto";
 export { SiteFills } from "./domain/site-fills";
@@ -62,8 +65,8 @@ export { sitesRules } from "./retention";
  * `modules/customer/site`, staff's in `modules/admin/sites`, a visitor's in `modules/storefront`.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule],
-  providers: [Stores, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteFills],
-  exports: [Stores, StoreModeration, StoreReports, StoreSites, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
+  imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule, OutboxModule],
+  providers: [Stores, StoreChanges, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteFills],
+  exports: [Stores, StoreChanges, StoreModeration, StoreReports, StoreSites, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
 })
 export class SitesModule {}

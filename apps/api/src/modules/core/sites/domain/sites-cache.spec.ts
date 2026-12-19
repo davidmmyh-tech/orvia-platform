@@ -40,16 +40,16 @@ describe("SitesCache", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("never fails the change: a refusal and an unreachable app are logged, with no key in the log", async () => {
+  it("fails with a stable code for the outbox to try again: a refusal and an unreachable app are logged, with no key in the log", async () => {
     const settings = { SITES_REVALIDATE_URL: "http://sites.test/api/revalidate", STOREFRONT_INTERNAL_KEY: KEY };
     globalThis.fetch = jest.fn(async () => new Response(null, { status: 401 })) as unknown as typeof fetch;
     const refused = build(settings);
-    await expect(refused.cache.clear(ID, ["test-store-1"])).resolves.toBeUndefined();
+    await expect(refused.cache.clear(ID, ["test-store-1"])).rejects.toMatchObject({ code: "sites_status_401" });
     expect(refused.warn).toHaveBeenCalledWith({ event: "store.cache_clear_failed", storeId: ID, status: 401 }, expect.any(String));
 
     globalThis.fetch = jest.fn(async () => Promise.reject(new TypeError("fetch failed"))) as unknown as typeof fetch;
     const away = build(settings);
-    await expect(away.cache.clear(ID, ["test-store-1"])).resolves.toBeUndefined();
+    await expect(away.cache.clear(ID, ["test-store-1"])).rejects.toMatchObject({ code: "sites_unreachable" });
     expect(away.warn).toHaveBeenCalledWith({ event: "store.cache_clear_failed", storeId: ID, reason: "TypeError" }, expect.any(String));
     expect(JSON.stringify(away.warn.mock.calls) + JSON.stringify(refused.warn.mock.calls)).not.toContain(KEY);
   });

@@ -10,7 +10,7 @@ import { Files } from "@/modules/core/files/files.module";
 import { settingsRefused, siteOutOfDate, storeNotFound, storeNotSetUp } from "./errors";
 import type { StoreSiteDto } from "./site.dto";
 import type { SaveStoreSiteDto, StoreSiteEditorDto } from "./site-editor.dto";
-import { SitesCache } from "./sites-cache";
+import { StoreChanges } from "./store-changes";
 import { colorsByRole, settingsOf, templateOf } from "./site-rules";
 import { SitesEvent } from "./sites.events";
 import { type StoreLanguage, STORE_LANGUAGES } from "./sites.dto";
@@ -48,7 +48,7 @@ export class StoreSites {
     private readonly briefs: Briefs,
     private readonly brands: BrandKits,
     private readonly files: Files,
-    private readonly cache: SitesCache,
+    private readonly changes: StoreChanges,
     private readonly pictureRequests: StorePictureRequests,
     private readonly sources: StorePictureSources,
     private readonly clock: Clock,
@@ -136,7 +136,7 @@ export class StoreSites {
     if (notPictures.length > 0) throw settingsRefused(notPictures.map(({ path }) => ({ path, rule: "not_a_picture" })));
 
     const now = this.clock.now();
-    await this.prisma.$transaction(async (tx) => {
+    const owed = await this.prisma.$transaction(async (tx) => {
       // The store's own content is read under the lock too: two saves never write over each other.
       const [locked] = await tx.$queryRaw<Array<{ site_content: unknown }>>`SELECT site_content FROM stores WHERE id = ${store.id}::uuid FOR UPDATE`;
       const saved = await tx.storeTemplateSettings.findUnique({ where: { storeId_templateKey: { storeId: store.id, templateKey: template.key } }, select: { settings: true, version: true } });
@@ -147,13 +147,13 @@ export class StoreSites {
       const data = { version: template.version, settings: own as Prisma.InputJsonObject, updatedAt: now, updatedById: actorId };
       await tx.storeTemplateSettings.upsert({ where: { storeId_templateKey: { storeId: store.id, templateKey: template.key } }, create: { storeId: store.id, templateKey: template.key, ...data }, update: data });
       if (Object.keys(input.changes).some((path) => path.startsWith(`${SITE_KEY}.`))) await tx.store.update({ where: { id: store.id }, data: { siteContent: site as Prisma.InputJsonObject, updatedAt: now } });
+      // A public store's pages are drawn again, and a picture put on them or taken off gets or loses its public copies.
+      return store.publishedAt ? this.changes.write(tx, store.id, { slugs: [store.slug], pictures: true }) : null;
     });
     // Which settings, never what they say.
     this.logger.info({ event: SitesEvent.siteSaved, workspaceId, storeId: store.id, actorId, template: template.key, settings: Object.keys(input.changes) }, "Store site saved");
-    // A public store's pages are kept by the sites app: it is told to draw them again. Not waited for.
-    if (store.publishedAt && !store.suspendedAt) void this.cache.clear(store.id, [store.slug]);
-    // A picture put on a public store's page, or taken off it: its public copies follow.
-    if (store.publishedAt) void this.pictureRequests.sync(store.id);
+    // Not waited for: the editor saves as the person types. Never throws.
+    void this.changes.send([owed]);
     return this.forEditor(workspaceId);
   }
 

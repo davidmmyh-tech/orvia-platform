@@ -5,7 +5,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { FILE_STORAGE, type FileStorage } from "@/infra/providers/storage/file-storage.port";
 import { Files, logoIcon, sharePicture, UnreadableImage, webpAtWidths } from "@/modules/core/files/files.module";
 import { iconName, LOGO_ICON_SIZES, planSync, publicKey, SHARE_PICTURE, type WantedPicture, wantedPictures, widthName, widthsFor } from "./public-picture-rules";
-import { SitesCache } from "./sites-cache";
+import { StoreChanges } from "./store-changes";
 import { SitesEvent } from "./sites.events";
 import { StoreSites } from "./store-sites";
 
@@ -24,7 +24,7 @@ export class StorePictures {
     private readonly sites: StoreSites,
     private readonly files: Files,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
-    private readonly cache: SitesCache,
+    private readonly changes: StoreChanges,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -72,7 +72,7 @@ export class StorePictures {
     if (made + plan.remove.length > 0) {
       this.logger.info({ event: SitesEvent.picturesSynced, storeId, made, removed: plan.remove.length }, "Store picture copies synced");
       // The store's pages name each picture's address: they are drawn again with the new ones.
-      if (shown.public) await this.cache.clear(storeId, [store.slug]);
+      if (shown.public) await this.changes.send([await this.changes.write(this.prisma, storeId, { slugs: [store.slug] })]);
     }
     return { made, removed: plan.remove.length };
   }

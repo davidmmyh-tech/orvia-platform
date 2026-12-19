@@ -5,14 +5,13 @@ import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
 import { AppConfig } from "@/config/app-config";
 import { StoreBriefLink } from "./store-brief-link";
-import { StorePictureRequests } from "./store-picture-requests";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Entitlements, type WorkspaceWebsite } from "@/modules/core/entitlements/entitlements.module";
 import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
 import { defaultLanguageRefused, previewUnavailable, publishRefused, sitesClosed, slugRefused, slugTaken, storeNotFound, storeNotSetUp } from "./errors";
-import { SitesCache } from "./sites-cache";
+import { StoreChanges } from "./store-changes";
 import { isPreviewToken, newPreviewToken, previewUrl } from "./preview-rules";
 import { type AccountWebsitesDto, type PreviewLinkDto, type SaveStoreDto, type SlugCheckDto, STORE_LANGUAGES, type StoreDto, type StoreLanguage, type StoreLookupDto } from "./sites.dto";
 import { SitesEvent } from "./sites.events";
@@ -55,9 +54,8 @@ export class Stores {
     private readonly flags: FeatureFlags,
     private readonly config: AppConfig,
     private readonly audit: AuditLog,
-    private readonly cache: SitesCache,
+    private readonly changes: StoreChanges,
     private readonly briefLink: StoreBriefLink,
-    private readonly pictureRequests: StorePictureRequests,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -164,7 +162,11 @@ export class Stores {
         });
         // Which language is at the root, and which exist: every address of the store may now lead elsewhere.
         const languagesChanged = before.setUpAt !== null && (before.defaultLanguage !== input.defaultLanguage || [...before.languages].sort().join() !== [...input.languages].sort().join());
-        return { storeId: before.id, first: before.setUpAt === null, slugChanged: before.slug !== null && before.slug !== input.slug, oldSlug: before.slug, languagesChanged, published: before.publishedAt !== null };
+        const slugChanged = before.slug !== null && before.slug !== input.slug;
+        // Both addresses change what they lead to (the old one now sends its visitors on); a change of languages, every address of the store.
+        const touched = slugChanged ? [before.slug, input.slug] : languagesChanged ? [input.slug] : [];
+        const owed = touched.length > 0 ? await this.changes.write(tx, before.id, { slugs: touched }) : null;
+        return { storeId: before.id, first: before.setUpAt === null, slugChanged, oldSlug: before.slug, published: before.publishedAt !== null, owed };
       })
       .catch((error: unknown) => {
         // Two stores asking for one address at the same moment: the database lets one through.
@@ -174,11 +176,9 @@ export class Stores {
     const fields = { accountId: website.accountId, workspaceId, storeId: result.storeId, actorId, slug: input.slug };
     if (result.first) this.logger.info({ event: SitesEvent.setUp, ...fields }, "Store set up");
     else this.logger.info({ event: result.slugChanged ? SitesEvent.slugChanged : SitesEvent.saved, ...fields }, result.slugChanged ? "Store address changed" : "Store saved");
-    // Both addresses change what they lead to: the old one now sends its visitors on.
-    if (result.slugChanged) await this.cache.clear(result.storeId, [result.oldSlug, input.slug]);
+    await this.changes.send([result.owed]);
     // The brief's link, while it is still the store's old address, follows it.
     if (result.slugChanged && result.published) await this.briefLink.moved(workspaceId, result.oldSlug, input.slug, actorId);
-    else if (result.languagesChanged) await this.cache.clear(result.storeId, [input.slug]);
     return this.forWorkspace(workspaceId);
   }
 
@@ -194,18 +194,17 @@ export class Stores {
       const store = await tx.store.findUnique({ where: { workspaceId }, select: { id: true, slug: true, setUpAt: true, publishedAt: true, suspendedAt: true, siteContent: true, defaultLanguage: true } });
       const refusal = publishRefusal({ setUp: Boolean(store?.setUpAt), published: Boolean(store?.publishedAt), suspended: Boolean(store?.suspendedAt), policiesWritten: store ? policiesWritten(store) : false }, website, open);
       if (!store || refusal) throw publishRefused(refusal ?? "store_not_set_up");
-      if (store.publishedAt) return { id: store.id, slug: store.slug, changed: false };
+      if (store.publishedAt) return { id: store.id, slug: store.slug, changed: false, owed: null };
       await tx.store.update({ where: { id: store.id }, data: { publishedAt: now, updatedAt: now } });
       await this.audit.record({ actor: userActor(actorId), action: AuditAction.storePublished, target: { type: AuditTarget.store, id: store.id }, before: { published: false }, after: { published: true, workspaceId, accountId: website.accountId, slug: store.slug } }, tx);
-      return { id: store.id, slug: store.slug, changed: true };
+      return { id: store.id, slug: store.slug, changed: true, owed: await this.changes.write(tx, store.id, { slugs: [store.slug], pictures: true }) };
     });
     if (done.changed) {
       this.logger.info({ event: SitesEvent.published, accountId: website.accountId, workspaceId, storeId: done.id, actorId, slug: done.slug }, "Store published");
-      await this.cache.clear(done.id, [done.slug]);
+      // Its pages, and its pictures' public copies (sites/pictures.md): made on publishing, removed on unpublishing.
+      await this.changes.send([done.owed]);
       // Campaigns send people to the store from now on, whatever the brief said before.
       await this.briefLink.published(workspaceId, done.slug, actorId);
-      // Its pictures get their public copies (sites/pictures.md); until they are made its pages show them through the API.
-      await this.pictureRequests.sync(done.id);
     }
     return this.forWorkspace(workspaceId);
   }
@@ -216,17 +215,16 @@ export class Stores {
     const done = await this.prisma.$transaction(async (tx) => {
       const store = await tx.store.findUnique({ where: { workspaceId }, select: { id: true, slug: true, publishedAt: true, workspace: { select: { accountId: true } } } });
       if (!store) throw storeNotFound();
-      if (!store.publishedAt) return { id: store.id, slug: store.slug, accountId: store.workspace.accountId, changed: false };
+      if (!store.publishedAt) return { id: store.id, slug: store.slug, accountId: store.workspace.accountId, changed: false, owed: null };
       await tx.store.update({ where: { id: store.id }, data: { publishedAt: null, updatedAt: now } });
       await this.audit.record({ actor: userActor(actorId), action: AuditAction.storeUnpublished, target: { type: AuditTarget.store, id: store.id }, before: { published: true }, after: { published: false, workspaceId, accountId: store.workspace.accountId, slug: store.slug } }, tx);
-      return { id: store.id, slug: store.slug, accountId: store.workspace.accountId, changed: true };
+      return { id: store.id, slug: store.slug, accountId: store.workspace.accountId, changed: true, owed: await this.changes.write(tx, store.id, { slugs: [store.slug], pictures: true }) };
     });
     if (done.changed) {
       this.logger.info({ event: SitesEvent.unpublished, accountId: done.accountId, workspaceId, storeId: done.id, actorId, slug: done.slug }, "Store unpublished");
-      await this.cache.clear(done.id, [done.slug]);
+      // Its pages, and its pictures' public copies (sites/pictures.md): made on publishing, removed on unpublishing.
+      await this.changes.send([done.owed]);
       await this.briefLink.withdrawn(workspaceId, done.slug, actorId);
-      // Nothing of a draft is public: its copies are removed.
-      await this.pictureRequests.sync(done.id);
     }
     return this.forWorkspace(workspaceId);
   }

@@ -3,7 +3,7 @@ import { picturesInRichText, type RichText, richTextOf } from "@orvistra/templat
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { inStore, type PictureSource, SitesCache, StorePictureRequests, StorePictureSources, type StoreScope, StoreSites } from "@/modules/core/sites/sites.module";
+import { inStore, type PictureSource, StoreChanges, StorePictureSources, type StoreScope, StoreSites } from "@/modules/core/sites/sites.module";
 import { minorUnits, textOf } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import { documentsOf } from "./product-view";
@@ -54,8 +54,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly sites: StoreSites,
     private readonly sources: StorePictureSources,
-    private readonly cache: SitesCache,
-    private readonly pictureRequests: StorePictureRequests,
+    private readonly changes: StoreChanges,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(StoreCatalog.name);
@@ -200,8 +199,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     try {
       const store = await this.prisma.store.findUnique({ where: { workspaceId }, select: { id: true, slug: true, publishedAt: true, suspendedAt: true } });
       if (!store?.slug || !store.publishedAt || store.suspendedAt) return;
-      void this.cache.clear(store.id, [store.slug]);
-      void this.pictureRequests.sync(store.id);
+      await this.changes.send([await this.changes.write(this.prisma, store.id, { slugs: [store.slug], pictures: true })]);
     } catch (error) {
       this.logger.warn({ event: CommerceEvent.storePagesNotCleared, workspaceId, err: error }, "A store's pages could not be told of a catalog change");
     }

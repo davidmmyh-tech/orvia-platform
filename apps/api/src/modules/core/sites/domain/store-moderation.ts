@@ -4,7 +4,6 @@ import { PinoLogger } from "nestjs-pino";
 import { AppConfig } from "@/config/app-config";
 import type { Prisma } from "@/generated/prisma/client";
 import { StoreBriefLink } from "./store-brief-link";
-import { StorePictureRequests } from "./store-picture-requests";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -14,7 +13,7 @@ import { type EmailTemplate, Notifications } from "@/modules/core/notifications/
 import { storeNotFound, storeNotSetUp } from "./errors";
 import { decodeCursor, encodeCursor } from "./list-cursor";
 import type { AdminStoreDto, AdminStoresPageDto, ListStoresQuery, StoreNumbersDto } from "./moderation.dto";
-import { SitesCache } from "./sites-cache";
+import { StoreChanges } from "./store-changes";
 import { SitesEvent } from "./sites.events";
 import { storeUrl } from "./slug-rules";
 import { storeState } from "./store-state-rules";
@@ -46,9 +45,8 @@ export class StoreModeration {
     private readonly entitlements: Entitlements,
     private readonly flags: FeatureFlags,
     private readonly audit: AuditLog,
-    private readonly cache: SitesCache,
+    private readonly changes: StoreChanges,
     private readonly briefLink: StoreBriefLink,
-    private readonly pictureRequests: StorePictureRequests,
     private readonly notifications: Notifications,
     private readonly config: AppConfig,
     private readonly clock: Clock,
@@ -114,13 +112,12 @@ export class StoreModeration {
         },
         tx,
       );
-      return { slug: store.slug, accountId: store.workspace.accountId };
+      // A suspended store shows nothing, its pictures included; lifting it makes them again.
+      return { slug: store.slug, accountId: store.workspace.accountId, owed: await this.changes.write(tx, storeId, { slugs: [store.slug], pictures: true }) };
     });
     if (changed) {
       this.logger.info({ event: suspended ? SitesEvent.suspended : SitesEvent.restored, storeId, accountId: changed.accountId, slug: changed.slug, staffId }, suspended ? "Store suspended" : "Store suspension lifted");
-      await this.cache.clear(storeId, [changed.slug]);
-      // A suspended store shows nothing, its pictures included; lifting it makes them again.
-      await this.pictureRequests.sync(storeId);
+      await this.changes.send([changed.owed]);
       if (changed.slug) await this.tellOwner(storeId, suspended ? "store_suspended" : "store_restored", changed.slug, now);
     }
     return this.one(storeId);
@@ -148,13 +145,12 @@ export class StoreModeration {
         { actor: staffActor(staffId), action: AuditAction.storeAddressTakenBack, target: { type: AuditTarget.store, id: storeId }, before: { slug: from, published: store.publishedAt !== null }, after: { slug: to, published: false, accountId: store.workspace.accountId, reason: reason.trim() } },
         tx,
       );
-      return { from, to, accountId: store.workspace.accountId, workspaceId: store.workspaceId };
+      return { from, to, accountId: store.workspace.accountId, workspaceId: store.workspaceId, owed: await this.changes.write(tx, storeId, { slugs: [from, to], pictures: true }) };
     });
     this.logger.info({ event: SitesEvent.addressTakenBack, storeId, accountId: done.accountId, slug: done.from, newSlug: done.to, staffId }, "Store address taken back");
-    await this.cache.clear(storeId, [done.from, done.to]);
+    await this.changes.send([done.owed]);
     // Campaigns no longer send people to an address that leads nowhere.
     await this.briefLink.withdrawn(done.workspaceId, done.from, null);
-    await this.pictureRequests.sync(storeId);
     await this.tellOwner(storeId, "store_address_taken_back", done.from, now);
     return this.one(storeId);
   }
