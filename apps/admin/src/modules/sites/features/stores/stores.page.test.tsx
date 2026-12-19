@@ -7,6 +7,8 @@ import { StoresPage } from "./stores.page";
 
 const STORES = "/v1/admin/stores";
 const NUMBERS = "/v1/admin/stores/numbers";
+const CATALOG = "/v1/admin/catalog/numbers";
+const catalogNumbers = { storesWithProducts: 7, products: 40, published: 22, archived: 3, variants: 95, outOfStock: 8, addedLast7Days: 6 };
 
 const numbers: StoreNumbers = { setUp: 12, published: 5, suspended: 1, setUpLast7Days: 3, publishedLast7Days: 2, openReports: 4, blockedAddresses: 6, fillsUsed: 9, fillsFailed: 2, fillsRunning: 1 };
 const store = (extra: Partial<AdminStore> = {}): AdminStore => ({
@@ -46,6 +48,7 @@ describe("StoresPage", () => {
 
   it("loads, then shows the numbers and each store with its owner, state, reports and actions", async () => {
     mockApi({
+      [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () =>
         ok({ items: [store(), store({ id: "s2", slug: "test-store-2", url: null, state: "suspended", suspendedAt: "2026-01-04T10:00:00.000Z", publishedAt: null, ownerEmail: "", openReports: 0 })], nextCursor: null }),
@@ -79,6 +82,7 @@ describe("StoresPage", () => {
 
   it("asks the API for the filter and the search, and loads the next page", async () => {
     const requests = mockApi({
+      [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: (request) =>
         new URL(request.url).searchParams.get("cursor") ? ok({ items: [store({ id: "s2", slug: "test-store-2" })], nextCursor: null }) : ok({ items: [store()], nextCursor: "next-1" }),
@@ -100,7 +104,8 @@ describe("StoresPage", () => {
   });
 
   it("says when there is no store yet, and when none matches, with the way back to all", async () => {
-    mockApi({ [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
+    mockApi({ [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
     const first = renderPage();
     expect(await screen.findByText(/No store has an address yet\./)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -112,9 +117,30 @@ describe("StoresPage", () => {
     expect(onClear).toHaveBeenCalled();
   });
 
+  it("shows the catalog's numbers across every store, and their own failure with a way to try again", async () => {
+    let fail = true;
+    mockApi({
+      [`GET ${CATALOG}`]: () => (fail ? apiError(403, "forbidden") : ok(catalogNumbers)),
+      [`GET ${NUMBERS}`]: () => ok(numbers),
+      [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
+    });
+    renderPage();
+    const products = within(screen.getByRole("region", { name: "Products" }));
+    // Each number keeps its place while it is read, and after a failure.
+    expect(within(products.getByRole("group", { name: "Variants" })).getByText("—")).toBeInTheDocument();
+    expect(await products.findByText(/The product numbers could not be read\./)).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(products.getByRole("button", { name: "Try again" }));
+    expect(await within(products.getByRole("group", { name: "Products on a store" })).findByText("22")).toBeInTheDocument();
+    expect(within(products.getByRole("group", { name: "Products" })).getByText("6 added in the last 7 days, 3 archived")).toBeInTheDocument();
+    expect(within(products.getByRole("group", { name: "Variants" })).getByText("8 on a store with none left")).toBeInTheDocument();
+    expect(within(products.getByRole("group", { name: "Stores with products" })).getByText("7")).toBeInTheDocument();
+  });
+
   it("says what failed, the list or the numbers, each with its own way to try again", async () => {
     let fail = true;
     mockApi({
+      [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${NUMBERS}`]: () => (fail ? apiError(403, "forbidden") : ok(numbers)),
       [`GET ${STORES}`]: () => (fail ? apiError(403, "forbidden") : ok({ items: [store()], nextCursor: null })),
     });

@@ -12,6 +12,7 @@ import { type ReactNode, useState } from "react";
 import { storeNumbersQuery, storesQuery } from "../../shared/sites-queries";
 import type { AdminStore, StoreListFilter, StoreNumbers } from "../../shared/sites.service";
 import { STATE_LABELS, STATE_TONE } from "../../shared/store-labels";
+import { CatalogNumbers } from "./catalog-numbers";
 
 type Props = {
   filter: StoreListFilter;
@@ -64,6 +65,7 @@ export function StoresPage({ filter, q, onFilter, onSearch, onClear, accountLink
         </Alert>
       )}
       <Numbers numbers={numbers.data} reportsLink={reportsLink} />
+      <CatalogNumbers />
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-56 space-y-1.5">

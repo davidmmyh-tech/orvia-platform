@@ -34,6 +34,13 @@ export async function getStoreNumbers(signal?: AbortSignal): Promise<StoreNumber
   return unwrap(await api.GET("/v1/admin/stores/numbers", { signal }));
 }
 
+export type CatalogNumbers = components["schemas"]["CatalogNumbersDto"];
+
+/** Counts across every store's catalog. */
+export async function getCatalogNumbers(signal?: AbortSignal): Promise<CatalogNumbers> {
+  return unwrap(await api.GET("/v1/admin/catalog/numbers", { signal }));
+}
+
 export async function suspendStore(storeId: string, suspended: boolean, reason: string): Promise<AdminStore> {
   return unwrap(await api.PUT("/v1/admin/stores/{storeId}/suspension", { params: { path: { storeId } }, body: { suspended, reason } }));
 }

@@ -1,7 +1,7 @@
 /** The sites module's reads with their cache keys. */
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { getAccountWebsites, getStoreNumbers, listStoreReports, listStores, type StoreListFilter, type StoreReportStatus } from "./sites.service";
+import { getAccountWebsites, getCatalogNumbers, getStoreNumbers, listStoreReports, listStores, type StoreListFilter, type StoreReportStatus } from "./sites.service";
 
 export const accountWebsitesKey = (accountId: string) => ["sites", "accounts", accountId, "websites"] as const;
 
@@ -22,6 +22,7 @@ export const storesQuery = (filter: StoreListFilter, q: string) =>
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
+export const catalogNumbersQuery = queryOptions({ queryKey: [...STORES, "catalog-numbers"], queryFn: ({ signal }) => getCatalogNumbers(signal) });
 export const storeNumbersQuery = queryOptions({ queryKey: [...STORES, "numbers"], queryFn: ({ signal }) => getStoreNumbers(signal) });
 
 export const storeReportsQuery = (status: StoreReportStatus) =>
