@@ -227,6 +227,15 @@ describe("The Store manager: product drafts (integration)", () => {
     expect((await s.browser.get(`${s.base}/products`).expect(200)).body.data.items).toEqual([]);
   });
 
+  it("refuses to start while the brief is not complete, and queues nothing", async () => {
+    const a = await fx.account("owner-9@example.test", ["Test Business 9"]);
+    const workspaceId = a.workspaces[0]!.id;
+    await a.browser.put(`/v1/workspaces/${workspaceId}/store`, { ...FACTS, slug: "test-store-9" }).expect(200);
+    const at = `/v1/workspaces/${workspaceId}/catalog/drafts`;
+    expect((await a.browser.post(at, { items: [{ words: "A test bag" }] }).expect(409)).body.errorCode).toBe("brief_incomplete");
+    expect((await a.browser.get(at).expect(200)).body.data.items).toEqual([]);
+  });
+
   it("ends a run as failed with its reason: no credits, an answer with nothing usable, a worker that died", async () => {
     const s = await store(0);
     const broke = (await ask(s, [{ words: saying({ title: text("Tote") }) }])).data.items[0];

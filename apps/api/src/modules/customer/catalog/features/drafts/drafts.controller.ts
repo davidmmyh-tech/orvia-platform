@@ -58,7 +58,7 @@ export class DraftsController {
   })
   @ApiDataResponse(ProductDraftsDto, { status: 201 })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name `items.<n>.words` (`required`: a new product needs words or pictures), `items.<n>.fileIds` (`not_a_picture`), `items.<n>.productId` (`unknown`, `repeated`)." })
-  @ApiConflictResponse({ type: ErrorResponse, description: `\`product_draft_open\`: a product named has a draft running or waiting for its answer. \`product_archived\`. ${notSetUp}` })
+  @ApiConflictResponse({ type: ErrorResponse, description: `\`product_draft_open\`: a product named has a draft running or waiting for its answer. \`product_archived\`. \`brief_incomplete\`: the workspace's brief is not complete, and the Store manager writes from it. ${notSetUp}` })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
   async ask(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: AskDraftsDto): Promise<ProductDraftsDto> {
@@ -73,7 +73,7 @@ export class DraftsController {
   @ApiOperation({ operationId: "catalog_redoDraft", summary: "Make one part of a draft again", description: "Its own run and charge. Only that part of the draft changes; if the run fails the draft stays as it was. A number in `note` counts as one the person wrote." })
   @ApiDataResponse(ProductDraftDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no draft with this id waiting for an answer here (not made yet, running, or decided)." })
-  @ApiConflictResponse({ type: ErrorResponse, description: notSetUp })
+  @ApiConflictResponse({ type: ErrorResponse, description: `\`brief_incomplete\`. ${notSetUp}` })
   @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
   async redo(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Param("draftId", ParseUUIDPipe) draftId: string, @Body() body: RedoDraftDto): Promise<ProductDraftDto> {

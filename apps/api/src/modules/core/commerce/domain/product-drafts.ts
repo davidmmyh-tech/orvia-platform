@@ -10,7 +10,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import { AiRunner } from "@/modules/core/ai/ai.module";
-import { Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
+import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/brief.module";
 import { Files } from "@/modules/core/files/files.module";
 import { ROLES } from "@/modules/core/team/team.module";
 import type { ProductDto } from "./catalog.dto";
@@ -134,7 +134,8 @@ export class ProductDrafts {
    * Asks for one draft per entry. Refused before anything is queued: an entry for a new product
    * with neither words nor pictures (`words`, `required`), a file that is not a picture of this
    * workspace (`fileIds`, `not_a_picture`), a product that is not this store's (`productId`,
-   * `unknown`), is archived, or has a draft running or waiting (`product_draft_open`). What only
+   * `unknown`), is archived, or has a draft running or waiting (`product_draft_open`), a brief that
+   * is not complete (`brief_incomplete`). What only
    * the model's side can refuse (credits, the plan, the AI switch) ends that run as failed.
    */
   async ask(workspaceId: string, userId: string, input: AskDraftsDto): Promise<ProductDraftDto[]> {
@@ -153,6 +154,8 @@ export class ProductDrafts {
     });
     if (problems.length > 0) throw refused(problems);
     if ([...known.values()].some((product) => product.archivedAt)) throw productArchived();
+    // The role writes in the business's voice, which it has only from a complete brief: said now, not as a failed run.
+    if (!(await this.briefs.ready(workspaceId))) throw briefIncomplete();
 
     await this.endLost(store.id);
     const now = this.clock.now();
@@ -172,6 +175,7 @@ export class ProductDrafts {
   /** One part of an open draft again, with what the person wants changed: its own run and charge. The rest of the draft stays. */
   async redo(workspaceId: string, userId: string, draftId: string, input: RedoDraftDto): Promise<ProductDraftDto> {
     const store = await this.catalogs.storeOf(workspaceId);
+    if (!(await this.briefs.ready(workspaceId))) throw briefIncomplete();
     await this.endLost(store.id);
     const now = this.clock.now();
     const taken = await this.prisma.productDraft.updateMany({

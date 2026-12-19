@@ -30351,7 +30351,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `product_draft_open`: a product named has a draft running or waiting for its answer. `product_archived`. `store_not_set_up`: the store has no address yet. */
+            /** @description `product_draft_open`: a product named has a draft running or waiting for its answer. `product_archived`. `brief_incomplete`: the workspace's brief is not complete, and the Store manager writes from it. `store_not_set_up`: the store has no address yet. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -30502,7 +30502,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `store_not_set_up`: the store has no address yet. */
+            /** @description `brief_incomplete`. `store_not_set_up`: the store has no address yet. */
             409: {
                 headers: {
                     [name: string]: unknown;
