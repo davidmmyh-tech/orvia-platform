@@ -1,17 +1,20 @@
-import { isPolicy } from "../../kit/pages.ts";
+import { isPolicy, PAGE_KEYS, type PageKey } from "../../kit/pages.ts";
 import { resolveTheme } from "../../kit/theme.ts";
 import type { TemplateView, ViewProps } from "../../kit/view-types.ts";
 import type { EssentialSettings } from "../schema.ts";
+import { ProductList, ProductPage } from "./catalog.tsx";
 import { Footer, Header } from "./chrome.tsx";
 import { Home } from "./home.tsx";
 import { About, Contact, NotFound, Policy } from "./pages.tsx";
 
 /**
- * Essential's markup for every page a store has so far (plan 10, stage 5): home, about, contact,
- * the policies and "not found". It draws only from what it is handed, with no state and no
+ * Essential's markup for every page a store has so far: home, about, contact, the policies,
+ * "not found", and the catalog's (a list of products, one product). It draws only from what it is handed, with no state and no
  * script, so the stores app renders it on the server and the editor can draw it again in the
  * browser from changed settings.
  */
+const isPageKey = (page: string): page is PageKey => (PAGE_KEYS as readonly string[]).includes(page);
+
 function Page(props: ViewProps<EssentialSettings>) {
   const { page } = props;
   return (
@@ -21,7 +24,9 @@ function Page(props: ViewProps<EssentialSettings>) {
         {page === "home" && <Home {...props} />}
         {page === "about" && <About {...props} />}
         {page === "contact" && <Contact {...props} />}
-        {page !== "notFound" && isPolicy(page) && <Policy {...props} policy={page} />}
+        {isPageKey(page) && isPolicy(page) && <Policy {...props} policy={page} />}
+        {(page === "products" || page === "category" || page === "search") && <ProductList {...props} />}
+        {page === "product" && <ProductPage {...props} />}
         {page === "notFound" && <NotFound {...props} />}
       </main>
       <Footer {...props} />

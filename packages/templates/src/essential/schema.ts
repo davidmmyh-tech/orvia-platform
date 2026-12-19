@@ -49,6 +49,13 @@ export const essentialSchema = z.object({
           layout: z.enum(["split", "centered"]).default("split"),
         })
         .prefault({}),
+      /** The first of the store's products, when it shows any. The products are the catalog's: only the title is a setting. */
+      products: z
+        .object({
+          show: z.boolean().default(true),
+          title: localized(BOUNDS.title, { en: "Our products", ar: "منتجاتنا" }),
+        })
+        .prefault({}),
       highlights: z
         .object({
           show: z.boolean().default(true),

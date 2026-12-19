@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import type { PictureFacts, StoreFacts } from "./facts.ts";
+import type { CatalogPage, CatalogView } from "./catalog.ts";
+import type { StoreFacts } from "./facts.ts";
 import type { Language } from "./localized.ts";
 import type { Link, PageKey } from "./pages.ts";
 import type { ResolvedTheme } from "./theme.ts";
@@ -28,6 +29,41 @@ export const STORE_TEXT_KEYS = [
   "language.ar",
   "social.label",
   "announcement.label",
+  "nav.products",
+  "catalog.title",
+  "catalog.categories",
+  "catalog.all",
+  "catalog.sort.label",
+  "catalog.filters.label",
+  "catalog.filters.clear",
+  "catalog.price.label",
+  "catalog.price.min",
+  "catalog.price.max",
+  "catalog.price.apply",
+  "catalog.empty",
+  "catalog.pages.label",
+  "catalog.pages.previous",
+  "catalog.pages.next",
+  "catalog.seeAll",
+  "search.label",
+  "search.title",
+  "search.submit",
+  "search.empty",
+  "search.short",
+  "search.limited",
+  "product.from",
+  "product.was",
+  "product.outOfStock",
+  "product.addToCart",
+  "product.addToCart.soon",
+  "product.unavailable",
+  "product.specs",
+  "product.others",
+  "product.share.label",
+  "product.share.whatsapp",
+  "product.share.copy",
+  "product.trail.label",
+  "product.pictures.label",
 ] as const;
 export type StoreTextKey = (typeof STORE_TEXT_KEYS)[number];
 
@@ -49,7 +85,11 @@ export interface ViewProps<S> {
   facts: StoreFacts;
   /** The language of this page. */
   language: Language;
-  page: PageKey | "notFound";
+  page: PageKey | CatalogPage | "notFound";
+  /** The store's catalog as this page shows it; null on a page that was handed none (an older caller, a test). */
+  catalog: CatalogView | null;
+  /** A path inside the store, as a merchant's own text names it (`/about`), as this visitor must ask for it. */
+  address: (path: string) => string;
   /** This page in the store's other languages, for the switch. Empty in a store with one language. */
   alternates: Array<{ language: Language; href: string }>;
   /** The address of one of the store's pages, or of a link setting, as this visitor must ask for it. */

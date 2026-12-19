@@ -25,7 +25,8 @@ function Announcement({ settings, facts, language, text }: Props) {
 
 /** The store's name or logo, and the way to its pages. No script: the menu wraps on a narrow screen. */
 export function Header(props: Props) {
-  const { settings, facts, page, href, picture, text, alternates } = props;
+  const { settings, facts, page, href, picture, text, alternates, catalog } = props;
+  const inCatalog = page === "products" || page === "category" || page === "product" || page === "search";
   const logo = picture(facts.logo.main);
   return (
     <>
@@ -49,6 +50,18 @@ export function Header(props: Props) {
                 </a>
               </li>
             ))}
+            {/* The store's products, once it shows any. */}
+            {catalog?.open && (
+              <li>
+                <a
+                  href={catalog.productsHref}
+                  aria-current={inCatalog ? "page" : undefined}
+                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink aria-[current=page]:border-s-main aria-[current=page]:text-s-ink"
+                >
+                  {text("nav.products")}
+                </a>
+              </li>
+            )}
             {/* The same page in the store's other language. A real link: each language has its own address. */}
             {alternates.map((other) => (
               <li key={other.language}>

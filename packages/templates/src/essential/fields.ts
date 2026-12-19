@@ -10,6 +10,7 @@ export const essentialGroups: FieldGroup[] = [
   { key: "look", label: { en: "Look", ar: "المظهر" } },
   { key: "header", label: { en: "Header and footer", ar: "الرأس والتذييل" } },
   { key: "hero", label: { en: "Home: opening", ar: "الرئيسية: الافتتاحية" }, page: "home" },
+  { key: "products", label: { en: "Home: products", ar: "الرئيسية: المنتجات" }, page: "home" },
   { key: "highlights", label: { en: "Home: highlights", ar: "الرئيسية: المزايا" }, page: "home" },
   { key: "story", label: { en: "Home: story", ar: "الرئيسية: القصة" }, page: "home" },
   { key: "closing", label: { en: "Home: closing", ar: "الرئيسية: الختام" }, page: "home" },
@@ -68,6 +69,9 @@ export const essentialFields: Field[] = [
       { value: "centered", label: { en: "Centered, picture below", ar: "في المنتصف والصورة أسفله" } },
     ],
   },
+
+  { ...show("home.products.show", "products"), hint: { en: "The first of the products on your store. Nothing shows until you publish one.", ar: "أول المنتجات في متجرك. لا يظهر شيء حتى تنشر منتجًا." } },
+  title("home.products.title", "products"),
 
   show("home.highlights.show", "highlights"),
   title("home.highlights.title", "highlights"),

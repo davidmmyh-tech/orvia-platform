@@ -1,15 +1,17 @@
 import { textIn } from "../../kit/localized.ts";
 import type { ViewProps } from "../../kit/view-types.ts";
 import type { EssentialSettings } from "../schema.ts";
+import { ProductGrid } from "./catalog.tsx";
 import { ButtonLink, Container, linkTarget, Paragraphs, Picture, PicturePlaceholder } from "./parts.tsx";
 
 type Props = ViewProps<EssentialSettings>;
 
 /** The home page: the opening, the highlights, the story and the closing. A section with nothing to say is left out. */
 export function Home(props: Props) {
-  const { settings, facts, language, href, picture } = props;
+  const { settings, facts, language, href, picture, catalog, text } = props;
   const say = (value: Parameters<typeof textIn>[0]) => textIn(value, language, facts.defaultLanguage);
-  const { hero, highlights, story, closing } = settings.home;
+  const { hero, products, highlights, story, closing } = settings.home;
+  const featured = products.show ? (catalog?.featured ?? []) : [];
 
   const heroPicture = picture(hero.picture);
   const heroText = say(hero.text) || facts.offer || "";
@@ -38,6 +40,22 @@ export function Home(props: Props) {
           </div>
         </Container>
       </section>
+
+      {featured.length > 0 && catalog && (
+        <section aria-labelledby="products-title">
+          <Container className="space-y-8 py-14">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 id="products-title" className="font-s-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+                {say(products.title) || text("catalog.title")}
+              </h2>
+              <a href={catalog.productsHref} className="inline-flex min-h-9 items-center text-sm font-medium text-s-link underline underline-offset-4">
+                {text("catalog.seeAll")}
+              </a>
+            </div>
+            <ProductGrid items={featured} name={facts.name} text={text} />
+          </Container>
+        </section>
+      )}
 
       {highlights.show && points.length > 0 && (
         <section className="border-y border-s-line bg-s-soft" aria-labelledby="highlights-title">

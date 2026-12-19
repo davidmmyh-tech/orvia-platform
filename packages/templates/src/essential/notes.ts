@@ -30,6 +30,9 @@ export const essentialNotes: Record<string, SettingNote> = {
   "home.hero.picture": { purpose: "The picture beside the opening words.", source: "brand", style: "A lifestyle or product photo: the product in use, in the brand's colours and light. Never the logo." },
   "home.hero.layout": { purpose: "Whether the opening's text sits beside the picture or above it.", source: "designer", style: "Centered when there is no picture." },
 
+  "home.products.show": { purpose: "Whether the first of the store's products are on the home page.", source: "merchant", style: "On: what the store sells is what its home page is for." },
+  "home.products.title": { purpose: "The title above the products on the home page.", source: "brief", style: "Two or three words. Under 40 characters." },
+
   "home.highlights.show": sectionSwitch("highlights"),
   "home.highlights.title": { purpose: "The title above the highlights.", source: "brief", style: "Under 40 characters." },
   "home.highlights.items": { purpose: "Three to six reasons to buy here.", source: "brief", style: "From what makes the business different in the brief. Three is best. Never invent a guarantee, a delivery time or a number." },

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { defaultSettings, type Language, PAGE_KEYS, type PageKey, pagePath, readSettings, type StoreFacts, templates } from "../../index.ts";
-import { type StoreTextKey, type ViewProps, views } from "../../view.ts";
+import { type CatalogView, type StoreTextKey, type ViewProps, views } from "../../view.ts";
 import type { EssentialSettings } from "../schema.ts";
 
 const LOGO = "00000000-0000-4000-8000-0000000000f1";
@@ -18,7 +18,7 @@ const facts: StoreFacts = {
   defaultLanguage: "en",
 };
 
-function render(page: PageKey | "notFound", change: { settings?: unknown; facts?: Partial<StoreFacts>; language?: Language; files?: string[]; alternates?: ViewProps<EssentialSettings>["alternates"] } = {}): string {
+function render(page: ViewProps<EssentialSettings>["page"], change: { catalog?: CatalogView; settings?: unknown; facts?: Partial<StoreFacts>; language?: Language; files?: string[]; alternates?: ViewProps<EssentialSettings>["alternates"] } = {}): string {
   const settings = change.settings ? readSettings(templates.essential, change.settings, 1)! : defaultSettings(templates.essential);
   const files = new Set(change.files ?? []);
   const props: ViewProps<EssentialSettings> = {
@@ -26,6 +26,8 @@ function render(page: PageKey | "notFound", change: { settings?: unknown; facts?
     facts: { ...facts, ...change.facts },
     language: change.language ?? "en",
     page,
+    catalog: change.catalog ?? null,
+    address: (path) => path,
     alternates: change.alternates ?? [],
     href: (to) => (typeof to === "string" ? pagePath(to) : to.kind === "page" ? pagePath(to.page) : to.url),
     picture: (id) => (id && files.has(id) ? { src: `/media/${id}`, width: 1200, height: 900 } : null),
@@ -135,5 +137,136 @@ describe("Essential", () => {
 
   it("writes a merchant's text as text, never as markup", () => {
     expect(render("home", { settings: { home: { hero: { title: { en: "<script>alert(1)</script>" } } } } })).not.toContain("<script>");
+  });
+
+  describe("the catalog", () => {
+    const card = { href: "/products/test-bag-0a1b2c3d", title: "Test bag", picture: null, alt: "", price: "$49.50", compareAt: "$60", from: true, available: false };
+    const shop: CatalogView = { open: true, productsHref: "/products", featured: [card], list: null, product: null };
+    const list: NonNullable<CatalogView["list"]> = {
+      kind: "category",
+      title: "Bags",
+      query: "",
+      notice: null,
+      summary: "1 product",
+      items: [card],
+      categories: [
+        { label: "All", href: "/products", current: false },
+        { label: "Bags", href: "/categories/bags", current: true },
+      ],
+      sorts: [{ label: "Newest", href: "/categories/bags?sort=newest", current: false }],
+      filters: [{ name: "Material", choices: [{ label: "Canvas", href: "/categories/bags?spec=a%3Ab", current: true }] }],
+      price: { action: "/categories/bags", min: "10", max: "", hidden: [{ name: "sort", value: "newest" }] },
+      clear: "/categories/bags",
+      pages: { summary: "Page 1 of 2", previous: null, next: "/categories/bags?page=2" },
+      searchAction: "/search",
+    };
+    const product: NonNullable<CatalogView["product"]> = {
+      title: "Test bag",
+      description: "A bag for tests.",
+      trail: [{ label: "Products", href: "/products" }],
+      pictures: [{ picture: { src: "/media/" + PHOTO, width: 800, height: 800 }, alt: "The bag" }],
+      options: [
+        {
+          name: "Size",
+          values: [
+            { label: "S", href: "/products/test-bag-0a1b2c3d?variant=v1", chosen: true, available: true },
+            { label: "L", href: null, chosen: false, available: false },
+          ],
+        },
+      ],
+      price: "$49.50",
+      compareAt: null,
+      available: true,
+      variantId: "v1",
+      specs: [{ name: "Material", value: "Canvas" }],
+      sections: [
+        {
+          title: "Care",
+          content: {
+            type: "doc",
+            content: [
+              { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Washing" }] },
+              { type: "paragraph", content: [{ type: "text", text: "See our ", marks: [{ type: "bold" }] }, { type: "text", text: "returns", marks: [{ type: "link", attrs: { href: "/returns" } }] }] },
+              { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Cold water" }] }] }] },
+              { type: "table", content: [{ type: "tableRow", content: [{ type: "tableHeader", content: [{ type: "paragraph", content: [{ type: "text", text: "Size" }] }] }] }] },
+              { type: "image", attrs: { fileId: PHOTO, alt: "A label" } },
+              { type: "image", attrs: { fileId: LOGO, alt: "Gone" } },
+            ],
+          },
+        },
+      ],
+      others: [card],
+      share: { whatsapp: "https://wa.me/?text=x", url: "https://test-store.example/products/test-bag-0a1b2c3d" },
+    };
+
+    it("has one main heading on each of its pages", () => {
+      for (const page of ["products", "category", "search"] as const) expect(render(page, { catalog: { ...shop, list: { ...list, kind: page } } }).match(/<h1/g), page).toHaveLength(1);
+      expect(render("product", { catalog: { ...shop, product }, files: [PHOTO] }).match(/<h1/g)).toHaveLength(1);
+    });
+
+    it("leads to the products from the menu only when the store shows some", () => {
+      expect(render("about", { catalog: shop })).toContain(`href="/products"`);
+      expect(render("about", { catalog: { ...shop, open: false } })).not.toContain("[nav.products]");
+      expect(render("about")).not.toContain("[nav.products]");
+    });
+
+    it("shows the first products on the home page, unless the section is off or there are none", () => {
+      expect(render("home", { catalog: shop })).toContain("Test bag");
+      expect(render("home", { catalog: { ...shop, featured: [] } })).not.toContain("products-title");
+      expect(render("home", { catalog: shop, settings: { home: { products: { show: false } } } })).not.toContain("Test bag");
+    });
+
+    it("draws a list with its links, its price form and its pages", () => {
+      const html = render("category", { catalog: { ...shop, list } });
+      expect(html).toContain("<h1");
+      expect(html).toContain("Bags</h1>");
+      expect(html).toContain("1 product");
+      expect(html).toContain(`href="/categories/bags?sort=newest"`);
+      expect(html).toContain(`aria-current="true"`);
+      // The price form sends what the list already carries, and the search form asks the search page.
+      expect(html).toContain(`<input type="hidden" name="sort" value="newest"/>`);
+      expect(html).toContain(`name="priceMin" value="10"`);
+      expect(html).toContain(`action="/search"`);
+      expect(html).toContain(`href="/categories/bags?page=2"`);
+      // A card says a price that is the lowest, the one it was, and that it is sold out.
+      expect(html).toContain("[product.from]");
+      expect(html).toContain("<s ");
+      expect(html).toContain("[product.outOfStock]");
+    });
+
+    it("says why a list is empty", () => {
+      const emptyList = { ...list, items: [], pages: null };
+      expect(render("category", { catalog: { ...shop, list: emptyList } })).toContain("[catalog.empty]");
+      expect(render("search", { catalog: { ...shop, list: { ...emptyList, kind: "search", query: "zz" } } })).toContain("[search.empty]");
+      expect(render("search", { catalog: { ...shop, list: { ...emptyList, kind: "search", notice: "short" } } })).toContain("[search.short]");
+      expect(render("search", { catalog: { ...shop, list: { ...emptyList, kind: "search", notice: "limited" } } })).toContain(`role="alert"`);
+    });
+
+    it("draws a product: its choices as links, a button that cannot be pressed yet, and what it states", () => {
+      const html = render("product", { catalog: { ...shop, product }, files: [PHOTO] });
+      expect(html).toContain(`href="/products/test-bag-0a1b2c3d?variant=v1"`);
+      // A choice no variant has is said, and is no link.
+      expect(html).toContain(`<span aria-disabled="true"`);
+      expect(html).toMatch(/<button type="button" disabled=""[^>]*data-variant="v1"/);
+      expect(html).toContain("[product.addToCart]");
+      expect(html).toContain("[product.addToCart.soon]");
+      expect(html).toContain("<dt");
+      expect(html).toContain(`href="https://wa.me/?text=x"`);
+      expect(html).toContain(`data-copy="https://test-store.example/products/test-bag-0a1b2c3d"`);
+      expect(html).toContain("[product.others]");
+      expect(render("product", { catalog: { ...shop, product: { ...product, available: false } } })).toContain("[product.unavailable]");
+    });
+
+    it("draws a formatted section from its tree: structure only, and a picture that is gone is left out", () => {
+      const html = render("product", { catalog: { ...shop, product }, files: [PHOTO] });
+      expect(html).toContain("Washing</span></h3>");
+      expect(html).toContain("<strong");
+      expect(html).toContain(`<a href="/returns"`);
+      expect(html).toContain("<ul");
+      expect(html).toContain(`<th scope="col"`);
+      expect(html).toContain(`alt="A label"`);
+      expect(html).not.toContain("Gone");
+      expect(html).not.toContain("style=");
+    });
   });
 });
