@@ -160,6 +160,7 @@ files:
   apps/api/test/integration/catalog-details.int-spec.ts
   apps/api/src/modules/admin/catalog/**
   apps/dashboard/src/modules/catalog/**
+  !apps/dashboard/src/modules/catalog/features/drafts/**
   apps/dashboard/e2e/catalog.spec.ts
 uses:
   core/brief: a brief product's name and description, copied once into a new product

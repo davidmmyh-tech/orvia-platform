@@ -1,6 +1,6 @@
 # The Store manager
 
-**Status:** in progress (plan 10, stage 12). Built 2026-12-19: the API and its worker job (12a), the role in the team room and staff's numbers. Not built yet: the dashboard's asking and review screens (12b), and the role in `@orvistra/content` and the landing's copy.
+**Status:** built 2026-12-19 (plan 10, stage 12): the API and its worker job, the role in the team room, the asking and review screens on the products pages, and staff's numbers. The landing does not name the role yet (`docs/later-decisions.md`).
 **Apps:** api (and its worker), dashboard, admin
 **Flag:** `sites` (existing). Off: every call is refused (`sites_closed`). The AI switch and the daily cap stop a run like any other AI work ([ai-and-chat.md](../ai-and-chat.md)).
 
@@ -75,6 +75,9 @@ Under `/v1/workspaces/{workspaceId}/catalog`:
 | App | Path | What is there |
 | --- | --- | --- |
 | dashboard | `/w/{workspaceId}/team` | the Store manager in the room: its window leads to the products page and to a talk |
+| dashboard | `/w/{workspaceId}/products` | the Store manager's card: "Add products with your team", and every draft being prepared, ready to review or failed |
+| dashboard | `/w/{workspaceId}/products/{productId}` | the same card for that product alone: "Prepare this product" (not offered while it has a draft, never on an archived product) |
+| admin | Stores | the Store manager's numbers: drafts made and runs that made none in 30 days, running now, waiting for an answer |
 | admin | AI, team tasks | credits by role, with a column for work on products |
 
 ## States
@@ -98,6 +101,20 @@ stateDiagram-v2
 - Kept 90 days, and deleted with its store or its product ([data-retention.md](../data-retention.md)).
 - Counters: `product_drafts_made`, `product_drafts_failed`.
 
+## Actions
+
+All on the Store manager's card of the products pages; anyone in the workspace. Nothing is optimistic: each waits for the API, and the list is read again every few seconds while a draft is being prepared.
+
+| Action | Where | Endpoint | Result, and what can be refused |
+| --- | --- | --- | --- |
+| Ask for products | "Add products with your team": up to 5 entries, each a row edited one at a time (words, pictures from the files) | `catalog_askDrafts` | a draft per entry, shown as being prepared; `validation_failed` (neither words nor a picture, not a picture), `product_archived`, `brief_incomplete` (the role writes from the brief, so asking is refused until it is complete: said at once, never as a failed run) |
+| Prepare one product | "Prepare this product" on its page: one entry | `catalog_askDrafts` | the same; `product_draft_open` when it has a draft already |
+| Review | "Review" on a ready draft | none (the list holds the draft) | price and stock first, what would still be missing, then each part |
+| Ask for a part again | "Ask again" beside a part, with an optional note | `catalog_redoDraft` | the dialog waits while it is made; a failure leaves the draft as it was and says why |
+| Leave out what is new | a box beside a proposed new category or spec | sent with the approval | the product is approved without it |
+| Approve | "Approve and add the product" / "Approve these changes" | `catalog_approveDraft` | a new product opens on its own page as a draft; never published |
+| Discard, or put a failed one away | "Discard" in the review, "Put away" on a failed row | `catalog_discardDraft` | the draft leaves the list; the catalog is untouched |
+
 ## Later
 
 - What a product tells a search engine (its own title and description) comes with the catalog on the store (stage 13); the Store manager drafts them once those fields exist.
@@ -106,6 +123,8 @@ stateDiagram-v2
 ## Tests
 
 - `product-draft-rules.spec.ts`: numbers in any digits, a price or stock only as written, the answer read within bounds, one part changed, what is missing, the request.
+- `drafts.schema.test.ts` and `drafts.card.test.tsx` (dashboard): the entry rules, loading, failed and empty, each draft's state, asking one entry at a time, a refusal that keeps what was written, the review with what is left out, a part asked again, Arabic. The admin's numbers are tested with its stores page.
+- `store-manager.spec.ts` (dashboard e2e): refused without a brief, then asked, reviewed with the written price and stock, approved as a draft product; the card in Arabic.
 - `product-drafts.int-spec.ts`: a new product with exact numbers approved and never published, no price given, a part asked again, an existing product prepared, five at once and the refusals, another workspace, failures, the flag and staff's numbers.
 
 ## Code map
@@ -121,6 +140,8 @@ files:
   apps/api/src/modules/core/commerce/commerce.jobs.module.ts
   apps/api/src/modules/customer/catalog/features/drafts/**
   apps/api/test/integration/product-drafts.int-spec.ts
+  apps/dashboard/src/modules/catalog/features/drafts/**
+  apps/dashboard/e2e/store-manager.spec.ts
 uses:
   core/ai: the text call, its credits and its refusals
   core/team: the role as the model is told it
@@ -161,6 +182,16 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `drafts/drafts.controller.ts` | The Store manager in the dashboard (docs/features/commerce/store-manager.md): anyone in the workspace says what a product is and gets a draft to review; nothing in the catalog changes until they approve it, and approving never publishes. |
 
+**`apps/dashboard/src/modules/catalog/features/`**
+
+| File | What it is for |
+| --- | --- |
+| `drafts/ask.dialog.tsx` | Asking the Store manager (commerce/store-manager.md): for new products, up to five entries, each a summary row edited one at a time; for a product that exists, one entry. Each entry is the person's words and pictures. |
+| `drafts/drafts.card.tsx` | The Store manager on the products pages (commerce/store-manager.md): the way to ask, and what it is working on or has ready for the person's answer. With a product, only that product's draft. |
+| `drafts/drafts.schema.ts` | The rules of asking the Store manager (commerce/store-manager.md). The bounds mirror the API's `DRAFTS_PER_REQUEST`, `DRAFT_WORDS_MAX`, `DRAFT_NOTE_MAX`, `MAX_PICTURES` and `DRAFT_PICTURES_READ`; the API checks again. |
+| `drafts/review.dialog.tsx` | A draft the Store manager made, for the person's answer (commerce/store-manager.md): the price and stock first, then what would still be missing, then each part, which can be asked for again with a note. |
+| `drafts/use-drafts.ts` | The Store manager's drafts: what is read and what can be done with one. No markup. |
+
 **Uses**
 
 | Module | Why | What |
@@ -168,7 +199,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `core/accounts` | who is a member of the workspace | `CurrentMember`, `Membership`, `WorkspaceAccess` |
 | `core/ai` | the text call, its credits and its refusals | `AiRunner` |
 | `core/auth` | who the acting person is | `AuthenticatedUser`, `CurrentUser` |
-| `core/brief` | the brief as the team reads it | `Briefs`, `firstJsonObject` |
+| `core/brief` | the brief as the team reads it | `Briefs`, `briefIncomplete`, `firstJsonObject` |
 | `core/files` | which pictures are the workspace's, and their bytes for the model | `Files` |
 | `core/sites` | the `sites` flag that closes the area | `Stores` |
 | `core/team` | the role as the model is told it | `ROLES`, `RoleId` |
@@ -178,4 +209,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 - `apps/api/src/modules/core/commerce/domain/product-draft-rules.spec.ts`
 - `apps/api/test/integration/product-drafts.int-spec.ts`
+- `apps/dashboard/e2e/store-manager.spec.ts`
+- `apps/dashboard/src/modules/catalog/features/drafts/drafts.card.test.tsx`
+- `apps/dashboard/src/modules/catalog/features/drafts/drafts.schema.test.ts`
 <!-- /code-map -->
