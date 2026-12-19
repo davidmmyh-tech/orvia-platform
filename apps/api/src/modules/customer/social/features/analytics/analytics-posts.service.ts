@@ -3,7 +3,7 @@ import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { changeOf, DAY_MS, dayOf, HISTORY_DAYS, meanOf, metricsOf, numbersOf, SocialAccounts } from "@/modules/core/social/social.module";
+import { changeOf, dateOf, dayOf, daysBefore, HISTORY_DAYS, meanOf, metricsOf, numbersOf, SocialAccounts } from "@/modules/core/social/social.module";
 import type { AnalyticsPostDetailDto, AnalyticsPostDto, AnalyticsPostsPageDto, AnalyticsPostsQueryDto } from "./analytics.dto";
 import { AnalyticsScope, instantsOf, postDto, postSelect } from "./analytics-scope.service";
 
@@ -61,7 +61,7 @@ export class AnalyticsPostsService {
     const post = postDto(row);
     // Its channel's usual: the other posts of the days a history covers.
     const others = await this.prisma.channelPost.findMany({
-      where: { accountId: row.accountId, id: { not: row.id }, publishedAt: { gte: new Date(this.clock.now().getTime() - HISTORY_DAYS * DAY_MS) } },
+      where: { accountId: row.accountId, id: { not: row.id }, publishedAt: { gte: dateOf(daysBefore(this.clock.now(), HISTORY_DAYS)) } },
       select: { impressions: true, reach: true, views: true, likes: true, comments: true, shares: true, saves: true, clicks: true },
     });
     const usual = others.map(numbersOf);
