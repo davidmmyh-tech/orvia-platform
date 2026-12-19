@@ -10,6 +10,8 @@ const shapes: Record<AgentId, string> = {
   analyst: "M3 20V10l5-6 5 6 5-6 3 4v12z",
   // A box seen from its corner.
   product: "M12 2l9 5v10l-9 5-9-5V7z",
+  // A price tag.
+  store: "M3 5h10l8 7-8 7H3z",
 };
 
 /** An agent's tile: its color with its white shape. Decorative: the agent's name is always written next to it. */

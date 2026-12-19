@@ -6,7 +6,7 @@ import { Button } from "@orvia/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Box, FolderOpen, History, MessageCircle, PanelsTopLeft } from "lucide-react";
+import { Box, FolderOpen, History, MessageCircle, Package, PanelsTopLeft } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { RoleTasks, useRoleTasksText } from "../../shared/role-tasks";
@@ -110,6 +110,10 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
   const studio = chosen && can(chosen, "direct_work") ? STUDIOS[chosen.id] : undefined;
   /** A role asked from the site's editor (`draft_site`) has no tasks: its work is the store's site. */
   const draftsSite = can(chosen ?? undefined, "draft_site");
+  /** A role asked from the products pages (`draft_product`) has no tasks either: its work is the store's products. */
+  const draftsProduct = can(chosen ?? undefined, "draft_product");
+  /** Its work is on another page, so this window offers the way there in place of a work list. */
+  const elsewhere = draftsSite || draftsProduct;
   const choose = (roleId: string) => setDoing({ roleId: roleId as TeamRole["id"], what: "choose" });
   const shown = roles.map((role) => {
     const name = t(`roles.${role.id}.name`);
@@ -188,6 +192,14 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
                   </Link>
                 </Button>
               )}
+              {draftsProduct && (
+                <Button asChild size="lg" className="justify-start">
+                  <Link to="/w/$workspaceId/products" params={{ workspaceId }}>
+                    <Package aria-hidden />
+                    {t("team.room.products")}
+                  </Link>
+                </Button>
+              )}
               {studio ? (
                 <Button asChild size="lg" className="justify-start">
                   <Link to={studio} params={{ workspaceId }}>
@@ -197,18 +209,18 @@ export function RoomPage({ workspaceId }: { workspaceId: string }) {
                 </Button>
               ) : null}
               {can(chosen, "talk") && (
-                <Button size="lg" variant={studio || draftsSite ? "outline" : "default"} className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
+                <Button size="lg" variant={studio || elsewhere ? "outline" : "default"} className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "talk" })}>
                   <MessageCircle aria-hidden />
                   {t("team.room.talk", { role: t(`roles.${chosen.id}.name`) })}
                 </Button>
               )}
-              {!studio && !draftsSite && (
+              {!studio && !elsewhere && (
                 <Button size="lg" variant="outline" className="justify-start" onClick={() => setDoing({ roleId: chosen.id, what: "work" })}>
                   <FolderOpen aria-hidden />
                   {t(chosen.tasks.inReview > 0 ? "team.room.review" : "team.room.work", { role: t(`roles.${chosen.id}.name`) })}
                 </Button>
               )}
-              {!draftsSite && (
+              {!elsewhere && (
                 <Button asChild size="lg" variant="outline" className="justify-start">
                   <Link to="/w/$workspaceId/team/$roleId/work" params={{ workspaceId, roleId: chosen.id }}>
                     <History aria-hidden />

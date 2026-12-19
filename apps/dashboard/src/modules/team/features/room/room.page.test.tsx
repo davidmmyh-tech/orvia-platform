@@ -46,6 +46,18 @@ describe("RoomPage", () => {
     expect(within(person).queryByRole("link", { name: "View work history" })).not.toBeInTheDocument();
   });
 
+  it("the Store manager's work is the store's products: the way to them and talking, with no tasks or history of its own", async () => {
+    mockApi({ [`GET ${base}`]: () => ok({ roles: [{ id: "store", team: "marketing", abilities: ["draft_product", "talk"], tasks: NONE }] }) });
+    await page();
+    await open("Open the Store manager");
+    const person = await screen.findByRole("dialog", { name: "Store manager" });
+    expect(within(person).getByText(/Turns what you tell it into a product ready for your store/)).toBeInTheDocument();
+    expect(within(person).getByRole("link", { name: "Open your products" })).toHaveAttribute("href", "/w/w1/products");
+    expect(within(person).getByRole("button", { name: "Talk to the Store manager" })).toBeInTheDocument();
+    expect(within(person).queryByRole("button", { name: /work/ })).not.toBeInTheDocument();
+    expect(within(person).queryByRole("link", { name: "View work history" })).not.toBeInTheDocument();
+  });
+
   it("says on each person where their tasks are, and offers the review first", async () => {
     mockApi({ [`GET ${base}`]: () => team({ copywriter: { inReview: 2, queued: 1 }, social: { working: 1 }, designer: { waiting: 1, failed: 1 } }) });
     await page();

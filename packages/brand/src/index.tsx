@@ -7,7 +7,12 @@ export const brand = {
   taglineAr: "وظّف فريق التسويق الخاص بك في دقائق.",
 } as const;
 
-/** The agents, in the design's order. Colors are the design's agent colors; the Product designer wears the Analyst's (decided 2026-12-15: the Analyst is not a role of the team). */
+/**
+ * The agents, in the design's order. Colors are the design's agent colors; the Product designer
+ * wears the Analyst's (decided 2026-12-15: the Analyst is not a role of the team). The Store
+ * manager's green and its shape are new (the owner asked for them, 2026-12-19): the identity file
+ * has six, and this seventh is not drawn there yet.
+ */
 export const agents = [
   { id: "strategist", name: "Strategist", color: "#2F5BFF" },
   { id: "copywriter", name: "Copywriter", color: "#A87300" },
@@ -17,6 +22,7 @@ export const agents = [
   { id: "social", name: "Social manager", color: "#2563C9" },
   { id: "analyst", name: "Analyst", color: "#7A4FD6" },
   { id: "product", name: "Product designer", color: "#7A4FD6" },
+  { id: "store", name: "Store manager", color: "#4D7C0F" },
 ] as const;
 
 export type AgentId = (typeof agents)[number]["id"];
