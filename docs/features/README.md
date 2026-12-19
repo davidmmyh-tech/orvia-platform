@@ -8,6 +8,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | First-time setup | api, admin | [first-time-setup.md](first-time-setup.md) |
 | Landing CMS | api, admin, landing | [landing-cms.md](landing-cms.md) |
 | Server monitoring | api, admin | [server-monitoring.md](server-monitoring.md) |
+| The outbox: work a saved change owes outside the database, sent at least once | api, admin | [outbox.md](outbox.md) |
 | Health checks | api, landing | [health-checks.md](health-checks.md) |
 | Websites and stores | sites, api | [sites/README.md](sites/README.md) |
 | A store's catalog: products, variants, stock, prices, categories | api | [commerce/catalog.md](commerce/catalog.md) |

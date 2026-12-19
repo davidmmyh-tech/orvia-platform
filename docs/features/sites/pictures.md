@@ -21,7 +21,7 @@ sequenceDiagram
   participant S as Sites app
   participant V as Visitor
   D->>A: publish, or save a picture on a public store
-  A->>W: sync this store's pictures (one job per store)
+  A->>W: sync this store's pictures (one job per store), through the outbox (../outbox.md)
   W->>A: what does the store show now?
   W->>F: write each missing copy
   W->>A: record them, queue the ones nothing shows for removal, clear the store's pages

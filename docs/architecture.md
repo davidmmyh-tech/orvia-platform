@@ -83,6 +83,8 @@ Two instances, because the two kinds of data need opposite rules.
 
 A key goes in the cache instance only if losing it at any moment is harmless. Everything else goes in the first.
 
+A job a saved change must not lose goes through the outbox ([outbox.md](features/outbox.md)): a row written in the change's own transaction and sent at least once, so whatever receives it accepts a repeat. Queuing it straight after the commit loses it to a crash between the two.
+
 ## Telemetry
 
 Traces and errors leave the process as OpenTelemetry (OTLP), a vendor-neutral protocol. Which service receives them is a deploy setting, never code.
@@ -108,5 +110,4 @@ Not started. Each is recorded in [later-decisions.md](later-decisions.md) with w
 6. Postgres and staging off the app server.
 7. Keyset pagination and monthly partitions for the tables that only grow.
 8. A read replica for admin lists and reports.
-9. An outbox table where a database write must also enqueue a job.
-10. Object storage behind a port, with direct uploads, before brand assets.
+9. Object storage behind a port, with direct uploads, before brand assets.

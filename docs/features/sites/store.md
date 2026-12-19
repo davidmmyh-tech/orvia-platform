@@ -125,6 +125,7 @@ start: apps/api/src/modules/core/sites/domain/stores.ts
 files:
   apps/api/src/modules/core/sites/**
   !apps/api/src/modules/core/sites/domain/store-scope.ts
+  !apps/api/src/modules/core/sites/domain/store-changes.ts
   !apps/api/src/modules/core/sites/domain/store-brief-link.ts
   !apps/api/src/modules/core/sites/domain/preview-rules*
   !apps/api/src/modules/core/sites/domain/sites-cache*
