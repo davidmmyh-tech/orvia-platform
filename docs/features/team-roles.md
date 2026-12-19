@@ -14,19 +14,20 @@ sequenceDiagram
     participant D as dashboard
     participant A as API (Team)
     D->>A: team_get
-    A-->>D: the six roles, each with where its tasks are
+    A-->>D: the seven roles, each with where its tasks are
     D->>A: roleChat_ask (a role, about a campaign or nothing in particular)
     A-->>D: the answer, as it is written
     D->>A: roleOutputs_list (a role)
     A-->>D: its work, to review or to look back on
 ```
 
-- **Six roles**: Strategist, Copywriter, Social manager and Designer (decided 2026-12-13), the Product designer (decided 2026-12-16) and the Web designer (decided 2026-12-19).
+- **Seven roles**: Strategist, Copywriter, Social manager and Designer (decided 2026-12-13), the Product designer (decided 2026-12-16), the Store manager and the Web designer (decided 2026-12-19).
   - The Strategist turns a campaign's goal into a plan.
   - The Copywriter writes long copy.
   - The Social manager writes and plans posts; it posts nothing.
   - The Designer makes the designs for a campaign's posts (ai-media.md).
   - The Product designer makes product shots and 3D models of a product. It is asked directly and is never part of a plan (below).
+  - The Store manager turns what a person says about a product into a product ready for the store, for them to approve. It is asked from the products pages and is never part of a plan ([commerce/store-manager.md](commerce/store-manager.md)). Its id is `store`.
   - The Web designer drafts the store's site: its texts, which sections show and how they are laid out. It is asked from the site's editor and is never part of a plan ([sites/fill.md](sites/fill.md)). It is the design's "Web builder", under the id `web`.
 - **There is no Analyst role:** analysis is asked in a campaign's chat (ai-and-chat.md), and the team page says so.
 - **Roles are code**, in `roles.ts`: an id, its team and abilities (The registry, below), the instructions said to the model after the brief, what a task of it ends as (a plan, a text, or a picture or 3D model) and the most tokens it writes. Every role is told the same limits as the campaign chat: work from the brief and the task, state no fact it was not given, and never say something was published. A missing fact is left as a `[bracketed]` placeholder for the person.
@@ -43,11 +44,12 @@ Decided 2026-12-16 (the owner): the Strategist leads every campaign's chat, ever
   - `plan_tasks`: a plan may give it tasks.
   - `direct_work`: a person asks it for work from its own page, outside any plan (the Product designer).
   - `talk`: it can be talked to alone, in the team room.
+  - `draft_product`: it prepares a product for the store, asked from the products pages (the Store manager). Like `draft_site`, it has no tasks and no work history: its window in the team room leads to the products page.
   - `draft_site`: it drafts the store's site, asked from the site's editor (the Web designer). It has no tasks and no work history: its window in the team room leads to the editor.
 - **A role belongs to one team** (`team`): today only `marketing`. A role for another use case gets its own team, and each list (the room, the plan's makers, the admin's numbers) can be asked for one team.
 - **Adding a role** is: an entry in `roles.ts` (id, team, abilities, output, the most it writes, its instructions), its craft in `role-chat-rules.ts` if it talks, its colour in `@orvia/brand`, and its name and summary in the apps. The type checker fails until each of these has it. Nothing else names a role's id.
 - **Every AI call is recorded with the role it was for** (`ai_calls.role`; null for work that is no role's, such as preparing the brief). The campaign chat and its summaries, and the plan, are the Strategist's; a talk is the role's talked to; a task's calls, pictures and models included, are its role's.
-- **What a call was** is worked out from its action in one place (`role-work-rules.ts`): chat, plan, talk, task, or site (drafting a store's site: every `site.` action).
+- **What a call was** is worked out from its action in one place (`role-work-rules.ts`): chat, plan, talk, task, site (drafting a store's site: every `site.` action) or catalog (preparing a product: every `store.` action).
 - **The campaign chat is the Strategist** (built 2026-12-16): it answers as the Strategist and is shown with its name and colour. A campaign has one conversation with the Strategist: **Talk to** the Strategist about a campaign opens the campaign's chat, and the separate conversation is gone. The Strategist's conversation about nothing in particular stays. Analysis is still asked there; it is the Strategist's.
 - **Which role leads the chat is the API's to say:** the campaign list answers it (`lead`), and `team_get` answers each role's team and abilities. The dashboard shows the replies under that role's name and colour ("Your team" until it is read), and offers the way to the campaign in place of a conversation for a role that can `lead_chat`.
 - **The API has no second conversation either:** reading or asking a role that can `lead_chat` about a campaign is refused with `talk_in_campaign_chat` (409), before anything is charged. Another workspace's campaign is still `not_found`. In its talk about nothing in particular the Strategist is told to send work on one campaign to that campaign.
