@@ -17,7 +17,7 @@ describe("LockedBanner", () => {
   it("tells the owner the workspace is locked and where to unlock it", async () => {
     await renderWithRouter(<LockedBanner workspace={workspace(true)} role="owner" />, "/w/w2");
     expect(
-      screen.getByText(/Second shop is locked: your plan no longer covers it\./),
+      screen.getByText(/Second shop is locked: it is beyond what your plan covers\./),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open billing" })).toHaveAttribute(
       "href",

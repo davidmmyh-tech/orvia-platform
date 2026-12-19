@@ -8,21 +8,18 @@ import type {
   BrandColorBody,
   BrandFonts,
   ColorRole,
-  PhotoBody,
-  PhotoLabel,
-  WorkspaceFile,
 } from "../../shared/brand.service";
+import { NONE } from "../../shared/photo.schema";
 
 /**
  * The brand's forms: rules, starting values and what is sent. Pure: no React. The API checks the
  * same rules again.
  */
 export const COLOR_ROLES = ["main", "accent", "background", "text", "other"] as const satisfies readonly ColorRole[];
-export const PHOTO_LABELS = ["product", "lifestyle", "team"] as const satisfies readonly PhotoLabel[];
 export const CAPS = { colorName: 40, fontName: 60 } as const;
 
-/** A select's "nothing chosen": the select cannot hold an empty value. */
-export const NONE = "none" as const;
+// A photo's details are also edited on the Files page: their rules live in shared.
+export { NONE, PHOTO_LABELS, photoSchema, type PhotoValues, photoValues, toPhotoBody } from "../../shared/photo.schema";
 /** In a font's select: a font that is not in the list, named in the field under it. */
 export const OTHER_FONT = "other-font";
 
@@ -84,20 +81,6 @@ export function toFontsBody(values: FontsValues): BrandFonts {
   const font = (choice: string, other: string) => (choice === NONE ? null : choice === OTHER_FONT ? other.trim() || null : choice);
   return { heading: font(values.heading, values.headingOther), body: font(values.body, values.bodyOther) };
 }
-
-export const photoSchema = z.object({ label: z.enum([NONE, ...PHOTO_LABELS]), productId: z.string() });
-export type PhotoValues = z.infer<typeof photoSchema>;
-
-/** A product that was removed since reads as none. */
-export const photoValues = (photo: WorkspaceFile, productIds: readonly string[]): PhotoValues => ({
-  label: photo.photoLabel ?? NONE,
-  productId: photo.productId && productIds.includes(photo.productId) ? photo.productId : NONE,
-});
-
-export const toPhotoBody = (values: PhotoValues): PhotoBody => ({
-  label: values.label === NONE ? null : values.label,
-  productId: values.productId === NONE ? null : values.productId,
-});
 
 /** What a colour is called on its row and in its buttons: its name, else its hex code. */
 export const colorTitle = (color: Pick<BrandColor, "hex" | "name">): string => color.name ?? color.hex;

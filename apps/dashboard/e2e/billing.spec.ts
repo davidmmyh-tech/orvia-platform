@@ -126,7 +126,7 @@ test.describe("subscriptions and payments (docs/features/billing/subscriptions-a
     const checkout = page.getByRole("dialog");
     await expect(
       checkout.getByText(
-        "You have 2 workspaces in use. This plan covers 1. Add 1 to keep them all.",
+        "You have 2 workspaces. This plan covers 1. Add 1 to keep them all.",
       ),
     ).toBeVisible();
     await expect(checkout.getByText("Locked when you pay. Nothing is deleted.")).toBeVisible();

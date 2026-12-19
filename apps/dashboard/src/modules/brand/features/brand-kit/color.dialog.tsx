@@ -7,7 +7,7 @@ import { Pipette } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import { CAPS, COLOR_ROLES, type ColorValues, NONE, normalizeHex } from "./brand.schema";
-import { Choice } from "./brand-sections";
+import { Choice } from "../../shared/choice";
 import { useColorForm, useScreenColor } from "./use-brand";
 
 /**

@@ -30,9 +30,20 @@ describe("RoomPage", () => {
     await page();
     const room = await screen.findByRole("region", { name: "The team room" });
     expect(within(room).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Open the Strategist", "Open the Copywriter", "Open the Social manager", "Open the Designer", "Open the Product designer"]);
-    // Neither role that does not exist is shown.
-    expect(screen.queryByText("Web builder")).not.toBeInTheDocument();
+    // A role that does not exist is not shown.
     expect(screen.queryByText("Analyst")).not.toBeInTheDocument();
+  });
+
+  it("the Web designer's work is the store's site: the way to its editor and talking, with no tasks or history of its own", async () => {
+    mockApi({ [`GET ${base}`]: () => ok({ roles: [{ id: "web", team: "marketing", abilities: ["draft_site", "talk"], tasks: NONE }] }) });
+    await page();
+    await open("Open the Web designer");
+    const person = await screen.findByRole("dialog", { name: "Web designer" });
+    expect(within(person).getByText(/Drafts your store's site from your brief/)).toBeInTheDocument();
+    expect(within(person).getByRole("link", { name: "Open your site's editor" })).toHaveAttribute("href", "/w/w1/website/editor");
+    expect(within(person).getByRole("button", { name: "Talk to the Web designer" })).toBeInTheDocument();
+    expect(within(person).queryByRole("button", { name: /work/ })).not.toBeInTheDocument();
+    expect(within(person).queryByRole("link", { name: "View work history" })).not.toBeInTheDocument();
   });
 
   it("says on each person where their tasks are, and offers the review first", async () => {

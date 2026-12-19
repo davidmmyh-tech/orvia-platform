@@ -63,6 +63,8 @@ export function LinesSection({ accountId, isOwner, buy = false, onBuyClosed }: P
     );
   if (!hasLines(data) && !notOnSale) return null;
   const features: LineFeature[] = sites ? ["workspaces", "websites"] : ["workspaces"];
+  // With no plan there is nothing to unlock into: a plan brings the workspaces back (trial-and-limits.md).
+  const noPlan = data.offers.every((offer) => offer.unavailable === "no_subscription");
 
   return (
     <div id="lines" className="space-y-4">
@@ -94,7 +96,11 @@ export function LinesSection({ accountId, isOwner, buy = false, onBuyClosed }: P
           <CardContent className="space-y-3 pt-6">
             <h3 className="font-semibold">{t("billing.lines.locked.title")}</h3>
             <p className="text-[13px] text-muted-foreground">
-              {isOwner ? t("billing.lines.locked.owner") : t("billing.lines.locked.other")}
+              {noPlan
+                ? t("billing.lines.locked.noPlan")
+                : isOwner
+                  ? t("billing.lines.locked.owner")
+                  : t("billing.lines.locked.other")}
             </p>
             <ul className="divide-y rounded-md border">
               {data.locked.map((workspace) => (
@@ -103,7 +109,7 @@ export function LinesSection({ accountId, isOwner, buy = false, onBuyClosed }: P
                   className="flex flex-wrap items-center justify-between gap-3 p-3"
                 >
                   <span className="font-medium">{workspace.name}</span>
-                  {isOwner && (
+                  {isOwner && !noPlan && (
                     <Button
                       variant="outline"
                       size="sm"

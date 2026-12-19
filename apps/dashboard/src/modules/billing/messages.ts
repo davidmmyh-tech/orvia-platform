@@ -115,8 +115,8 @@ export const billingMessages = defineMessages("billing", {
     "banner.alreadyAsked": "You already asked the owner today.",
     "banner.choose": "Choose a plan",
     "banner.locked":
-      "{name} is locked: your plan no longer covers it. Everything in it is kept and can still be read, and nothing can be changed.",
-    "banner.locked.owner": "Add a workspace to your plan to unlock it.",
+      "{name} is locked: it is beyond what your plan covers. Everything in it is kept and can still be read, and nothing can be changed.",
+    "banner.locked.owner": "Unlock it from billing.",
     "banner.locked.other": "The account's owner can unlock it.",
     "banner.locked.open": "Open billing",
     "endReason.payment_failed": "Its first payment didn't go through.",
@@ -165,7 +165,7 @@ export const billingMessages = defineMessages("billing", {
     "lines.paid.websites": "A workspace's website",
     "lines.paid.days": "{what}, days paid: {days}",
     "first.loading": "Working out the total…",
-    "first.inUse": "You have {used} workspaces in use. This plan covers {covered}.",
+    "first.inUse": "You have {used} workspaces. This plan covers {covered}.",
     "first.keepAll": "Add {count} to keep them all.",
     "first.slots.workspaces": "Extra workspaces",
     "first.slots.websites": "Websites",
@@ -202,6 +202,8 @@ export const billingMessages = defineMessages("billing", {
     "lines.locked.title": "Locked workspaces",
     "lines.locked.owner":
       "These are beyond what your plan covers. Everything in them is kept and can still be read. Add a workspace to your plan, then unlock.",
+    "lines.locked.noPlan":
+      "With no plan, one workspace stays in use. Everything in the others is kept and can still be read. Choose a plan and they come back, as many as it covers.",
     "lines.locked.other":
       "These are beyond what the plan covers. Everything in them is kept and can still be read. The account's owner can unlock them.",
     "lines.unlock": "Unlock",
@@ -347,8 +349,8 @@ export const billingMessages = defineMessages("billing", {
     "banner.alreadyAsked": "طلبت من المالك اليوم بالفعل.",
     "banner.choose": "اختيار خطة",
     "banner.locked":
-      "{name} مقفلة: خطتك لم تعد تشملها. كل ما فيها محفوظ ويمكن قراءته، ولا يمكن تغيير شيء.",
-    "banner.locked.owner": "أضف مساحة عمل إلى خطتك لفتحها.",
+      "{name} مقفلة: هي خارج ما تشمله خطتك. كل ما فيها محفوظ ويمكن قراءته، ولا يمكن تغيير شيء.",
+    "banner.locked.owner": "افتحها من صفحة الفوترة.",
     "banner.locked.other": "مالك الحساب يستطيع فتحها.",
     "banner.locked.open": "فتح الفوترة",
     "endReason.payment_failed": "لم تتم دفعتها الأولى.",
@@ -397,7 +399,7 @@ export const billingMessages = defineMessages("billing", {
     "lines.paid.websites": "موقع مساحة عمل",
     "lines.paid.days": "{what}، الأيام المدفوعة: {days}",
     "first.loading": "جارٍ حساب الإجمالي…",
-    "first.inUse": "لديك {used} مساحات عمل مستخدمة. هذه الخطة تشمل {covered}.",
+    "first.inUse": "لديك {used} مساحات عمل. هذه الخطة تشمل {covered}.",
     "first.keepAll": "أضف {count} لتُبقيها كلها.",
     "first.slots.workspaces": "مساحات عمل إضافية",
     "first.slots.websites": "المواقع",
@@ -431,6 +433,8 @@ export const billingMessages = defineMessages("billing", {
     "lines.locked.title": "مساحات عمل مقفلة",
     "lines.locked.owner":
       "هذه خارج ما تشمله خطتك. كل ما فيها محفوظ ويمكن قراءته. أضف مساحة عمل إلى خطتك ثم افتحها.",
+    "lines.locked.noPlan":
+      "بدون خطة تبقى مساحة عمل واحدة قيد الاستخدام. كل ما في الأخرى محفوظ ويمكن قراءته. اختر خطة فتعود، بقدر ما تشمله.",
     "lines.locked.other":
       "هذه خارج ما تشمله الخطة. كل ما فيها محفوظ ويمكن قراءته. مالك الحساب يستطيع فتحها.",
     "lines.unlock": "فتح",

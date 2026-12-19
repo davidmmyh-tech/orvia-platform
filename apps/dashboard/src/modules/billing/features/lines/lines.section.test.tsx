@@ -171,6 +171,19 @@ describe("LinesSection", () => {
     await waitFor(() => expect(screen.queryByText("Locked workspaces")).not.toBeInTheDocument());
   });
 
+  it("with no plan, says one workspace stays and a plan brings the others back; nothing to unlock", async () => {
+    const locked = [{ id: "w3", name: "Third shop", lockedAt: "2026-01-01T09:00:00.000Z" }];
+    const offers = (lines(false).offers as object[]).map((o) => ({
+      ...o,
+      unavailable: "no_subscription",
+    }));
+    mockApi({ [LINES]: () => ok(lines(false, { offers, locked })) });
+    await renderWithRouter(section(), path);
+    expect(await screen.findByText("Third shop")).toBeInTheDocument();
+    expect(screen.getByText(/With no plan, one workspace stays in use\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unlock" })).not.toBeInTheDocument();
+  });
+
   it("someone who is not the owner reads the list and can change nothing", async () => {
     const locked = [{ id: "w3", name: "Third shop", lockedAt: "2026-01-01T09:00:00.000Z" }];
     mockApi({ [LINES]: () => ok(filled({ locked })) });

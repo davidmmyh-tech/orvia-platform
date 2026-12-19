@@ -16,6 +16,8 @@ export const roleMessages = defineMessages("roles", {
     "designer.summary": "Makes the pictures your posts and ads need, in your brand's look.",
     "product.name": "Product designer",
     "product.summary": "Makes product shots and 3D models of your products, from your photos or a description. You ask here, not through a campaign.",
+    "web.name": "Web designer",
+    "web.summary": "Drafts your store's site from your brief: what each page says, which sections it shows and how they are laid out. You ask from your site's editor.",
   },
   ar: {
     "strategist.name": "المخطط الاستراتيجي",
@@ -28,5 +30,7 @@ export const roleMessages = defineMessages("roles", {
     "designer.summary": "يعدّ الصور التي تحتاجها منشوراتك وإعلاناتك، بهوية علامتك.",
     "product.name": "مصمم المنتجات",
     "product.summary": "يعدّ صور المنتجات ونماذجها ثلاثية الأبعاد، من صورك أو من وصف تكتبه. تطلب منه هنا، لا عبر حملة.",
+    "web.name": "مصمم الموقع",
+    "web.summary": "يكتب مسودة موقع متجرك من ملخص نشاطك: ما تقوله كل صفحة، وأي الأقسام تظهر، وكيف تُرتَّب. تطلب منه من محرر موقعك.",
   },
 });

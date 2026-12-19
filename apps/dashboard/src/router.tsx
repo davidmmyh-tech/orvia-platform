@@ -7,6 +7,7 @@ import { analyticsRoutes } from "./modules/analytics";
 import { authRoutes } from "./modules/auth";
 import { billingRoutes } from "./modules/billing";
 import { brandRoutes } from "./modules/brand";
+import { siteRoutes } from "./modules/site";
 import { briefRoutes } from "./modules/brief";
 import { campaignsRoutes } from "./modules/campaigns";
 import { settingsRoutes } from "./modules/settings";
@@ -28,6 +29,7 @@ const routeTree = rootRoute.addChildren([
     ...campaignsRoutes,
     ...briefRoutes,
     ...brandRoutes,
+    ...siteRoutes,
     ...billingRoutes,
     ...settingsRoutes,
   ]),

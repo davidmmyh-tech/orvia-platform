@@ -1,5 +1,7 @@
 import { FormError } from "@orvia/ui/app/form-field";
+import { Loader } from "@orvia/ui/app/loader";
 import { formatFileSize } from "@orvia/ui/lib/file-rules";
+import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Controller } from "react-hook-form";
@@ -7,7 +9,7 @@ import { useT } from "@/lib/i18n";
 import type { WorkspaceFile } from "../../shared/brand.service";
 import { FilePicture, Pager, RemoveFileDialog, UploadZone } from "../../shared/file-parts";
 import { NONE, PHOTO_LABELS } from "./brand.schema";
-import { Choice } from "./brand-sections";
+import { Choice } from "../../shared/choice";
 import { type OpenPart, usePhotoForm, usePhotos } from "./use-brand";
 
 type Product = { id: string; name: string };
@@ -100,7 +102,7 @@ export function PhotosSection({
   const { page, setPage, photos, products } = usePhotos(workspaceId);
   const busy = open !== null;
   const items = photos.data?.items ?? [];
-  const productName = (id: string | null) => products.find((product) => product.id === id)?.name;
+  const productName = (id: string | null) => products.data?.find((product) => product.id === id)?.name;
   return (
     <div className="space-y-4">
       <p id="brand-photos-intro" className="text-muted-foreground">
@@ -129,9 +131,26 @@ export function PhotosSection({
               <p className="break-all text-[13px] text-muted-foreground" dir="auto">
                 {name} · {formatFileSize(photo.sizeBytes, locale)}
               </p>
-              {open === `photo:${photo.id}` ? (
-                <PhotoForm workspaceId={workspaceId} photo={photo} products={products} onDone={() => setOpen(null)} />
+              {open !== `photo:${photo.id}` ? null : products.isPending ? (
+                <Loader className="min-h-40 justify-center" />
+              ) : products.isError ? (
+                <div className="space-y-3">
+                  <Alert variant="destructive">
+                    <AlertDescription>{t("brand.photo.products.loadFailed")}</AlertDescription>
+                  </Alert>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => products.refetch()}>
+                      {t("brand.retry")}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setOpen(null)}>
+                      {t("brand.cancel")}
+                    </Button>
+                  </div>
+                </div>
               ) : (
+                <PhotoForm workspaceId={workspaceId} photo={photo} products={products.data} onDone={() => setOpen(null)} />
+              )}
+              {open === `photo:${photo.id}` ? null : (
                 <>
                   <p className="flex flex-wrap items-center gap-2">
                     <Badge variant={photo.photoLabel ? "info" : "off"}>{t(`brand.label.${photo.photoLabel ?? NONE}`)}</Badge>

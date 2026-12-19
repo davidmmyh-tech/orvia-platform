@@ -22,6 +22,10 @@ const apiEnv = {
   TELEMETRY_OTLP_ENDPOINT: "",
   DASHBOARD_URL,
   CORS_ORIGINS: DASHBOARD_URL,
+  // So a store's address shows with its domain (sites/store.md). Not a real domain.
+  STORES_DOMAIN: "stores.test",
+  // Where a preview link points. Not a real host: the tests read the link and never open it.
+  STORES_PREVIEW_URL: "https://preview.stores.test",
   // E2E runs on the simulators (email, payments), which need this switch.
   SIMULATIONS_ENABLED: "true",
   EMAIL_PROVIDER_SIMULATION_ENABLED: "true",

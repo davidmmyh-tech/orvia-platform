@@ -279,6 +279,29 @@ describe("BrandPage", () => {
     expect(within(photos).queryByText(/There isn't enough storage left for this/)).not.toBeInTheDocument();
   });
 
+  it("a photo's form waits for the products: when they cannot be read it says so and saves nothing, so a product is never cleared", async () => {
+    let briefFails = true;
+    const requests = mockApi({
+      [`GET ${BRAND}`]: () => ok(empty),
+      [`GET ${FILES}`]: () => ok(page([file({ photoLabel: "team", productId: "p1" })])),
+      [`GET ${BRIEF}`]: () => (briefFails ? apiError(403, "account_suspended") : ok(brief)),
+      [`PATCH ${FILES}/f1`]: () => ok(file({ photoLabel: "team", productId: "p1" })),
+    });
+    renderWithApp(<BrandPage workspaceId="w1" leftBytes={null} />);
+    const photos = await screen.findByRole("region", { name: "Photos" });
+    fireEvent.click(await within(photos).findByRole("button", { name: "Edit tote.jpg" }));
+    expect(await within(photos).findByText("We couldn't open your products. Try again.")).toBeInTheDocument();
+    expect(within(photos).queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+
+    briefFails = false;
+    fireEvent.click(within(photos).getByRole("button", { name: /again/i }));
+    // The form opens with the photo's product, and sends it back untouched.
+    expect(await within(photos).findByRole("combobox", { name: "Product" })).toHaveTextContent("Classic tote");
+    fireEvent.click(within(photos).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
+    expect(await requests.find((request) => request.method === "PATCH")!.json()).toEqual({ label: "team", productId: "p1" });
+  });
+
   it("labels a photo and links it to a product, then removes it after asking", async () => {
     let photo = file({});
     let items: object[] = [photo];

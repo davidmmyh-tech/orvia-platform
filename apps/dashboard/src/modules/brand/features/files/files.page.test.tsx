@@ -10,10 +10,13 @@ vi.mock("@/lib/model/load-model", () => ({ modelQuery: (url: string) => ({ query
 vi.mock("@/lib/model/model-export", async (original) => ({ ...(await original<typeof import("@/lib/model/model-export")>()), saveBlob }));
 
 const FILES = "/v1/workspaces/w1/files";
+const BRIEF = "/v1/workspaces/w1/brief";
+const brief = (products: object[] = []) => ok({ products });
 const file = (id: string, extra: object = {}) => ({
   id,
   kind: "photo",
   name: `${id}.jpg`,
+  description: null,
   mimeType: "image/jpeg",
   sizeBytes: 2 * 1024 * 1024,
   width: 800,
@@ -144,12 +147,148 @@ describe("FilesPage", () => {
     expect(await screen.findByText("The download did not work. Try again.")).toBeInTheDocument();
   });
 
-  it("a member sees the files and cannot remove them", async () => {
-    mockApi({ [`GET ${FILES}`]: () => ok(page([file("tote")], { canManage: false })) });
+  it("a file's name and description are edited one file at a time; a refusal stays in the dialog with what was typed", async () => {
+    let tote = file("tote", { description: "On a white table." });
+    let fail = true;
+    const requests = mockApi({
+      [`GET ${FILES}`]: () => ok(page([tote, file("logo", { kind: "logo", name: null })])),
+      [`GET ${BRIEF}`]: () => brief(),
+      [`PATCH ${FILES}/tote`]: async (request) => {
+        if (fail) return apiError(403, "files_closed");
+        tote = { ...tote, ...((await request.json()) as object) };
+        return ok(tote);
+      },
+    });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    const card = (await screen.findAllByRole("listitem"))[0]!;
+    expect(within(card).getByText("On a white table.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit tote.jpg" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit file" });
+    // It opens with the file as it is.
+    expect(await within(dialog).findByLabelText("Name")).toHaveValue("tote.jpg");
+    expect(within(dialog).getByLabelText("Description")).toHaveValue("On a white table.");
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "  Classic tote  " } });
+    fireEvent.change(within(dialog).getByLabelText("Description"), { target: { value: "" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("  Classic tote  ");
+
+    fail = false;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // Trimmed, and an empty description clears it.
+    const sent = requests.filter((request) => request.method === "PATCH");
+    expect(sent).toHaveLength(2);
+    expect(await screen.findByText("Classic tote")).toBeInTheDocument();
+    expect(screen.queryByText("On a white table.")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download Classic tote" })).toBeInTheDocument();
+  });
+
+  it("a name or description that is too long is said under its field, and nothing is sent", async () => {
+    const requests = mockApi({ [`GET ${FILES}`]: () => ok(page([file("tote")])), [`GET ${BRIEF}`]: () => brief() });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit tote.jpg" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit file" });
+    fireEvent.change(await within(dialog).findByLabelText("Description"), { target: { value: "d".repeat(501) } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(within(dialog).getByLabelText("Description")).toHaveAttribute("aria-invalid", "true"));
+    expect(requests.filter((request) => request.method === "PATCH")).toHaveLength(0);
+  });
+
+  it("a photo's label and product are chosen in the same dialog; a product that is gone reads as none", async () => {
+    let tote: object = file("tote", { photoLabel: "team", productId: "gone" });
+    const bodies: object[] = [];
+    mockApi({
+      [`GET ${FILES}`]: () => ok(page([tote])),
+      [`GET ${BRIEF}`]: () => brief([{ id: "p1", name: "Classic tote" }, { id: "p2", name: "Candle" }]),
+      [`PATCH ${FILES}/tote`]: async (request) => {
+        bodies.push((await request.json()) as object);
+        tote = { ...tote, photoLabel: "product", productId: "p1" };
+        return ok(tote);
+      },
+    });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit tote.jpg" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit file" });
+    const label = await within(dialog).findByRole("combobox", { name: "What it shows" });
+    expect(label).toHaveTextContent("Team");
+    expect(within(dialog).getByRole("combobox", { name: "Product" })).toHaveTextContent("No product");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // What was not touched is sent as it stood; the product that is gone is cleared.
+    expect(bodies).toEqual([{ name: "tote.jpg", description: null, label: "team", productId: null }]);
+  });
+
+  it("a file that is not a photo has no label or product, and sends none; the products that cannot be read are said, with a way to try again", async () => {
+    let briefFails = true;
+    const bodies: object[] = [];
+    mockApi({
+      [`GET ${FILES}`]: () => ok(page([file("logo", { kind: "logo", name: "logo.png" }), file("tote")])),
+      [`GET ${BRIEF}`]: () => (briefFails ? apiError(403, "account_suspended") : brief()),
+      [`PATCH ${FILES}/logo`]: async (request) => {
+        bodies.push((await request.json()) as object);
+        return ok(file("logo", { kind: "logo", name: "Main logo" }));
+      },
+    });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit logo.png" }));
+    let dialog = await screen.findByRole("dialog", { name: "Edit file" });
+    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Main logo" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(bodies).toEqual([{ name: "Main logo", description: null }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit tote.jpg" }));
+    dialog = await screen.findByRole("dialog", { name: "Edit file" });
+    expect(await within(dialog).findByText("We couldn't open your products. Try again.")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Name")).not.toBeInTheDocument();
+    briefFails = false;
+    fireEvent.click(within(dialog).getByRole("button", { name: /again/i }));
+    expect(await within(dialog).findByLabelText("Name")).toHaveValue("tote.jpg");
+  });
+
+  it("a picture opens large when pressed, the file itself and not its thumbnail; one that cannot be read says so", async () => {
+    mockApi({ [`GET ${FILES}`]: () => ok(page([file("tote", { description: "On a white table." }), file("jar", { kind: "generated_model", name: "Candle jar", hasThumbnail: false })])) });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "View tote.jpg larger" }));
+    const dialog = await screen.findByRole("dialog", { name: "tote.jpg" });
+    expect(within(dialog).getByText("On a white table.")).toBeInTheDocument();
+    const picture = within(dialog).getByRole("img", { name: "tote.jpg" });
+    expect(picture.getAttribute("src")).toMatch(/\/v1\/workspaces\/w1\/files\/tote\/content$/);
+    // Its room is kept before it arrives.
+    expect(picture).toHaveAttribute("width", "800");
+
+    fireEvent.error(picture);
+    expect(await within(dialog).findByText("We couldn't open this picture. Try again.")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: /again/i }));
+    expect(within(dialog).getByRole("img", { name: "tote.jpg" })).toBeInTheDocument();
+    // A 3D model has its own viewer.
+    expect(screen.queryByRole("button", { name: "View Candle jar larger" })).not.toBeInTheDocument();
+  });
+
+  it("while the files load a loader shows; a failure says so and tries again", async () => {
+    let fail = true;
+    mockApi({ [`GET ${FILES}`]: () => (fail ? apiError(500, "internal_error") : ok(page([file("tote")]))) });
+    await renderWithRouter(<FilesPage workspaceId="w1" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    // The read is tried once more before it gives up.
+    expect(await screen.findByText("We couldn't open this workspace's files. Try again.", {}, { timeout: 5_000 })).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: /again/i }));
+    expect(await screen.findByText("tote.jpg")).toBeInTheDocument();
+  });
+
+  it("a member sees the files and cannot edit or remove them", async () => {
+    mockApi({ [`GET ${FILES}`]: () => ok(page([file("tote", { description: "On a white table." })], { canManage: false })) });
     await renderWithRouter(<FilesPage workspaceId="w1" />);
     expect(await screen.findByText("tote.jpg")).toBeInTheDocument();
+    expect(screen.getByText("On a white table.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download tote.jpg" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Edit/ })).not.toBeInTheDocument();
   });
 
   it("with no files, points to the brand page", async () => {

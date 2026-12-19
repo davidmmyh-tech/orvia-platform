@@ -78,13 +78,13 @@ export function CampaignsPage({ workspaceId, account }: { workspaceId: string; a
           </p>
         </div>
       ) : (
-        <ul aria-label={t("campaigns.title")} className="divide-y rounded-2xl border bg-card">
+        <ul aria-label={t("campaigns.title")} className="divide-y rounded-2xl border bg-card overflow-clip">
           {campaigns.map((campaign) => (
             <li key={campaign.id}>
               <Link
                 to="/w/$workspaceId/campaigns/$campaignId"
                 params={{ workspaceId, campaignId: campaign.id }}
-                className="flex min-h-16 items-center gap-3 px-4 py-3 outline-none first:rounded-t-2xl last:rounded-b-2xl hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                className="flex min-h-16 items-center gap-3 px-4 py-3 outline-none hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium" dir="auto">

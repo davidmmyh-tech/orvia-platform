@@ -36,6 +36,7 @@
     "@orvia/brand": "workspace:*",
     "@orvia/content": "workspace:*",
     "@orvia/i18n": "workspace:*",
+    "@orvia/templates": "workspace:*",
     "@orvia/ui": "workspace:*",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",

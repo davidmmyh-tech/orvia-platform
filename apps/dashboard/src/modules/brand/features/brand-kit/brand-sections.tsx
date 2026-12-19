@@ -1,13 +1,12 @@
-import { Field, fieldAria, FormError, type FormMessage, TextField } from "@orvia/ui/app/form-field";
+import { FormError, TextField } from "@orvia/ui/app/form-field";
 import { formatFileSize } from "@orvia/ui/lib/file-rules";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
-import type { CSSProperties } from "react";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import type { Brand, BrandColor, LogoSlot } from "../../shared/brand.service";
+import { Choice } from "../../shared/choice";
 import { FilePicture, RemoveFileDialog, UploadZone } from "../../shared/file-parts";
 import { hasPreview, previewFamily, useFontPreviews } from "../../shared/font-preview";
 import { CAPS, colorTitle, colorValues, NONE, OTHER_FONT } from "./brand.schema";
@@ -15,48 +14,6 @@ import { ColorDialog } from "./color.dialog";
 import { type OpenPart, useFontsForm, useRemoveColor } from "./use-brand";
 
 /** The brand page's logos, colours and fonts. UI only; see use-brand. */
-
-/** `style` shows an option as itself: a font's name in that font. */
-type Option = { value: string; label: string; style?: CSSProperties };
-
-/** One choice from a list. */
-export function Choice({
-  id,
-  label,
-  hint,
-  error,
-  options,
-  value,
-  onChange,
-  onBlur,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: FormMessage;
-  options: Option[];
-  value: string;
-  onChange: (value: string) => void;
-  onBlur?: () => void;
-}) {
-  const { t } = useT();
-  return (
-    <Field id={id} label={label} hint={hint} error={error}>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="w-full" onBlur={onBlur} {...fieldAria(id, { hint, error })}>
-          <SelectValue placeholder={t("brand.choose")} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value} style={option.style}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Field>
-  );
-}
 
 /** A colour as a square. The colour is the customer's own, so it is set in place, not from the theme. */
 export function Swatch({ hex }: { hex: string | null }) {

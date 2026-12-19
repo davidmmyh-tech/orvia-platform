@@ -16,7 +16,7 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
 
     // Everyone is on the team from the start, and each has a name tag that is a button.
     const room = page.getByRole("region", { name: "The team room" });
-    await expect(room.getByRole("button")).toHaveText(["Strategist", "Copywriter", "Social manager", "Designer", "Product designer"]);
+    await expect(room.getByRole("button")).toHaveText(["Strategist", "Copywriter", "Social manager", "Designer", "Product designer", "Web designer"]);
     await page.screenshot({ path: testInfo.outputPath("room-still.png") });
 
     // Talking to one of them alone.
@@ -81,7 +81,7 @@ test.describe("team roles (docs/features/team-roles.md)", () => {
     }
     // The tag followed its person somewhere.
     expect(places.size).toBeGreaterThan(1);
-    await expect(room.getByRole("button")).toHaveText(["Strategist", "Copywriter", "Social manager", "Designer", "Product designer"]);
+    await expect(room.getByRole("button")).toHaveText(["Strategist", "Copywriter", "Social manager", "Designer", "Product designer", "Web designer"]);
     await page.screenshot({ path: testInfo.outputPath("room.png") });
   });
 

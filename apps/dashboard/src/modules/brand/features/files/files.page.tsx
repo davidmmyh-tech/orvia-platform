@@ -1,24 +1,29 @@
+import { PageLoader } from "@orvia/ui/app/loader";
 import { formatFileSize } from "@orvia/ui/lib/file-rules";
 import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
 import { Badge } from "@orvia/ui/ui/badge";
 import { Button } from "@orvia/ui/ui/button";
 import { Link } from "@tanstack/react-router";
+import { Box } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { ModelDownloadMenu, ModelViewDialog } from "@/lib/model/model-download";
 import { fileUrl } from "../../shared/brand.service";
 import { FilePicture, KeepFileButton, Pager, RemoveFileDialog } from "../../shared/file-parts";
+import { FileDetailsDialog } from "./file-details.dialog";
+import { FileViewDialog } from "./file-view.dialog";
 import { useFilesPage } from "./use-files-page";
 
 /**
- * Every file the workspace keeps, with its size, and removing one (files-and-storage.md). A 3D
- * model is viewed here and downloaded in the format the person needs. Adding files is on Your
- * brand. UI only; see use-files-page.
+ * Every file the workspace keeps, a card each with its picture, name, description and size
+ * (files-and-storage.md). A picture opens large when pressed. Who manages files changes a file's name and description, one file at a
+ * time, and removes it. A 3D model is viewed here and downloaded in the format the person needs.
+ * Adding files is on Your brand. UI only; see use-files-page.
  */
 export function FilesPage({ workspaceId }: { workspaceId: string }) {
   const { t, locale } = useT();
   const { page, setPage, files } = useFilesPage(workspaceId);
 
-  if (files.isPending) return <p className="text-muted-foreground">{t("common.loading")}</p>;
+  if (files.isPending) return <PageLoader />;
   if (files.isError)
     return (
       <Alert variant="destructive">
@@ -53,55 +58,64 @@ export function FilesPage({ workspaceId }: { workspaceId: string }) {
           </Button>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {data.items.map((file) => {
             const name = file.name ?? t("brand.files.unnamed");
+            const url = fileUrl(workspaceId, file, false);
             return (
-              <li
-                key={file.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
-                    <FilePicture workspaceId={workspaceId} file={file} name="" className="size-full" />
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <p className="flex flex-wrap items-center gap-2 font-medium">
-                      <span className="break-all" dir="auto">
-                        {name}
-                      </span>
-                      <Badge variant="off">{t(`brand.files.kind.${file.kind}`)}</Badge>
-                      {file.expiresAt && (
-                        <Badge variant="warn">
-                          {t("brand.files.expires", { date: date.format(new Date(file.expiresAt)) })}
-                        </Badge>
-                      )}
-                    </p>
-                    <p className="text-[13px] text-muted-foreground">
-                      {formatFileSize(file.sizeBytes, locale)} · {date.format(new Date(file.createdAt))}
-                      {file.uploadedByName && <> · {t("brand.files.addedBy", { name: file.uploadedByName })}</>}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  {file.expiresAt && data.canManage && (
-                    <KeepFileButton workspaceId={workspaceId} file={file} name={name} />
-                  )}
+              <li key={file.id} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
+                <div className="relative flex aspect-square items-center justify-center overflow-hidden border-b border-border bg-muted">
                   {file.kind === "generated_model" ? (
                     <>
-                      <ModelViewDialog url={fileUrl(workspaceId, file, false)} name={name} />
-                      <ModelDownloadMenu url={fileUrl(workspaceId, file, false)} name={name} />
+                      <Box aria-hidden className="size-10 text-muted-foreground" />
+                      <span className="sr-only">{t("brand.files.model")}</span>
+                    </>
+                  ) : (
+                    <FileViewDialog
+                      workspaceId={workspaceId}
+                      file={file}
+                      name={name}
+                      className="size-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    >
+                      <FilePicture workspaceId={workspaceId} file={file} name="" className="size-full" />
+                    </FileViewDialog>
+                  )}
+                  <Badge variant="off" className="pointer-events-none absolute inset-s-2 top-2">
+                    {t(`brand.files.kind.${file.kind}`)}
+                  </Badge>
+                </div>
+                <div className="min-w-0 flex-1 space-y-1 px-4 pt-4">
+                  <p className="line-clamp-2 break-all font-medium" dir="auto">
+                    {name}
+                  </p>
+                  {file.description && (
+                    <p className="line-clamp-3 text-[13px] wrap-anywhere" dir="auto">
+                      {file.description}
+                    </p>
+                  )}
+                  <p className="text-[13px] text-muted-foreground">
+                    {formatFileSize(file.sizeBytes, locale)} · {date.format(new Date(file.createdAt))}
+                    {file.uploadedByName && <> · {t("brand.files.addedBy", { name: file.uploadedByName })}</>}
+                  </p>
+                  {file.expiresAt && (
+                    <Badge variant="warn">{t("brand.files.expires", { date: date.format(new Date(file.expiresAt)) })}</Badge>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-start gap-2 p-4">
+                  {file.expiresAt && data.canManage && <KeepFileButton workspaceId={workspaceId} file={file} name={name} />}
+                  {file.kind === "generated_model" ? (
+                    <>
+                      <ModelViewDialog url={url} name={name} />
+                      <ModelDownloadMenu url={url} name={name} />
                     </>
                   ) : (
                     <Button asChild variant="outline" size="sm">
-                      <a
-                        href={`${fileUrl(workspaceId, file, false)}?download=1`}
-                        aria-label={t("brand.files.download.label", { name })}
-                      >
+                      <a href={`${url}?download=1`} aria-label={t("brand.files.download.label", { name })}>
                         {t("brand.files.download")}
                       </a>
                     </Button>
                   )}
+                  {data.canManage && <FileDetailsDialog workspaceId={workspaceId} file={file} name={name} />}
                   {data.canManage && <RemoveFileDialog workspaceId={workspaceId} file={file} name={name} />}
                 </div>
               </li>

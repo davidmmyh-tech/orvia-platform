@@ -9,7 +9,7 @@ import {
   removeColor,
   saveFonts,
   updateColor,
-  updatePhoto,
+  updateFile,
   type WorkspaceFile,
 } from "../../shared/brand.service";
 import {
@@ -114,12 +114,16 @@ export function useFontsForm(options: {
   return { form, submit: form.handleSubmit((values) => save.mutate(values)), pending: save.isPending };
 }
 
-/** The workspace's photos, a page at a time, and its products to link them to. */
+/**
+ * The workspace's photos, a page at a time, and its products to link them to. The products come
+ * as their read, not as a list: a photo's form waits for them, since started without them a
+ * photo's product would read as none and saving would take its link away.
+ */
 export function usePhotos(workspaceId: string) {
   const [page, setPage] = useState(1);
   const photos = useQuery(filesQuery(workspaceId, "photo", page));
   const products = useQuery(productsQuery(workspaceId));
-  return { page, setPage, photos, products: products.data ?? [] };
+  return { page, setPage, photos, products };
 }
 
 export function usePhotoForm(options: {
@@ -134,7 +138,7 @@ export function usePhotoForm(options: {
     defaultValues: photoValues(photo, options.productIds),
   });
   const save = useMutation({
-    mutationFn: (values: PhotoValues) => updatePhoto(workspaceId, photo.id, toPhotoBody(values)),
+    mutationFn: (values: PhotoValues) => updateFile(workspaceId, photo.id, toPhotoBody(values)),
     onSuccess: async () => {
       await filesChanged(workspaceId);
       onSaved();

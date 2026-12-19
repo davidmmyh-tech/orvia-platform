@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Files, House, Megaphone, Palette, Share2, Store, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Files, Globe, House, Megaphone, Palette, Share2, Store, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -64,9 +64,11 @@ function AppShell() {
   const publishingOpen = useFlag("social_publishing");
   // The brand, the files and the storage bar (brand-assets.md) go with their flag too.
   const brandOpen = useFlag("brand_assets");
+  const sitesOpen = useFlag("sites");
   // A campaign's page is a workspace of its own: its chat fills the space beside the side bar, edge to edge.
   // So is the team room.
-  const flush = /^\/w\/[^/]+\/(campaigns\/[^/]+|team)\/?$/.test(pathname) && !suspension;
+  // And a site's editor: its settings beside the store's own page.
+  const flush = /^\/w\/[^/]+\/(campaigns\/[^/]+|team|website\/editor)\/?$/.test(pathname) && !suspension;
   const leave = async () => {
     await signOut();
     await router.navigate({ to: "/sign-in", search: { redirect: undefined, notice: undefined } });
@@ -169,6 +171,16 @@ function AppShell() {
             >
               <Palette aria-hidden />
               {t("nav.brand")}
+            </Link>
+          )}
+          {workspaceId && sitesOpen && (
+            <Link
+              to="/w/$workspaceId/website"
+              params={{ workspaceId }}
+              className={sideNavLinkClassName}
+            >
+              <Globe aria-hidden />
+              {t("nav.website")}
             </Link>
           )}
           {workspaceId && brandOpen && (

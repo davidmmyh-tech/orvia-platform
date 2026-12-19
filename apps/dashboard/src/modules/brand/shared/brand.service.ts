@@ -13,7 +13,9 @@ export type BrandColor = Schemas["BrandColorDto"];
 export type BrandColorBody = Schemas["BrandColorInputDto"];
 export type BrandFonts = Schemas["BrandFontsDto"];
 export type ColorRole = Schemas["BrandColorRole"];
-export type PhotoBody = Schemas["UpdateFileDto"];
+/** What can be changed on a file: any of its name, description and, for a photo, label and product. */
+export type FileBody = Schemas["UpdateFileDto"];
+export type PhotoBody = Pick<FileBody, "label" | "productId">;
 
 const at = (workspaceId: string) => ({ params: { path: { workspaceId } } });
 const fileAt = (workspaceId: string, fileId: string) => ({ params: { path: { workspaceId, fileId } } });
@@ -39,7 +41,8 @@ export async function removeColor(workspaceId: string, colorId: string): Promise
   unwrap(await api.DELETE("/v1/workspaces/{workspaceId}/brand/colors/{colorId}", colorAt(workspaceId, colorId)));
 }
 
-export async function updatePhoto(workspaceId: string, fileId: string, body: PhotoBody): Promise<void> {
+/** A field left out stays as it is; null clears it. */
+export async function updateFile(workspaceId: string, fileId: string, body: FileBody): Promise<void> {
   unwrap(await api.PATCH("/v1/workspaces/{workspaceId}/files/{fileId}", { ...fileAt(workspaceId, fileId), body }));
 }
 
