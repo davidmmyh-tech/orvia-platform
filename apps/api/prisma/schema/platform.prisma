@@ -160,3 +160,29 @@ model StaffAlert {
   @@index([dismissedAt, raisedAt(sort: Desc)])
   @@map("staff_alerts")
 }
+
+/// Work a committed change still owes to something outside the database (docs/features/outbox.md):
+/// written in the change's own transaction, sent right after it commits, and picked up by the
+/// worker when that send did not happen or failed. Sent at least once: whatever receives it accepts a repeat.
+model OutboxMessage {
+  id        String    @id @default(uuid()) @db.Uuid
+  /// What it is, which says who sends it (`store.changed`).
+  kind      String
+  /// What the sender needs: ids, never personal data.
+  payload   Json
+  createdAt DateTime  @map("created_at")
+  /// When it may be sent next: a while after it is written (the API sends it first), after a failure later each time.
+  dueAt     DateTime  @map("due_at")
+  /// Sends that failed so far.
+  attempts  Int       @default(0)
+  /// Stable code of the last failure.
+  lastError String?   @map("last_error")
+  sentAt    DateTime? @map("sent_at")
+  /// Set when it stopped being tried: staff retry it or discard it.
+  failedAt  DateTime? @map("failed_at")
+
+  @@index([dueAt])
+  @@index([failedAt])
+  @@index([sentAt])
+  @@map("outbox_messages")
+}

@@ -5,6 +5,7 @@ import { auditRules } from "@/modules/admin/audit/audit.module";
 import { retentionRules } from "@/modules/core/retention/retention.module";
 import { sitesRules } from "@/modules/core/sites/sites.module";
 import { commerceRules } from "@/modules/core/commerce/commerce.module";
+import { outboxRules } from "@/modules/core/outbox/outbox.module";
 import { recoveryRules } from "@/modules/core/recovery/recovery.module";
 import { notificationsRules } from "@/modules/core/notifications/notifications.module";
 import { staffRules } from "@/modules/admin/staff/staff.module";
@@ -54,6 +55,7 @@ export const RETENTION_RULE_LIST: readonly RegisteredRule[] = [
   ...retentionRules,
   ...sitesRules,
   ...commerceRules,
+  ...outboxRules,
 ];
 
 /**

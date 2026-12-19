@@ -64,6 +64,8 @@ export const AuditAction = {
   storeUnpublished: "store.unpublished",
   /** Staff took a store away from the public, or gave it back, with a reason (sites/abuse-controls.md). */
   storeSuspended: "store.suspended",
+  outboxRetried: "outbox.retried",
+  outboxDiscarded: "outbox.discarded",
   storeRestored: "store.restored",
   /** Staff took a store's address back, with a reason: the address is blocked and the store is a draft on a generated one. */
   storeAddressTakenBack: "store.address_taken_back",
@@ -113,6 +115,7 @@ export const AuditTarget = {
   staff: "staff",
   contentEntry: "content_entry",
   landingRefresh: "landing_refresh",
+  outboxMessage: "outbox_message",
   user: "user",
   invite: "invite",
   member: "member",

@@ -42,6 +42,9 @@ export const DAILY_COUNTERS = [
   "analytics_reads_failed",
   "channel_pictures_stored",
   "channel_pictures_refused",
+  // The outbox (outbox.md): sends that failed and will be tried again, and rows that stopped being tried.
+  "outbox_send_failed",
+  "outbox_gave_up",
 ] as const;
 
 export type DailyCounter = (typeof DAILY_COUNTERS)[number];
