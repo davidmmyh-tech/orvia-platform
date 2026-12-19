@@ -6,7 +6,7 @@ const message = (overrides: Partial<EmailMessage> = {}): EmailMessage =>
 describe("renderEmail", () => {
   it("puts the link in the HTML and the text", () => {
     const { subject, html, text } = renderEmail(message());
-    expect(subject).toBe("Confirm your email for Orvia");
+    expect(subject).toBe("Confirm your email for Orvistra");
     expect(html).toContain('href="http://dashboard.test/verify-email#token=abc"');
     expect(text).toContain("http://dashboard.test/verify-email#token=abc");
     expect(html).toContain('lang="en" dir="ltr"');
@@ -14,7 +14,7 @@ describe("renderEmail", () => {
 
   it("writes Arabic right to left", () => {
     const { subject, html } = renderEmail(message({ locale: "ar" }));
-    expect(subject).toBe("أكّد بريدك الإلكتروني في أورفيا");
+    expect(subject).toBe("أكّد بريدك الإلكتروني في أورفيسترا");
     expect(html).toContain('lang="ar" dir="rtl"');
   });
 
@@ -55,7 +55,7 @@ describe("renderEmail", () => {
   it("tells the owner of a gift in both languages: what it is, and staff's note when there is one", () => {
     const gift = (feature: string, quantity: number, locale: "en" | "ar", message: string | null = null) =>
       renderEmail({ template: "gift_received", to: "owner@example.test", locale, params: { name: "Test Owner", feature, quantity, message, link: "http://dashboard.test/l" } } as unknown as EmailMessage);
-    expect(gift("aiCredits", 1500, "en").subject).toBe("A gift from Orvia for your account");
+    expect(gift("aiCredits", 1500, "en").subject).toBe("A gift from Orvistra for your account");
     expect(gift("aiCredits", 1500, "en").text).toContain("1,500 AI credits. They never expire");
     expect(gift("storageMb", 500, "en").text).toContain("500 MB of extra storage");
     expect(gift("users", 1, "en").text).toContain("room for 1 more person");
@@ -64,7 +64,7 @@ describe("renderEmail", () => {
     expect(gift("users", 2, "en", "Sorry for Tuesday.").text).toContain("A note from our team: Sorry for Tuesday.");
     for (const feature of ["aiCredits", "storageMb", "users", "workspaces"]) {
       const { subject, text } = gift(feature, 3, "ar", "شكرًا لصبركم.");
-      expect(subject).toBe("هدية من أورفيا لحسابك");
+      expect(subject).toBe("هدية من أورفيسترا لحسابك");
       expect(text).toContain("Test Owner");
       expect(text).toContain("ملاحظة من فريقنا: شكرًا لصبركم.");
     }
@@ -84,7 +84,7 @@ describe("renderEmail", () => {
     expect(line("websites", "en").text).toContain("one more workspace's website");
     for (const feature of ["workspaces", "websites"]) {
       const { subject, text } = line(feature, "ar");
-      expect(subject).toBe("أُضيف إلى خطتك في أورفيا");
+      expect(subject).toBe("أُضيف إلى خطتك في أورفيسترا");
       expect(text).toContain("Test Owner");
       expect(text).toContain("2026-000002");
     }
@@ -117,7 +117,7 @@ describe("renderEmail", () => {
     expect(notice("en", { locking: 1 }).text).toContain("1 workspace is not in this renewal and will be locked then. Nothing is deleted");
     expect(notice("en", { locking: 2 }).text).toContain("2 workspaces are not in this renewal");
     const arabic = notice("ar", { locking: 1 });
-    expect(arabic.subject).toBe("تجديد خطتك في أورفيا، بندًا بندًا");
+    expect(arabic.subject).toBe("تجديد خطتك في أورفيسترا، بندًا بندًا");
     expect(arabic.text).toContain("Test Owner");
     expect(arabic.text).toContain("مساحة عمل إضافية (Second shop)");
     expect(arabic.text).toContain("لا يُحذف شيء");

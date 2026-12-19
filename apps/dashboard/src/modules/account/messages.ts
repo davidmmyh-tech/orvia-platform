@@ -35,13 +35,13 @@ export const accountMessages = defineMessages("account", {
 
     "access.open": "Change workspaces for {name}",
     "access.title": "Workspaces for {name}",
-    "access.description": "Changes apply from their next step in Orvia.",
+    "access.description": "Changes apply from their next step in Orvistra.",
     "access.submit": "Save",
 
     "remove.open": "Remove {name}",
     "remove.title": "Remove {name}?",
     "remove.description":
-      "They lose access to this account at once, and we tell them by email. Their own Orvia sign-in keeps working.",
+      "They lose access to this account at once, and we tell them by email. Their own Orvistra sign-in keeps working.",
     "remove.submit": "Remove",
 
     "inviteActions.resend": "Send the invite to {email} again",
@@ -107,8 +107,8 @@ export const accountMessages = defineMessages("account", {
     "summary.members": "Other people who lose access: {count}.",
     "summary.stops":
       "Nobody can work in the account from now on. It is deleted on {date}, unless you cancel before then.",
-    "summary.userGoes": "Your Orvia user and sign-in are deleted with it.",
-    "summary.userStays": "Your Orvia user stays, because you also work in:",
+    "summary.userGoes": "Your Orvistra user and sign-in are deleted with it.",
+    "summary.userStays": "Your Orvistra user stays, because you also work in:",
 
     "deletion.loading": "Opening the deletion…",
     "deletion.title": "This account is being deleted",
@@ -147,13 +147,13 @@ export const accountMessages = defineMessages("account", {
 
     "access.open": "تغيير مساحات العمل لـ {name}",
     "access.title": "مساحات العمل لـ {name}",
-    "access.description": "تسري التغييرات من خطوته التالية في أورفيا.",
+    "access.description": "تسري التغييرات من خطوته التالية في أورفيسترا.",
     "access.submit": "حفظ",
 
     "remove.open": "إزالة {name}",
     "remove.title": "إزالة {name}؟",
     "remove.description":
-      "سيفقد الوصول إلى هذا الحساب فورًا، وسنخبره بالبريد. يبقى تسجيل دخوله إلى أورفيا يعمل.",
+      "سيفقد الوصول إلى هذا الحساب فورًا، وسنخبره بالبريد. يبقى تسجيل دخوله إلى أورفيسترا يعمل.",
     "remove.submit": "إزالة",
 
     "inviteActions.resend": "إعادة إرسال الدعوة إلى {email}",
@@ -218,8 +218,8 @@ export const accountMessages = defineMessages("account", {
     "summary.workspaces": "تُحذف مع كل عملها: {workspaces}.",
     "summary.members": "عدد الأشخاص الآخرين الذين يفقدون الوصول: {count}.",
     "summary.stops": "لا يمكن لأحد العمل في الحساب من الآن. يُحذف في {date}، ما لم تُلغِ قبل ذلك.",
-    "summary.userGoes": "يُحذف مستخدمك وتسجيل دخولك في أورفيا معه.",
-    "summary.userStays": "يبقى مستخدمك في أورفيا، لأنك تعمل أيضًا في:",
+    "summary.userGoes": "يُحذف مستخدمك وتسجيل دخولك في أورفيسترا معه.",
+    "summary.userStays": "يبقى مستخدمك في أورفيسترا، لأنك تعمل أيضًا في:",
 
     "deletion.loading": "جارٍ فتح الحذف…",
     "deletion.title": "هذا الحساب قيد الحذف",

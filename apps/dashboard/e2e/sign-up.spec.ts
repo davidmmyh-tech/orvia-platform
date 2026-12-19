@@ -52,7 +52,7 @@ test.describe("sign up and sign in (docs/features/customer-accounts/sign-up-and-
 
     await signUpAndVerify(page, email, "Test Business 4", "ar");
     const sent = await emailTo(email, "verify_email");
-    expect(sent.subject).toBe("أكّد بريدك الإلكتروني في أورفيا");
+    expect(sent.subject).toBe("أكّد بريدك الإلكتروني في أورفيسترا");
     expect(sent.html).toContain('dir="rtl"');
 
     await page.goto("/settings/profile");

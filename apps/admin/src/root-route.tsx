@@ -49,8 +49,8 @@ function AppShell() {
       layout="side"
       navLabel="Admin sections"
       brand={
-        <Link to="/" className={brandLinkClassName} aria-label="Orvia Admin">
-          <BrandMark name="Orvia" subtitle="Super admin" />
+        <Link to="/" className={brandLinkClassName} aria-label="Orvistra Admin">
+          <BrandMark name="Orvistra" subtitle="Super admin" />
         </Link>
       }
       nav={

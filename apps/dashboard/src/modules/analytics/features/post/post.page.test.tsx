@@ -75,7 +75,7 @@ describe("PostPage", () => {
     });
     await page();
     expect(await screen.findByText("A video is kept here as its cover picture and its numbers. Watch it on the channel.")).toBeInTheDocument();
-    expect(screen.getByText("Not from Orvia")).toBeInTheDocument();
+    expect(screen.getByText("Not from Orvistra")).toBeInTheDocument();
     expect(screen.getByText("No words")).toBeInTheDocument();
     expect(within(tile("Average watch time")).getByText("14 s")).toBeInTheDocument();
     expect(within(tile("Watched to the end")).getByText("31%")).toBeInTheDocument();

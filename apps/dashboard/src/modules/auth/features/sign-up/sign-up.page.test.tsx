@@ -100,7 +100,7 @@ describe("SignUpPage", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     const requests = mockApi({ "POST /v1/auth/register": () => ({ status: 204 }) });
     renderWithApp(<SignUpPage />);
-    expect(screen.getByRole("heading", { name: "أنشئ حسابك في أورفيا" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "أنشئ حسابك في أورفيسترا" })).toBeInTheDocument();
     fill({
       name: "اسمك",
       email: "البريد الإلكتروني",

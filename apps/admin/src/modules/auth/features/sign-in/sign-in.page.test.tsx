@@ -53,7 +53,7 @@ describe("SignInPage", () => {
     renderWithApp(<SignInPage onSignedIn={vi.fn()} />);
 
     expect(
-      screen.getByRole("heading", { name: "Sign in to Orvia Admin" }),
+      screen.getByRole("heading", { name: "Sign in to Orvistra Admin" }),
     ).toBeInTheDocument();
     fillAndSubmit("test-editor-1", "test-password-123", {
       username: "Username",

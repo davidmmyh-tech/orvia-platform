@@ -33,13 +33,13 @@ test.describe("gifts (docs/features/billing/gifts.md)", () => {
 
     // The plan page: the limit the gift raised, and the list.
     await expect(notice).toBeHidden();
-    await expect(page.getByText("A gift from Orvia: 2")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Gifts from Orvia" })).toBeVisible();
+    await expect(page.getByText("A gift from Orvistra: 2")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Gifts from Orvistra" })).toBeVisible();
     await expect(page.getByText("Thank you for your patience.")).toBeVisible();
 
     // Seen: not told again.
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Gifts from Orvia" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Gifts from Orvistra" })).toBeVisible();
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 
@@ -56,7 +56,7 @@ test.describe("gifts (docs/features/billing/gifts.md)", () => {
     await notice.getByRole("button", { name: "شكرًا" }).click();
     await expect(notice).toBeHidden();
     await goFromMenu(page, "الفوترة", "ar");
-    await expect(page.getByRole("heading", { name: "هدايا من أورفيا" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "هدايا من أورفيسترا" })).toBeVisible();
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 });

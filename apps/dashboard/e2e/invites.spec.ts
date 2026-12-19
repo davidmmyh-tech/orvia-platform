@@ -166,7 +166,7 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     await row.getByRole("button", { name: "Make Test Member an admin" }).click();
     await expect(row.getByText("Admin", { exact: true })).toBeVisible();
     await expect(row.getByText("Every workspace")).toBeVisible();
-    expect((await emailTo(member, "role_changed")).subject).toBe("You now help manage an Orvia account");
+    expect((await emailTo(member, "role_changed")).subject).toBe("You now help manage an Orvistra account");
     await signOut(page);
 
     await page.goto("/sign-in");
@@ -200,7 +200,7 @@ test.describe("members and workspaces (docs/features/customer-accounts/members-a
     // One workspace left: it cannot be deleted, and the page says why.
     await expect(page.getByRole("button", { name: "Delete Test Business 12" })).toHaveCount(0);
     await expect(page.getByText("An account keeps at least one workspace.")).toBeVisible();
-    expect((await emailTo(member, "workspace_deleted")).subject).toBe("A workspace you used in Orvia was deleted");
+    expect((await emailTo(member, "workspace_deleted")).subject).toBe("A workspace you used in Orvistra was deleted");
 
     await signOut(page);
     await page.goto("/sign-in");

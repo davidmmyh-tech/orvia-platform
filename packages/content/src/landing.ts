@@ -9,7 +9,7 @@ import type { LandingContent } from "./types.ts";
  * Say "your team" and "you approve", never "AI-generated".
  */
 export const landingContent: LandingContent = {
-  siteName: { en: "Orvia", ar: "أورفيا" },
+  siteName: { en: "Orvistra", ar: "أورفيسترا" },
   nav: [
     { label: { en: "How it works", ar: "كيف يعمل" }, href: "#how" },
     { label: { en: "The team", ar: "الفريق" }, href: "#team" },
@@ -158,7 +158,7 @@ export const landingContent: LandingContent = {
     cta: { label: { en: "Build your team", ar: "ابنِ فريقك" }, href: "#start" },
   },
   footer: {
-    copyright: { en: "© 2026 Orvia", ar: "© 2026 Orvia" },
+    copyright: { en: "© 2026 Orvistra", ar: "© 2026 Orvistra" },
     links: [
       { label: { en: "Privacy", ar: "الخصوصية" }, href: "/privacy" },
       { label: { en: "Terms", ar: "الشروط" }, href: "/terms" },

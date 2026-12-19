@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Staff define the packages Orvia sells: their names, prices per region and billing period, limits, and the card each one gets on the landing. Everything the landing's pricing section shows is edited under Packages in the admin, not in the CMS: each package's own page holds its card, and a Landing text page holds the section's own words. The landing reads it all from one API read, so the page can never show a price that differs from what checkout charges (part C).
+Staff define the packages Orvistra sells: their names, prices per region and billing period, limits, and the card each one gets on the landing. Everything the landing's pricing section shows is edited under Packages in the admin, not in the CMS: each package's own page holds its card, and a Landing text page holds the section's own words. The landing reads it all from one API read, so the page can never show a price that differs from what checkout charges (part C).
 
 Nothing customer-facing changes until a package is published. Every active package shows on the landing, in the packages' order. Limits are stored here and enforced by part B ([trial-and-limits.md](trial-and-limits.md)).
 

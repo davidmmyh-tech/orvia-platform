@@ -60,7 +60,7 @@ sequenceDiagram
 **The pages the proxy writes itself.**
 
 - No store at the address, a store that is unavailable, the lookup down, a preview link that does not work, too many asks: each is a whole small page with its real status, written by the proxy with nothing to load, so it needs no store, API or cache.
-- **They are the platform's own pages, in Orvia's identity** (owner, 2026-12-19): the mark and name, the status, a title and a line, in light and dark. No store is known there, or none may be shown, so nothing of a store's look is used; a store that is not published and one whose plan ended show nothing of themselves. An address a public store has no page at is different: that is the store's own "not found" page, drawn by its template ([templates.md](templates.md)).
+- **They are the platform's own pages, in Orvistra's identity** (owner, 2026-12-19): the mark and name, the status, a title and a line, in light and dark. No store is known there, or none may be shown, so nothing of a store's look is used; a store that is not published and one whose plan ended show nothing of themselves. An address a public store has no page at is different: that is the store's own "not found" page, drawn by its template ([templates.md](templates.md)).
 - The page repeats the few brand values it uses, since it cannot load the brand's stylesheet; a test reads `packages/brand/src/tokens.css` and fails when one differs.
 - In Arabic when Arabic is the language the browser asks for first, English otherwise (no store's language is known there). Text from the `storefront.*` catalog in `@orvia/i18n`.
 - Never indexed (`X-Robots-Tag: noindex`) and never cached.

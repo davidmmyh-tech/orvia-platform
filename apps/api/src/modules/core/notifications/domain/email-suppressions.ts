@@ -16,7 +16,7 @@ export interface Suppression {
 }
 
 /**
- * Addresses Orvia stops emailing after a permanent bounce or a spam complaint
+ * Addresses Orvistra stops emailing after a permanent bounce or a spam complaint
  * (admin-views-bounces-and-recovery.md, Email bounces). The first reason is kept.
  */
 @Injectable()

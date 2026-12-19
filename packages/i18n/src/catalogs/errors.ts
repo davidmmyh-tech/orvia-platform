@@ -7,7 +7,7 @@ import { defineMessages, type KeysOf } from "../messages";
 export const errorMessages = defineMessages("error", {
   en: {
     internal_error: "Something went wrong on our side. Try again in a moment.",
-    service_unavailable: "Orvia is briefly unavailable. Try again in a moment.",
+    service_unavailable: "Orvistra is briefly unavailable. Try again in a moment.",
     bad_request: "That request didn't work. Check it and try again.",
     validation_failed: "Some fields need a second look.",
     unauthorized: "Sign in to continue.",
@@ -43,7 +43,7 @@ export const errorMessages = defineMessages("error", {
     recovery_limit: "This account already had 3 recovery requests this week.",
     recovery_cooldown: "The owner has 24 hours to answer before this can be approved.",
     recovery_stale: "The account changed since this request was linked. Unlink it or reject it.",
-    account_suspended: "This account is paused by Orvia. Its owner can see why and what to do.",
+    account_suspended: "This account is paused by Orvistra. Its owner can see why and what to do.",
     package_key_taken: "Another package already uses this key. Choose a different one.",
     package_version_conflict: "Someone changed this package while you were editing. Reload to see their changes, then make yours again.",
     package_not_publishable: "This package isn't complete yet. Fill in what's marked, then try again.",
@@ -118,7 +118,7 @@ export const errorMessages = defineMessages("error", {
   },
   ar: {
     internal_error: "حدث خطأ من جهتنا. حاول مرة أخرى بعد قليل.",
-    service_unavailable: "أورفيا غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
+    service_unavailable: "أورفيسترا غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
     bad_request: "لم ينجح هذا الطلب. تحقق منه وحاول مرة أخرى.",
     validation_failed: "بعض الحقول تحتاج إلى مراجعة.",
     unauthorized: "سجّل الدخول للمتابعة.",
@@ -154,7 +154,7 @@ export const errorMessages = defineMessages("error", {
     recovery_limit: "تلقّى هذا الحساب 3 طلبات استعادة هذا الأسبوع.",
     recovery_cooldown: "لدى المالك 24 ساعة للرد قبل أن تمكن الموافقة على هذا الطلب.",
     recovery_stale: "تغيّر الحساب منذ ربط هذا الطلب. ألغِ الربط أو ارفض الطلب.",
-    account_suspended: "أوقفت أورفيا هذا الحساب مؤقتًا. يمكن لمالكه معرفة السبب وما يجب فعله.",
+    account_suspended: "أوقفت أورفيسترا هذا الحساب مؤقتًا. يمكن لمالكه معرفة السبب وما يجب فعله.",
     package_key_taken: "هذا المفتاح مستخدم لباقة أخرى. اختر مفتاحًا مختلفًا.",
     package_version_conflict: "غيّر شخص آخر هذه الباقة أثناء تحريرك لها. أعد التحميل لرؤية تغييراته، ثم أجرِ تغييراتك مجددًا.",
     package_not_publishable: "هذه الباقة غير مكتملة بعد. أكمل الحقول المحددة، ثم حاول مرة أخرى.",

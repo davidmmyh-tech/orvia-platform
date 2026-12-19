@@ -1,5 +1,5 @@
 /*
- * Orvia brand tokens. Sources: design/Identity.dc.html (palette, type, marks),
+ * Orvistra brand tokens. Sources: design/Identity.dc.html (palette, type, marks),
  * design/Components.dc.html (component states, status tones), design/Tables.dc.html (table
  * variants) and design/AdminDashboard.dc.html (the admin's side navigation). Never add a
  * value that is in none of them; ask the owner. Change a value here and every app picks it up.

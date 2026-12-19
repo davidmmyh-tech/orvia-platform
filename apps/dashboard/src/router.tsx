@@ -38,7 +38,7 @@ const routeTree = rootRoute.addChildren([
 ]);
 
 /**
- * A route still checking (the session when the app opens, first): the Orvia loader over the whole
+ * A route still checking (the session when the app opens, first): the Orvistra loader over the whole
  * screen, after a second, so fast loads show nothing. The same as the admin.
  */
 export const router = createRouter({

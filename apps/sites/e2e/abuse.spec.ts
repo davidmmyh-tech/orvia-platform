@@ -12,13 +12,13 @@ test.describe("a store's footer", () => {
     await page.goto(storeUrl(STORE_1.slug));
     const footer = page.getByRole("contentinfo", { name: "About this store" });
     await expect(footer.getByRole("link", { name: "Report this store" })).toHaveAttribute("href", "/report");
-    await expect(footer.getByText("Powered by Orvia")).toBeVisible();
+    await expect(footer.getByText("Powered by Orvistra")).toBeVisible();
 
     await page.goto(storeUrl(STORE_2.slug));
     const arabic = page.getByRole("contentinfo", { name: "عن هذا المتجر" });
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(arabic.getByRole("link", { name: "الإبلاغ عن هذا المتجر" })).toBeVisible();
-    await expect(arabic.getByText("يعمل بواسطة أورفيا")).toBeVisible();
+    await expect(arabic.getByText("يعمل بواسطة أورفيسترا")).toBeVisible();
   });
 });
 
@@ -28,7 +28,7 @@ test.describe("reporting a store", () => {
     await page.getByRole("link", { name: "Report this store" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Report this store" })).toBeVisible();
     expect(page.url()).toBe(storeUrl(STORE_1.slug, "/report"));
-    await expect(page.getByText("Your report goes to the Orvia team, not to the store.")).toBeVisible();
+    await expect(page.getByText("Your report goes to the Orvistra team, not to the store.")).toBeVisible();
 
     // Nothing is sent without a reason, or with an address that is none.
     await page.getByLabel("Your email (optional)").fill("not an address");

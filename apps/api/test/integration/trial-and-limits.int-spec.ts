@@ -11,7 +11,7 @@ const tokenOf = (link: string) => link.split("#token=")[1]!;
 const text = (en: string, ar: string) => ({ en, ar });
 const CARD = {
   name: text("Free trial", "تجربة مجانية"),
-  description: text("Try Orvia with your team.", "جرّب أورفيا مع فريقك."),
+  description: text("Try Orvistra with your team.", "جرّب أورفيسترا مع فريقك."),
   headline: text("{days} days free", "{days} يومًا مجانًا"),
   features: [text("No card needed", "لا حاجة إلى بطاقة")],
   cta: text("Start free", "ابدأ مجانًا"),

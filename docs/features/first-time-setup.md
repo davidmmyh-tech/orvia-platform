@@ -5,7 +5,7 @@
 
 ## Purpose
 
-On a fresh install there are no staff accounts, so nobody can sign in. First-time setup lets the person installing Orvia create the first admin (the owner) from the admin app, with their own username and password. It is part of auth. It closes for good as soon as any staff account exists. After that, admins create accounts on the Staff page (see staff-login.md).
+On a fresh install there are no staff accounts, so nobody can sign in. First-time setup lets the person installing Orvistra create the first admin (the owner) from the admin app, with their own username and password. It is part of auth. It closes for good as soon as any staff account exists. After that, admins create accounts on the Staff page (see staff-login.md).
 
 ## Main flow
 

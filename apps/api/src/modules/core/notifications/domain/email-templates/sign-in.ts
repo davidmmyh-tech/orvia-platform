@@ -5,13 +5,13 @@ import type { Catalog } from "./types";
 export const signInEmails = {
   verify_email: {
     en: (p) => ({
-      subject: "Confirm your email for Orvia",
-      paragraphs: [`Hi ${p.name},`, "Confirm this is your email to finish setting up your Orvia account. The link works for 24 hours.", IGNORE_EN],
+      subject: "Confirm your email for Orvistra",
+      paragraphs: [`Hi ${p.name},`, "Confirm this is your email to finish setting up your Orvistra account. The link works for 24 hours.", IGNORE_EN],
       button: { label: "Confirm my email", link: p.link },
     }),
     ar: (p) => ({
-      subject: "أكّد بريدك الإلكتروني في أورفيا",
-      paragraphs: [`مرحبًا ${p.name}،`, "أكّد أن هذا بريدك الإلكتروني لإكمال إعداد حسابك في أورفيا. يعمل الرابط لمدة 24 ساعة.", IGNORE_AR],
+      subject: "أكّد بريدك الإلكتروني في أورفيسترا",
+      paragraphs: [`مرحبًا ${p.name}،`, "أكّد أن هذا بريدك الإلكتروني لإكمال إعداد حسابك في أورفيسترا. يعمل الرابط لمدة 24 ساعة.", IGNORE_AR],
       button: { label: "تأكيد بريدي", link: p.link },
     }),
   },
@@ -20,7 +20,7 @@ export const signInEmails = {
       subject: "Someone tried to sign up with your email",
       paragraphs: [
         `Hi ${p.name},`,
-        "Someone tried to create an Orvia account with this email. You already have one, so nothing changed.",
+        "Someone tried to create an Orvistra account with this email. You already have one, so nothing changed.",
         `To sign in, go to ${p.signInLink}. Forgot your password? Set a new one at ${p.resetLink}.`,
         IGNORE_EN,
       ],
@@ -29,7 +29,7 @@ export const signInEmails = {
       subject: "حاول أحدهم التسجيل ببريدك الإلكتروني",
       paragraphs: [
         `مرحبًا ${p.name}،`,
-        "حاول أحدهم إنشاء حساب في أورفيا بهذا البريد. لديك حساب بالفعل، لذلك لم يتغير شيء.",
+        "حاول أحدهم إنشاء حساب في أورفيسترا بهذا البريد. لديك حساب بالفعل، لذلك لم يتغير شيء.",
         `لتسجيل الدخول، انتقل إلى ${p.signInLink}. نسيت كلمة المرور؟ عيّن كلمة جديدة من ${p.resetLink}.`,
         IGNORE_AR,
       ],
@@ -37,29 +37,29 @@ export const signInEmails = {
   },
   password_reset: {
     en: (p) => ({
-      subject: "Set a new Orvia password",
+      subject: "Set a new Orvistra password",
       paragraphs: [`Hi ${p.name},`, "Use this link to set a new password. It works for 1 hour.", IGNORE_EN],
       button: { label: "Set a new password", link: p.link },
     }),
     ar: (p) => ({
-      subject: "عيّن كلمة مرور جديدة لأورفيا",
+      subject: "عيّن كلمة مرور جديدة لأورفيسترا",
       paragraphs: [`مرحبًا ${p.name}،`, "استخدم هذا الرابط لتعيين كلمة مرور جديدة. يعمل لمدة ساعة واحدة.", IGNORE_AR],
       button: { label: "تعيين كلمة مرور جديدة", link: p.link },
     }),
   },
   password_changed: {
     en: (p) => ({
-      subject: "Your Orvia password was changed",
-      paragraphs: [`Hi ${p.name},`, "Your Orvia password was just changed.", "If you didn't do this, reply to this email and we'll help you secure your account."],
+      subject: "Your Orvistra password was changed",
+      paragraphs: [`Hi ${p.name},`, "Your Orvistra password was just changed.", "If you didn't do this, reply to this email and we'll help you secure your account."],
     }),
     ar: (p) => ({
-      subject: "تم تغيير كلمة مرور أورفيا",
-      paragraphs: [`مرحبًا ${p.name}،`, "تم تغيير كلمة مرور حسابك في أورفيا للتو.", "إذا لم تقم بذلك، رد على هذه الرسالة وسنساعدك في تأمين حسابك."],
+      subject: "تم تغيير كلمة مرور أورفيسترا",
+      paragraphs: [`مرحبًا ${p.name}،`, "تم تغيير كلمة مرور حسابك في أورفيسترا للتو.", "إذا لم تقم بذلك، رد على هذه الرسالة وسنساعدك في تأمين حسابك."],
     }),
   },
   sign_in_blocked: {
     en: (p) => ({
-      subject: "We paused sign-in attempts on your Orvia account",
+      subject: "We paused sign-in attempts on your Orvistra account",
       paragraphs: [
         `Hi ${p.name},`,
         "There were many wrong passwords for your account from one place, so we paused sign-in from there for 15 minutes. You can still sign in from your usual devices.",
@@ -79,34 +79,34 @@ export const signInEmails = {
   },
   confirm_email_change: {
     en: (p) => ({
-      subject: "Confirm your new email for Orvia",
-      paragraphs: [`Hi ${p.name},`, "Confirm this address to use it for your Orvia account. The link works for 1 hour.", IGNORE_EN],
+      subject: "Confirm your new email for Orvistra",
+      paragraphs: [`Hi ${p.name},`, "Confirm this address to use it for your Orvistra account. The link works for 1 hour.", IGNORE_EN],
       button: { label: "Confirm new email", link: p.link },
     }),
     ar: (p) => ({
-      subject: "أكّد بريدك الجديد في أورفيا",
-      paragraphs: [`مرحبًا ${p.name}،`, "أكّد هذا العنوان لاستخدامه في حسابك في أورفيا. يعمل الرابط لمدة ساعة واحدة.", IGNORE_AR],
+      subject: "أكّد بريدك الجديد في أورفيسترا",
+      paragraphs: [`مرحبًا ${p.name}،`, "أكّد هذا العنوان لاستخدامه في حسابك في أورفيسترا. يعمل الرابط لمدة ساعة واحدة.", IGNORE_AR],
       button: { label: "تأكيد البريد الجديد", link: p.link },
     }),
   },
   email_change_existing: {
     en: (p) => ({
-      subject: "Someone tried to move an Orvia account to your email",
-      paragraphs: [`Hi ${p.name},`, "Someone asked to use this email for another Orvia account. It already belongs to yours, so nothing changed.", IGNORE_EN],
+      subject: "Someone tried to move an Orvistra account to your email",
+      paragraphs: [`Hi ${p.name},`, "Someone asked to use this email for another Orvistra account. It already belongs to yours, so nothing changed.", IGNORE_EN],
     }),
     ar: (p) => ({
-      subject: "حاول أحدهم نقل حساب في أورفيا إلى بريدك",
-      paragraphs: [`مرحبًا ${p.name}،`, "طلب أحدهم استخدام هذا البريد لحساب آخر في أورفيا. البريد مرتبط بحسابك بالفعل، لذلك لم يتغير شيء.", IGNORE_AR],
+      subject: "حاول أحدهم نقل حساب في أورفيسترا إلى بريدك",
+      paragraphs: [`مرحبًا ${p.name}،`, "طلب أحدهم استخدام هذا البريد لحساب آخر في أورفيسترا. البريد مرتبط بحسابك بالفعل، لذلك لم يتغير شيء.", IGNORE_AR],
     }),
   },
   email_changed: {
     en: (p) => ({
-      subject: "Your Orvia email was changed",
-      paragraphs: [`Hi ${p.name},`, "Your Orvia account now uses a different email, so we won't write to this address again.", "If you didn't do this, reply to this email and we'll help you."],
+      subject: "Your Orvistra email was changed",
+      paragraphs: [`Hi ${p.name},`, "Your Orvistra account now uses a different email, so we won't write to this address again.", "If you didn't do this, reply to this email and we'll help you."],
     }),
     ar: (p) => ({
-      subject: "تم تغيير بريدك في أورفيا",
-      paragraphs: [`مرحبًا ${p.name}،`, "يستخدم حسابك في أورفيا الآن بريدًا مختلفًا، لذلك لن نراسل هذا العنوان مجددًا.", "إذا لم تقم بذلك، رد على هذه الرسالة وسنساعدك."],
+      subject: "تم تغيير بريدك في أورفيسترا",
+      paragraphs: [`مرحبًا ${p.name}،`, "يستخدم حسابك في أورفيسترا الآن بريدًا مختلفًا، لذلك لن نراسل هذا العنوان مجددًا.", "إذا لم تقم بذلك، رد على هذه الرسالة وسنساعدك."],
     }),
   },
 } satisfies Partial<Catalog>;

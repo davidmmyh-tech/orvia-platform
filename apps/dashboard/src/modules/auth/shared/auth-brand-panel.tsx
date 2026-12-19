@@ -10,7 +10,7 @@ import { websiteHref } from "@/lib/website";
 const STAGGER = ["delay-100", "delay-150", "delay-200", "delay-300"] as const;
 
 /**
- * The brand side of sign-in and sign-up: what Orvia is, the team's four roles, and a draft waiting for
+ * The brand side of sign-in and sign-up: what Orvistra is, the team's four roles, and a draft waiting for
  * you. The brand blue in both themes. Everything below the text is decorative and inert.
  * It always fits the window: on short windows the draft, then the body text, are left out.
  */

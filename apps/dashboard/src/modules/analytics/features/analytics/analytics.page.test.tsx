@@ -220,8 +220,8 @@ describe("AnalyticsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect(await within(table).findByText("Behind the stitching")).toBeInTheDocument();
     expect(asked.at(-1)).toMatchObject({ cursor: "next" });
-    // A post made outside Orvia has no campaign.
-    expect(within(table).getByText("Not from Orvia")).toBeInTheDocument();
+    // A post made outside Orvistra has no campaign.
+    expect(within(table).getByText("Not from Orvistra")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
 
     fireEvent.click(within(table).getByRole("button", { name: /Reach/ }));

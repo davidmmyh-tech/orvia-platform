@@ -26,7 +26,7 @@ flowchart TD
 - **Campaigns created before posts existed** get theirs from the worker's sweep (`Posts.catchUp`, every minute, while `agents` is on), which also covers a storing that was missed.
 - **The Social manager sets the schedule, and it is used as given** (decided 2026-12-15: no step for the person, no button, no list of posts waiting for a date). The heading's day is the day of the campaign, up to 90, and its time the time of day (9:00 with none). Day 1 is the day after the campaign is created, on the clock of the person whose approval created it (the app sends its offset from UTC with every approval). When the worker stores the posts (a cancelled last task, a campaign from before), the clock is UTC.
 - **Every post has a day.** One the Social manager gave no day goes on the day after the post before it in its draft (day 1 for the first): `plannedDays`.
-- **The person moves what they disagree with:** `scheduledAt` is the plan, theirs to change, never to empty. While publishing is on, the post goes out to its channel at that time (social-publishing.md); while it is off, Orvia posts nothing and the calendar is the plan.
+- **The person moves what they disagree with:** `scheduledAt` is the plan, theirs to change, never to empty. While publishing is on, the post goes out to its channel at that time (social-publishing.md); while it is off, Orvistra posts nothing and the calendar is the plan.
 - **The Social manager's drafts may be 4,000 tokens long**, so a month of posts is not cut short.
 
 ## The calendar

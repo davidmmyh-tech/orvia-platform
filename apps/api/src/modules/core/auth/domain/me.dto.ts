@@ -32,7 +32,7 @@ export class MeSuspensionDto {
   @ApiProperty({ description: "Why, as a key the dashboard translates.", enum: AccountSuspensionReason, enumName: "AccountSuspensionReason", example: "payment_issue" })
   reason: AccountSuspensionReason;
 
-  @ApiProperty({ type: String, nullable: true, description: "Words from Orvia's team to the customer, shown as written (English).", example: "Contact support to update your billing details." })
+  @ApiProperty({ type: String, nullable: true, description: "Words from Orvistra's team to the customer, shown as written (English).", example: "Contact support to update your billing details." })
   message: string | null;
 
   @ApiProperty({ type: String, format: "date-time", example: "2026-01-05T09:00:00.000Z" })

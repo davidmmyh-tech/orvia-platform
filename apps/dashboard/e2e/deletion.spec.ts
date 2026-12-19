@@ -23,11 +23,11 @@ test.describe("deleting accounts and users (docs/features/customer-accounts/dele
     expect(readFileSync((await file.path())!).subarray(0, 2).toString()).toBe("PK");
 
     await page.getByRole("button", { name: "Delete account" }).click();
-    await expect(page.getByText("Your Orvia user and sign-in are deleted with it.")).toBeVisible();
+    await expect(page.getByText("Your Orvistra user and sign-in are deleted with it.")).toBeVisible();
     await page.getByRole("dialog").getByLabel("Your password").fill(PASSWORD);
     await page.getByRole("dialog").getByRole("button", { name: "Delete account" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "This account is being deleted" })).toBeVisible();
-    expect((await emailTo(owner, "account_deletion_started")).subject).toBe("Your Orvia account will be deleted");
+    expect((await emailTo(owner, "account_deletion_started")).subject).toBe("Your Orvistra account will be deleted");
 
     // Nothing else opens while it is scheduled.
     await page.goto("/");
@@ -59,12 +59,12 @@ test.describe("deleting accounts and users (docs/features/customer-accounts/dele
 
     await page.goto("/settings/profile");
     await page.getByRole("button", { name: "حذف مستخدمي" }).click();
-    await expect(page.getByText("يُحذف مستخدمك وتسجيل دخولك في أورفيا الآن، ويُسجَّل خروجك من كل الأجهزة.")).toBeVisible();
+    await expect(page.getByText("يُحذف مستخدمك وتسجيل دخولك في أورفيسترا الآن، ويُسجَّل خروجك من كل الأجهزة.")).toBeVisible();
     await page.getByRole("dialog").getByLabel("كلمة المرور", { exact: true }).fill(PASSWORD);
     await page.getByRole("dialog").getByRole("button", { name: "حذف مستخدمي" }).click();
 
     await expect(page).toHaveURL(/\/sign-in\?/);
     await expect(page.getByText("حُذف مستخدمك، وسُجّل خروجك. شكرًا لعملك معنا.")).toBeVisible();
-    expect((await emailTo(member, "user_deleted")).subject).toBe("حُذف مستخدمك في أورفيا");
+    expect((await emailTo(member, "user_deleted")).subject).toBe("حُذف مستخدمك في أورفيسترا");
   });
 });

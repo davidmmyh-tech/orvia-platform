@@ -106,7 +106,7 @@ export class AddOns {
 
     let outcome: PaymentOutcome;
     try {
-      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvia add-on: ${body.quantity} × ${body.feature}`, saveCard: false });
+      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvistra add-on: ${body.quantity} × ${body.feature}`, saveCard: false });
     } catch (error) {
       outcome = failureOf(error);
     }

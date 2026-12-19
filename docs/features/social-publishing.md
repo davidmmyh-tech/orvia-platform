@@ -29,7 +29,7 @@ flowchart TD
     again --> due
 ```
 
-- **Connecting** opens the platform's own sign-in and comes back to Orvia. Where one sign-in reaches several places (Facebook Pages, a LinkedIn profile and its company pages), the person picks one on our page.
+- **Connecting** opens the platform's own sign-in and comes back to Orvistra. Where one sign-in reaches several places (Facebook Pages, a LinkedIn profile and its company pages), the person picks one on our page.
 - **One account per channel per workspace** (decided 2026-12-15): a post's channel says where it goes. Connecting a channel that has an account replaces it.
 - **The connection being made is remembered by us**, by workspace and channel, for an hour (Redis): its id never travels through the browser, so nobody can finish a connection that another workspace started.
 - **A post goes out with no further step** (decided 2026-12-15: no confirm step): the person approved it with its campaign, and moves or removes what they disagree with (posts-and-calendar.md). A post with no channel, or whose channel has no account, does not go out and says so on the calendar beforehand.

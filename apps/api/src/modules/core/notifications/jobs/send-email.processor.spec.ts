@@ -43,7 +43,7 @@ describe("SendEmailProcessor", () => {
     await new SendEmailProcessor(email, suppressions(), counters(), logger).process(job("owner@example.test"));
     await new SendEmailProcessor(email, suppressions(), counters(), logger).process(job("owner@example.test"));
     expect(email.outbox).toHaveLength(1);
-    expect(email.outbox[0]).toMatchObject({ to: "owner@example.test", subject: "Your Orvia password was changed", template: "password_changed" });
+    expect(email.outbox[0]).toMatchObject({ to: "owner@example.test", subject: "Your Orvistra password was changed", template: "password_changed" });
   });
 
   it("stops at once when the provider refuses the email", async () => {

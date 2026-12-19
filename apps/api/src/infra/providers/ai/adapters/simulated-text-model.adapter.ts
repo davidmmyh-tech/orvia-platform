@@ -85,7 +85,7 @@ export class SimulatedTextModel implements TextModelProvider {
     if (this.ratesFailWith) throw this.ratesFailWith;
     this.options.log.info({ provider: this.name, operation: TextModelOperation.models, event: ProviderEvent.callSucceeded, attempt: 1, durationMs: 0 }, "Provider call succeeded");
     return [
-      { model: SIMULATED_TEXT_MODEL, name: "Simulated chat", creator: "Orvia tests" },
+      { model: SIMULATED_TEXT_MODEL, name: "Simulated chat", creator: "Orvistra tests" },
       { model: "simulated-pro", name: "Simulated pro", creator: null },
     ];
   }

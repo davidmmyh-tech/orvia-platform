@@ -9,7 +9,7 @@ import { type Gift, giftNoticesQuery, markGiftNoticesSeen } from "./gift-notices
 import { useT } from "./i18n";
 
 /**
- * A gift from Orvia, told once to the account's owner and admins when they open the account
+ * A gift from Orvistra, told once to the account's owner and admins when they open the account
  * (gifts.md): what was given and our team's note, if any. Closing it any way marks it seen for
  * this person, on every device. Text from the billing module's messages (`billing.gift.*`).
  */

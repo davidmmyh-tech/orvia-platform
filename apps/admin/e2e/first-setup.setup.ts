@@ -10,7 +10,7 @@ import { ADMIN_FILE, ADMIN_STATE_FILE, OWNER } from "./env";
 setup("on an empty install, the owner creates the first admin and is signed in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/setup$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Set up Orvia Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Set up Orvistra Admin" })).toBeVisible();
   // Locally there is no setup token to type.
   await expect(page.getByLabel("Setup token")).toHaveCount(0);
 

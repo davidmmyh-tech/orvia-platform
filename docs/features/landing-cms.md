@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Orvia staff edit the landing page, contact and legal pages from the admin, in English and Arabic, without a code change or a deploy. The landing is a Next server: it renders pages per request from CMS content it caches, and a publish tells it to read the content again.
+Orvistra staff edit the landing page, contact and legal pages from the admin, in English and Arabic, without a code change or a deploy. The landing is a Next server: it renders pages per request from CMS content it caches, and a publish tells it to read the content again.
 
 ## Main flow
 

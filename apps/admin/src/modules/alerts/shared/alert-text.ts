@@ -16,7 +16,7 @@ const TEXT: Record<StaffAlert["kind"], (detail: StaffAlert["detail"]) => string>
   ai_rates_unreadable: (d) => `The prices of ${word(d.model, "a model")} could not be read (${word(d.errorCode, "unknown error")}). The prices last read stay in use.`,
   ai_cost_above_hold: (d) => `A call to ${word(d.model, "a model")} cost ${usdExact(d.costMicroUsd)}, more than the ${usdExact(d.holdMicroUsd)} held for it. The account was charged the real cost, down to a balance of zero at most.`,
   ai_call_refused: (d) => `The AI provider refused a call to ${word(d.model, "a model")} (${word(d.errorCode, "unknown error")}${typeof d.vendorCode === "string" ? `, ${d.vendorCode}` : ""}). The action failed and was not charged.`,
-  ai_spend_mismatch: (d) => `AI cost does not match the provider's bill for ${word(d.day, "a day")}, ${word(d.model, "a model")}: Orvia counted ${usd(d.oursMicroUsd)}, the provider billed ${usd(d.theirsMicroUsd)}.`,
+  ai_spend_mismatch: (d) => `AI cost does not match the provider's bill for ${word(d.day, "a day")}, ${word(d.model, "a model")}: Orvistra counted ${usd(d.oursMicroUsd)}, the provider billed ${usd(d.theirsMicroUsd)}.`,
 };
 
 export const alertText = (alert: StaffAlert): string => TEXT[alert.kind](alert.detail);

@@ -21,7 +21,7 @@ export class AiSettingDto {
   @ApiProperty({ type: Number, nullable: true, description: "The cost one credit covers, in millionths of a US dollar.", example: 1_000 })
   creditMicroUsd: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: "The most AI may cost Orvia in one UTC day, all accounts together, in millionths of a US dollar. Null: AI actions are refused.", example: 20_000_000 })
+  @ApiProperty({ type: Number, nullable: true, description: "The most AI may cost Orvistra in one UTC day, all accounts together, in millionths of a US dollar. Null: AI actions are refused.", example: 20_000_000 })
   dailyCapMicroUsd: number | null;
 
   @ApiProperty({ type: Number, nullable: true, description: "Staff are alerted when the provider's balance is below this, in millionths of a US dollar. Null: only an empty balance alerts.", example: 10_000_000 })
@@ -130,7 +130,7 @@ export class AiMediaStateDto {
   @ApiProperty({ description: "Calls that made nothing in the last 30 days: refused, failed or timed out. Charged nothing.", example: 3 })
   failed: number;
 
-  @ApiProperty({ description: "Files the provider made and charged for that were then not kept, in the last 30 days. Orvia's cost; the customer is charged nothing.", example: 0 })
+  @ApiProperty({ description: "Files the provider made and charged for that were then not kept, in the last 30 days. Orvistra's cost; the customer is charged nothing.", example: 0 })
   notKept: number;
 
   @ApiProperty({ description: "Cost in the last 30 days, in millionths of a US dollar.", example: 1_260_000 })
@@ -273,7 +273,7 @@ export class SetAiSettingsDto {
   @Max(MAX_MICRO_USD)
   creditMicroUsd: number | null;
 
-  @price("The most AI may cost Orvia in one UTC day, all accounts together; at least 1. Unset: AI actions are refused.", 20_000_000)
+  @price("The most AI may cost Orvistra in one UTC day, all accounts together; at least 1. Unset: AI actions are refused.", 20_000_000)
   @ValidateIf((dto: SetAiSettingsDto) => dto.dailyCapMicroUsd !== null)
   @IsInt()
   @Min(1)

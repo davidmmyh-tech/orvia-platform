@@ -40,7 +40,7 @@ export const chatMessages = defineMessages("chat", {
     "feedback.failed": "Your rating was not saved. Try again.",
     "feedback.report.title": "Report this reply",
     "feedback.report.body":
-      "Tell us what is wrong. Your report goes to the Orvia team and does not change this conversation.",
+      "Tell us what is wrong. Your report goes to the Orvistra team and does not change this conversation.",
     "feedback.report.send": "Send report",
     "feedback.reason": "What is wrong",
     "feedback.reason.choose": "Choose a reason",
@@ -91,7 +91,7 @@ export const chatMessages = defineMessages("chat", {
     "feedback.reported": "تم الإبلاغ",
     "feedback.failed": "لم يُحفظ تقييمك. حاول مرة أخرى.",
     "feedback.report.title": "الإبلاغ عن هذا الرد",
-    "feedback.report.body": "أخبرنا ما الخطأ. يصل بلاغك إلى فريق Orvia ولا يغيّر هذه المحادثة.",
+    "feedback.report.body": "أخبرنا ما الخطأ. يصل بلاغك إلى فريق Orvistra ولا يغيّر هذه المحادثة.",
     "feedback.report.send": "إرسال البلاغ",
     "feedback.reason": "ما الخطأ",
     "feedback.reason.choose": "اختر سببًا",

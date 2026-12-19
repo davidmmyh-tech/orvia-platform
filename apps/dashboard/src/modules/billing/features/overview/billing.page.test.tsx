@@ -11,7 +11,7 @@ const withUsage = (extra: object = {}) => ({ "GET /v1/accounts/a1/usage": () => 
 describe("gifts on the plan page", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("shows what Orvia gave: in the limit it raised, and listed with our team's note", async () => {
+  it("shows what Orvistra gave: in the limit it raised, and listed with our team's note", async () => {
     const features = (
       usage() as { features: Array<{ feature: string; gifts: number }> }
     ).features.map((row) => (row.feature === "users" ? { ...row, gifts: 2 } : row));
@@ -31,8 +31,8 @@ describe("gifts on the plan page", () => {
       }),
     });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
-    expect(await screen.findByText("A gift from Orvia: 2")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Gifts from Orvia" })).toBeInTheDocument();
+    expect(await screen.findByText("A gift from Orvistra: 2")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Gifts from Orvistra" })).toBeInTheDocument();
     expect(screen.getByText("Room for more people: 2")).toBeInTheDocument();
     expect(screen.getByText("Welcome aboard.")).toBeInTheDocument();
   });

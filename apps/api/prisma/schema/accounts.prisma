@@ -356,7 +356,7 @@ enum EmailSuppressionReason {
   @@map("email_suppression_reason")
 }
 
-/// Addresses Orvia no longer emails: a permanent bounce or a spam complaint (Resend webhooks).
+/// Addresses Orvistra no longer emails: a permanent bounce or a spam complaint (Resend webhooks).
 /// Holds the SHA-256 of the lower-cased address, never the address.
 model EmailSuppression {
   emailHash       String                 @id @map("email_hash")

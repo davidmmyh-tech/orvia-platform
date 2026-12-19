@@ -35,7 +35,7 @@ test("staff edit the contact page's English and Arabic content, publish it, and 
   await page.getByRole("button", { name: "Done with Main text" }).click();
   await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
   await page.getByRole("button", { name: "Save draft" }).click();
-  // The form's own status line: the Orvia loader is a status too, while the versions reload.
+  // The form's own status line: the Orvistra loader is a status too, while the versions reload.
   const draftStatus = page.locator("form").getByRole("status");
   await expect(draftStatus).toHaveText("This draft has changes that aren't live yet.");
 

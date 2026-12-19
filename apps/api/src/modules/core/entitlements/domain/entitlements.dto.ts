@@ -36,7 +36,7 @@ export class UsageRowDto {
   @ApiProperty({ description: "What was paid for on top of the plan, included in `limit`: people bought as add-ons, or paid workspace slots (renewing lines). Credit packs are in `credits`.", example: 0 })
   addOns: number;
 
-  @ApiProperty({ description: "People, workspaces or MB of storage given by Orvia, included in `limit`. Given credits are in `credits.packs`.", example: 0 })
+  @ApiProperty({ description: "People, workspaces or MB of storage given by Orvistra, included in `limit`. Given credits are in `credits.packs`.", example: 0 })
   gifts: number;
 }
 
@@ -60,7 +60,7 @@ export class CreditsDto {
   @ApiProperty({ description: "Left this month, rollover included.", example: 320 })
   monthly: number;
 
-  @ApiProperty({ description: "Left of the credits that never expire: packs bought, and credits given by Orvia. Spent after the monthly balance.", example: 1000 })
+  @ApiProperty({ description: "Left of the credits that never expire: packs bought, and credits given by Orvistra. Spent after the monthly balance.", example: 1000 })
   packs: number;
 
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "When the monthly balance resets; null while there is no plan." })
@@ -100,7 +100,7 @@ export class UsageDto {
   @ApiProperty({ type: StorageUsageDto })
   storage: StorageUsageDto;
 
-  @ApiProperty({ type: [GiftDto], description: "What Orvia gave this account on top of its plan (gifts.md), newest first, the 50 newest. Ones taken back are left out." })
+  @ApiProperty({ type: [GiftDto], description: "What Orvistra gave this account on top of its plan (gifts.md), newest first, the 50 newest. Ones taken back are left out." })
   gifts: GiftDto[];
 }
 

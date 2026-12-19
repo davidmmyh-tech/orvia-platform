@@ -1,7 +1,7 @@
 /*
- * Shared shadcn/ui theme for every Orvia app (design skill: .claude/skills/design).
+ * Shared shadcn/ui theme for every Orvistra app (design skill: .claude/skills/design).
  * The shadcn variables are mapped to the brand tokens in @orvia/brand, so components pick
- * up the Orvia palette without per-component colors. Each app sets the three font faces
+ * up the Orvistra palette without per-component colors. Each app sets the three font faces
  * (--font-body-face, --font-display-face, --font-arabic-face) and imports this file.
  */
 @import "@orvia/brand/tokens.css";

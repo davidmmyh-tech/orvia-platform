@@ -2,7 +2,7 @@ import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 /**
- * Typed client for the Orvia API, used by the dashboard and admin.
+ * Typed client for the Orvistra API, used by the dashboard and admin.
  * Types come from apps/api/openapi.json: run `pnpm api:generate` after an API change.
  */
 

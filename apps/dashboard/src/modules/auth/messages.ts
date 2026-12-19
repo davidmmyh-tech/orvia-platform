@@ -15,7 +15,7 @@ export const authMessages = defineMessages("auth", {
     "field.countryHint": "Where you're billed. It sets your currency and can't be changed later.",
     "field.countryPlaceholder": "Choose a country",
 
-    "signUp.title": "Create your Orvia account",
+    "signUp.title": "Create your Orvistra account",
     "signUp.intro": "Set up your account, then hire your marketing team in minutes.",
     "signUp.submit": "Create account",
     "signUp.submitting": "Creating account…",
@@ -29,7 +29,7 @@ export const authMessages = defineMessages("auth", {
     "checkEmail.resending": "Sending…",
     "checkEmail.resent": "If a sign-up is waiting for this email, a new link is on its way.",
 
-    "signIn.title": "Sign in to Orvia",
+    "signIn.title": "Sign in to Orvistra",
     "signIn.submit": "Sign in",
     "signIn.submitting": "Signing in…",
     "signIn.invalid": "That email and password don't match. Check them and try again.",
@@ -37,7 +37,7 @@ export const authMessages = defineMessages("auth", {
     "signIn.notVerified":
       "Confirm your email first. Check your inbox for the link, or send it again.",
     "signIn.forgot": "Forgot your password?",
-    "signIn.noAccount": "New to Orvia?",
+    "signIn.noAccount": "New to Orvistra?",
     "signIn.signUpLink": "Create an account",
     "signIn.passwordChanged": "Your password was changed. Sign in with the new one.",
     "signIn.userDeleted":
@@ -72,13 +72,13 @@ export const authMessages = defineMessages("auth", {
 
     noToken: "This link is missing its code. Open it from the email again.",
 
-    "invite.title": "Join your team on Orvia",
+    "invite.title": "Join your team on Orvistra",
     "invite.loading": "Opening your invite…",
     "invite.from": "{name} invited you to work on {workspaces}.",
     "invite.fromNobody": "You're invited to work on {workspaces}.",
     "invite.email": "Invited email",
     "invite.newIntro": "Choose your name and a password to join.",
-    "invite.existingIntro": "This email already has an Orvia sign-in. Enter its password to join.",
+    "invite.existingIntro": "This email already has an Orvistra sign-in. Enter its password to join.",
     "invite.signedInIntro": "You're signed in as this email. Join with one click.",
     "invite.otherUser":
       "You're signed in as {email}. This invite is for another email: sign out, then join.",
@@ -148,7 +148,7 @@ export const authMessages = defineMessages("auth", {
       "This link doesn't work anymore. It has expired or was already used. Send a new request.",
     "recoverConfirm.again": "Send a new request",
 
-    website: "Go to the Orvia website",
+    website: "Go to the Orvistra website",
     "brand.headline": "Hire your marketing team in minutes.",
     "brand.body": "Your team plans, writes and designs for your business. Nothing goes out until you approve it.",
     "brand.team": "Your team",
@@ -171,7 +171,7 @@ export const authMessages = defineMessages("auth", {
     "field.countryHint": "دولة الفوترة. تحدد عملتك ولا يمكن تغييرها لاحقًا.",
     "field.countryPlaceholder": "اختر دولة",
 
-    "signUp.title": "أنشئ حسابك في أورفيا",
+    "signUp.title": "أنشئ حسابك في أورفيسترا",
     "signUp.intro": "جهّز حسابك، ثم وظّف فريق التسويق الخاص بك في دقائق.",
     "signUp.submit": "إنشاء الحساب",
     "signUp.submitting": "جارٍ إنشاء الحساب…",
@@ -184,14 +184,14 @@ export const authMessages = defineMessages("auth", {
     "checkEmail.resending": "جارٍ الإرسال…",
     "checkEmail.resent": "إذا كان هناك تسجيل بانتظار هذا البريد، فالرابط الجديد في طريقه إليك.",
 
-    "signIn.title": "تسجيل الدخول إلى أورفيا",
+    "signIn.title": "تسجيل الدخول إلى أورفيسترا",
     "signIn.submit": "تسجيل الدخول",
     "signIn.submitting": "جارٍ تسجيل الدخول…",
     "signIn.invalid": "البريد الإلكتروني وكلمة المرور غير متطابقين. تحقق منهما وحاول مرة أخرى.",
     "signIn.delayed": "محاولات كثيرة. انتظر {seconds} ثانية ثم حاول مرة أخرى.",
     "signIn.notVerified": "أكّد بريدك الإلكتروني أولًا. ابحث عن الرابط في بريدك، أو أرسله مجددًا.",
     "signIn.forgot": "نسيت كلمة المرور؟",
-    "signIn.noAccount": "جديد في أورفيا؟",
+    "signIn.noAccount": "جديد في أورفيسترا؟",
     "signIn.signUpLink": "أنشئ حسابًا",
     "signIn.passwordChanged": "تم تغيير كلمة المرور. سجّل الدخول بالكلمة الجديدة.",
     "signIn.userDeleted": "حُذف مستخدمك، وسُجّل خروجك. شكرًا لعملك معنا.",
@@ -224,13 +224,13 @@ export const authMessages = defineMessages("auth", {
 
     noToken: "هذا الرابط ينقصه الرمز. افتحه من الرسالة مرة أخرى.",
 
-    "invite.title": "انضم إلى فريقك في أورفيا",
+    "invite.title": "انضم إلى فريقك في أورفيسترا",
     "invite.loading": "جارٍ فتح دعوتك…",
     "invite.from": "دعاك {name} للعمل على {workspaces}.",
     "invite.fromNobody": "أنت مدعو للعمل على {workspaces}.",
     "invite.email": "البريد المدعو",
     "invite.newIntro": "اختر اسمك وكلمة مرور للانضمام.",
-    "invite.existingIntro": "لهذا البريد حساب في أورفيا بالفعل. أدخل كلمة مروره للانضمام.",
+    "invite.existingIntro": "لهذا البريد حساب في أورفيسترا بالفعل. أدخل كلمة مروره للانضمام.",
     "invite.signedInIntro": "أنت مسجّل الدخول بهذا البريد. انضم بنقرة واحدة.",
     "invite.otherUser":
       "أنت مسجّل الدخول بالبريد {email}. هذه الدعوة لبريد آخر: سجّل الخروج ثم انضم.",
@@ -297,7 +297,7 @@ export const authMessages = defineMessages("auth", {
       "هذا الرابط لم يعد يعمل. انتهت صلاحيته أو استُخدم من قبل. أرسل طلبًا جديدًا.",
     "recoverConfirm.again": "إرسال طلب جديد",
 
-    website: "الذهاب إلى موقع أورفيا",
+    website: "الذهاب إلى موقع أورفيسترا",
     "brand.headline": "وظّف فريق التسويق الخاص بك في دقائق.",
     "brand.body": "فريقك يخطط ويكتب ويصمم لنشاطك. لا يُنشر شيء حتى توافق عليه.",
     "brand.team": "فريقك",

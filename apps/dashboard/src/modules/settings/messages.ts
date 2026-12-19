@@ -6,7 +6,7 @@ export const settingsMessages = defineMessages("settings", {
     "profile.title": "Your profile",
     "profile.name": "Name",
     "profile.language": "Language",
-    "profile.languageHint": "For Orvia and the emails we send you.",
+    "profile.languageHint": "For Orvistra and the emails we send you.",
     "profile.save": "Save",
     "profile.saving": "Saving…",
     "profile.saved": "Saved.",
@@ -72,13 +72,13 @@ export const settingsMessages = defineMessages("settings", {
 
     "deleteUser.title": "Delete my user",
     "deleteUser.description":
-      "Deletes your Orvia sign-in. If you own an account, it is deleted too, after 14 days.",
+      "Deletes your Orvistra sign-in. If you own an account, it is deleted too, after 14 days.",
     "deleteUser.open": "Delete my user",
     "deleteUser.dialogTitle": "Delete your user?",
     "deleteUser.dialogDescription": "Read what this deletes, then enter your password.",
     "deleteUser.loading": "Checking what this deletes…",
     "deleteUser.now":
-      "Your Orvia user and sign-in are deleted now, and you are signed out everywhere.",
+      "Your Orvistra user and sign-in are deleted now, and you are signed out everywhere.",
     "deleteUser.account":
       "The account you own, with {workspaces}, stops now and is deleted with all its work on {date}.",
     "deleteUser.members": "Other people who lose access: {count}.",
@@ -93,7 +93,7 @@ export const settingsMessages = defineMessages("settings", {
     "profile.title": "ملفك الشخصي",
     "profile.name": "الاسم",
     "profile.language": "اللغة",
-    "profile.languageHint": "لأورفيا وللرسائل التي نرسلها إليك.",
+    "profile.languageHint": "لأورفيسترا وللرسائل التي نرسلها إليك.",
     "profile.save": "حفظ",
     "profile.saving": "جارٍ الحفظ…",
     "profile.saved": "تم الحفظ.",
@@ -157,12 +157,12 @@ export const settingsMessages = defineMessages("settings", {
 
     "deleteUser.title": "حذف مستخدمي",
     "deleteUser.description":
-      "يحذف تسجيل دخولك إلى أورفيا. إذا كنت تملك حسابًا، يُحذف هو أيضًا بعد 14 يومًا.",
+      "يحذف تسجيل دخولك إلى أورفيسترا. إذا كنت تملك حسابًا، يُحذف هو أيضًا بعد 14 يومًا.",
     "deleteUser.open": "حذف مستخدمي",
     "deleteUser.dialogTitle": "حذف مستخدمك؟",
     "deleteUser.dialogDescription": "اقرأ ما سيُحذف، ثم أدخل كلمة المرور.",
     "deleteUser.loading": "جارٍ التحقق مما سيُحذف…",
-    "deleteUser.now": "يُحذف مستخدمك وتسجيل دخولك في أورفيا الآن، ويُسجَّل خروجك من كل الأجهزة.",
+    "deleteUser.now": "يُحذف مستخدمك وتسجيل دخولك في أورفيسترا الآن، ويُسجَّل خروجك من كل الأجهزة.",
     "deleteUser.account":
       "الحساب الذي تملكه، مع {workspaces}، يتوقف الآن ويُحذف مع كل عمله في {date}.",
     "deleteUser.members": "عدد الأشخاص الآخرين الذين يفقدون الوصول: {count}.",

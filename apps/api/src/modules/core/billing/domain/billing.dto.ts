@@ -301,7 +301,7 @@ export class LineSlotDto {
 }
 
 export class LinesCoveredDto {
-  @ApiProperty({ type: Number, nullable: true, description: "Workspaces the plan covers with no slot, with what Orvia gave. Null: no bound.", example: 1 }) workspaces: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "Workspaces the plan covers with no slot, with what Orvistra gave. Null: no bound.", example: 1 }) workspaces: number | null;
   @ApiProperty({ description: "Websites the plan covers with no slot.", example: 0 }) websites: number;
 }
 

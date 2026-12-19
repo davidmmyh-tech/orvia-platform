@@ -277,7 +277,7 @@ describe("AI media: pictures and 3D models (integration)", () => {
       expect((await state()).balance.checkedAt).not.toBeNull();
     });
 
-    it("charges the person nothing for a file that was made and could not be kept: the cost is Orvia's, and staff are told", async () => {
+    it("charges the person nothing for a file that was made and could not be kept: the cost is Orvistra's, and staff are told", async () => {
       const a = await account();
       const run = await runner().start(a.picture());
       storage().failWith = new ProviderUnavailable("storage_unavailable");
@@ -318,7 +318,7 @@ describe("AI media: pictures and 3D models (integration)", () => {
     it("lets an admin choose a model of each kind from the provider's list, read first and audited", async () => {
       const options = (await admin.get("/v1/admin/ai-settings/models").expect(200)).body.data;
       expect(options.image.map((option: { model: string }) => option.model)).toEqual([SIMULATED_MEDIA_MODELS.image, SIMULATED_TIERED_IMAGE_MODEL]);
-      expect(options.model3d).toEqual([{ model: SIMULATED_MEDIA_MODELS.model3d, name: "Simulated 3D", creator: "Orvia tests" }]);
+      expect(options.model3d).toEqual([{ model: SIMULATED_MEDIA_MODELS.model3d, name: "Simulated 3D", creator: "Orvistra tests" }]);
 
       const saved = (await save({ imageModel: SIMULATED_TIERED_IMAGE_MODEL })).body.data;
       expect(saved.setting).toMatchObject({ imageModel: SIMULATED_TIERED_IMAGE_MODEL, model3dModel: null });

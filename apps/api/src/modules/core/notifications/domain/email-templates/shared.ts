@@ -37,8 +37,8 @@ export const PERIOD_NAME: Record<Locale, Record<BillingPeriod, string>> = {
   en: { month_1: "1 month", month_3: "3 months", month_6: "6 months", month_12: "12 months" },
   ar: { month_1: "شهر واحد", month_3: "3 أشهر", month_6: "6 أشهر", month_12: "12 شهرًا" },
 };
-export const TEST_EN = "TEST: no money was taken. Orvia isn't taking real payments yet.";
-export const TEST_AR = "تجربة: لم يُخصم أي مبلغ. لا تستقبل أورفيا مدفوعات حقيقية بعد.";
+export const TEST_EN = "TEST: no money was taken. Orvistra isn't taking real payments yet.";
+export const TEST_AR = "تجربة: لم يُخصم أي مبلغ. لا تستقبل أورفيسترا مدفوعات حقيقية بعد.";
 
 /** Why a subscription ended, in the reader's language. */
 export const END_REASON: Record<Locale, Record<SubscriptionEndReason, string>> = {

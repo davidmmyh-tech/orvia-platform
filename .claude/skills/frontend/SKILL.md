@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: Frontend rules for the Orvia React apps (dashboard, admin) and the shared packages they use (@orvia/ui, @orvia/i18n, @orvia/api-client). Covers where a component lives, adding shadcn components, inputs (no native pickers), forms with useAppForm, server state with TanStack Query, English/Arabic and RTL, and accessibility. Use when building, changing or reviewing any page, dialog, component or form, or adding a shadcn component.
+description: Frontend rules for the Orvistra React apps (dashboard, admin) and the shared packages they use (@orvia/ui, @orvia/i18n, @orvia/api-client). Covers where a component lives, adding shadcn components, inputs (no native pickers), forms with useAppForm, server state with TanStack Query, English/Arabic and RTL, and accessibility. Use when building, changing or reviewing any page, dialog, component or form, or adding a shadcn component.
 ---
 
 # Frontend

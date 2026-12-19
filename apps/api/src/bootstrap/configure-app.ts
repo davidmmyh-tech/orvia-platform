@@ -57,14 +57,14 @@ export function splitOpenApiDocument(document: OpenAPIObject): { admin: OpenAPIO
     paths: Object.fromEntries(Object.entries(document.paths).filter(([path]) => keep(path) || SHARED_PATHS.has(path))),
   });
   return {
-    admin: { ...pick(isAdminPath), info: { ...document.info, title: "Orvia API: admin" } },
+    admin: { ...pick(isAdminPath), info: { ...document.info, title: "Orvistra API: admin" } },
     rest: pick((path) => !isAdminPath(path)),
   };
 }
 
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const document = new DocumentBuilder()
-    .setTitle("Orvia API")
+    .setTitle("Orvistra API")
     .setVersion("1")
     // Each scheme is named after its cookie, as @ApiCookieAuth(<cookie>) refers to it.
     .addCookieAuth("orvia_staff_session", { type: "apiKey", in: "cookie" }, "orvia_staff_session")

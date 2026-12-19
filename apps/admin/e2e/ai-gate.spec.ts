@@ -21,7 +21,7 @@ test("an admin chooses the model, sets the daily AI cap and a balance alert leve
   await openForm(page);
   // The model is chosen from the provider's models; its prices are read on save.
   await page.getByRole("combobox", { name: "Text model" }).click();
-  await expect(page.getByRole("option")).toHaveText(["Default (Simulated chat)", "Simulated chat (Orvia tests)", "Simulated pro"]);
+  await expect(page.getByRole("option")).toHaveText(["Default (Simulated chat)", "Simulated chat (Orvistra tests)", "Simulated pro"]);
   await page.getByRole("option", { name: "Simulated pro" }).click();
   await page.getByLabel("One credit covers (USD)").fill("0.0001");
   await page.getByLabel("Daily cap (USD)").fill("20");

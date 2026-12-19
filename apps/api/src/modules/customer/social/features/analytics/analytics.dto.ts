@@ -224,7 +224,7 @@ export class AnalyticsPostDto extends NumbersDto {
   @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Its picture, a workspace file read through `files_content`: the one we published it with, or a copy of the channel's for a post made elsewhere. Null: it has none." })
   fileId: string | null;
 
-  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Our post, when Orvia published it. Null for a post made elsewhere." })
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Our post, when Orvistra published it. Null for a post made elsewhere." })
   postId: string | null;
 
   @ApiProperty({ type: String, format: "uuid", nullable: true, description: "The campaign of our post." })

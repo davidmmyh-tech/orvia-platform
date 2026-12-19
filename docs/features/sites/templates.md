@@ -75,7 +75,7 @@ sequenceDiagram
 **Facts are never copied into the store.**
 
 - The name and what the business sells come from the brief; the colours (the first of each role) and fonts from the brand kit; the logos from the workspace's files. They are read on every ask, so a change there shows on the site with nothing saved again.
-- The look is resolved in one place (`resolveTheme`): the merchant's choice in the template's settings, else the brand kit, else a neutral. Nothing of Orvia's brand is in a store's page.
+- The look is resolved in one place (`resolveTheme`): the merchant's choice in the template's settings, else the brand kit, else a neutral. Nothing of Orvistra's brand is in a store's page.
 - An empty text falls back to a fact (the opening's title to the store's name, its text to the brief's offer), so the first site reads as the business with no typing.
 
 **Pictures use today's storage** (owner, 2026-12-19).
@@ -88,7 +88,7 @@ sequenceDiagram
 
 - An address the store has no page at shows the template's "not found" page: the store's header and footer, its look and language, and the title and text the merchant wrote for it (the platform's words until they do), with a real 404.
 - The proxy decides it, from the same list of pages, and sends every such address to one path inside the app, so the page is rendered and kept once per store and not once per made-up address. A call that is not a GET or a HEAD to nothing gets the bare 404.
-- Where no store's page can be shown at all (no store at the address, a store that is not published, one whose plan ended, a preview link that does not work), the page is the platform's, in Orvia's identity ([publishing.md](publishing.md)).
+- Where no store's page can be shown at all (no store at the address, a store that is not published, one whose plan ended, a preview link that does not work), the page is the platform's, in Orvistra's identity ([publishing.md](publishing.md)).
 
 **The document.**
 

@@ -27,7 +27,7 @@ const purchase = (overrides: Partial<Purchase> = {}): Purchase => ({
   paymentId: `test-payment-${++counter}`,
   amount: 4_900,
   currency: "USD",
-  description: "Orvia: Test starter, 1 month",
+  description: "Orvistra: Test starter, 1 month",
   saveCard: true,
   ...overrides,
 });

@@ -10,16 +10,16 @@ export const privacy: LegalDocument = {
   title: { en: "Privacy policy", ar: "سياسة الخصوصية" },
   updated: { en: "Last updated 10 December 2026", ar: "آخر تحديث ١٠ ديسمبر ٢٠٢٦" },
   intro: {
-    en: "This policy explains what personal data Orvia collects, why we collect it, and what you can do about it.",
-    ar: "توضح هذه السياسة البيانات الشخصية التي تجمعها أورفيا، وسبب جمعها، وما يمكنك فعله بشأنها.",
+    en: "This policy explains what personal data Orvistra collects, why we collect it, and what you can do about it.",
+    ar: "توضح هذه السياسة البيانات الشخصية التي تجمعها أورفيسترا، وسبب جمعها، وما يمكنك فعله بشأنها.",
   },
   sections: [
     {
       heading: { en: "Who we are", ar: "من نحن" },
       paragraphs: [
         {
-          en: "Orvia is operated by [Legal entity name], [Registered address]. For privacy questions, write to [privacy email].",
-          ar: "تُدار أورفيا من قِبل [الاسم القانوني للشركة]، [العنوان المسجل]. لأسئلة الخصوصية، راسلنا على [بريد الخصوصية].",
+          en: "Orvistra is operated by [Legal entity name], [Registered address]. For privacy questions, write to [privacy email].",
+          ar: "تُدار أورفيسترا من قِبل [الاسم القانوني للشركة]، [العنوان المسجل]. لأسئلة الخصوصية، راسلنا على [بريد الخصوصية].",
         },
       ],
     },
@@ -66,8 +66,8 @@ export const privacy: LegalDocument = {
       heading: { en: "Who we share it with", ar: "مع من نشاركها" },
       paragraphs: [
         {
-          en: "We share data only with service providers that host, secure or support Orvia, and when the law requires it. We do not sell personal data.",
-          ar: "لا نشارك البيانات إلا مع مزودي الخدمات الذين يستضيفون أورفيا أو يؤمّنونها أو يدعمونها، وعندما يقتضي القانون ذلك. ولا نبيع البيانات الشخصية.",
+          en: "We share data only with service providers that host, secure or support Orvistra, and when the law requires it. We do not sell personal data.",
+          ar: "لا نشارك البيانات إلا مع مزودي الخدمات الذين يستضيفون أورفيسترا أو يؤمّنونها أو يدعمونها، وعندما يقتضي القانون ذلك. ولا نبيع البيانات الشخصية.",
         },
       ],
     },
@@ -111,8 +111,8 @@ export const privacy: LegalDocument = {
       heading: { en: "Children", ar: "الأطفال" },
       paragraphs: [
         {
-          en: "Orvia is for businesses and adults. We do not knowingly collect data from anyone under 18.",
-          ar: "أورفيا موجهة للشركات والبالغين. لا نجمع عن علم بيانات من أي شخص دون سن ١٨ عامًا.",
+          en: "Orvistra is for businesses and adults. We do not knowingly collect data from anyone under 18.",
+          ar: "أورفيسترا موجهة للشركات والبالغين. لا نجمع عن علم بيانات من أي شخص دون سن ١٨ عامًا.",
         },
       ],
     },
@@ -132,16 +132,16 @@ export const terms: LegalDocument = {
   title: { en: "Terms of service", ar: "شروط الخدمة" },
   updated: { en: "Last updated 10 December 2026", ar: "آخر تحديث ١٠ ديسمبر ٢٠٢٦" },
   intro: {
-    en: "These terms apply when you use Orvia. Please read them before you hire your team.",
-    ar: "تنطبق هذه الشروط عند استخدامك لأورفيا. يرجى قراءتها قبل أن توظف فريقك.",
+    en: "These terms apply when you use Orvistra. Please read them before you hire your team.",
+    ar: "تنطبق هذه الشروط عند استخدامك لأورفيسترا. يرجى قراءتها قبل أن توظف فريقك.",
   },
   sections: [
     {
       heading: { en: "Agreement", ar: "الاتفاقية" },
       paragraphs: [
         {
-          en: "By creating an account or using Orvia, you agree to these terms. If you use Orvia for a company, you confirm that you can bind that company to them.",
-          ar: "بإنشاء حساب أو استخدام أورفيا، فإنك توافق على هذه الشروط. وإذا استخدمت أورفيا لصالح شركة، فإنك تؤكد أنك مخوّل بإلزام تلك الشركة بها.",
+          en: "By creating an account or using Orvistra, you agree to these terms. If you use Orvistra for a company, you confirm that you can bind that company to them.",
+          ar: "بإنشاء حساب أو استخدام أورفيسترا، فإنك توافق على هذه الشروط. وإذا استخدمت أورفيسترا لصالح شركة، فإنك تؤكد أنك مخوّل بإلزام تلك الشركة بها.",
         },
       ],
     },
@@ -149,8 +149,8 @@ export const terms: LegalDocument = {
       heading: { en: "The service", ar: "الخدمة" },
       paragraphs: [
         {
-          en: "Orvia lets you hire marketing agents, such as strategists, copywriters, designers and analysts. Agents create drafts and work plans. Nothing is published or sent on your behalf until you approve it.",
-          ar: "تتيح لك أورفيا توظيف وكلاء تسويق، مثل المخططين الاستراتيجيين وكتّاب المحتوى والمصممين والمحللين. يُنشئ الوكلاء المسودات وخطط العمل. لا يُنشر أو يُرسل شيء نيابةً عنك قبل موافقتك عليه.",
+          en: "Orvistra lets you hire marketing agents, such as strategists, copywriters, designers and analysts. Agents create drafts and work plans. Nothing is published or sent on your behalf until you approve it.",
+          ar: "تتيح لك أورفيسترا توظيف وكلاء تسويق، مثل المخططين الاستراتيجيين وكتّاب المحتوى والمصممين والمحللين. يُنشئ الوكلاء المسودات وخطط العمل. لا يُنشر أو يُرسل شيء نيابةً عنك قبل موافقتك عليه.",
         },
       ],
     },
@@ -167,8 +167,8 @@ export const terms: LegalDocument = {
       heading: { en: "Approval and results", ar: "الموافقة والنتائج" },
       paragraphs: [
         {
-          en: "You review and approve all work before it goes live. Marketing results depend on many factors, and Orvia does not guarantee sales, rankings or any specific outcome.",
-          ar: "تراجع وتوافق على كل عمل قبل نشره. تعتمد نتائج التسويق على عوامل كثيرة، ولا تضمن أورفيا المبيعات أو الترتيب أو أي نتيجة محددة.",
+          en: "You review and approve all work before it goes live. Marketing results depend on many factors, and Orvistra does not guarantee sales, rankings or any specific outcome.",
+          ar: "تراجع وتوافق على كل عمل قبل نشره. تعتمد نتائج التسويق على عوامل كثيرة، ولا تضمن أورفيسترا المبيعات أو الترتيب أو أي نتيجة محددة.",
         },
       ],
     },
@@ -185,8 +185,8 @@ export const terms: LegalDocument = {
       heading: { en: "Acceptable use", ar: "الاستخدام المقبول" },
       paragraphs: [
         {
-          en: "Do not use Orvia to create unlawful, deceptive, defamatory or infringing content, to send spam, or to access or disrupt the service without permission.",
-          ar: "لا تستخدم أورفيا لإنشاء محتوى غير قانوني أو مضلل أو تشهيري أو منتهك للحقوق، أو لإرسال البريد المزعج، أو للوصول إلى الخدمة أو تعطيلها دون إذن.",
+          en: "Do not use Orvistra to create unlawful, deceptive, defamatory or infringing content, to send spam, or to access or disrupt the service without permission.",
+          ar: "لا تستخدم أورفيسترا لإنشاء محتوى غير قانوني أو مضلل أو تشهيري أو منتهك للحقوق، أو لإرسال البريد المزعج، أو للوصول إلى الخدمة أو تعطيلها دون إذن.",
         },
       ],
     },
@@ -194,8 +194,8 @@ export const terms: LegalDocument = {
       heading: { en: "Intellectual property", ar: "الملكية الفكرية" },
       paragraphs: [
         {
-          en: "You own the content you provide and the approved work our agents produce for you. Orvia owns the service, its brand and its software.",
-          ar: "تملك المحتوى الذي تقدمه والأعمال المعتمدة التي ينتجها وكلاؤنا لأجلك. تملك أورفيا الخدمة وعلامتها التجارية وبرمجياتها.",
+          en: "You own the content you provide and the approved work our agents produce for you. Orvistra owns the service, its brand and its software.",
+          ar: "تملك المحتوى الذي تقدمه والأعمال المعتمدة التي ينتجها وكلاؤنا لأجلك. تملك أورفيسترا الخدمة وعلامتها التجارية وبرمجياتها.",
         },
       ],
     },
@@ -212,8 +212,8 @@ export const terms: LegalDocument = {
       heading: { en: "Disclaimers and liability", ar: "إخلاء المسؤولية والمسؤولية" },
       paragraphs: [
         {
-          en: "Orvia is provided as is, to the extent the law allows. Our total liability is limited to [amount, or fees paid in the last 12 months], except where the law does not allow such a limit.",
-          ar: "تُقدَّم أورفيا كما هي، بالقدر الذي يسمح به القانون. تقتصر مسؤوليتنا الإجمالية على [المبلغ، أو الرسوم المدفوعة خلال آخر ١٢ شهرًا]، إلا حيث لا يسمح القانون بهذا الحد.",
+          en: "Orvistra is provided as is, to the extent the law allows. Our total liability is limited to [amount, or fees paid in the last 12 months], except where the law does not allow such a limit.",
+          ar: "تُقدَّم أورفيسترا كما هي، بالقدر الذي يسمح به القانون. تقتصر مسؤوليتنا الإجمالية على [المبلغ، أو الرسوم المدفوعة خلال آخر ١٢ شهرًا]، إلا حيث لا يسمح القانون بهذا الحد.",
         },
       ],
     },
@@ -250,8 +250,8 @@ export const terms: LegalDocument = {
 export const contact: ContactPage = {
   title: { en: "Contact us", ar: "تواصل معنا" },
   subtitle: {
-    en: "Questions about Orvia, your account or your data? Write to us and we will reply within [response time] business days.",
-    ar: "لديك سؤال عن أورفيا أو حسابك أو بياناتك؟ راسلنا وسنرد خلال [مدة الرد] أيام عمل.",
+    en: "Questions about Orvistra, your account or your data? Write to us and we will reply within [response time] business days.",
+    ar: "لديك سؤال عن أورفيسترا أو حسابك أو بياناتك؟ راسلنا وسنرد خلال [مدة الرد] أيام عمل.",
   },
   channels: [
     {
@@ -268,7 +268,7 @@ export const contact: ContactPage = {
     },
   ],
   note: {
-    en: "A contact form will appear here once the Orvia backend is live.",
-    ar: "سيظهر نموذج التواصل هنا عند تشغيل الخلفية الخاصة بأورفيا.",
+    en: "A contact form will appear here once the Orvistra backend is live.",
+    ar: "سيظهر نموذج التواصل هنا عند تشغيل الخلفية الخاصة بأورفيسترا.",
   },
 };

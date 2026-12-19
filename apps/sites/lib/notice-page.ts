@@ -6,7 +6,7 @@ import { createTranslator, dirFor, type Locale, storefrontMessages } from "@orvi
  * (docs/features/sites/publishing.md): no store at the address (one that is not published
  * included), a store that is unavailable (its plan ended), the lookup down, a preview link that
  * does not work. No store is known, or none may be shown, so these are the platform's own pages,
- * in Orvia's identity; a store's own "not found" page is its template's
+ * in Orvistra's identity; a store's own "not found" page is its template's
  * (docs/features/sites/templates.md). Whole documents with nothing to load, written by the proxy
  * itself, so they need no store, no API and no cache. Pure.
  */
@@ -22,7 +22,7 @@ export function noticeLocale(acceptLanguage: string | null | undefined): Locale 
 const escapeHtml = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
- * Orvia's own values, by their token's name in `@orvia/brand/tokens.css`. A page written as text
+ * Orvistra's own values, by their token's name in `@orvia/brand/tokens.css`. A page written as text
  * cannot load that stylesheet, so they are repeated here; `notice-page.test.ts` reads the
  * stylesheet and fails when one differs.
  */

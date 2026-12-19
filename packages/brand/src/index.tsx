@@ -1,8 +1,8 @@
 import type { SVGProps } from "react";
 
 export const brand = {
-  name: "Orvia",
-  nameAr: "أورفيا",
+  name: "Orvistra",
+  nameAr: "أورفيسترا",
   tagline: "Hire your marketing team in minutes.",
   taglineAr: "وظّف فريق التسويق الخاص بك في دقائق.",
 } as const;
@@ -36,13 +36,13 @@ const RING_PATH = "M19.05 9.43A7.5 7.5 0 1 1 14.57 4.95";
 export const logoShape = { viewBox: "0 0 24 24", ring: RING_PATH, dot: { cx: 17.3, cy: 6.7 } } as const;
 
 /**
- * The Orvia mark: a ring (your team) with a yellow dot (the conductor).
+ * The Orvistra mark: a ring (your team) with a yellow dot (the conductor).
  * Colors are set by the caller, so the mark works on light and dark grounds.
  */
 export function LogoMark({
   ring = "currentColor",
   dot = "#FFC83D",
-  title = "Orvia",
+  title = "Orvistra",
   dotRadius = 1.6,
   ringClassName,
   dotClassName,
@@ -82,7 +82,7 @@ export function LogoMark({
  */
 export function LogoTile({
   size = 32,
-  title = "Orvia",
+  title = "Orvistra",
   decorative = false,
   ringClassName,
   dotClassName,

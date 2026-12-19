@@ -579,6 +579,6 @@ export class Subscriptions {
   }
 
   private description(offer: Offer): string {
-    return `Orvia: ${localized(offer.version.name, "en")}, ${offer.period.replace("month_", "")} month(s)`;
+    return `Orvistra: ${localized(offer.version.name, "en")}, ${offer.period.replace("month_", "")} month(s)`;
   }
 }

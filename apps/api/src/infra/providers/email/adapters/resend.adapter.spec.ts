@@ -48,7 +48,7 @@ function fakeResend(script: Array<() => Response | Promise<Response>> = []) {
 const noSleep = async () => undefined;
 
 function resend(log: ProviderLog, fake = fakeResend(), replyTo?: string) {
-  return new ResendEmailProvider({ apiKey: API_KEY, from: "Orvia Test <test@mail.example.test>", replyTo, log, fetch: fake.fetch, sleep: noSleep });
+  return new ResendEmailProvider({ apiKey: API_KEY, from: "Orvistra Test <test@mail.example.test>", replyTo, log, fetch: fake.fetch, sleep: noSleep });
 }
 
 const email = {
@@ -64,7 +64,7 @@ describeEmailProviderContract("resend", (log) => resend(log));
 
 /** Resend's webhook bodies (https://resend.com/docs/webhooks/event-types), trimmed to fake values. */
 describeEmailWebhookContract("resend", () => ({
-  provider: new ResendEmailProvider({ apiKey: API_KEY, from: "Orvia Test <test@mail.example.test>", webhookSecret: TEST_WEBHOOK_SECRET, log: recordingLog(), now: () => WEBHOOK_TEST_NOW }),
+  provider: new ResendEmailProvider({ apiKey: API_KEY, from: "Orvistra Test <test@mail.example.test>", webhookSecret: TEST_WEBHOOK_SECRET, log: recordingLog(), now: () => WEBHOOK_TEST_NOW }),
   body: (event) => {
     const data = { email_id: "test-email-id-1", from: "test@mail.example.test", subject: "Test", created_at: "2026-01-05T08:59:00.000Z" };
     switch (event.type) {
@@ -87,7 +87,7 @@ describeEmailWebhookContract("resend", () => ({
 
 describe("ResendEmailProvider webhooks", () => {
   it("ignores an undetermined bounce", () => {
-    const provider = new ResendEmailProvider({ apiKey: API_KEY, from: "Orvia Test <test@mail.example.test>", webhookSecret: TEST_WEBHOOK_SECRET, log: recordingLog(), now: () => WEBHOOK_TEST_NOW });
+    const provider = new ResendEmailProvider({ apiKey: API_KEY, from: "Orvistra Test <test@mail.example.test>", webhookSecret: TEST_WEBHOOK_SECRET, log: recordingLog(), now: () => WEBHOOK_TEST_NOW });
     const body = JSON.stringify({ type: "email.bounced", data: { to: ["test-user-1@example.test"], bounce: { type: "Undetermined" } } });
     expect(provider.readWebhook(signWebhook(body, TEST_WEBHOOK_SECRET, "evt_test_2", WEBHOOK_TEST_NOW))).toEqual({ kind: "ignored", eventId: "evt_test_2" });
   });
@@ -103,7 +103,7 @@ describe("ResendEmailProvider", () => {
     expect(request?.url).toBe(RESEND_EMAILS_URL);
     expect(request?.headers).toMatchObject({ authorization: `Bearer ${API_KEY}`, "idempotency-key": "test-email-1" });
     expect(request?.body).toEqual({
-      from: "Orvia Test <test@mail.example.test>",
+      from: "Orvistra Test <test@mail.example.test>",
       to: ["test-user-1@example.test"],
       subject: "Test subject",
       html: "<p>Test</p>",

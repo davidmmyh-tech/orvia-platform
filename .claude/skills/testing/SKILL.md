@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Testing rules for the Orvia monorepo: unit, integration and e2e tests for apps/api (NestJS), the React apps (dashboard, admin), the sites app (every store's pages) and the shared packages (ui, api-client). The landing app is excluded. Use when writing, reviewing or running tests, choosing which test type to write, handling third-party services in tests, or creating test data.
+description: Testing rules for the Orvistra monorepo: unit, integration and e2e tests for apps/api (NestJS), the React apps (dashboard, admin), the sites app (every store's pages) and the shared packages (ui, api-client). The landing app is excluded. Use when writing, reviewing or running tests, choosing which test type to write, handling third-party services in tests, or creating test data.
 ---
 
 # Testing
@@ -126,7 +126,7 @@ Mistakes that have cost a run before. Add one when a test fails for a reason tha
 - **Run both suites with `pnpm test:e2e --continue`**, so one failure does not stop the other. Workers are fixed (dashboard 3, admin 2): more browsers than that on an 8-core machine beside the dev stack stalled single steps past their waits.
 - **The simulated email outbox is written atomically** (temp file, then rename). Keep it so: the tests poll that folder and once read half a file.
 - **An optimistic UI change is not the save.** Before checking an effect elsewhere (another session, a reload), wait for the API response (`page.waitForResponse`).
-- **The Orvia loader is a `status` too.** Scope a status check to its form or dialog (`page.locator("form").getByRole("status")`), never the whole page.
+- **The Orvistra loader is a `status` too.** Scope a status check to its form or dialog (`page.locator("form").getByRole("status")`), never the whole page.
 - **Match text exactly** (`{ exact: true }`) when a number can be a prefix of another ("1 of 1" in "1 of 10" while a list reloads).
 - **Wait for the page you land on, not text both pages share:** after paying, "Test Starter" is on the plans page and billing; "Active" is only on billing.
 - **Staff sign-in is limited to 10 tries per address in 15 minutes, and the admin run shares one address.** A test that only needs to be signed in starts from the saved session (`test.use({ storageState: ADMIN_STATE_FILE })`); only a test about signing in signs in.

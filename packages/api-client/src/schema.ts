@@ -7030,7 +7030,7 @@ export interface components {
         };
         LinesCoveredDto: {
             /**
-             * @description Workspaces the plan covers with no slot, with what Orvia gave. Null: no bound.
+             * @description Workspaces the plan covers with no slot, with what Orvistra gave. Null: no bound.
              * @example 1
              */
             workspaces: number | null;
@@ -7326,7 +7326,7 @@ export interface components {
              */
             addOns: number;
             /**
-             * @description People, workspaces or MB of storage given by Orvia, included in `limit`. Given credits are in `credits.packs`.
+             * @description People, workspaces or MB of storage given by Orvistra, included in `limit`. Given credits are in `credits.packs`.
              * @example 0
              */
             gifts: number;
@@ -7345,7 +7345,7 @@ export interface components {
              */
             monthly: number;
             /**
-             * @description Left of the credits that never expire: packs bought, and credits given by Orvia. Spent after the monthly balance.
+             * @description Left of the credits that never expire: packs bought, and credits given by Orvistra. Spent after the monthly balance.
              * @example 1000
              */
             packs: number;
@@ -7402,7 +7402,7 @@ export interface components {
             features: components["schemas"]["UsageRowDto"][];
             credits: components["schemas"]["CreditsDto"];
             storage: components["schemas"]["StorageUsageDto"];
-            /** @description What Orvia gave this account on top of its plan (gifts.md), newest first, the 50 newest. Ones taken back are left out. */
+            /** @description What Orvistra gave this account on top of its plan (gifts.md), newest first, the 50 newest. Ones taken back are left out. */
             gifts: components["schemas"]["GiftDto"][];
         };
         LimitOverrideDto: {
@@ -7561,7 +7561,7 @@ export interface components {
              */
             creditMicroUsd: number | null;
             /**
-             * @description The most AI may cost Orvia in one UTC day, all accounts together, in millionths of a US dollar. Null: AI actions are refused.
+             * @description The most AI may cost Orvistra in one UTC day, all accounts together, in millionths of a US dollar. Null: AI actions are refused.
              * @example 20000000
              */
             dailyCapMicroUsd: number | null;
@@ -7773,7 +7773,7 @@ export interface components {
              */
             failed: number;
             /**
-             * @description Files the provider made and charged for that were then not kept, in the last 30 days. Orvia's cost; the customer is charged nothing.
+             * @description Files the provider made and charged for that were then not kept, in the last 30 days. Orvistra's cost; the customer is charged nothing.
              * @example 0
              */
             notKept: number;
@@ -7874,7 +7874,7 @@ export interface components {
              */
             creditMicroUsd: number | null;
             /**
-             * @description The most AI may cost Orvia in one UTC day, all accounts together; at least 1. Unset: AI actions are refused. In millionths of a US dollar; null leaves it unset.
+             * @description The most AI may cost Orvistra in one UTC day, all accounts together; at least 1. Unset: AI actions are refused. In millionths of a US dollar; null leaves it unset.
              * @example 20000000
              */
             dailyCapMicroUsd: number | null;
@@ -9068,7 +9068,7 @@ export interface components {
              */
             reason: components["schemas"]["AccountSuspensionReason"];
             /**
-             * @description Words from Orvia's team to the customer, shown as written (English).
+             * @description Words from Orvistra's team to the customer, shown as written (English).
              * @example Contact support to update your billing details.
              */
             message: string | null;
@@ -9357,7 +9357,7 @@ export interface components {
             invitedByName: string | null;
             /** @description The workspaces they open once they join. */
             workspaces: components["schemas"]["WorkspaceRefDto"][];
-            /** @description True when this email already has an Orvia user: they join with its password. False: they choose a name and password. */
+            /** @description True when this email already has an Orvistra user: they join with its password. False: they choose a name and password. */
             hasUser: boolean;
         };
         InviteTokenDto: {
@@ -11317,7 +11317,7 @@ export interface components {
             fileId: string | null;
             /**
              * Format: uuid
-             * @description Our post, when Orvia published it. Null for a post made elsewhere.
+             * @description Our post, when Orvistra published it. Null for a post made elsewhere.
              */
             postId: string | null;
             /**
@@ -20891,7 +20891,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Received (also for events Orvia ignores). */
+            /** @description Received (also for events Orvistra ignores). */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -21713,7 +21713,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Received (also repeats, and events Orvia ignores). */
+            /** @description Received (also repeats, and events Orvistra ignores). */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -26424,7 +26424,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Received (also for events Orvia ignores). */
+            /** @description Received (also for events Orvistra ignores). */
             204: {
                 headers: {
                     [name: string]: unknown;

@@ -5,7 +5,7 @@
 
 ## Purpose
 
-A customer can leave Orvia and take their data out. Only an account's owner deletes it: everything stops at once, and the data is deleted after a 14-day grace period in which they can change their mind. The owner's user goes with it, unless they also work in another account. Someone who owns no account deletes their own user at once. Before confirming, the dialog tells the person exactly what will go. Deleting a single workspace is part B.
+A customer can leave Orvistra and take their data out. Only an account's owner deletes it: everything stops at once, and the data is deleted after a 14-day grace period in which they can change their mind. The owner's user goes with it, unless they also work in another account. Someone who owns no account deletes their own user at once. Before confirming, the dialog tells the person exactly what will go. Deleting a single workspace is part B.
 
 ## Main flow
 
@@ -132,7 +132,7 @@ flowchart LR
   - someone deleting their own user at once: user deleted, sent to the address being deleted.
 - **Invites the deleted person sent** to other accounts stay valid; the inviter shows as nobody.
 - **Subscriptions (plan 05):** when billing exists, the request cancels the account's subscription at once, with no refund, and canceling the deletion does not bring it back. Plan 05 adds this step and the financial records kept by law.
-- **Providers:** today the only provider is email, and Orvia stores no contacts there, so there is nothing to delete. Plan 05 adds the payment provider's customer deletion to the purge, and the storage plan its files.
+- **Providers:** today the only provider is email, and Orvistra stores no contacts there, so there is nothing to delete. Plan 05 adds the payment provider's customer deletion to the purge, and the storage plan its files.
 - **Logs** hold ids only (backend-logging rules), so they need no clean-up. Database backups age out on their normal schedule.
 - **Audit events:** `account.deletion_requested`, `account.deletion_canceled`, `user.deleted` (deleted at once, actor: the user), `account.deleted` (actor: system; notes whether the user went). Ids and dates only.
 - **Arabic:** every page, error and email in English and Arabic; dates through `Intl` in the reader's language.

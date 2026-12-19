@@ -1,6 +1,6 @@
 ---
 name: design
-description: Orvia's visual identity in code, for the landing, dashboard and admin. Covers the design references in design/, the brand tokens (@orvia/brand), the shared theme and components (@orvia/ui), colors and status tones, type and Arabic type, radius and sizes, the logo, voice in UI copy, light and dark mode, and how to check a screen. Use when styling, restyling or reviewing any page or component, choosing a color, badge or alert tone, adding a shadcn component, or when a value seems missing from the identity.
+description: Orvistra's visual identity in code, for the landing, dashboard and admin. Covers the design references in design/, the brand tokens (@orvia/brand), the shared theme and components (@orvia/ui), colors and status tones, type and Arabic type, radius and sizes, the logo, voice in UI copy, light and dark mode, and how to check a screen. Use when styling, restyling or reviewing any page or component, choosing a color, badge or alert tone, adding a shadcn component, or when a value seems missing from the identity.
 ---
 
 # Design
@@ -26,7 +26,7 @@ Never invent a brand value. A color, size or font that is in none of these files
 | Page ground, cards | `bg-background`, `bg-card` |
 | Soft fill (segmented control, hover, disabled field) | `bg-subtle` |
 | Text, secondary text | `text-foreground`, `text-muted-foreground` |
-| Main action, focus, selected | `bg-primary` (Orvia blue) |
+| Main action, focus, selected | `bg-primary` (Orvistra blue) |
 | Blue text on a light ground | `text-brand-text` |
 | Field error border and text | `border-error`, `text-error` |
 | Status | `Badge` / `Alert` variants (below), not raw tone colors |

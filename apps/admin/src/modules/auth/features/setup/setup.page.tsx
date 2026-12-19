@@ -15,8 +15,8 @@ export function SetupPage({ status, onDone }: { status: SetupStatus; onDone: () 
   return (
     <AuthLayout
       wide
-      brandName="Orvia Admin"
-      title="Set up Orvia Admin"
+      brandName="Orvistra Admin"
+      title="Set up Orvistra Admin"
       description={status.status === "open" ? "Create the first admin account. You'll use it to add the rest of your team." : undefined}
     >
       {status.status === "closed" ? (

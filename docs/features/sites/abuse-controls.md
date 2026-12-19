@@ -59,7 +59,7 @@ sequenceDiagram
 
 **The footer no store can remove.**
 
-- "Report this store" and "Powered by Orvia" are on every page of every store, drawn by the store's layout outside what a template draws. A template or a merchant setting never reaches them.
+- "Report this store" and "Powered by Orvistra" are on every page of every store, drawn by the store's layout outside what a template draws. A template or a merchant setting never reaches them.
 - In the store's default language, with its direction. The store's language reaches the sites app in the answer that says which store a request is for.
 
 **The list staff read.**

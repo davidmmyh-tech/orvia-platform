@@ -37,19 +37,19 @@ describe("noticePage", () => {
     expect(noticePage("noStore", "en")).toContain("<h1>There's no store at this address</h1>");
   });
 
-  it("is the platform's own page: Orvia's mark and name, and the status it is sent with", () => {
+  it("is the platform's own page: Orvistra's mark and name, and the status it is sent with", () => {
     const en = noticePage("noPreview", "en");
-    expect(en).toContain('<span class="name">Orvia</span>');
+    expect(en).toContain('<span class="name">Orvistra</span>');
     expect(en).toContain("<svg");
     expect(en).toContain('<span class="code" dir="ltr">404</span>');
-    expect(noticePage("unavailable", "ar")).toContain('<span class="name">أورفيا</span>');
+    expect(noticePage("unavailable", "ar")).toContain('<span class="name">أورفيسترا</span>');
     expect(noticePage("unavailable", "en")).toContain(">503</span>");
     expect(noticePage("tooMany", "en")).toContain(">429</span>");
     // Nothing to load: no link, no script, no outside address.
     expect(en).not.toMatch(/<link|<script|https?:/);
   });
 
-  it("uses Orvia's values exactly as the brand's tokens give them", () => {
+  it("uses Orvistra's values exactly as the brand's tokens give them", () => {
     const css = readFileSync(fileURLToPath(new URL("../../../packages/brand/src/tokens.css", import.meta.url)), "utf8");
     const [lightCss = "", darkCss = ""] = css.split('[data-theme="dark"]');
     const valueOf = (source: string, name: string) => new RegExp(`--orvia-${name}:\\s*([^;]+);`).exec(source)?.[1]?.trim();

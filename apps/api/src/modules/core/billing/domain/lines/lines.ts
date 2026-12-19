@@ -137,7 +137,7 @@ export class Lines {
 
     let outcome: PaymentOutcome;
     try {
-      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvia: 1 × ${body.feature}, ${days} day(s)`, saveCard: false });
+      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvistra: 1 × ${body.feature}, ${days} day(s)`, saveCard: false });
     } catch (error) {
       outcome = failureOf(error);
     }

@@ -46,7 +46,7 @@ export class SocialWebhookController {
   @ApiHeader({ name: "webhook-id", required: true })
   @ApiHeader({ name: "webhook-timestamp", required: true })
   @ApiHeader({ name: "webhook-signature", required: true })
-  @ApiNoContentResponse({ description: "Received (also for events Orvia ignores)." })
+  @ApiNoContentResponse({ description: "Received (also for events Orvistra ignores)." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`bad_request`: no body." })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`: signature missing, wrong or too old." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no social provider is configured." })

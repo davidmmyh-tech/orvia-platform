@@ -99,7 +99,7 @@ Who follows a channel: by age, by gender, by country and by city, each as a shar
 
 ## Video posts
 
-Orvia makes no video (later-decisions.md), but a channel has them, so a brought-in video is a post like any other.
+Orvistra makes no video (later-decisions.md), but a channel has them, so a brought-in video is a post like any other.
 
 - It is kept with its **cover picture**, copied to our storage like any picture. The video itself is never copied: the post's page links to it on the channel.
 - Its numbers are the usual ones plus **views, average watch time and completion rate**, where the channel gives them. Its engagement rate follows the rule above.
@@ -114,7 +114,7 @@ A post's page lists its comments: who wrote each (the name the channel shows), t
 - **Reading only.** Answering, hiding and deleting a comment are not in this version (later-decisions.md).
 - A commenter's picture is not shown (it would come from the channel's address): their initial stands in.
 - The count of comments is a number like the others, kept by day; only the words are live.
-- The provider allows 1,800 comment reads an hour for all of Orvia: past it the list says to try again shortly, and the rest of the page stands.
+- The provider allows 1,800 comment reads an hour for all of Orvistra: past it the list says to try again shortly, and the rest of the page stands.
 - TikTok gives comments only for accounts connected through TikTok for Business (to confirm); a channel that gives none says so.
 - A commenter's name and words are never logged.
 

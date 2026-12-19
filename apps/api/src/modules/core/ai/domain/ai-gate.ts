@@ -28,7 +28,7 @@ export interface AiGateState {
 
 /**
  * The gate every AI action passes before it starts (docs/features/ai-and-chat.md, The gate): a
- * cap on what AI may cost Orvia in one UTC day, all accounts together, and a provider balance
+ * cap on what AI may cost Orvistra in one UTC day, all accounts together, and a provider balance
  * that is not empty. Running actions finish; only new ones are refused.
  */
 @Injectable()

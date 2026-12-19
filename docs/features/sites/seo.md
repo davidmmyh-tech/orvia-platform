@@ -54,7 +54,7 @@ sequenceDiagram
 - A suspended or unavailable store leaves the link as it is: both are expected to end.
 - A brief with no business section yet has nowhere to keep the link: nothing is written, and the store is published all the same. Writing the brief never fails a publish; a failure is logged (`store.brief_link_failed`).
 
-**Telling a search engine.** The dashboard's publishing card, on a public store, says how to add the store to Search Console, with the sitemap's address. Orvia submits nothing itself.
+**Telling a search engine.** The dashboard's publishing card, on a public store, says how to add the store to Search Console, with the sitemap's address. Orvistra submits nothing itself.
 
 ## Routes
 

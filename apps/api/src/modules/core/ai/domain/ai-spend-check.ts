@@ -16,7 +16,7 @@ export const AI_DAILY_QUEUE = "ai.daily";
 export type SpendCheck = { status: "skipped" } | { status: "checked"; day: string; models: number; mismatches: number } | { status: "failed"; errorCode: string };
 
 /**
- * Compares what Orvia counted with what the provider billed, by model, for the UTC day before
+ * Compares what Orvistra counted with what the provider billed, by model, for the UTC day before
  * (docs/features/ai-and-chat.md, Cost). A gap above the margin alerts staff: it means a call was
  * billed and not counted, or counted and not billed. Calls priced from the rates alone (a provider
  * that reports no cost) are not the provider's bill, so they are left out.

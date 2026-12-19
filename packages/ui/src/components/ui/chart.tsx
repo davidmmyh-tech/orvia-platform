@@ -12,7 +12,7 @@ import * as RechartsPrimitive from "recharts"
 import type { TooltipValueType } from "recharts"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
-// Orvia's dark mode is a data attribute on <html> (globals.css).
+// Orvistra's dark mode is a data attribute on <html> (globals.css).
 const THEMES = { light: "", dark: '[data-theme="dark"]' } as const
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const

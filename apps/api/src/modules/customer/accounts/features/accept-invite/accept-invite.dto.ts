@@ -19,7 +19,7 @@ export class InvitePreviewDto {
   @ApiProperty({ type: [WorkspaceRefDto], description: "The workspaces they open once they join." })
   workspaces: WorkspaceRefDto[];
 
-  @ApiProperty({ description: "True when this email already has an Orvia user: they join with its password. False: they choose a name and password." })
+  @ApiProperty({ description: "True when this email already has an Orvistra user: they join with its password. False: they choose a name and password." })
   hasUser: boolean;
 }
 

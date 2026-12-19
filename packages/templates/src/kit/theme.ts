@@ -3,7 +3,7 @@ import { COLOR_ROLES, type ColorRole, type StoreFacts } from "./facts.ts";
 
 /**
  * A store's look (plan 10, stage 5, Theme): the merchant's own colours and fonts, handed to the
- * page as CSS variables. Never Orvia's brand tokens. Pure.
+ * page as CSS variables. Never Orvistra's brand tokens. Pure.
  */
 export const HEX = /^#[0-9A-F]{6}$/;
 /** A colour setting: `#RRGGBB` in upper case, or null for "the brand kit's". */

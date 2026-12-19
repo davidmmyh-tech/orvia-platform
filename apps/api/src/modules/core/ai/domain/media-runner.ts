@@ -58,7 +58,7 @@ export interface MediaOutcome {
   status: "complete" | "failed";
   file: WorkspaceFileDto | null;
   credits: number;
-  /** What the provider charged Orvia, in millionths of a US dollar. */
+  /** What the provider charged Orvistra, in millionths of a US dollar. */
   costMicroUsd: number;
   provider: string;
   model: string;
@@ -79,7 +79,7 @@ const GATE_CLOSED: Record<Exclude<AiGateClosed, null>, string> = { cap_unset: "T
 const ACCOUNT_CODES = new Set<string>([ProviderErrorCode.authFailed, MediaErrorCode.balanceEmpty]);
 /** A request the model did not take, or a file that was not what was asked: a fault on our side or the provider's, for staff. */
 const FAULT_CODES = new Set<string>([ProviderErrorCode.invalidRequest, MediaErrorCode.modelMissing, MediaErrorCode.badFile]);
-/** Made at the provider, so it cost Orvia, even though the person got nothing. */
+/** Made at the provider, so it cost Orvistra, even though the person got nothing. */
 const STORE_FAILED = "media_not_stored";
 
 /**
@@ -174,7 +174,7 @@ export class MediaRunner {
           }
         }
 
-        // The person pays only for a file they got. One that was made and then not kept is Orvia's cost.
+        // The person pays only for a file they got. One that was made and then not kept is Orvistra's cost.
         const status = file ? ("complete" as const) : ("failed" as const);
         const asked = file ? creditsFor(costMicroUsd, creditMicroUsd) : 0;
         const costSource = !made ? "none" : made.costMicroUsd === null ? "rates" : "provider";

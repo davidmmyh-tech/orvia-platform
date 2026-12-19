@@ -30,7 +30,7 @@ export class PaymentEventsController {
     description: "Public, for the named provider only, signed its own way. A confirmed or failed payment settles it once; a lost chargeback is recorded as a refund and ends the subscription. A repeated event changes nothing.",
   })
   @ApiParam({ name: "provider", description: "The provider's name, as stored on its payments.", example: "simulated" })
-  @ApiNoContentResponse({ description: "Received (also repeats, and events Orvia ignores)." })
+  @ApiNoContentResponse({ description: "Received (also repeats, and events Orvistra ignores)." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`bad_request`: no body." })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`: signature missing, wrong or too old." })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no slot runs this provider." })

@@ -41,7 +41,7 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-/** A route still checking (the session, first): the Orvia loader, after a second, so fast loads show nothing. */
+/** A route still checking (the session, first): the Orvistra loader, after a second, so fast loads show nothing. */
 export const router = createRouter({
   routeTree,
   defaultPendingComponent: () => <PageLoader className="min-h-dvh" />,

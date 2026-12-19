@@ -27,7 +27,7 @@ describe("DeleteUserCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete my user" }));
     expect(
       await screen.findByText(
-        "Your Orvia user and sign-in are deleted now, and you are signed out everywhere.",
+        "Your Orvistra user and sign-in are deleted now, and you are signed out everywhere.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Test Business 1")).toBeInTheDocument();

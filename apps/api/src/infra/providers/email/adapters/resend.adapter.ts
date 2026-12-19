@@ -7,7 +7,7 @@ export const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 
 export interface ResendOptions {
   apiKey: string;
-  /** For example `Orvia <hello@mail.example.com>`, on a domain verified in Resend. */
+  /** For example `Orvistra <hello@mail.example.com>`, on a domain verified in Resend. */
   from: string;
   replyTo?: string;
   /** The webhook's signing secret (`whsec_…`), from the webhook's page in Resend. Unset: every webhook is refused. */

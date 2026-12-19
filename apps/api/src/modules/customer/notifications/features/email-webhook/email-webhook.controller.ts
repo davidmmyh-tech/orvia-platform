@@ -43,7 +43,7 @@ export class EmailWebhookController {
   @ApiHeader({ name: "svix-id", required: true })
   @ApiHeader({ name: "svix-timestamp", required: true })
   @ApiHeader({ name: "svix-signature", required: true })
-  @ApiNoContentResponse({ description: "Received (also for events Orvia ignores)." })
+  @ApiNoContentResponse({ description: "Received (also for events Orvistra ignores)." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`bad_request`: no body." })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`: signature missing, wrong or too old." })
   async receive(@Req() req: RawBodyRequest<Request>): Promise<void> {

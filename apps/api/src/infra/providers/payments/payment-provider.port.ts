@@ -47,7 +47,7 @@ export interface Purchase {
   paymentId: string;
   amount: number;
   currency: PaymentCurrency;
-  /** Shown on the provider's side, for example `Orvia: Starter, 1 month`. No personal details. */
+  /** Shown on the provider's side, for example `Orvistra: Starter, 1 month`. No personal details. */
   description: string;
   /** Keep the card for renewals (our renewal job charges it). */
   saveCard: boolean;
@@ -68,7 +68,7 @@ export interface IncomingPaymentEvent {
   headers: Record<string, string | undefined>;
 }
 
-/** What the provider told us. `ignored`: an event Orvia does not act on. */
+/** What the provider told us. `ignored`: an event Orvistra does not act on. */
 export type PaymentEvent =
   | { kind: "payment"; eventId: string; outcome: PaymentOutcome }
   | { kind: "chargeback_lost"; eventId: string; providerPaymentId: string; amount: number }

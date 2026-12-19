@@ -10,7 +10,7 @@ const WINDOW_MS = 60 * 60 * 1000;
 export type QuotaKind = "verify" | "reset" | "notice" | "email_change" | "invite" | "recovery";
 
 /**
- * Caps the emails one address gets, so nobody can flood an inbox through Orvia. A refused
+ * Caps the emails one address gets, so nobody can flood an inbox through Orvistra. A refused
  * request answers the same as a sent one, so it reveals nothing.
  */
 @Injectable()

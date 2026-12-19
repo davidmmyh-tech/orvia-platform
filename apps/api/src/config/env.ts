@@ -143,7 +143,7 @@ export const envSchema = z
      * (EMAIL_PROVIDER_NAMES). Unset: `simulated` with simulations on, else required. Production requires a real one.
      */
     EMAIL_PROVIDER: optional(z.enum(EMAIL_PROVIDER_NAMES)),
-    /** Sender, for example `Orvia <hello@mail.example.com>`, on a domain verified at the provider. Required with a real provider. */
+    /** Sender, for example `Orvistra <hello@mail.example.com>`, on a domain verified at the provider. Required with a real provider. */
     EMAIL_FROM: optional(z.string().min(3)),
     EMAIL_REPLY_TO: optional(z.email()),
     /** The email provider's API key. Required with a real provider; the registry checks its shape. Never logged. */

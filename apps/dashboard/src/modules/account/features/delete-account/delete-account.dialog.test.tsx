@@ -34,7 +34,7 @@ describe("DeleteAccountDialog", () => {
     expect(screen.getByText("Other people who lose access: 2.")).toBeInTheDocument();
     expect(screen.getByText(/It is deleted on December 26, 2026/)).toBeInTheDocument();
     expect(
-      screen.getByText("Your Orvia user stays, because you also work in:"),
+      screen.getByText("Your Orvistra user stays, because you also work in:"),
     ).toBeInTheDocument();
     expect(screen.getByText("Test Business 9")).toBeInTheDocument();
 
@@ -56,7 +56,7 @@ describe("DeleteAccountDialog", () => {
     const onScheduled = vi.fn();
     renderWithApp(<DeleteAccountDialog accountId="a1" onScheduled={onScheduled} />);
     fireEvent.click(screen.getByRole("button", { name: "حذف الحساب" }));
-    expect(await screen.findByText("يُحذف مستخدمك وتسجيل دخولك في أورفيا معه.")).toBeInTheDocument();
+    expect(await screen.findByText("يُحذف مستخدمك وتسجيل دخولك في أورفيسترا معه.")).toBeInTheDocument();
     expect(screen.queryByText("Test Business 9")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("كلمة المرور"), {

@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Staff define what Orvia sells (packages, their prices and limits); an account's **owner** subscribes it to a package and pays; the account's limits then come from what it pays for. The owner holds the account, so the owner pays: admins and members see the package and renewal date, read-only. Plan: `plans/05-packages-and-subscriptions.md`.
+Staff define what Orvistra sells (packages, their prices and limits); an account's **owner** subscribes it to a package and pays; the account's limits then come from what it pays for. The owner holds the account, so the owner pays: admins and members see the package and renewal date, read-only. Plan: `plans/05-packages-and-subscriptions.md`.
 
 ## Parts
 

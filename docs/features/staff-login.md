@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Orvia staff sign in to the admin with a username and password. An admin creates each staff account, chooses the username and password, and gives them to the person. There is no self sign-up, no email and no self-service reset: only an admin resets a password, by hand. The API checks every staff request itself: Cloudflare Access guards the admin pages, but the API is a separate host. The same session system serves customers later, with another role.
+Orvistra staff sign in to the admin with a username and password. An admin creates each staff account, chooses the username and password, and gives them to the person. There is no self sign-up, no email and no self-service reset: only an admin resets a password, by hand. The API checks every staff request itself: Cloudflare Access guards the admin pages, but the API is a separate host. The same session system serves customers later, with another role.
 
 ## Main flow
 

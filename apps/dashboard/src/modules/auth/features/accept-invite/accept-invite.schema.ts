@@ -17,6 +17,6 @@ export const newPersonSchema = z
   .refine(passwordsMatch, passwordMismatch);
 export type NewPersonValues = z.infer<typeof newPersonSchema>;
 
-/** Someone with an Orvia sign-in already: its password. */
+/** Someone with an Orvistra sign-in already: its password. */
 export const existingUserSchema = z.object({ password: anyText });
 export type ExistingUserValues = z.infer<typeof existingUserSchema>;

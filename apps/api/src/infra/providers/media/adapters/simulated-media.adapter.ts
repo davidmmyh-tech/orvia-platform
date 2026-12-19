@@ -60,7 +60,7 @@ const FACTS: Record<string, Omit<MediaModelFacts, "model">> = {
 
 /** The smallest file a 3D viewer accepts: a GLB header and an empty scene. */
 function emptyGlb(): Buffer {
-  const json = Buffer.from(JSON.stringify({ asset: { version: "2.0", generator: "Orvia simulator" }, scenes: [{ nodes: [] }], scene: 0 }));
+  const json = Buffer.from(JSON.stringify({ asset: { version: "2.0", generator: "Orvistra simulator" }, scenes: [{ nodes: [] }], scene: 0 }));
   const padded = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 0x20)]);
   const header = Buffer.alloc(20);
   header.write("glTF", 0, "latin1");
@@ -126,9 +126,9 @@ export class SimulatedMediaModel implements MediaProvider {
     if (this.factsFailWith) throw this.factsFailWith;
     this.options.log.info({ provider: this.name, operation: MediaOperation.models, event: ProviderEvent.callSucceeded, attempt: 1, durationMs: 0 }, "Provider call succeeded");
     const all: MediaModelOption[] = [
-      { model: SIMULATED_MEDIA_MODELS.image, name: "Simulated image", creator: "Orvia tests", kind: "image" },
+      { model: SIMULATED_MEDIA_MODELS.image, name: "Simulated image", creator: "Orvistra tests", kind: "image" },
       { model: SIMULATED_TIERED_IMAGE_MODEL, name: "Simulated image, tiered", creator: null, kind: "image" },
-      { model: SIMULATED_MEDIA_MODELS.model3d, name: "Simulated 3D", creator: "Orvia tests", kind: "model3d" },
+      { model: SIMULATED_MEDIA_MODELS.model3d, name: "Simulated 3D", creator: "Orvistra tests", kind: "model3d" },
     ];
     return all.filter((option) => option.kind === kind);
   }

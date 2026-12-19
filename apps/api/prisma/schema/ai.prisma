@@ -9,7 +9,7 @@ model AiSetting {
   model3dModel         String?  @map("model_3d_model")
   /// The cost one credit covers.
   creditMicroUsd       Int?     @map("credit_micro_usd")
-  /// The most AI may cost Orvia in one UTC day, all accounts together. Null: AI actions are refused.
+  /// The most AI may cost Orvistra in one UTC day, all accounts together. Null: AI actions are refused.
   dailyCapMicroUsd     BigInt?  @map("daily_cap_micro_usd")
   /// Staff are alerted when the provider's balance is below this. Null: only an empty balance alerts.
   balanceAlertMicroUsd BigInt?  @map("balance_alert_micro_usd")
@@ -238,7 +238,7 @@ model ChatMessageFile {
   @@map("chat_message_files")
 }
 
-/// What AI cost Orvia on one UTC day, all accounts together (ai-and-chat.md, The gate). No text, no account.
+/// What AI cost Orvistra on one UTC day, all accounts together (ai-and-chat.md, The gate). No text, no account.
 model AiDailySpend {
   day          DateTime @id @db.Date
   costMicroUsd BigInt   @default(0) @map("cost_micro_usd")

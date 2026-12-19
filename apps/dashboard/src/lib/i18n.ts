@@ -23,8 +23,8 @@ import { modelMessages } from "./model/model-messages";
 
 /** App shell strings. Arabic copy needs native review before launch. */
 const appMessages = defineMessages("app", {
-  en: { name: "Orvia" },
-  ar: { name: "أورفيا" },
+  en: { name: "Orvistra" },
+  ar: { name: "أورفيسترا" },
 });
 
 const navMessages = defineMessages("nav", {

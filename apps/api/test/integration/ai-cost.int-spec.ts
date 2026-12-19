@@ -166,7 +166,7 @@ describe("AI cost: rates, the hold, the charge and the record of each call (inte
     it("is chosen from the text models the provider offers now", async () => {
       expect((await admin.get("/v1/admin/ai-settings/models").expect(200)).body.data).toEqual({
         text: [
-          { model: "simulated-chat", name: "Simulated chat", creator: "Orvia tests" },
+          { model: "simulated-chat", name: "Simulated chat", creator: "Orvistra tests" },
           { model: "simulated-pro", name: "Simulated pro", creator: null },
         ],
         image: expect.any(Array),

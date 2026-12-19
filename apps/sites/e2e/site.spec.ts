@@ -109,7 +109,7 @@ test.describe("the platform's own pages", () => {
     for (const url of [previewUrl("").replace(/\/$/, ""), previewUrl("e2e-preview-token-not-real-00000000000000ZZ")]) {
       expect((await page.goto(url))?.status(), url).toBe(404);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("This preview link doesn't work");
-      await expect(page.getByText("Orvia", { exact: true })).toBeVisible();
+      await expect(page.getByText("Orvistra", { exact: true })).toBeVisible();
       await expect(page.getByTestId("store-root")).toHaveCount(0);
     }
     await shot(page, "notice-preview");
@@ -117,13 +117,13 @@ test.describe("the platform's own pages", () => {
     // Set up and never published: there is no store at its address.
     expect((await page.goto(storeUrl(DRAFT_STORE.slug)))?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("There's no store at this address");
-    await expect(page.getByText("Orvia", { exact: true })).toBeVisible();
+    await expect(page.getByText("Orvistra", { exact: true })).toBeVisible();
 
     // Published, and its workspace no longer has a website: it says so, and that it may come back.
     const response = await page.goto(storeUrl(UNAVAILABLE_STORE.slug, "/about"));
     expect(response?.status()).toBe(503);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("This store is temporarily unavailable");
-    await expect(page.getByText("Orvia", { exact: true })).toBeVisible();
+    await expect(page.getByText("Orvistra", { exact: true })).toBeVisible();
     await shot(page, "notice-unavailable");
   });
 });

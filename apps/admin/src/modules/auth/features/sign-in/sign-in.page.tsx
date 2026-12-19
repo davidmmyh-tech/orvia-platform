@@ -12,7 +12,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
   const { errors } = form.formState;
 
   return (
-    <AuthLayout brandName="Orvia Admin" title="Sign in to Orvia Admin">
+    <AuthLayout brandName="Orvistra Admin" title="Sign in to Orvistra Admin">
       <form className="space-y-4" onSubmit={submit} noValidate>
         <FormError error={form.formState.errors.root} />
         <TextField

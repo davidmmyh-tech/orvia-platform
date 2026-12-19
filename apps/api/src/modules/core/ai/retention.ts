@@ -6,8 +6,8 @@ export const aiRules = moduleRules("ai", [
     id: "ai.daily_spend",
     model: "AiDailySpend",
     personalData: false,
-    description: "What AI cost Orvia each day, all accounts together: one row per day.",
-    reason: "A total per day with no account and no text, used to check the provider's invoices against what Orvia counted. One small row a day.",
+    description: "What AI cost Orvistra each day, all accounts together: one row per day.",
+    reason: "A total per day with no account and no text, used to check the provider's invoices against what Orvistra counted. One small row a day.",
     reviewBy: "2027-12-01",
   }),
   keep({

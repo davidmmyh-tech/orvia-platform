@@ -24,7 +24,7 @@ The guides are at `https://docs.zernio.com` (per platform: `/platforms/facebook`
 | Posts and their numbers | `GET /metrics/posts` by `accountId` and days with `include=post`, or by `postId` for the ones we published | what Zernio stored; an ad is left out. Engagement and its rate are worked out by us, not read |
 | A channel's days | `GET /metrics/accounts`, `granularity=day`, `attribution=received` | at most 92 days a call |
 | A channel's audience | `GET /metrics/insights`, `groupBy=demographic`, `breakdown=age,gender,country,city` | read live from the channel; counts and percentages become shares |
-| A post's comments | `GET /comments`, `view=summary` | read live; 1,800 calls an hour for all of Orvia; no writers' pictures |
+| A post's comments | `GET /comments`, `view=summary` | read live; 1,800 calls an hour for all of Orvistra; no writers' pictures |
 | A past post's picture | the address `GET /metrics/posts` gives (`thumbnailUrl`), fetched once by the adapter | the channel's own server, not Zernio: HTTPS only, never a private address, no redirect, our key not sent, 10 MB at most |
 | Numbers read again | the webhook `analytics.synced` | registered with the others |
 | What TikTok allows an account | `GET /accounts/{accountId}/publishing-limits` | read when the account is connected, for the person's choice of who sees its posts |

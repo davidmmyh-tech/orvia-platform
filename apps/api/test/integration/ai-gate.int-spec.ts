@@ -106,7 +106,7 @@ describe("The AI gate and staff alerts (integration)", () => {
       expect(alerts).toHaveLength(1);
       expect(alerts[0]).toMatchObject({ kind: "ai_daily_cap_reached", emailed: true, detail: { spentMicroUsd: reply.costMicroUsd, capMicroUsd: TINY_CAP } });
       expect(alertEmails()).toHaveLength(1);
-      expect(alertEmails()[0]).toMatchObject({ template: "staff_alert", subject: "Orvia: the daily AI cap was reached" });
+      expect(alertEmails()[0]).toMatchObject({ template: "staff_alert", subject: "Orvistra: the daily AI cap was reached" });
       // Counts and amounts only: nothing of what was asked or written.
       expect(JSON.stringify([alerts, alertEmails()])).not.toContain("spring");
     });
@@ -156,7 +156,7 @@ describe("The AI gate and staff alerts (integration)", () => {
       const alerts = await openAlerts();
       expect(alerts).toHaveLength(1);
       expect(alerts[0]).toMatchObject({ kind: "ai_balance_low", detail: { provider: "simulated", balanceMicroUsd: 4_000_000, thresholdMicroUsd: 5_000_000 } });
-      expect(alertEmails().map((email) => email.subject)).toEqual(["Orvia: the AI provider balance is low"]);
+      expect(alertEmails().map((email) => email.subject)).toEqual(["Orvistra: the AI provider balance is low"]);
       expect((await state()).today.closed).toBeNull();
 
       t.clock.advance(DAY_MS);

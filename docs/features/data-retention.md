@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Every kind of data Orvia stores has a declared lifetime, or a written reason for being kept. One registry lists the rules, one daily run applies them, and one admin page shows what happened. It is a platform piece: features declare rules, and it has no customer-facing side.
+Every kind of data Orvistra stores has a declared lifetime, or a written reason for being kept. One registry lists the rules, one daily run applies them, and one admin page shows what happened. It is a platform piece: features declare rules, and it has no customer-facing side.
 
 ## Main flow
 

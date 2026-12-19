@@ -16,7 +16,7 @@ type LoaderProps = {
 };
 
 /**
- * Something is loading: the Orvia tile, its ring (your team) drawing in and out while the dot
+ * Something is loading: the Orvistra tile, its ring (your team) drawing in and out while the dot
  * (the conductor) pulses. The mark never rotates or changes color (identity rules). With reduced
  * motion it stands still. For tables, use TableLoadingRows; for buttons, Button's loading.
  */

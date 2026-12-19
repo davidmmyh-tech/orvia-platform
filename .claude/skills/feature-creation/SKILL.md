@@ -1,6 +1,6 @@
 ---
 name: feature-creation
-description: The definition of done for building a new feature in Orvia (apps/api, dashboard, admin), from plan to release. Covers admin monitoring and controls, feature flags (key features only), data retention, permissions, audit, API contract, English and Arabic, tests, logging and docs. Use when starting, building or reviewing a new feature, or a large change to one.
+description: The definition of done for building a new feature in Orvistra (apps/api, dashboard, admin), from plan to release. Covers admin monitoring and controls, feature flags (key features only), data retention, permissions, audit, API contract, English and Arabic, tests, logging and docs. Use when starting, building or reviewing a new feature, or a large change to one.
 ---
 
 # Feature creation

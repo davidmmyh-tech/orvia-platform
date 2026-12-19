@@ -47,7 +47,7 @@ stateDiagram-v2
 
 **The address.**
 
-- 3 to 40 characters: lowercase letters, digits and single hyphens between them, and not a reserved name (`RESERVED_SLUGS`: names Orvia needs on the stores domain, or that would pass for Orvia). The form mirrors the shape; the API decides, and alone knows the reserved names.
+- 3 to 40 characters: lowercase letters, digits and single hyphens between them, and not a reserved name (`RESERVED_SLUGS`: names Orvistra needs on the stores domain, or that would pass for Orvistra). The form mirrors the shape; the API decides, and alone knows the reserved names.
 - It is taken when the set-up is saved and is the store's for as long as the store exists: a draft keeps its address without a time limit (owner, 2026-12-18; the plan's 14-day hold on a draft's address is dropped).
 - One address, one store, checked by the database: of two saves at the same moment one gets `slug_taken`.
 - An address a store gives up by taking another is held for its account for `SLUG_HOLD_DAYS` (90): no other account can take it, any store of the same account can. After that anyone can.
