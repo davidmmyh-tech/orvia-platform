@@ -203,7 +203,7 @@ function withoutTrailingGaps(doc: RichText): RichText {
 }
 
 /** A document as it is sent: null where nothing a shopper would see is written. */
-const sent = (doc: RichText | null): SectionInput["content"]["en"] => {
+const sent = (doc: RichText | null): NonNullable<SectionInput["content"]>["en"] => {
   if (!doc) return null;
   const read = readRichText(doc);
   return "doc" in read && !isEmptyRichText(read.doc) ? (withoutTrailingGaps(read.doc) as unknown as Record<string, never>) : null;

@@ -36,7 +36,7 @@ describe("a product's formatted sections: the rules", () => {
     ]);
     expect(toSections([care], 1, edited)[1]).not.toHaveProperty("id");
     // The empty lines the editor keeps at the end are not part of what is written.
-    expect(toSections([care], 0, { title: text("Care"), content: { en: doc(p(words("Wash.")), p(), p()) as never, ar: null } })[0]!.content.en).toEqual(doc(p(words("Wash."))));
+    expect(toSections([care], 0, { title: text("Care"), content: { en: doc(p(words("Wash.")), p(), p()) as never, ar: null } })[0]!.content?.en).toEqual(doc(p(words("Wash."))));
     expect(toSections([care, special], 0, null)).toEqual([{ id: "s2", title: text("Specialties"), content: {} }]);
     expect(toMovedSections([care, special], 1, -1).map((section) => section.id)).toEqual(["s2", "s1"]);
   });

@@ -69,6 +69,7 @@ sequenceDiagram
 **Pages and the forward path.**
 
 - A store's page is rendered at its first visit and cached per store, with the tag `store:<id>` and a time limit (`PAGE_CACHE_SECONDS`), so a lost revalidation heals by itself. Everything a page's render calls must itself be cacheable: one call that is not stops the page being cached.
+- **The catalog's pages are placed apart** (`/-/catalog/…` inside the app, never an address): they read the address's parameters and are drawn for each visit from kept answers ([storefront-catalog.md](../commerce/storefront-catalog.md)). The proxy cannot know whether a product exists, so the page itself answers "not found"; that page is told no address, and reads the store and the language from `x-orvistra-placed`, which only the proxy writes.
 - A page's browser calls only its own host (`/api/…`); `forward` sends the call on with the key, the store and the shopper's address, and answers what the API answered, never cached.
 - A changing call must carry an `Origin` equal to the host it was sent to, or it is refused (`forbidden`) before the API is asked. Cookies, when they come, are host-only and `SameSite=Lax`.
 - Nothing is indexed yet (`robots: noindex`). The pages a refused host should see, and the status-code rules for search, are in [publishing.md](publishing.md). On the server the app is the `sites` service, reached through the tunnel's wildcard route (`deploy/README.md`, Stores); `GET /api/health` is its container's health check, served like `/api/revalidate` only on a host that is no store's.
@@ -144,6 +145,10 @@ files:
   !apps/sites/components/store-root.tsx
   !apps/sites/e2e/live-preview.spec.ts
   !apps/sites/app/[store]/[lang]/[[...path]]/**
+  !apps/sites/app/[store]/[lang]/-/catalog/**
+  !apps/sites/lib/catalog-*
+  !apps/sites/components/copy-links.tsx
+  !apps/sites/e2e/catalog.spec.ts
   !apps/sites/app/fonts.ts
   !apps/sites/lib/fonts.test.ts
   !apps/sites/e2e/languages.spec.ts

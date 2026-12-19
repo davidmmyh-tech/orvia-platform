@@ -111,6 +111,7 @@ files:
   apps/sites/lib/preview-lookup.test.ts
   apps/sites/lib/previews.ts
   apps/sites/app/preview/**
+  !apps/sites/app/preview/[token]/[lang]/-/catalog/**
   apps/sites/e2e/preview.spec.ts
   apps/api/src/modules/core/sites/domain/preview-rules.ts
   apps/api/src/modules/core/sites/domain/preview-rules.spec.ts

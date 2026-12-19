@@ -1,8 +1,8 @@
 # The catalog on a store's pages
 
-**Status:** in progress (plan 10, stage 13). Built 2026-12-19: the API a store's pages read (13a). Not built yet: the pages themselves in the template and the sites app, their addresses, structured data and sitemap entries (13b).
+**Status:** built 2026-12-19 (plan 10, stage 13): the API a store's pages read (13a), and the pages in the template and the sites app with their addresses, structured data and sitemap entries (13b). Buying comes with the cart (stage 15).
 
-Depends on [a store's catalog](catalog.md), [a public store's pictures](../sites/pictures.md), [the request path](../sites/request-path.md) and [publishing](../sites/publishing.md).
+Depends on [a store's catalog](catalog.md), [templates](../sites/templates.md), [a public store's pictures](../sites/pictures.md), [the request path](../sites/request-path.md), [what a store tells a search engine](../sites/seo.md) and [publishing](../sites/publishing.md).
 
 ## What it is
 
@@ -52,11 +52,20 @@ sequenceDiagram
 
 **A public store follows its catalog.** After any change the dashboard makes to a catalog (a route that is not a read and did not fail), the sites app is told to forget that store's pages and the worker is asked to bring the picture copies in line. Not waited for: the change is saved either way, and the pages' own time limit shows it within minutes.
 
-**Decided for the pages (13b), owner, 2026-12-19.**
+**The pages** (owner, 2026-12-19).
 
 - In: sorting, the way back on every product and category page (also in the structured data), sharing a product (WhatsApp first, copy the link), and others from the same category under a product.
 - Until the cart (stage 15) a product's main button is a disabled "Add to cart".
 - Pictures only: no 3D viewer on a store's page. A template may ask for one through its own settings later.
+- **The platform owns the addresses and prepares everything; a template only draws.** `/products`, `/categories/{slug}`, `/products/{slug}-{key}` and `/search`, each also under the store's other language. A template is handed a `CatalogView`: every text already in the page's language, every price already written, every link already an address. It works nothing out, so a second template cannot show a different price or a different stock state.
+- **No script.** Sorting, narrowing, another page of a list and another variant are links; the search and the price range are plain forms. The one script is the platform's own, for "copy link".
+- **A variant is a parameter** (`?variant=`), never an address: the page shows that variant's price, state and picture, and its one address stays the product's. With none named, the first variant that can be bought is shown. A choice that no variant has with the other choices leads to a variant that has it.
+- **A price is written once**, by `formatMoney`: the store's currency in the page's language and the store's country (Arabic digits in Arabic). A price range in an address is as the store writes prices (`49.50`), never minor units.
+- **These pages are drawn for each visit, from kept answers.** They read the address's parameters, and an address somebody makes up must never be kept as a page. What the API answered is kept under the store's tag like the store's other pages, so a change shows when the store's pages are cleared; kept only for a plain list (no price range, no spec, within its first 20 pages) and a product. A narrowed list, a far page and every search are asked each time in the visitor's name, so the API's limits count them.
+- A product, a category or a key that is not there shows the store's own "not found" page with a real 404. A product asked for under an old name is sent on, permanently, to the address with its name as it is now.
+- A formatted section is drawn by the platform's `RichTextView` inside the template's page: structure only, in the store's theme, the same in every template. A section with no text in the page's language shows the default language's.
+- The store's menu leads to its products only once it shows one, and its home page shows the first eight (a template's own section, which the merchant can title or turn off).
+- A preview shows all of it as the catalog is now, every link inside the preview; what is shared from it is the public address.
 
 **One store never reads another's.** Every read takes the request's `StoreScope`; another store's key, category or search answers nothing.
 
@@ -72,6 +81,19 @@ All under `/v1/storefront/catalog`, the sites app only (internal key, the store'
 | `GET /products/{key}` | `storefront_product` | one product whole, and others from its categories |
 | `GET /addresses` | `storefront_catalogAddresses` | what the sitemap lists: products (the newest 5,000) and categories |
 
+### Pages
+
+On a store's own host, and under `/{token}` in its preview; each also under the store's other language's code.
+
+| Path | What |
+| --- | --- |
+| `/products` | every product the store shows |
+| `/categories/{slug}` | one category |
+| `/products/{slug}-{key}` | one product; `?variant=` chooses a variant |
+| `/search?q=` | what a search found |
+
+A list takes `sort` (`newest`, `price_asc`, `price_desc`), `priceMin`, `priceMax`, `spec` (`{specId}:{choiceId}`, repeated) and `page`.
+
 ## Data
 
 No table of its own. Indexes on the catalog's: trigram on a product's title in each language and on a variant's SKU, GIN on a product's spec values, and the products a store shows by when they were published.
@@ -79,11 +101,16 @@ No table of its own. Indexes on the catalog's: trigram on a product's title in e
 ## Later
 
 - Related products chosen by the merchant, "tell me when it is back", a wishlist, recently viewed and shoppers' reviews: rows in [later-decisions.md](../../later-decisions.md).
+- A product's own title and description for a search engine (today: its name and its description), and "use this picture" from the Product designer's work to a product: rows in [later-decisions.md](../../later-decisions.md).
+- The site's editor cannot send its preview to a catalog page (it knows the store's fixed pages only); the preview reaches them by its own links.
 - A change that no dashboard route makes (an order taking stock, stage 14) calls `StoreCatalog.changed` itself.
 
 ## Tests
 
 - API unit: `store-catalog-rules.spec.ts` (the key, what is searched, the pairs a list is narrowed by, prices as shown, pages).
+- Templates: `kit/catalog.test.ts` (the addresses, a price as written), `essential/view/view.test.tsx` (each catalog page's markup, a formatted section, the home page's products).
+- Sites unit: `catalog-view.test.ts` (a list's address read and written, what is kept, cards, links, the chosen variant, what is shared), `request-path.test.ts` (where the pages are placed), `seo.test.ts` (the sitemap, robots, a product's structured data).
+- Sites e2e: `catalog.spec.ts`, in English and Arabic (a product's variants, price, stock state and structured data; a new price after the store's pages are cleared; a category sorted and narrowed; a search with a slip and in Arabic; not found; the sitemap; the preview).
 - API integration: `storefront-catalog.int-spec.ts` (only shown products and nothing private; a product whole; category, price, spec, sort and pages; search in both languages, by SKU, with a slip, and its limit; the key after a rename and the sitemap's addresses; another store's; public copies of product pictures and the notice of a change).
 
 ## Code map
@@ -98,6 +125,17 @@ files:
   apps/api/src/modules/storefront/catalog/**
   apps/api/src/modules/customer/catalog/shared/catalog-changed.interceptor.ts
   apps/api/test/integration/storefront-catalog.int-spec.ts
+  packages/templates/src/kit/catalog.ts
+  packages/templates/src/kit/catalog.test.ts
+  packages/templates/src/kit/rich-text-view.tsx
+  packages/templates/src/essential/view/catalog.tsx
+  apps/sites/lib/catalog-view.ts
+  apps/sites/lib/catalog-view.test.ts
+  apps/sites/lib/catalog-page.ts
+  apps/sites/app/[store]/[lang]/-/catalog/**
+  apps/sites/app/preview/[token]/[lang]/-/catalog/**
+  apps/sites/components/copy-links.tsx
+  apps/sites/e2e/catalog.spec.ts
 uses:
   core/sites: the request's store, its pictures' public copies, the call that clears a store's kept pages
 -->
@@ -131,6 +169,46 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | --- | --- |
 | `store-catalog/store-catalog.controller.ts` | A store's products, for the stores app to draw its catalog pages (docs/features/commerce/storefront-catalog.md). |
 
+**`apps/sites/app/[store]/[lang]/-/catalog/[...path]/`**
+
+| File | What it is for |
+| --- | --- |
+| `not-found.tsx` | A product or a category that is not there: the store's own "not found" page, with a real 404. |
+| `page.tsx` | The catalog's pages on a store's own address: its products, a category, one product, a search. |
+
+**`apps/sites/app/preview/[token]/[lang]/-/catalog/[...path]/`**
+
+| File | What it is for |
+| --- | --- |
+| `not-found.tsx` | A product or a category that is not there, in a preview: the store's own "not found" page. The token and the language are read from where the proxy placed the request (`/preview/<token>/<lang>/…`). |
+| `page.tsx` | The catalog's pages in a store's preview (docs/features/sites/preview.md): the same markup a visitor gets, as the catalog is now. |
+
+**`apps/sites/components/`**
+
+| File | What it is for |
+| --- | --- |
+| `copy-links.tsx` | The one script a store's page has for sharing: a button a template marks with `data-copy` copies that address. |
+
+**`apps/sites/lib/`**
+
+| File | What it is for |
+| --- | --- |
+| `catalog-page.ts` | The catalog's pages as one visit asks for them (docs/features/commerce/storefront-catalog.md): reads the API's answers and hands back what the page draws and says of itself. Server only. |
+| `catalog-view.ts` | From the API's catalog answers to what a template is handed (docs/features/commerce/storefront-catalog.md): every text in the page's language, every price written, every link an address. |
+
+**`packages/templates/src/essential/view/`**
+
+| File | What it is for |
+| --- | --- |
+| `catalog.tsx` | A price as a card and a product page write it: the price it sells at, and the one crossed out beside it. |
+
+**`packages/templates/src/kit/`**
+
+| File | What it is for |
+| --- | --- |
+| `catalog.ts` | The catalog page at a path inside a store, or null. |
+| `rich-text-view.tsx` | A formatted document drawn with the store's look (docs/features/commerce/catalog.md, "Formatted sections"): the platform's, used inside a template's page, so every template draws a merchant's formatting the same way and none can let anything else through. |
+
 **Uses**
 
 | Module | Why | What |
@@ -141,4 +219,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 - `apps/api/src/modules/core/commerce/domain/store-catalog-rules.spec.ts`
 - `apps/api/test/integration/storefront-catalog.int-spec.ts`
+- `apps/sites/e2e/catalog.spec.ts`
+- `apps/sites/lib/catalog-view.test.ts`
+- `packages/templates/src/kit/catalog.test.ts`
 <!-- /code-map -->
