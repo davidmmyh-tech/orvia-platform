@@ -1982,6 +1982,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/catalog/drafts/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Store manager's runs across every store
+         * @description Runs in the last 30 days that made a draft and that made none, runs going now, and drafts waiting for a person's answer.
+         */
+        get: operations["catalog_draftNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -4996,6 +5016,107 @@ export interface paths {
          */
         put: operations["catalog_saveSections"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Store manager's drafts not decided yet
+         * @description Running, waiting for an answer, or failed; newest first, of the last 30 days. Asked again while any is `queued` or `working`. A run nobody is working on after 10 minutes reads as `failed`.
+         */
+        get: operations["catalog_listDrafts"];
+        put?: never;
+        /**
+         * Ask the Store manager to prepare products
+         * @description One run per entry, up to 5, each its own charge in credits (known once it has ended; nothing is estimated). An entry is a new product, from the person's words and pictures, or one of the store's products to prepare. The Store manager looks at the first 4 pictures. It drafts the name, description, category, specs, options and picture descriptions; a price or a stock number is taken only when the person wrote that very number. Nothing in the catalog changes until the draft is approved.
+         */
+        post: operations["catalog_askDrafts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One draft */
+        get: operations["catalog_getDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make one part of a draft again
+         * @description Its own run and charge. Only that part of the draft changes; if the run fails the draft stays as it was. A number in `note` counts as one the person wrote.
+         */
+        post: operations["catalog_redoDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a draft: the product is made, or changed
+         * @description A new product is added as a draft product; one that exists gets the draft's texts, pictures, category and specs, and a price, a stock number and options only where it has none. A proposed new category or spec is created unless left out here. Nothing is published. If a step is refused the draft is open again, and what was applied stays on the product it now names.
+         */
+        post: operations["catalog_approveDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard a draft
+         * @description Nothing in the catalog changes. Also how a failed one is put away. Refused while it runs.
+         */
+        post: operations["catalog_discardDraft"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8021,7 +8142,7 @@ export interface components {
             tasks: number;
         };
         /** @enum {string} */
-        RoleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
+        RoleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
         /**
          * @description The team the role belongs to.
          * @enum {string}
@@ -8071,6 +8192,11 @@ export interface components {
              * @example 0
              */
             siteCredits: number;
+            /**
+             * @description Of them, preparing products for a store: the Store manager's drafts.
+             * @example 0
+             */
+            catalogCredits: number;
         };
         /**
          * @description Why it failed, or why it is paused in the queue.
@@ -8829,6 +8955,16 @@ export interface components {
             outOfStock: number;
             /** @description Products added in the last 7 days. */
             addedLast7Days: number;
+        };
+        DraftNumbersDto: {
+            /** @description Runs in the last 30 days that made a draft. */
+            made: number;
+            /** @description Runs in the last 30 days that made none. */
+            failed: number;
+            /** @description Runs waiting or working now. */
+            running: number;
+            /** @description Drafts waiting for a person's answer now. */
+            waiting: number;
         };
         RegisterDto: {
             /**
@@ -10388,7 +10524,7 @@ export interface components {
          * @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone.
          * @enum {string}
          */
-        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "talk" | "draft_site";
+        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "talk" | "draft_site" | "draft_product";
         RoleTasksDto: {
             /**
              * @description Drafts waiting for a person to approve them or ask for changes.
@@ -12640,6 +12776,148 @@ export interface components {
         SaveSectionsDto: {
             /** @description All of the product's sections, in the order its page shows them. One left out is removed. */
             sections: components["schemas"]["SectionInputDto"][];
+        };
+        /**
+         * @description `queued` and `working`: the Store manager is on it. `done`: `proposal` holds the draft. `failed`: see `error`; a draft made by an earlier run is still there.
+         * @enum {string}
+         */
+        ProductDraftStatus: "queued" | "working" | "done" | "failed";
+        /**
+         * @description Why the last run failed, as a key; null otherwise.
+         * @enum {string}
+         */
+        ProductDraftError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "workspace_locked" | "nothing_usable" | "failed";
+        /**
+         * @description The one part the last run was asked for again; null: the whole draft.
+         * @enum {string}
+         */
+        ProductDraftGroup: "texts" | "details" | "variants" | "pictures";
+        /**
+         * @description `open`: there is a draft to approve or discard. `applied` or `discarded` once decided. Null: no draft was made yet.
+         * @enum {string}
+         */
+        ProductDraftDecision: "open" | "applied" | "discarded";
+        DraftCategoryDto: {
+            /**
+             * Format: uuid
+             * @description One of the store's categories; null when a new one is proposed.
+             */
+            id: string | null;
+            /** @description A category the store does not have yet: created when the draft is approved, unless it is left out. Null for an existing one. */
+            name: components["schemas"]["LocalTextDto"] | null;
+        };
+        DraftSpecDto: {
+            /**
+             * Format: uuid
+             * @description One of the store's specs; null for a proposed new one.
+             */
+            specId: string | null;
+            /** @description A proposed new spec's key in this draft, to leave it out when approving. Null for an existing one. */
+            key: string | null;
+            /** @description A proposed new spec's name. */
+            name: components["schemas"]["LocalTextDto"] | null;
+            /**
+             * @description A proposed new spec's kind.
+             * @enum {string|null}
+             */
+            type: "text" | "number" | null;
+            text: components["schemas"]["LocalTextDto"] | null;
+            number: number | null;
+            /** Format: uuid */
+            choiceId: string | null;
+        };
+        DraftOptionDto: {
+            name: components["schemas"]["LocalTextDto"];
+            values: components["schemas"]["LocalTextDto"][];
+        };
+        DraftPictureDto: {
+            /** Format: uuid */
+            fileId: string;
+            alt: components["schemas"]["LocalTextDto"];
+        };
+        ProductProposalDto: {
+            title: components["schemas"]["LocalTextDto"];
+            description: components["schemas"]["LocalTextDto"];
+            /** @description The address proposed for a new product. An existing product keeps its own. */
+            slug: string | null;
+            category: components["schemas"]["DraftCategoryDto"] | null;
+            specs: components["schemas"]["DraftSpecDto"][];
+            /** @description What a shopper chooses between. Empty for a product that has its options already. */
+            options: components["schemas"]["DraftOptionDto"][];
+            /** @description The price the person wrote, in minor units of the store's currency; null when they wrote none. Never worked out or guessed. */
+            price: number | null;
+            /** @description The stock number the person wrote; null when they wrote none. */
+            stock: number | null;
+            /** @description The pictures given, in the order proposed. */
+            pictures: components["schemas"]["DraftPictureDto"][];
+        };
+        /**
+         * @description What the product would still lack after approving: shown before the person decides.
+         * @enum {string}
+         */
+        ProductDraftMissing: "price" | "stock" | "picture" | "description";
+        ProductDraftDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The product it prepares; null for a new product until the draft is approved.
+             */
+            productId: string | null;
+            /** @description What the person said about the product. */
+            words: string;
+            /** @description `queued` and `working`: the Store manager is on it. `done`: `proposal` holds the draft. `failed`: see `error`; a draft made by an earlier run is still there. */
+            status: components["schemas"]["ProductDraftStatus"];
+            /** @description Why the last run failed, as a key; null otherwise. */
+            error: components["schemas"]["ProductDraftError"] | null;
+            /** @description The one part the last run was asked for again; null: the whole draft. */
+            group: components["schemas"]["ProductDraftGroup"] | null;
+            /** @description `open`: there is a draft to approve or discard. `applied` or `discarded` once decided. Null: no draft was made yet. */
+            decision: components["schemas"]["ProductDraftDecision"] | null;
+            /** @description The draft, while it waits for its answer. */
+            proposal: components["schemas"]["ProductProposalDto"] | null;
+            /** @description What the product would still lack after approving: shown before the person decides. */
+            missing: components["schemas"]["ProductDraftMissing"][];
+            /** @description The credits its runs took so far. */
+            credits: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        ProductDraftsDto: {
+            /** @description The drafts not decided yet, newest first: running, waiting for an answer, or failed. */
+            items: components["schemas"]["ProductDraftDto"][];
+        };
+        DraftAskDto: {
+            /**
+             * Format: uuid
+             * @description Prepare this product. Left out: a new product.
+             */
+            productId?: string;
+            /**
+             * @description What the person says about the product, in their own words: what it is, its sizes or colours, and its price and stock if they want them set. Needed for a new product unless pictures are given.
+             * @example Leather tote bag, two sizes, 250 EGP, 20 in stock
+             */
+            words: string;
+            /** @description Pictures of the product from the workspace's files, in the order given. */
+            fileIds?: string[];
+        };
+        AskDraftsDto: {
+            /** @description One entry per product: each is its own run and its own charge. */
+            items: components["schemas"]["DraftAskDto"][];
+        };
+        RedoDraftDto: {
+            /** @description The part to make again; the rest of the draft stays. */
+            group: components["schemas"]["ProductDraftGroup"];
+            /** @description What to change, in the person's words. */
+            note?: string;
+        };
+        ApproveDraftDto: {
+            /** @description Leave the proposed new category out: the product is approved without it. */
+            withoutNewCategory?: boolean;
+            /** @description Proposed new specs to leave out, by their `key`. */
+            withoutNewSpecs?: string[];
         };
         LivenessDto: {
             /**
@@ -18600,6 +18878,45 @@ export interface operations {
             };
         };
     };
+    catalog_draftNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DraftNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     auth_register: {
         parameters: {
             query?: never;
@@ -23891,7 +24208,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -23952,7 +24269,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -24028,7 +24345,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "store" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -29894,6 +30211,455 @@ export interface operations {
                 };
             };
             /** @description `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_listDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDraftsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_askDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskDraftsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDraftsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `items.<n>.words` (`required`: a new product needs words or pictures), `items.<n>.fileIds` (`not_a_picture`), `items.<n>.productId` (`unknown`, `repeated`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_draft_open`: a product named has a draft running or waiting for its answer. `product_archived`. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_getDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDraftDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_redoDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedoDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDraftDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no draft with this id waiting for an answer here (not made yet, running, or decided).
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_approveDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: the catalog refused a step, with its own details (for example the store has as many specs or categories as it takes). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no draft with this id waiting for an answer here.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`, `product_published` (the change would leave a product on the store without something it needs). `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_discardDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discarded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no undecided draft with this id here, or it is running.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
             409: {
                 headers: {
                     [name: string]: unknown;

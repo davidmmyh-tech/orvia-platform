@@ -2,8 +2,8 @@ import { CHAT_ROLE } from "@/modules/core/ai/ai.module";
 import { can, CHAT_LEAD, isRoleId, ROLE_ABILITIES, ROLE_IDS, ROLE_TEAMS, ROLES, rolesWith } from "./roles";
 
 describe("roles", () => {
-  it("are the six the team has, in the order they are shown", () => {
-    expect(ROLE_IDS).toEqual(["strategist", "copywriter", "social", "designer", "product", "web"]);
+  it("are the seven the team has, in the order they are shown", () => {
+    expect(ROLE_IDS).toEqual(["strategist", "copywriter", "social", "designer", "product", "store", "web"]);
     expect(Object.keys(ROLES)).toEqual([...ROLE_IDS]);
     expect(isRoleId("designer")).toBe(true);
     expect(isRoleId("analyst")).toBe(false);
@@ -20,7 +20,7 @@ describe("roles", () => {
       expect(role.instructions).toContain("the person reviews and approves it");
     }
     expect(new Set(ROLE_IDS.map((id) => ROLES[id].instructions)).size).toBe(ROLE_IDS.length);
-    expect(ROLE_IDS.map((id) => ROLES[id].output)).toEqual(["plan", "text", "text", "media", "media", "site"]);
+    expect(ROLE_IDS.map((id) => ROLES[id].output)).toEqual(["plan", "text", "text", "media", "media", "catalog", "site"]);
   });
 
   it("each declares its team and what it can do, from the abilities there are", () => {

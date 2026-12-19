@@ -116,6 +116,7 @@ export const ErrorCode = {
   product_archived: "product_archived",
   site_proposal_open: "site_proposal_open",
   site_fill_running: "site_fill_running",
+  product_draft_open: "product_draft_open",
   preview_unavailable: "preview_unavailable",
   publish_needs_plan: "publish_needs_plan",
   publishing_closed: "publishing_closed",

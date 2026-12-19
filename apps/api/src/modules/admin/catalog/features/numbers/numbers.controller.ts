@@ -3,7 +3,7 @@ import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthor
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { StaffOnly } from "@/modules/admin/auth/auth.module";
-import { CatalogNumbersDto, Catalogs } from "@/modules/core/commerce/commerce.module";
+import { CatalogNumbersDto, Catalogs, DraftNumbersDto, ProductDrafts } from "@/modules/core/commerce/commerce.module";
 
 /** The catalog across every store, for staff (docs/features/commerce/catalog.md). Counts only: no product is read here. Staff admins. */
 @ApiTags("catalog", "admin")
@@ -13,12 +13,22 @@ import { CatalogNumbersDto, Catalogs } from "@/modules/core/commerce/commerce.mo
 @StaffOnly("admin")
 @Controller("catalog")
 export class CatalogNumbersController {
-  constructor(private readonly catalogs: Catalogs) {}
+  constructor(
+    private readonly catalogs: Catalogs,
+    private readonly drafts: ProductDrafts,
+  ) {}
 
   @Get("numbers")
   @ApiOperation({ operationId: "catalog_numbers", summary: "Numbers across every store's catalog", description: "Stores with products, products and how many are on a store or archived, variants, and variants on a store with none left to sell." })
   @ApiDataResponse(CatalogNumbersDto)
   numbers(): Promise<CatalogNumbersDto> {
     return this.catalogs.numbers();
+  }
+
+  @Get("drafts/numbers")
+  @ApiOperation({ operationId: "catalog_draftNumbers", summary: "The Store manager's runs across every store", description: "Runs in the last 30 days that made a draft and that made none, runs going now, and drafts waiting for a person's answer." })
+  @ApiDataResponse(DraftNumbersDto)
+  draftNumbers(): Promise<DraftNumbersDto> {
+    return this.drafts.numbers();
   }
 }

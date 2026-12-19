@@ -28,7 +28,7 @@ describe("Team roles (integration)", () => {
   it("every workspace has every role, with or without a plan, and nobody can change that", async () => {
     const a = await setUp();
     // Each role says what it can do: the apps offer only that (team-roles.md, The registry).
-    const can: Record<string, string[]> = { strategist: ["lead_chat", "talk"], copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"], web: ["draft_site", "talk"] };
+    const can: Record<string, string[]> = { strategist: ["lead_chat", "talk"], copywriter: ["plan_tasks", "talk"], social: ["plan_tasks", "talk"], designer: ["plan_tasks", "talk"], product: ["direct_work", "talk"], store: ["draft_product", "talk"], web: ["draft_site", "talk"] };
     const everyone = { roles: Object.keys(can).map((id) => ({ id, team: "marketing", abilities: can[id], ...NO_TASKS })) };
     expect((await a.browser.get(a.team).expect(200)).body.data).toEqual(everyone);
     // Letting go and hiring back are gone.
@@ -42,7 +42,7 @@ describe("Team roles (integration)", () => {
     const a = await setUp();
     const member = await fx.member(a.accountId, [a.workspaceId]);
     const outsider = await fx.member(a.accountId, [a.workspaces[1]!.id], "member-2@example.test");
-    expect((await member.browser.get(a.team).expect(200)).body.data.roles).toHaveLength(6);
+    expect((await member.browser.get(a.team).expect(200)).body.data.roles).toHaveLength(7);
     await outsider.browser.get(a.team).expect(404);
     await (await newBrowser(t)).get(a.team).expect(401);
   });

@@ -6,6 +6,7 @@ import { SitesModule } from "@/modules/core/sites/sites.module";
 import { CatalogController } from "./features/catalog/catalog.controller";
 import { CategoriesController } from "./features/categories/categories.controller";
 import { DetailsController } from "./features/details/details.controller";
+import { DraftsController } from "./features/drafts/drafts.controller";
 import { ProductsController } from "./features/products/products.controller";
 import { SpecsController } from "./features/specs/specs.controller";
 import { VariantsController } from "./features/variants/variants.controller";
@@ -13,6 +14,6 @@ import { VariantsController } from "./features/variants/variants.controller";
 /** Dashboard routes for a store's catalog (docs/features/commerce/catalog.md). */
 @Module({
   imports: [CommerceModule, SitesModule, AccountsModule, CustomerAuthModule],
-  controllers: [CatalogController, CategoriesController, SpecsController, ProductsController, VariantsController, DetailsController],
+  controllers: [CatalogController, CategoriesController, SpecsController, ProductsController, VariantsController, DetailsController, DraftsController],
 })
 export class CustomerCatalogModule {}

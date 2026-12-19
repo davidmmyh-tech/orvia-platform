@@ -50,6 +50,7 @@ model Product {
   categories ProductCategory[]
   buyerFields ProductBuyerField[]
   sections   ProductSection[]
+  drafts     ProductDraft[]
 
   @@unique([storeId, slug])
   @@index([storeId, archivedAt, createdAt, id])
@@ -272,4 +273,45 @@ model ProductSection {
 
   @@index([productId, position])
   @@map("product_sections")
+}
+
+/// One piece of the Store manager's work (docs/features/commerce/store-manager.md): a product
+/// drafted from what a person said and the pictures they gave. Nothing in the catalog changes
+/// until the person approves it; the draft is kept here meanwhile.
+model ProductDraft {
+  id        String  @id @default(uuid()) @db.Uuid
+  storeId   String  @map("store_id") @db.Uuid
+  /// The product it prepares; null for a new one until it is approved.
+  productId String? @map("product_id") @db.Uuid
+  /// What the person said about the product, in their own words.
+  words     String
+  /// The pictures given, in the order given.
+  fileIds   String[] @map("file_ids") @db.Uuid
+  /// The one part asked for again, and what the person wants changed; null: the whole draft.
+  groupKey  String? @map("group_key")
+  note      String?
+  /// queued, working, done or failed.
+  status    String
+  /// Why the last run failed: a key. Null otherwise.
+  error     String?
+  /// The draft as it stands (ProductProposal). Cleared when it is decided.
+  proposal  Json?
+  /// `open` once there is a draft to decide on, then `applied` or `discarded`.
+  decision  String?
+  /// Every run's credits, added up.
+  credits   Int     @default(0)
+  /// Null once the person is deleted.
+  requestedById String? @map("requested_by_id") @db.Uuid
+  createdAt  DateTime  @map("created_at")
+  /// When the run now waiting or working was asked for.
+  queuedAt   DateTime  @map("queued_at")
+  finishedAt DateTime? @map("finished_at")
+  decidedAt  DateTime? @map("decided_at")
+
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product     Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+  requestedBy User?    @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+  @@map("product_drafts")
 }

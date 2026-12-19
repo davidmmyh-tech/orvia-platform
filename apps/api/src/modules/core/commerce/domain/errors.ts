@@ -16,5 +16,8 @@ export const productNotReady = (missing: readonly ProductMissing[]) =>
 /** A change that would leave a product on the store with something missing. */
 export const neededWhilePublished = (fields: readonly string[]) =>
   new AppException(ErrorCode.product_published, HttpStatus.CONFLICT, "A product on the store keeps what it needs: take it off the store first", fields.map((field) => ({ field, rule: "required_while_published" })));
+export const draftNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Draft not found");
+/** A product has one draft at a time: the one running or waiting for its answer is decided first. */
+export const draftOpen = () => new AppException(ErrorCode.product_draft_open, HttpStatus.CONFLICT, "The product has a draft running or waiting to be decided");
 /** An archived product is changed only by restoring it. */
 export const productArchived = () => new AppException(ErrorCode.product_archived, HttpStatus.CONFLICT, "The product is archived");

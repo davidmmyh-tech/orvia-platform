@@ -76,6 +76,7 @@ export class TeamTasks {
         talkCredits: credits.talk,
         taskCredits: credits.task,
         siteCredits: credits.site,
+        catalogCredits: credits.catalog,
       };
     });
   }

@@ -56,6 +56,7 @@ model User {
   storeSettingsUpdated StoreTemplateSettings[]
   storeSiteFills       StoreSiteFill[]
   productsCreated      Product[]
+  productDrafts        ProductDraft[]
   stockMovements       StockMovement[]
   exportsAsked   AccountExport[]
 

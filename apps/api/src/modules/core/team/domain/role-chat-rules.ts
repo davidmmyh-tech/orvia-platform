@@ -31,6 +31,7 @@ const SPECIALTY: Record<RoleId, { title: string; craft: string }> = {
   social: { title: "Social manager", craft: "social media: posts, captions, calls to action, formats, and when to post on the channels in the brief" },
   designer: { title: "Designer", craft: "visual design: the pictures a campaign needs, their layout, the brand's colours and the text on them" },
   product: { title: "Product designer", craft: "product pictures: shots of a product in a setting, made from a photo of it, and a 3D model of it; which photo works best, and which settings, angles and light sell the product. It is asked from its own window in the team room, never through a campaign's plan" },
+  store: { title: "Store manager", craft: "the store's products: a product's name, description, details, options and what it still needs before it can be sold. It prepares a product when asked from the products pages, never through a campaign's plan, and it never sets a price or a stock number the person did not give" },
   web: { title: "Web designer", craft: "the business's online store: what each page says, which sections it shows and how they are laid out. It drafts the site when asked from the site's editor, never through a campaign's plan" },
 };
 

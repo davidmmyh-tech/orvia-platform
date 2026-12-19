@@ -8745,6 +8745,63 @@
         ]
       }
     },
+    "/v1/admin/catalog/drafts/numbers": {
+      "get": {
+        "description": "Runs in the last 30 days that made a draft and that made none, runs going now, and drafts waiting for a person's answer.",
+        "operationId": "catalog_draftNumbers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DraftNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_staff_session": []
+          }
+        ],
+        "summary": "The Store manager's runs across every store",
+        "tags": [
+          "catalog",
+          "admin"
+        ]
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "description": "Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
@@ -16076,6 +16133,7 @@
                 "social",
                 "designer",
                 "product",
+                "store",
                 "web"
               ],
               "type": "string"
@@ -16186,6 +16244,7 @@
                 "social",
                 "designer",
                 "product",
+                "store",
                 "web"
               ],
               "type": "string"
@@ -16310,6 +16369,7 @@
                 "social",
                 "designer",
                 "product",
+                "store",
                 "web"
               ],
               "type": "string"
@@ -24775,6 +24835,606 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/catalog/drafts": {
+      "get": {
+        "description": "Running, waiting for an answer, or failed; newest first, of the last 30 days. Asked again while any is `queued` or `working`. A run nobody is working on after 10 minutes reads as `failed`.",
+        "operationId": "catalog_listDrafts",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductDraftsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "The Store manager's drafts not decided yet",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "description": "One run per entry, up to 5, each its own charge in credits (known once it has ended; nothing is estimated). An entry is a new product, from the person's words and pictures, or one of the store's products to prepare. The Store manager looks at the first 4 pictures. It drafts the name, description, category, specs, options and picture descriptions; a price or a stock number is taken only when the person wrote that very number. Nothing in the catalog changes until the draft is approved.",
+        "operationId": "catalog_askDrafts",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskDraftsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductDraftsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `items.<n>.words` (`required`: a new product needs words or pictures), `items.<n>.fileIds` (`not_a_picture`), `items.<n>.productId` (`unknown`, `repeated`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`product_draft_open`: a product named has a draft running or waiting for its answer. `product_archived`. `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Ask the Store manager to prepare products",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}": {
+      "get": {
+        "operationId": "catalog_getDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductDraftDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "One draft",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/redo": {
+      "post": {
+        "description": "Its own run and charge. Only that part of the draft changes; if the run fails the draft stays as it was. A number in `note` counts as one the person wrote.",
+        "operationId": "catalog_redoDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedoDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductDraftDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no draft with this id waiting for an answer here (not made yet, running, or decided).\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Make one part of a draft again",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/approve": {
+      "post": {
+        "description": "A new product is added as a draft product; one that exists gets the draft's texts, pictures, category and specs, and a price, a stock number and options only where it has none. A proposed new category or spec is created unless left out here. Nothing is published. If a step is refused the draft is open again, and what was applied stays on the product it now names.",
+        "operationId": "catalog_approveDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProductDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: the catalog refused a step, with its own details (for example the store has as many specs or categories as it takes).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no draft with this id waiting for an answer here.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`product_archived`, `product_published` (the change would leave a product on the store without something it needs). `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Approve a draft: the product is made, or changed",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/discard": {
+      "post": {
+        "description": "Nothing in the catalog changes. Also how a failed one is put away. Refused while it runs.",
+        "operationId": "catalog_discardDraft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no undecided draft with this id here, or it is running.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvia_customer_session": []
+          }
+        ],
+        "summary": "Discard a draft",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -32308,6 +32968,7 @@
           "social",
           "designer",
           "product",
+          "store",
           "web"
         ]
       },
@@ -32375,6 +33036,11 @@
             "type": "number",
             "description": "Of them, drafting a store's site: the Web designer's draft and the Designer's pictures for it.",
             "example": 0
+          },
+          "catalogCredits": {
+            "type": "number",
+            "description": "Of them, preparing products for a store: the Store manager's drafts.",
+            "example": 0
           }
         },
         "required": [
@@ -32387,7 +33053,8 @@
           "planCredits",
           "talkCredits",
           "taskCredits",
-          "siteCredits"
+          "siteCredits",
+          "catalogCredits"
         ]
       },
       "TaskError": {
@@ -34085,6 +34752,33 @@
           "variants",
           "outOfStock",
           "addedLast7Days"
+        ]
+      },
+      "DraftNumbersDto": {
+        "type": "object",
+        "properties": {
+          "made": {
+            "type": "number",
+            "description": "Runs in the last 30 days that made a draft."
+          },
+          "failed": {
+            "type": "number",
+            "description": "Runs in the last 30 days that made none."
+          },
+          "running": {
+            "type": "number",
+            "description": "Runs waiting or working now."
+          },
+          "waiting": {
+            "type": "number",
+            "description": "Drafts waiting for a person's answer now."
+          }
+        },
+        "required": [
+          "made",
+          "failed",
+          "running",
+          "waiting"
         ]
       },
       "RegisterDto": {
@@ -37804,7 +38498,8 @@
           "plan_tasks",
           "direct_work",
           "talk",
-          "draft_site"
+          "draft_site",
+          "draft_product"
         ],
         "description": "What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone."
       },
@@ -43104,6 +43799,440 @@
         "required": [
           "sections"
         ]
+      },
+      "ProductDraftStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "working",
+          "done",
+          "failed"
+        ],
+        "description": "`queued` and `working`: the Store manager is on it. `done`: `proposal` holds the draft. `failed`: see `error`; a draft made by an earlier run is still there."
+      },
+      "ProductDraftError": {
+        "type": "string",
+        "enum": [
+          "credits_exhausted",
+          "plan_required",
+          "ai_unavailable",
+          "workspace_locked",
+          "nothing_usable",
+          "failed"
+        ],
+        "description": "Why the last run failed, as a key; null otherwise."
+      },
+      "ProductDraftGroup": {
+        "type": "string",
+        "enum": [
+          "texts",
+          "details",
+          "variants",
+          "pictures"
+        ],
+        "description": "The one part the last run was asked for again; null: the whole draft."
+      },
+      "ProductDraftDecision": {
+        "type": "string",
+        "enum": [
+          "open",
+          "applied",
+          "discarded"
+        ],
+        "description": "`open`: there is a draft to approve or discard. `applied` or `discarded` once decided. Null: no draft was made yet."
+      },
+      "DraftCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "One of the store's categories; null when a new one is proposed."
+          },
+          "name": {
+            "nullable": true,
+            "description": "A category the store does not have yet: created when the draft is approved, unless it is left out. Null for an existing one.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DraftSpecDto": {
+        "type": "object",
+        "properties": {
+          "specId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "One of the store's specs; null for a proposed new one."
+          },
+          "key": {
+            "type": "string",
+            "nullable": true,
+            "description": "A proposed new spec's key in this draft, to leave it out when approving. Null for an existing one."
+          },
+          "name": {
+            "nullable": true,
+            "description": "A proposed new spec's name.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number"
+            ],
+            "nullable": true,
+            "description": "A proposed new spec's kind."
+          },
+          "text": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          },
+          "number": {
+            "type": "number",
+            "nullable": true
+          },
+          "choiceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "specId",
+          "key",
+          "name",
+          "type",
+          "text",
+          "number",
+          "choiceId"
+        ]
+      },
+      "DraftOptionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalTextDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ]
+      },
+      "DraftPictureDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alt": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          }
+        },
+        "required": [
+          "fileId",
+          "alt"
+        ]
+      },
+      "ProductProposalDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true,
+            "description": "The address proposed for a new product. An existing product keeps its own."
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DraftCategoryDto"
+              }
+            ]
+          },
+          "specs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftSpecDto"
+            }
+          },
+          "options": {
+            "description": "What a shopper chooses between. Empty for a product that has its options already.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftOptionDto"
+            }
+          },
+          "price": {
+            "type": "number",
+            "nullable": true,
+            "description": "The price the person wrote, in minor units of the store's currency; null when they wrote none. Never worked out or guessed."
+          },
+          "stock": {
+            "type": "number",
+            "nullable": true,
+            "description": "The stock number the person wrote; null when they wrote none."
+          },
+          "pictures": {
+            "description": "The pictures given, in the order proposed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftPictureDto"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "slug",
+          "category",
+          "specs",
+          "options",
+          "price",
+          "stock",
+          "pictures"
+        ]
+      },
+      "ProductDraftMissing": {
+        "type": "string",
+        "enum": [
+          "price",
+          "stock",
+          "picture",
+          "description"
+        ],
+        "description": "What the product would still lack after approving: shown before the person decides."
+      },
+      "ProductDraftDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The product it prepares; null for a new product until the draft is approved."
+          },
+          "words": {
+            "type": "string",
+            "description": "What the person said about the product."
+          },
+          "status": {
+            "description": "`queued` and `working`: the Store manager is on it. `done`: `proposal` holds the draft. `failed`: see `error`; a draft made by an earlier run is still there.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductDraftStatus"
+              }
+            ]
+          },
+          "error": {
+            "nullable": true,
+            "description": "Why the last run failed, as a key; null otherwise.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductDraftError"
+              }
+            ]
+          },
+          "group": {
+            "nullable": true,
+            "description": "The one part the last run was asked for again; null: the whole draft.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductDraftGroup"
+              }
+            ]
+          },
+          "decision": {
+            "nullable": true,
+            "description": "`open`: there is a draft to approve or discard. `applied` or `discarded` once decided. Null: no draft was made yet.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductDraftDecision"
+              }
+            ]
+          },
+          "proposal": {
+            "nullable": true,
+            "description": "The draft, while it waits for its answer.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductProposalDto"
+              }
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "description": "What the product would still lack after approving: shown before the person decides.",
+            "items": {
+              "$ref": "#/components/schemas/ProductDraftMissing"
+            }
+          },
+          "credits": {
+            "type": "number",
+            "description": "The credits its runs took so far."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "words",
+          "status",
+          "error",
+          "group",
+          "decision",
+          "proposal",
+          "missing",
+          "credits",
+          "createdAt",
+          "finishedAt"
+        ]
+      },
+      "ProductDraftsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The drafts not decided yet, newest first: running, waiting for an answer, or failed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDraftDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DraftAskDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Prepare this product. Left out: a new product."
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the person says about the product, in their own words: what it is, its sizes or colours, and its price and stock if they want them set. Needed for a new product unless pictures are given.",
+            "example": "Leather tote bag, two sizes, 250 EGP, 20 in stock"
+          },
+          "fileIds": {
+            "maxItems": 12,
+            "description": "Pictures of the product from the workspace's files, in the order given.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "AskDraftsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 5,
+            "description": "One entry per product: each is its own run and its own charge.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftAskDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "RedoDraftDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "description": "The part to make again; the rest of the draft stays.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductDraftGroup"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "What to change, in the person's words."
+          }
+        },
+        "required": [
+          "group"
+        ]
+      },
+      "ApproveDraftDto": {
+        "type": "object",
+        "properties": {
+          "withoutNewCategory": {
+            "type": "boolean",
+            "description": "Leave the proposed new category out: the product is approved without it."
+          },
+          "withoutNewSpecs": {
+            "maxItems": 5,
+            "description": "Proposed new specs to leave out, by their `key`.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "LivenessDto": {
         "type": "object",

@@ -43,6 +43,7 @@ model Store {
   products  Product[]
   categories Category[]
   specDefinitions SpecDefinition[]
+  productDrafts   ProductDraft[]
   reports   StoreReport[]
 
   @@map("stores")

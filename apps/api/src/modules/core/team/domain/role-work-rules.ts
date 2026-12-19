@@ -8,7 +8,7 @@ import { PLAN_ACTION } from "./plan-rules";
 import { TALK_ACTION } from "./role-chat-rules";
 
 /** In the order they are shown. */
-export const WORK_KINDS = ["chat", "plan", "talk", "task", "site"] as const;
+export const WORK_KINDS = ["chat", "plan", "talk", "task", "site", "catalog"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 /** The actions that are not a task's, by their kind. */
@@ -16,6 +16,7 @@ const NAMED = new Map<string, WorkKind>([...CHAT_ACTIONS.map((action): [string, 
 
 /** Null: not the team's work (for example preparing the brief). */
 export function workKindOf(action: string): WorkKind | null {
+  // `store.`: preparing a product for the store (commerce/store-manager.md), the Store manager's.
   // `site.`: drafting a store's site (sites/fill.md), the Web designer's draft and the Designer's pictures for it.
-  return NAMED.get(action) ?? (action.startsWith("team.") ? "task" : action.startsWith("site.") ? "site" : null);
+  return NAMED.get(action) ?? (action.startsWith("team.") ? "task" : action.startsWith("site.") ? "site" : action.startsWith("store.") ? "catalog" : null);
 }

@@ -18,4 +18,10 @@ export const CommerceEvent = {
   specDeleted: "spec.deleted",
   categorySaved: "category.saved",
   categoryDeleted: "category.deleted",
+  draftAsked: "product_draft.asked",
+  draftDone: "product_draft.done",
+  draftFailed: "product_draft.failed",
+  draftLost: "product_draft.lost",
+  draftApproved: "product_draft.approved",
+  draftDiscarded: "product_draft.discarded",
 } as const;
