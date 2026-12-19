@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, UseInterceptors } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { ErrorResponse } from "@/common/errors/error-response";
@@ -8,6 +8,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 import { ApproveDraftDto, AskDraftsDto, ProductDraftDto, ProductDrafts, ProductDraftsDto, ProductDto, RedoDraftDto } from "@/modules/core/commerce/commerce.module";
 import { Stores } from "@/modules/core/sites/sites.module";
 import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
+import { CatalogChangedInterceptor } from "../../shared/catalog-changed.interceptor";
 
 /**
  * The Store manager in the dashboard (docs/features/commerce/store-manager.md): anyone in the
@@ -17,6 +18,7 @@ import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
 @ApiTags("catalog")
 @ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
+@UseInterceptors(CatalogChangedInterceptor)
 @Controller("workspaces/:workspaceId/catalog/drafts")
 export class DraftsController {
   constructor(

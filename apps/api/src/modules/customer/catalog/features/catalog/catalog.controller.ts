@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Put } from "@nestjs/common";
+import { Body, Controller, Get, Put, UseInterceptors } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
@@ -7,6 +7,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 import { CatalogDto, Catalogs, SaveCatalogDto } from "@/modules/core/commerce/commerce.module";
 import { Stores } from "@/modules/core/sites/sites.module";
 import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
+import { CatalogChangedInterceptor } from "../../shared/catalog-changed.interceptor";
 
 /**
  * A store's catalog as a whole (docs/features/commerce/catalog.md): its currency, its low-stock
@@ -17,6 +18,7 @@ import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
 @ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiConflictResponse({ type: ErrorResponse, description: notSetUp })
+@UseInterceptors(CatalogChangedInterceptor)
 @Controller("workspaces/:workspaceId/catalog")
 export class CatalogController {
   constructor(

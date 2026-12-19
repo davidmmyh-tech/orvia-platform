@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, UseInterceptors } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
@@ -7,6 +7,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 import { AddVariantDto, ProductDto, ProductVariants, SaveOptionsDto, UpdateVariantDto } from "@/modules/core/commerce/commerce.module";
 import { Stores } from "@/modules/core/sites/sites.module";
 import { notSetUp, writeRefusals } from "../../shared/refusals";
+import { CatalogChangedInterceptor } from "../../shared/catalog-changed.interceptor";
 
 const notFound = "`not_found`: no such product, or no such variant on it, in this workspace's store.";
 const conflicts = `\`product_archived\`: restore it first. ${notSetUp}`;
@@ -21,6 +22,7 @@ const conflicts = `\`product_archived\`: restore it first. ${notSetUp}`;
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
 @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
+@UseInterceptors(CatalogChangedInterceptor)
 @Controller("workspaces/:workspaceId/catalog/products/:productId")
 export class VariantsController {
   constructor(

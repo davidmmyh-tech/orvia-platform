@@ -86,7 +86,7 @@ export class ProductDetails {
     const read = input.sections.map((section, at) => {
       const documents: Partial<Documents> = {};
       for (const language of CATALOG_LANGUAGES) {
-        const sent = section.content[language];
+        const sent = section.content?.[language];
         if (sent === undefined) continue;
         if (sent === null) documents[language] = null;
         else {

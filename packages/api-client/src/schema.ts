@@ -5317,6 +5317,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/storefront/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The request's store's catalog
+         * @description The sites app only. The currency, the categories that have a shown product, and the specs a list is narrowed by.
+         */
+        get: operations["storefront_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page of the store's products
+         * @description The sites app only. The whole store or one category, 24 a page, narrowed by price and by specs' choices, sorted. Only products that are published and not archived. Published store or not: the sites app decides who sees it. A product none of whose variants can be bought stays in the list, marked.
+         */
+        get: operations["storefront_listProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/catalog/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the store's products
+         * @description The sites app only, for a shopper: never kept, so limited per shopper and store (30 a minute). Titles in both languages and SKUs, by trigram, with no stemming; under 2 letters finds nothing. Narrowed and sorted like a list. Only products that are published and not archived. Published store or not: the sites app decides who sees it.
+         */
+        get: operations["storefront_searchProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/catalog/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the store's sitemap lists from its catalog
+         * @description The sites app only. Each shown product's key, slug and last change (the newest 5,000), and each category that has one.
+         */
+        get: operations["storefront_catalogAddresses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/catalog/products/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One product, by the key in its address
+         * @description The sites app only. The key is the 8 letters that end the product's address (the start of its id), so the address keeps working after a rename: the answer's `slug` is the one it has now, and the sites app sends an address with another on to it. Every variant with what it sells at and whether it can be bought; never a cost, a SKU or a stock number. Only products that are published and not archived. Published store or not: the sites app decides who sees it.
+         */
+        get: operations["storefront_product"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12771,7 +12871,8 @@ export interface components {
              */
             id?: string;
             title: components["schemas"]["SectionTitleInputDto"];
-            content: components["schemas"]["SectionContentInputDto"];
+            /** @description Left out: each language keeps what it had; a new section is then written in neither. */
+            content?: components["schemas"]["SectionContentInputDto"];
         };
         SaveSectionsDto: {
             /** @description All of the product's sections, in the order its page shows them. One left out is removed. */
@@ -13081,6 +13182,193 @@ export interface components {
              * @description When the store or its site's settings last changed: what its sitemap says of every page.
              */
             updatedAt: string;
+        };
+        StoreCategoryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Its part of its address: `/categories/{slug}`. */
+            slug: string;
+            name: components["schemas"]["LocalTextDto"];
+            /** @description How many of the store's shown products are in it. */
+            products: number;
+        };
+        StoreFilterChoiceDto: {
+            id: string;
+            label: components["schemas"]["LocalTextDto"];
+        };
+        StoreFilterDto: {
+            /**
+             * Format: uuid
+             * @description The spec's id: a list is narrowed with `spec={id}:{choice id}`.
+             */
+            id: string;
+            name: components["schemas"]["LocalTextDto"];
+            choices: components["schemas"]["StoreFilterChoiceDto"][];
+        };
+        StoreCatalogDto: {
+            /**
+             * @description The currency every price is in (ISO 4217). Null: no price can be shown yet.
+             * @example EGP
+             */
+            currency: string | null;
+            /** @description How many digits follow the point in this currency. */
+            minorUnits: number;
+            /** @description How many products the store shows. */
+            products: number;
+            /** @description The categories with at least one shown product, in the merchant's order. */
+            categories: components["schemas"]["StoreCategoryDto"][];
+            /** @description The specs shoppers narrow a list by: each a choice from a list. */
+            filters: components["schemas"]["StoreFilterDto"][];
+        };
+        StoreProductCardDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description What finds the product in its address: `/products/{slug}-{key}`.
+             * @example 0a1b2c3d
+             */
+            key: string;
+            slug: string;
+            title: components["schemas"]["LocalTextDto"];
+            /**
+             * Format: uuid
+             * @description Its first picture; one of `pictureFacts`.
+             */
+            coverFileId: string | null;
+            /** @description What the cover shows, for someone who cannot see it. */
+            coverAlt: components["schemas"]["LocalTextDto"];
+            /** @description The lowest price it sells at now. In the store's currency, whole minor units. */
+            price: number | null;
+            /** @description The price crossed out beside it, when that variant is on sale. */
+            compareAt: number | null;
+            /** @description Its variants sell at different prices: the page says "from". */
+            from: boolean;
+            /** @description At least one variant can be bought. False: shown as out of stock, never hidden. */
+            available: boolean;
+            featured: boolean;
+        };
+        StoreProductsDto: {
+            items: components["schemas"]["StoreProductCardDto"][];
+            /** @description How many products the list has in all. */
+            total: number;
+            page: number;
+            /** @description At least 1: an empty list has one page that says so. */
+            pages: number;
+            /** @description The size and the public copies of every picture this answer names, by file id. A file that is gone is not here, and is named nowhere in the answer. */
+            pictureFacts: {
+                [key: string]: components["schemas"]["StorePictureDto"];
+            };
+        };
+        StoreProductAddressDto: {
+            /** @example 0a1b2c3d */
+            key: string;
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        StoreCategoryAddressDto: {
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        StoreCatalogAddressesDto: {
+            /** @description The newest 5,000 shown products. */
+            products: components["schemas"]["StoreProductAddressDto"][];
+            /** @description The categories with at least one shown product. */
+            categories: components["schemas"]["StoreCategoryAddressDto"][];
+        };
+        StoreProductCategoryDto: {
+            slug: string;
+            name: components["schemas"]["LocalTextDto"];
+        };
+        StoreOptionValueDto: {
+            /** Format: uuid */
+            id: string;
+            label: components["schemas"]["LocalTextDto"];
+        };
+        StoreOptionDto: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["LocalTextDto"];
+            values: components["schemas"]["StoreOptionValueDto"][];
+        };
+        StoreVariantDto: {
+            /**
+             * Format: uuid
+             * @description The variant for good: what a cart line names.
+             */
+            id: string;
+            /** @description Its value for each of the product's options, in the options' order. Empty for a product with no options. */
+            valueIds: string[];
+            /** @description What it sells at now, in the store's currency, whole minor units. */
+            price: number;
+            /** @description Its price crossed out, when it is on sale. */
+            compareAt: number | null;
+            /** @description Can be bought now. The number left is never sent. */
+            available: boolean;
+            /**
+             * Format: uuid
+             * @description Its own picture among the product's.
+             */
+            pictureFileId: string | null;
+        };
+        StoreProductPictureDto: {
+            /** Format: uuid */
+            fileId: string;
+            alt: components["schemas"]["LocalTextDto"];
+        };
+        StoreProductSpecDto: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["LocalTextDto"];
+            /** @description A text, or a choice's label. Null for a number. */
+            text: components["schemas"]["LocalTextDto"] | null;
+            /** @description A number, for the page to write in its language. */
+            number: number | null;
+        };
+        StoreSectionContentDto: {
+            /** @description A formatted document as `readRichText` of `@orvistra/templates` reads it, or null where not written. */
+            en: {
+                [key: string]: unknown;
+            } | null;
+            ar: {
+                [key: string]: unknown;
+            } | null;
+        };
+        StoreProductSectionDto: {
+            /** Format: uuid */
+            id: string;
+            title: components["schemas"]["LocalTextDto"];
+            content: components["schemas"]["StoreSectionContentDto"];
+        };
+        StoreProductDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 0a1b2c3d */
+            key: string;
+            /** @description The slug it has now: an address with another is sent to this one. */
+            slug: string;
+            title: components["schemas"]["LocalTextDto"];
+            description: components["schemas"]["LocalTextDto"];
+            /** @description Its categories, in the merchant's order: the first is the way back the page shows. */
+            categories: components["schemas"]["StoreProductCategoryDto"][];
+            options: components["schemas"]["StoreOptionDto"][];
+            /** @description Every combination that exists, in the merchant's order; one for a product with no options. */
+            variants: components["schemas"]["StoreVariantDto"][];
+            /** @description In order: the first is the cover. */
+            pictures: components["schemas"]["StoreProductPictureDto"][];
+            /** @description What the product states, in the specs' order. */
+            specs: components["schemas"]["StoreProductSpecDto"][];
+            /** @description Its formatted sections, in order; one written in neither language is left out. */
+            sections: components["schemas"]["StoreProductSectionDto"][];
+            /** @description Other products from its categories, newest first. */
+            others: components["schemas"]["StoreProductCardDto"][];
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description The size and the public copies of every picture this answer names, by file id. A file that is gone is not here, and is named nowhere in the answer. */
+            pictureFacts: {
+                [key: string]: components["schemas"]["StorePictureDto"];
+            };
         };
     };
     responses: never;
@@ -31071,6 +31359,253 @@ export interface operations {
             };
             /** @description `storage_unavailable` */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_catalog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreCatalogDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_listProducts: {
+        parameters: {
+            query?: {
+                /** @description A category's slug. */
+                category?: string;
+                /** @description Left out: featured products first, then the newest. */
+                sort?: "newest" | "price_asc" | "price_desc";
+                /** @description Sells at this much or more, in minor units. */
+                priceMin?: number;
+                /** @description Sells at this much or less, in minor units. */
+                priceMax?: number;
+                /** @description `{spec id}:{choice id}`, repeated. A product must have one of the choices asked of each spec. A pair that names nothing narrows nothing. */
+                spec?: string[];
+                page?: number;
+            };
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreProductsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`sort`, `priceMin`, `priceMax`, `spec`, `page`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the store has no such category. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_searchProducts: {
+        parameters: {
+            query: {
+                /** @description A category's slug. */
+                category?: string;
+                /** @description Left out: featured products first, then the newest. */
+                sort?: "newest" | "price_asc" | "price_desc";
+                /** @description Sells at this much or more, in minor units. */
+                priceMin?: number;
+                /** @description Sells at this much or less, in minor units. */
+                priceMax?: number;
+                /** @description `{spec id}:{choice id}`, repeated. A product must have one of the choices asked of each spec. A pair that names nothing narrows nothing. */
+                spec?: string[];
+                page?: number;
+                /** @description What the shopper typed. Matched against titles in both languages and SKUs, by trigram: no stemming. Under 2 letters finds nothing. */
+                q: string;
+            };
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreProductsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`q`, and a list's own) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the store has no such category. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_catalogAddresses: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreCatalogAddressesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_product: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreProductDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the store shows no product with this key. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

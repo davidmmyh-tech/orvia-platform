@@ -1,4 +1,4 @@
-import { Body, Controller, Param, ParseUUIDPipe, Put } from "@nestjs/common";
+import { Body, Controller, Param, ParseUUIDPipe, Put, UseInterceptors } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
@@ -7,6 +7,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 import { ProductDetails, ProductDto, SaveBuyerFieldsDto, SaveSectionsDto, SaveSpecValuesDto } from "@/modules/core/commerce/commerce.module";
 import { Stores } from "@/modules/core/sites/sites.module";
 import { notSetUp, writeRefusals } from "../../shared/refusals";
+import { CatalogChangedInterceptor } from "../../shared/catalog-changed.interceptor";
 
 /**
  * What a product says beyond its variants, in the dashboard (docs/features/commerce/catalog.md):
@@ -19,6 +20,7 @@ import { notSetUp, writeRefusals } from "../../shared/refusals";
 @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such product in this workspace's store." })
 @ApiConflictResponse({ type: ErrorResponse, description: `\`product_archived\`: restore it first. ${notSetUp}` })
 @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })
+@UseInterceptors(CatalogChangedInterceptor)
 @Controller("workspaces/:workspaceId/catalog/products/:productId")
 export class DetailsController {
   constructor(

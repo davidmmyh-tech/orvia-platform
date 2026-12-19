@@ -16,6 +16,7 @@ import { StoreSites } from "./domain/store-sites";
 import { FILL_SITE_QUEUE } from "./domain/site-fill-rules";
 import { SYNC_PICTURES_QUEUE } from "./domain/public-picture-rules";
 import { StorePictureRequests } from "./domain/store-picture-requests";
+import { StorePictureSources } from "./domain/store-picture-sources";
 import { StorePictures } from "./domain/store-pictures";
 import { SiteFills } from "./domain/site-fills";
 
@@ -26,7 +27,10 @@ export { isSlug, RESERVED_SLUGS, SLUG_CHOICE_MAX, SLUG_CHOICE_MIN, SLUG_HOLD_DAY
 export { PUBLISH_REFUSALS, type PublishRefusal, STORE_STATES, type StoreState } from "./domain/store-state-rules";
 export { AccountWebsitesDto, GiveWebsiteDto, PreviewLinkDto, SaveStoreDto, SlugCheckDto, StoreDto, StoreLookupDto, StoreRefDto } from "./domain/sites.dto";
 export { StoreSites } from "./domain/store-sites";
-export { StoreFactsDto, StoreSiteDto } from "./domain/site.dto";
+export { StoreFactsDto, StorePictureDto, StoreSiteDto } from "./domain/site.dto";
+export { type PictureSource, StorePictureSources } from "./domain/store-picture-sources";
+export { StorePictureRequests } from "./domain/store-picture-requests";
+export { SitesCache } from "./domain/sites-cache";
 export { SaveStoreSiteDto, StoreSiteEditorDto } from "./domain/site-editor.dto";
 export { SiteFills } from "./domain/site-fills";
 export { StorePictures } from "./domain/store-pictures";
@@ -59,7 +63,7 @@ export { sitesRules } from "./retention";
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FILL_SITE_QUEUE }, { name: SYNC_PICTURES_QUEUE }), EntitlementsModule, FlagsModule, NotificationsModule, BriefModule, BrandModule, FilesModule, AiModule],
-  providers: [Stores, SitesCache, StoreBriefLink, StorePictureRequests, StorePictures, StoreModeration, StoreReports, StoreSites, SiteFills],
-  exports: [Stores, StoreModeration, StoreReports, StoreSites, SiteFills, StorePictures],
+  providers: [Stores, SitesCache, StoreBriefLink, StorePictureRequests, StorePictureSources, StorePictures, StoreModeration, StoreReports, StoreSites, SiteFills],
+  exports: [Stores, StoreModeration, StoreReports, StoreSites, SiteFills, StorePictures, StorePictureSources, StorePictureRequests, SitesCache],
 })
 export class SitesModule {}

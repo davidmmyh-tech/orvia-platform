@@ -15,7 +15,9 @@ import { colorsByRole, settingsOf, templateOf } from "./site-rules";
 import { SitesEvent } from "./sites.events";
 import { type StoreLanguage, STORE_LANGUAGES } from "./sites.dto";
 import type { StoreScope } from "./store-scope";
-import { planSync, wantedPictures } from "./public-picture-rules";
+import { planSync, RECIPE, wantedPictures } from "./public-picture-rules";
+import { StorePictureSources } from "./store-picture-sources";
+import type { StorePictureDto } from "./site.dto";
 import { StorePictureRequests } from "./store-picture-requests";
 
 const storeSelect = { id: true, workspaceId: true, slug: true, country: true, languages: true, defaultLanguage: true, templateKey: true, siteContent: true, updatedAt: true } as const;
@@ -48,6 +50,7 @@ export class StoreSites {
     private readonly files: Files,
     private readonly cache: SitesCache,
     private readonly pictureRequests: StorePictureRequests,
+    private readonly sources: StorePictureSources,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -65,7 +68,8 @@ export class StoreSites {
     const site = await this.build(store);
     const rows = await this.prisma.storePublicPicture.findMany({ where: { storeId: store.id }, select: { fileId: true, version: true, names: true } });
     const plan = planSync(wantedPictures(this.shown(store, site)), rows);
-    if (plan.make.length + plan.remove.length > 0) void this.pictureRequests.sync(store.id);
+    // Only what is missing is asked for here: rows this page does not name may be another source's (the catalog's), and every change that takes a picture off a page asks for a sync itself.
+    if (plan.make.length > 0) void this.pictureRequests.sync(store.id);
     // Only copies of the version wanted now: a logo on yesterday's background is not offered.
     const stale = new Set(plan.make.map((picture) => picture.fileId));
     const pictures = { ...site.pictures };
@@ -77,7 +81,25 @@ export class StoreSites {
   async shownPictures(storeId: string): Promise<ReturnType<StoreSites["shown"]>> {
     const store = await this.prisma.store.findUnique({ where: { id: storeId }, select: { ...storeSelect, publishedAt: true, suspendedAt: true } });
     if (!store?.slug) return { public: false, shown: [], mainLogo: null, background: NEUTRAL.background };
-    return this.shown(store, await this.build(store));
+    const own = this.shown(store, await this.build(store));
+    // What other modules show on this store's pages (the catalog's product pictures) gets copies too.
+    return own.public ? { ...own, shown: [...own.shown, ...(await this.sources.shown(storeId))] } : own;
+  }
+
+  /**
+   * The size and the public copies of pictures another module shows on the request's store (a
+   * product's): the same answer the site gives for its own. A file that is no ready picture of the
+   * workspace is left out. A public store's picture with no copies yet is asked for.
+   */
+  async pictureFacts(scope: StoreScope, fileIds: readonly string[]): Promise<Record<string, StorePictureDto>> {
+    const ids = [...new Set(fileIds)];
+    if (ids.length === 0) return {};
+    const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { id: true, workspaceId: true, publishedAt: true, suspendedAt: true } });
+    if (!store) return {};
+    const [sizes, rows] = await Promise.all([this.files.pictureSizes(store.workspaceId, ids), this.prisma.storePublicPicture.findMany({ where: { storeId: store.id, fileId: { in: ids }, version: RECIPE }, select: { fileId: true, version: true, names: true } })]);
+    const copies = new Map(rows.map((row) => [row.fileId, { version: row.version, names: row.names }]));
+    if (store.publishedAt && !store.suspendedAt && [...sizes.keys()].some((id) => !copies.has(id))) void this.pictureRequests.sync(store.id);
+    return Object.fromEntries([...sizes].map(([id, size]) => [id, { ...size, ...(copies.has(id) ? { copies: copies.get(id)! } : {}) }]));
   }
 
   private shown(store: { publishedAt: Date | null; suspendedAt: Date | null; templateKey: string }, site: StoreSiteDto): { public: boolean; shown: string[]; mainLogo: string | null; background: string } {
@@ -168,13 +190,14 @@ export class StoreSites {
 
   /**
    * One picture of the request's store, or null. Only a picture the store's pages show (its logos
-   * and what its settings name): a workspace's other files are never reached from a store.
+   * and what its settings name, and what another module shows on its pages, such as a product's
+   * pictures): a workspace's other files are never reached from a store.
    */
   async picture(scope: StoreScope, fileId: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
     const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { workspaceId: true } });
     if (!store) return null;
     const { pictures } = await this.site(scope);
-    if (!Object.hasOwn(pictures, fileId)) return null;
+    if (!Object.hasOwn(pictures, fileId) && !(await this.sources.shows(scope.storeId, fileId))) return null;
     return this.files.pictureBytes(store.workspaceId, fileId);
   }
 }

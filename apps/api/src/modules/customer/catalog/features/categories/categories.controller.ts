@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, UseInterceptors } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataListResponse, ApiDataResponse } from "@/common/responses/api-data-response";
@@ -7,6 +7,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 import { Categories, CategoryDto, OrderCategoriesDto, SaveCategoryDto } from "@/modules/core/commerce/commerce.module";
 import { Stores } from "@/modules/core/sites/sites.module";
 import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
+import { CatalogChangedInterceptor } from "../../shared/catalog-changed.interceptor";
 
 const badCategory = "`validation_failed`: details name `name` (`required`: in at least one language; `too_many`: the store has 100) or `slug` (`invalid`, `taken`).";
 
@@ -15,6 +16,7 @@ const badCategory = "`validation_failed`: details name `name` (`required`: in at
 @ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiConflictResponse({ type: ErrorResponse, description: notSetUp })
+@UseInterceptors(CatalogChangedInterceptor)
 @Controller("workspaces/:workspaceId/catalog/categories")
 export class CategoriesController {
   constructor(

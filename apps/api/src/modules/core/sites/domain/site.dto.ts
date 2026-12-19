@@ -79,7 +79,7 @@ class StorePictureCopiesDto {
   names!: string[];
 }
 
-class StorePictureDto {
+export class StorePictureDto {
   @ApiProperty({ type: Number, nullable: true })
   width!: number | null;
 

@@ -18,6 +18,7 @@ export const CommerceEvent = {
   specDeleted: "spec.deleted",
   categorySaved: "category.saved",
   categoryDeleted: "category.deleted",
+  storePagesNotCleared: "catalog.store_pages_not_cleared",
   draftAsked: "product_draft.asked",
   draftDone: "product_draft.done",
   draftFailed: "product_draft.failed",

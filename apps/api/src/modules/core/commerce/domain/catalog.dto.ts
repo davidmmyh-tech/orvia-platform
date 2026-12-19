@@ -720,10 +720,11 @@ export class SectionInputDto {
   @Type(() => SectionTitleInputDto)
   title!: SectionTitleInputDto;
 
-  @ApiProperty({ type: SectionContentInputDto })
+  @ApiPropertyOptional({ type: SectionContentInputDto, description: "Left out: each language keeps what it had; a new section is then written in neither." })
+  @IsOptional()
   @ValidateNested()
   @Type(() => SectionContentInputDto)
-  content!: SectionContentInputDto;
+  content?: SectionContentInputDto;
 }
 
 export class SaveSectionsDto {

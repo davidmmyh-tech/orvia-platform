@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
 import { FilesModule } from "@/modules/core/files/files.module";
+import { SitesModule } from "@/modules/core/sites/sites.module";
 import { Catalogs } from "./domain/catalogs";
 import { Categories } from "./domain/categories";
 import { ProductDetails } from "./domain/product-details";
@@ -11,6 +12,7 @@ import { ProductDrafts } from "./domain/product-drafts";
 import { ProductVariants } from "./domain/product-variants";
 import { Products } from "./domain/products";
 import { Specs } from "./domain/specs";
+import { StoreCatalog } from "./domain/store-catalog";
 
 /** Public surface for other modules (they import only this file). */
 export { Catalogs } from "./domain/catalogs";
@@ -43,6 +45,9 @@ export {
   UpdateProductDto,
   UpdateVariantDto,
 } from "./domain/catalog.dto";
+export { StoreCatalog } from "./domain/store-catalog";
+export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductDto, StoreProductsDto } from "./domain/store-catalog.dto";
+export { searchWords, SEARCHES_PER_MINUTE } from "./domain/store-catalog-rules";
 export { commerceRules } from "./retention";
 
 /**
@@ -50,8 +55,8 @@ export { commerceRules } from "./retention";
  * stock and categories. No controllers: the dashboard's routes are in `modules/customer/catalog`.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts],
-  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts],
+  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog],
+  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog],
 })
 export class CommerceModule {}
