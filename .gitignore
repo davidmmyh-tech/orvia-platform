@@ -48,4 +48,4 @@ npm-debug.log*
 pnpm-debug.log*
 
 #Local development
-plans/
+/plans/
