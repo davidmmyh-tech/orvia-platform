@@ -46,14 +46,16 @@ expect https://preview.stores.example/t/not-a-real-token "service: http://sites-
 expect https://test-store-1.stores.example/api/revalidate "path: ^/api/revalidate  $refused"
 expect https://test-store-1.stores-test.example/ "service: http://sites-staging:3000"
 expect https://test-store-1.stores-test.example/api/revalidate "path: ^/api/revalidate  $refused"
+# A deploy's SSH goes to the server itself, not to a container.
+expect https://ssh.example.com/ "service: ssh://host.docker.internal:22"
 # The bare stores domain and a hostname nobody listed lead nowhere.
-expect https://stores.example/ "Matched rule #12  $refused"
-expect https://other.example.org/ "Matched rule #12  $refused"
+expect https://stores.example/ "Matched rule #13  $refused"
+expect https://other.example.org/ "Matched rule #13  $refused"
 
 # With no stores domain yet, there is no stores route at all.
 TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVIA_DOMAIN=example.com sh "$here/render.sh" > "$out/config.yml"
 ingress validate | grep -qx "OK" || { echo "Not valid without a stores domain"; failed=1; }
-expect https://test-store-1.stores.example/ "Matched rule #8  $refused"
+expect https://test-store-1.stores.example/ "Matched rule #9  $refused"
 
 # A value that is not a domain is refused before it reaches the file.
 if TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVIA_DOMAIN='example.com" x' sh "$here/render.sh" > /dev/null 2>&1; then

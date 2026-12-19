@@ -2,7 +2,7 @@
 
 Run these steps once. Step 0 scaffolds the apps; steps 1 to 8 prepare tests and logging, before the first test is written. Day-to-day rules and commands are in the skills (`.claude/skills/`). How the system is shaped to grow (layers, stores, telemetry) is in [architecture.md](architecture.md), which wins where the two differ.
 
-**Status (2026-12-10):** done, except what waits on a decision in section 9: the per-worker test database (step 6), and everything that needs CI (scanning in 0.8, the spec check in 6c, building images in 0.10). The server steps in `deploy/README.md` are done on the server itself.
+**Status (2026-12-10):** done, except what waits on a decision in section 9: the per-worker test database (step 6), and CI's scanning (0.8). CI itself is GitHub Actions (decided 2026-12-19, `deploy/README.md`). The server steps in `deploy/README.md` are done on the server itself.
 
 ## 0. Architecture scaffold
 
@@ -144,7 +144,7 @@ What to set up now:
 6. **Staging data.** Fake data from a seed script (`pnpm --filter @orvia/api db:seed`), built from the `@orvia/testing` factories. Never copy production data into staging.
 7. **Builds.** Every app builds once per commit. The same artifact goes to staging, then to production.
 
-Not decided (see section 9): the CI provider.
+CI is GitHub Actions, and the registry is GitHub's (decided 2026-12-19).
 
 ### 0.10 Hosting
 
@@ -180,7 +180,7 @@ Server rules:
 6. **Backups.** Nightly `pg_dump` from a cron container, encrypted, uploaded to Cloudflare R2 (off the server), kept 30 days. Hostinger snapshots weekly on top. Restore one backup into staging every month to prove it works.
 7. **Staging.** A second Compose project on the same VPS (`deploy/compose.staging.yml`) with its own database, Redis and secrets, and lower memory limits. Move it to its own server if it competes with production.
 8. **Resource limits.** Every container has a memory limit, so one service cannot take down the others. Watch memory first: Postgres, Redis, API, worker and staging share one machine.
-9. **Deploy.** CI builds the API, landing and sites images once per commit and pushes them to a registry. Deploy means: SSH into the VPS, pull the images, run migrations (`prisma migrate deploy`), restart `api`, `worker`, `landing` and `sites`. Keep the previous image tag so a rollback is one command.
+9. **Deploy.** CI builds the API, landing and sites images once per commit and pushes them to a registry. A deploy is CI reaching the VPS by SSH through the tunnel and running one command there: pull the images, run migrations (`prisma migrate deploy`), restart `api`, `worker`, `landing` and `sites` (`deploy/README.md`). A rollback is the same with an older commit.
 
 Files to add with the scaffold: `deploy/compose.prod.yml`, `deploy/compose.staging.yml`, `deploy/tunnel/`, `deploy/backup/`, `deploy/README.md` (the server checklist above, as steps).
 
@@ -409,12 +409,11 @@ export class ApprovalsService {
 Not decided. Ask before setting up any of these, because each one changes the setup above.
 
 - **Custom domain** (step 0.10): the domain name itself.
-- **CI provider and image registry** (steps 0.9, 0.10): for example GitHub Actions with GHCR. Depends on where the repo is hosted.
 - **When to leave the single VPS** (step 0.10): for example, a separate server for staging or managed Postgres once there are paying customers.
 - **CMS preview** (step 0.5): a preview build of the landing that reads drafts, or a preview inside the admin.
 - **Uptime tool and alert channel** (step 0.6): which tool, which channel (email, Slack), and the 5xx threshold.
 - **Integration database** (step 6): Postgres in Docker or testcontainers, or a shared test server.
-- **CI:** where tests run, and whether they block merges. No CI exists yet. When it does, shard Playwright (`--shard=1/4`) and use Turborepo remote caching once the suite is slow.
+- **CI:** whether a failed check blocks a merge, and its scanning (step 0.8). Shard Playwright (`--shard=1/4`) and use Turborepo remote caching once the suite is slow.
 - **Postman contract tests in CI:** whether a collection built from `apps/api/openapi.json` runs on each PR (see the `postman:ci-integration` skill).
 - **Spec linting and breaking-change checks in CI:** a linter (Spectral, or Postman's lint) and an OpenAPI diff against `main`.
 - **Feature flags:** a database table managed from the admin, or a flag service. Needed before the first feature ships.

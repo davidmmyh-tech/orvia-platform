@@ -34,19 +34,62 @@ A preview link holds its token in its address. The tunnel logs request addresses
 
 ## Deploy the API, the landing and the stores
 
-CI builds the three images once per commit (`docker build -f apps/api/Dockerfile .`, `-f apps/landing/Dockerfile` and `-f apps/sites/Dockerfile`) and pushes them with the commit SHA as the tag. A landing copy change needs no deploy: publishing it in the CMS is enough. On the server, from a checkout of `deploy/`:
+GitHub Actions does it (decided 2026-12-19; `.github/workflows/`). On every pull request and every push to `main`, `ci.yml` runs the checks: lint, types, unit, integration and e2e tests, the committed API spec against the code, and the tunnel's routes. On `main` it also pushes the three images to the registry under the commit SHA, and when every check passed it deploys that commit to production (`deploy.yml`). Only what changed is built and restarted: an image is built when the paths its Dockerfile copies changed, and otherwise the image the app already had gets the new commit's tag; the server names each service by its image's content, so a service whose image and settings are as they were keeps running through the deploy. A new base image alone rebuilds nothing: change the Dockerfile to take one. A landing copy change needs no deploy: publishing it in the CMS is enough. Dashboard and admin are built by Cloudflare Pages (step 10), not here.
+
+A deploy is one command on the server, `orvia-deploy <sha>` (`deploy/deploy.sh`): it takes that commit's `deploy/` folder, pulls the three images and runs `docker compose -f compose.prod.yml up`. `up` runs `migrate` (`prisma migrate deploy`) first; `api` and `worker` start only if it succeeds, and the deploy fails unless every service comes up healthy. Nothing rolls back by itself.
+
+**Rollback:** in GitHub, Actions → Deploy → Run workflow, with the SHA of an older commit CI built on `main`. Migrations must stay backward compatible for one release, so the previous image still works.
+
+**Before launch:** production follows every push to `main` only while there are no real users. To deploy by hand only, remove the `deploy` job from `ci.yml`; the Deploy workflow stays as the button.
+
+**Staging** is not deployed by CI yet (production only, owner 2026-12-19). By hand, from `/opt/orvia/release` on the server, with the variables of `/etc/orvia/deploy.env` and the three `*_IMAGE` names exported: `docker compose -f compose.staging.yml up -d --wait`. The tunnel lives in `compose.prod.yml` and serves staging too.
+
+### Deploys from GitHub: one-time setup
+
+GitHub reaches the server by SSH through the tunnel (`ssh.<domain>`, in `tunnel/render.sh`), never through an open port. Three locks: Cloudflare Access lets only one service token reach the hostname, the SSH key behind it may run `orvia-deploy` and nothing else, and that script takes a commit SHA and nothing else. The server keeps no GitHub credential: each deploy brings a token that reads the images and ends with the job.
+
+On the server:
+
+1. **The script and its settings.** Copy `deploy/deploy.sh` to the server and install it: `install -o root -g root -m 755 deploy.sh /usr/local/sbin/orvia-deploy`. Fill `/etc/orvia/deploy.env` from `deploy/env/deploy.env.example`. The installed script is not replaced by a deploy: after changing `deploy.sh`, install it again.
+2. **The deploy user.** `adduser --disabled-password --gecos "" deploy`. It is in no group and may run one command as root, in `/etc/sudoers.d/orvia-deploy` (edit with `visudo -f`):
+
+   ```
+   deploy ALL=(root) NOPASSWD: /usr/local/sbin/orvia-deploy
+   ```
+
+3. **Its key.** On your own machine: `ssh-keygen -t ed25519 -N "" -C github-deploy -f orvia-deploy-key`. Put the public half in `/home/deploy/.ssh/authorized_keys` (folder 700, file 600, owner `deploy`) as one line, with the command it is limited to in front:
+
+   ```
+   restrict,command="sudo /usr/local/sbin/orvia-deploy \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA... github-deploy
+   ```
+
+4. **Firewall.** The tunnel's container reaches the server's SSH from Docker's own networks. Allow those and nothing wider: `ufw allow from 172.16.0.0/12 to any port 22 proto tcp`. Add the same range to fail2ban's `ignoreip`, or one bad attempt through the tunnel bans every deploy.
+
+In Cloudflare (Zero Trust), **before** the DNS record exists:
+
+5. **The service token.** Access → Service credentials → Service Tokens → create one. Keep its Client ID and Client Secret: the secret is shown once.
+6. **The application.** Access → Applications → Add → Self-hosted, for `ssh.<domain>`, with one policy: action **Service Auth**, include that service token. No other policy, so no person and no other token gets through.
+7. **DNS.** `cloudflared tunnel route dns orvia ssh.<domain>`.
+
+In GitHub (the repository's Settings → Secrets and variables → Actions → secrets):
+
+| Secret | Value |
+| --- | --- |
+| `DEPLOY_SSH_HOST` | `ssh.<domain>` |
+| `DEPLOY_SSH_KEY` | The private half of the key from step 3 (the whole file). Delete your copy afterwards |
+| `DEPLOY_SSH_HOST_KEY` | The server's own key, so the deploy talks to no other machine: the output of `cat /etc/ssh/ssh_host_ed25519_key.pub` on the server |
+| `DEPLOY_ACCESS_CLIENT_ID` | The service token's Client ID |
+| `DEPLOY_ACCESS_CLIENT_SECRET` | The service token's Client Secret |
+
+**The first deploy is by hand**, since the SSH route exists only once the tunnel runs. Push to `main` and let CI build the images (its deploy job fails this once). On the server, with a GitHub personal token that can read packages (delete it afterwards) and the repository's `deploy/` folder copied beside you:
 
 ```bash
-export ORVIA_DOMAIN=<domain> TUNNEL_ID=<the tunnel's UUID> STAGING_STORES_DOMAIN=<the test domain>
-export API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> SITES_IMAGE=<registry>/orvia-sites:<sha>
-docker compose -f compose.staging.yml up -d --wait
-# check staging, then:
-docker compose -f compose.prod.yml up -d --wait
+{ echo <token>; tar -czf - deploy; } | sudo orvia-deploy <the commit's full sha>
 ```
 
-`up` runs `migrate` (`prisma migrate deploy`) first; `api` and `worker` start only if it succeeds. The tunnel lives in `compose.prod.yml` and serves staging too, so the very first time production comes up before staging can be reached.
+Then start the Deploy workflow for the same commit: it should answer that production runs it.
 
-**Rollback:** run the same command with the previous SHA. Migrations must stay backward compatible for one release, so the previous image still works.
+**When a deploy fails:** the job's log shows what `up` printed and each service's state; the same is in `/var/log/orvia-deploy.log` on the server. A service's own log never leaves the server: `docker compose -f compose.prod.yml logs <service>` in `/opt/orvia/release`. A deploy may replace the tunnel it came through (a new tunnel version, a changed route); it then finishes on its own and the job connects again to read how it ended.
 
 ## Monthly restore drill
 

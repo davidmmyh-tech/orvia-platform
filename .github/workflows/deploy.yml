@@ -1,0 +1,97 @@
+# Puts one commit on production (deploy/README.md, Deploys from GitHub). CI calls it for every push
+# to main that passed; started by hand it is the rollback: give an older commit that CI built.
+# It reaches the server by SSH through the tunnel, as a key that may run one command there.
+name: Deploy
+run-name: Deploy ${{ inputs.sha || github.sha }} to production
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to deploy
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "The commit to deploy: one CI built on main. Empty: the newest on the chosen branch"
+        type: string
+        required: false
+
+jobs:
+  production:
+    name: Production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    # One at a time, and never cut short: a deploy that started finishes.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+
+      - name: Connect to the server
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_HOST_KEY: ${{ secrets.DEPLOY_SSH_HOST_KEY }}
+          DEPLOY_ACCESS_CLIENT_ID: ${{ secrets.DEPLOY_ACCESS_CLIENT_ID }}
+          DEPLOY_ACCESS_CLIENT_SECRET: ${{ secrets.DEPLOY_ACCESS_CLIENT_SECRET }}
+        shell: bash
+        run: |
+          for name in DEPLOY_SSH_HOST DEPLOY_SSH_KEY DEPLOY_SSH_HOST_KEY DEPLOY_ACCESS_CLIENT_ID DEPLOY_ACCESS_CLIENT_SECRET; do
+            [ -n "${!name}" ] || { echo "::error::The secret $name is not set (deploy/README.md, Deploys from GitHub)"; exit 1; }
+          done
+          # The tunnel program at the version the server runs: compose.prod.yml is the one place it is named.
+          tunnel_image="$(grep -o 'cloudflare/cloudflared:[0-9.]*' deploy/compose.prod.yml | head -n 1)"
+          docker pull --quiet "$tunnel_image"
+
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy)
+          # Only the server's own key is accepted, under one fixed name.
+          printf 'orvia-server %s\n' "$DEPLOY_SSH_HOST_KEY" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host orvia-server
+            HostName $DEPLOY_SSH_HOST
+            HostKeyAlias orvia-server
+            User deploy
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ServerAliveInterval 15
+            ProxyCommand docker run --rm -i -e TUNNEL_SERVICE_TOKEN_ID -e TUNNEL_SERVICE_TOKEN_SECRET $tunnel_image access ssh --hostname %h
+          EOF
+
+      - name: Deploy
+        env:
+          # Cloudflare Access lets this pair through to the SSH hostname, and nobody without it.
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.DEPLOY_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.DEPLOY_ACCESS_CLIENT_SECRET }}
+          # Reads this repository's images for as long as this job runs; the server keeps no token.
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          sha="$(git rev-parse HEAD)"
+          # What deploy/deploy.sh reads: the token on one line, then this commit's deploy/ folder.
+          send() { printf '%s\n' "$REGISTRY_TOKEN"; git archive --format=tar.gz "$sha" deploy; }
+
+          # The server's script may replace the tunnel this connection comes through. The deploy
+          # goes on there without us, and asking again for the same commit waits for it and
+          # answers how it ended. 255 is SSH's own "no connection", never the script's answer.
+          for attempt in 1 2 3 4; do
+            status=0
+            # shellcheck disable=SC2029 # the sha is meant to be read here: it is all the server is told
+            send | ssh orvia-server "$sha" || status=$?
+            [ "$status" -eq 255 ] || exit "$status"
+            echo "No connection to the server (attempt $attempt). Trying again in 30 seconds."
+            sleep 30
+          done
+          echo "::error::The server could not be reached. Production may be on either commit: check it on the server."
+          exit 1

@@ -1,0 +1,173 @@
+# Every pull request and every push to main: the checks, each as people run it locally. On main each
+# of the three images is built as well, if what it is built from changed, and when everything passed
+# the commit goes to production (deploy.yml), where only a service whose image changed restarts.
+# Dashboard and admin are not here: Cloudflare Pages builds them from the repository.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to a pull request replaces its run. On main a run is never cut short (it may be
+# deploying): the next one waits, and of several waiting only the newest is kept.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # No colour codes or redrawn lines in the logs.
+  TURBO_UI: "false"
+  FORCE_COLOR: "0"
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, API spec, tunnel routes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: The committed API spec and client match the code
+        run: |
+          pnpm api:generate
+          git diff --exit-code -- apps/api/openapi.json packages/api-client/src/schema.ts \
+            || { echo "::error::Run pnpm api:generate and commit apps/api/openapi.json and packages/api-client/src/schema.ts"; exit 1; }
+      - run: pnpm deploy:check
+
+  integration:
+    name: API integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services: &stores
+      # The same two services as compose.yml, on the addresses the tests expect.
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: orvia, POSTGRES_PASSWORD: orvia, POSTGRES_DB: orvia }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orvia -d orvia" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:int
+
+  e2e:
+    name: E2E (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [admin, dashboard, sites]
+    services: *stores
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # The API each suite starts runs these two packages from their dist/.
+      - run: pnpm --filter @orvia/content --filter @orvia/templates build
+      - run: pnpm --filter @orvia/${{ matrix.app }} exec playwright install --with-deps chromium
+      - run: pnpm --filter @orvia/${{ matrix.app }} test:e2e
+      - name: Keep the report and traces of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.app }}
+          path: |
+            apps/${{ matrix.app }}/playwright-report
+            apps/${{ matrix.app }}/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Built while the checks run, so a deploy does not wait for them twice. An image of a commit
+  # whose checks fail is pushed and never deployed.
+  #
+  # An image is built only when its source changed. Its source is every path its Dockerfile copies
+  # from the repository, the Dockerfile and .dockerignore; git's own ids of those say whether any
+  # changed. Each built image is also tagged src-<that id>. A commit that leaves an app's source as
+  # it was gives the existing image the commit's tag instead of building: the very same image, so
+  # the server sees nothing new for that app and leaves it running (deploy/deploy.sh).
+  images:
+    name: Image (${{ matrix.app }})
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        app: [api, landing, sites]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Is there an image of this source already?
+        id: source
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/orvia-${{ matrix.app }}
+          DOCKERFILE: apps/${{ matrix.app }}/Dockerfile
+        shell: bash
+        run: |
+          # The paths the Dockerfile copies from the repository (not from another stage), without their destination.
+          paths="$(awk '$1 == "COPY" && $0 !~ /--from=/ { for (i = 2; i < NF; i++) if ($i !~ /^--/) print $i }' "$DOCKERFILE" | sort -u)"
+          [ -n "$paths" ] || { echo "::error::No COPY line read from $DOCKERFILE"; exit 1; }
+          # shellcheck disable=SC2086
+          id="$(git ls-tree HEAD -- $paths "$DOCKERFILE" .dockerignore | sha256sum | cut -c 1-16)"
+          echo "tag=$IMAGE:src-$id" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "$IMAGE:src-$id" > /dev/null 2>&1; then
+            docker buildx imagetools create --tag "$IMAGE:$GITHUB_SHA" "$IMAGE:src-$id"
+            echo "Unchanged since an earlier commit: $IMAGE:src-$id is now also $IMAGE:$GITHUB_SHA"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/build-push-action@v6
+        if: steps.source.outputs.build == 'true'
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: true
+          # The commit is the tag a deploy asks for: what production runs is always one named commit.
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/orvia-${{ matrix.app }}:${{ github.sha }}
+            ${{ steps.source.outputs.tag }}
+          # Ties the package to this repository, so its own token may read it at a deploy.
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+
+  deploy:
+    name: Deploy
+    if: github.event_name == 'push'
+    needs: [checks, integration, e2e, images]
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      sha: ${{ github.sha }}
+    secrets: inherit

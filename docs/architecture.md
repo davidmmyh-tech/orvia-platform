@@ -100,14 +100,13 @@ Telemetry is the one outside service that is not behind a port in `infra/provide
 
 Not started. Each is recorded in [later-decisions.md](later-decisions.md) with what triggers it.
 
-1. CI: lint, typecheck, tests and image builds on every push.
-2. Point-in-time database backups, and a scheduled restore test.
-3. Two API copies behind the tunnel, which also makes a deploy cause no downtime.
-4. AI replies that survive a restart (drain on shutdown first).
-5. A worker per kind of queue, so slow jobs never delay emails or billing.
-6. Landing pages cached at Cloudflare and purged on publish.
-7. Postgres and staging off the app server.
-8. Keyset pagination and monthly partitions for the tables that only grow.
-9. A read replica for admin lists and reports.
-10. An outbox table where a database write must also enqueue a job.
-11. Object storage behind a port, with direct uploads, before brand assets.
+1. Point-in-time database backups, and a scheduled restore test.
+2. Two API copies behind the tunnel, which also makes a deploy cause no downtime.
+3. AI replies that survive a restart (drain on shutdown first).
+4. A worker per kind of queue, so slow jobs never delay emails or billing.
+5. Landing pages cached at Cloudflare and purged on publish.
+6. Postgres and staging off the app server.
+7. Keyset pagination and monthly partitions for the tables that only grow.
+8. A read replica for admin lists and reports.
+9. An outbox table where a database write must also enqueue a job.
+10. Object storage behind a port, with direct uploads, before brand assets.

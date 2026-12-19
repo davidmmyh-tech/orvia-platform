@@ -9,7 +9,8 @@
 #   STORES_DOMAIN          production stores answer at <slug>.<this>. Empty: no route (not bought yet)
 #   STAGING_STORES_DOMAIN  staging stores answer at <slug>.<this>: a test domain. Empty: no route
 #
-# Nothing listens on the server's own ports, so these routes are all that reaches a container.
+# Nothing listens on the server's own ports, so these routes are all that reaches a container,
+# and the last of them all that reaches the server's own SSH from outside your IP.
 set -eu
 
 : "${TUNNEL_ID:?Set TUNNEL_ID to the tunnel's UUID}"
@@ -55,5 +56,9 @@ fi
 if [ -n "$STAGING_STORES_DOMAIN" ]; then
   route "*.$STAGING_STORES_DOMAIN" http://sites-staging:3000 "$REVALIDATE"
 fi
+# How a deploy reaches the server (deploy/README.md, Deploys from GitHub): SSH to the host itself,
+# which the `tunnel` service names host.docker.internal. Cloudflare Access must guard this hostname
+# before its DNS record exists; without the record nothing reaches this rule.
+route "ssh.$ORVIA_DOMAIN" ssh://host.docker.internal:22
 # Any other hostname pointed at the tunnel.
 printf '  - service: http_status:404\n'

@@ -49,6 +49,8 @@ services:
       # From `cloudflared tunnel create`; readable by the container's user (65532).
       - /etc/orvia/tunnel/credentials.json:/etc/cloudflared/credentials.json:ro
     networks: [edge]
+    # The server itself, for the SSH route a deploy comes in by (tunnel/render.sh).
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on: { tunnel-config: { condition: service_completed_successfully } }
     deploy: { resources: { limits: { memory: 128m } } }
 
