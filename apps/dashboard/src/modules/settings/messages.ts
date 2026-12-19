@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Settings module strings (`settings.*`). Arabic copy needs native review before launch. */
 export const settingsMessages = defineMessages("settings", {

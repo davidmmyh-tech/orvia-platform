@@ -1,5 +1,5 @@
 /** The dashboard's catalog pages, under `/w/$workspaceId/products` (commerce/catalog.md, Routes). */
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
 import { workspaceLeftBytes } from "@/lib/limits";

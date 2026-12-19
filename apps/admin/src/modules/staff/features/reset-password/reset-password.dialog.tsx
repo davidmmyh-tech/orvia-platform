@@ -1,4 +1,4 @@
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -7,9 +7,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
+} from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
-import { FormError, PasswordField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField } from "@orvistra/ui/app/form-field";
 import { GeneratedPassword } from "../../shared/generated-password";
 import type { StaffAccount } from "../../shared/staff-query";
 import { useResetPassword } from "./use-reset-password";

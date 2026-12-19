@@ -3,7 +3,7 @@ import type { Request } from "express";
 import type { StaffRole } from "@/generated/prisma/enums";
 import type { AuthenticatedStaff } from "./authenticated-staff";
 
-export const STAFF_ROLES = "orvia:staff-roles";
+export const STAFF_ROLES = "orvistra:staff-roles";
 
 /** Limits a route to some staff roles. Without it, any signed-in staff member may call the route. */
 export const StaffOnly = (...roles: StaffRole[]) => SetMetadata(STAFF_ROLES, roles);

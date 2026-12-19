@@ -1,8 +1,8 @@
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@orvia/ui/ui/table";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@orvistra/ui/ui/table";
 import { Rocket } from "lucide-react";
 import { REFRESH_STATUS_LABELS, refreshReason } from "../../shared/cms-labels";
 import type { LandingRefresh } from "../../shared/cms.service";

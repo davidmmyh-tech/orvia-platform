@@ -1,7 +1,7 @@
-import { Field, fieldAria } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableSortHead } from "@orvia/ui/ui/table";
+import { Field, fieldAria } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableSortHead } from "@orvistra/ui/ui/table";
 import { Link } from "@tanstack/react-router";
 import { FileText } from "lucide-react";
 import { useT } from "@/lib/i18n";

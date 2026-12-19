@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { runSql } from "@orvia/testing/e2e";
+import { runSql } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL, INTERNAL_KEY, OLD_SLUG, SERVER_URL, STORE_1, storeHost, storeUrl, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 
 const stores = { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR };
@@ -61,7 +61,7 @@ test.describe("an address a store gave up", () => {
 test.describe("the API's call to forget a store", () => {
   const forget = (request: import("@playwright/test").APIRequestContext, key: string | null, host?: string) =>
     request.post(`${SERVER_URL}/api/revalidate`, {
-      headers: { ...(key ? { "x-orvia-internal-key": key } : {}), ...(host ? { host } : {}) },
+      headers: { ...(key ? { "x-orvistra-internal-key": key } : {}), ...(host ? { host } : {}) },
       data: { storeId: TOGGLED_STORE.id, slugs: [TOGGLED_STORE.slug] },
     });
 
@@ -69,7 +69,7 @@ test.describe("the API's call to forget a store", () => {
     expect((await forget(request, null)).status()).toBe(401);
     expect((await forget(request, "made-up-key-made-up-key-made-up-key")).status()).toBe(401);
     expect((await forget(request, INTERNAL_KEY, storeHost(STORE_1.slug))).status()).toBe(404);
-    const bad = await request.post(`${SERVER_URL}/api/revalidate`, { headers: { "x-orvia-internal-key": INTERNAL_KEY }, data: { storeId: "not-an-id", slugs: [] } });
+    const bad = await request.post(`${SERVER_URL}/api/revalidate`, { headers: { "x-orvistra-internal-key": INTERNAL_KEY }, data: { storeId: "not-an-id", slugs: [] } });
     expect(bad.status()).toBe(400);
   });
 

@@ -1,4 +1,4 @@
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -7,11 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
+} from "@orvistra/ui/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
-import { Field, fieldAria, FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
+import { Field, fieldAria, FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
 import { GeneratedPassword } from "../../shared/generated-password";
 import { STAFF_ROLE_LABELS, STAFF_ROLES } from "../../shared/staff-roles";
 import { useCreateStaff } from "./use-create-staff";

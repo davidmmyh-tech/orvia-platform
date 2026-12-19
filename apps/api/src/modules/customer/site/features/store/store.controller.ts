@@ -15,7 +15,7 @@ const writeRefusals = "`sites_closed` (flag `sites` off), `forbidden` (a member:
  * workspace reads it; the account's owner and admins set it up and change its facts.
  */
 @ApiTags("store")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/store")
 export class StoreController {

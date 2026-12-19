@@ -1,5 +1,5 @@
-import { defineMessages, type KeysOf } from "@orvia/i18n";
-import { createI18n } from "@orvia/i18n/react";
+import { defineMessages, type KeysOf } from "@orvistra/i18n";
+import { createI18n } from "@orvistra/i18n/react";
 // messages.ts is a module's second public entry (eslint module-boundaries): a leaf file, so
 // importing it never puts this file in an import cycle with the module's pages.
 import { accountMessages } from "@/modules/account/messages";

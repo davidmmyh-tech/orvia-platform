@@ -11,7 +11,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import type { ContentKey } from "@orvia/content/schemas";
+import type { ContentKey } from "@orvistra/content/schemas";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { RequestId } from "@/common/responses/request-id.middleware";
@@ -19,7 +19,7 @@ import { type AuthenticatedStaff, CurrentStaff } from "@/modules/admin/auth/auth
 import { ApiContentKeyParam, ContentEntries, ContentKeyPipe, PublishResultDto } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("content/entries")
 export class RollbackEntryController {
   constructor(private readonly entries: ContentEntries) {}

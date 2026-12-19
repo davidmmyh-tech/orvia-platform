@@ -1,4 +1,4 @@
-import { formatMoney } from "@orvia/content";
+import { formatMoney } from "@orvistra/content";
 import { ADDED, day, PERIOD_NAME, TEST_EN, TEST_AR, END_REASON } from "./shared";
 import type { Catalog } from "./types";
 

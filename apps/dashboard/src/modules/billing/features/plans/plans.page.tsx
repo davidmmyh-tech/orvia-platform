@@ -1,10 +1,10 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { billingPeriods, periodDiscount, REGION_CURRENCY } from "@orvia/content";
-import { PageLoader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent } from "@orvia/ui/ui/card";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { billingPeriods, periodDiscount, REGION_CURRENCY } from "@orvistra/content";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent } from "@orvistra/ui/ui/card";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
 import type { Subscription } from "../../shared/billing.service";

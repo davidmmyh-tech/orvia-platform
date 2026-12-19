@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAppForm } from "@orvia/api-client/form";
-import { optimisticUpdate } from "@orvia/api-client/query";
+import { useAppForm } from "@orvistra/api-client/form";
+import { optimisticUpdate } from "@orvistra/api-client/query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { postsKey, postsQuery } from "../../shared/posts-queries";

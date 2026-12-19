@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 

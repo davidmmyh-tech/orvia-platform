@@ -1,5 +1,5 @@
-import { themeVars } from "@orvia/templates";
-import { views } from "@orvia/templates/view";
+import { themeVars } from "@orvistra/templates";
+import { views } from "@orvistra/templates/view";
 import type { CSSProperties, ReactNode } from "react";
 import type { Site } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";

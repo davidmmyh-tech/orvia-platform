@@ -1,5 +1,5 @@
-import { Loader } from "@orvia/ui/app/loader";
-import { Button } from "@orvia/ui/ui/button";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Button } from "@orvistra/ui/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { Pause, Play, RefreshCw, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useRef, useState } from "react";

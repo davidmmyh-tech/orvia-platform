@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { ColorsSection, FontsSection, LogosSection } from "./brand-sections";

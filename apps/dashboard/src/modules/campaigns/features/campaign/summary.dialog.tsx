@@ -1,6 +1,6 @@
-import { formatNumber } from "@orvia/content";
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { formatNumber } from "@orvistra/content";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { Textarea } from "@orvia/ui/ui/textarea";
+} from "@orvistra/ui/ui/dialog";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { NotebookText, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";

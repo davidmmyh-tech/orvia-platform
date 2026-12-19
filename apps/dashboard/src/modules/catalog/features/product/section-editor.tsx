@@ -1,8 +1,8 @@
-import { isRichLink, type RichText } from "@orvia/templates";
-import { cn } from "@orvia/ui/lib/utils";
-import { Button } from "@orvia/ui/ui/button";
-import { Input } from "@orvia/ui/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@orvia/ui/ui/tooltip";
+import { isRichLink, type RichText } from "@orvistra/templates";
+import { cn } from "@orvistra/ui/lib/utils";
+import { Button } from "@orvistra/ui/ui/button";
+import { Input } from "@orvistra/ui/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { TableKit } from "@tiptap/extension-table";
 import { EditorContent, Node, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";

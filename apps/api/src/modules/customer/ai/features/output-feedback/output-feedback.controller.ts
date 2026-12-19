@@ -8,7 +8,7 @@ import { GiveOutputFeedbackDto, OutputFeedbackDto, OutputFeedbacks } from "@/mod
 
 /** Feedback on outputs (docs/features/output-feedback.md). Everyone who can open the workspace. */
 @ApiTags("feedback")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/chat/replies")
 export class OutputFeedbackController {

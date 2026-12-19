@@ -1,5 +1,5 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { Button } from "@orvia/ui/ui/button";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { Button } from "@orvistra/ui/ui/button";
 import { useT } from "@/lib/i18n";
 import type { Member } from "../../shared/account.service";
 import { useMemberRole } from "./use-member-role";

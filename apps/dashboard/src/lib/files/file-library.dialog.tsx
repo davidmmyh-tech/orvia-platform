@@ -1,8 +1,8 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { FileDropzone } from "@orvia/ui/app/file-dropzone";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { FileDropzone } from "@orvistra/ui/app/file-dropzone";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,9 +10,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@orvia/ui/ui/dialog";
-import { Input } from "@orvia/ui/ui/input";
-import { cn } from "@orvia/ui/lib/utils";
+} from "@orvistra/ui/ui/dialog";
+import { Input } from "@orvistra/ui/ui/input";
+import { cn } from "@orvistra/ui/lib/utils";
 import { Check } from "lucide-react";
 import { type KeyboardEvent, useId } from "react";
 import { useT } from "@/lib/i18n";

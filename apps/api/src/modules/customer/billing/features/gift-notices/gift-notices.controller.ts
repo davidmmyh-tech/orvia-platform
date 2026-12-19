@@ -7,7 +7,7 @@ import { GiftNoticesDto, Gifts } from "@/modules/core/entitlements/entitlements.
 
 /** The notice of a gift, shown once to each of the account's owner and admins (gifts.md). */
 @ApiTags("billing")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not the account's owner or an admin; or `csrf_invalid`." })
 @Controller("accounts/:accountId/gift-notices")

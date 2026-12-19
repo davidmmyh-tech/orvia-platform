@@ -64,7 +64,7 @@ describe("SimulatedEmailProvider", () => {
   });
 
   it("writes each email to the outbox folder when one is set", async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), "orvia-outbox-"));
+    const dir = await mkdtemp(path.join(tmpdir(), "orvistra-outbox-"));
     try {
       const provider = new SimulatedEmailProvider({ log: recordingLog(), outboxDir: dir, nextId: () => "sim_1" });
       await provider.send(email);

@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ApiError } from "@orvia/api-client";
-import { useAppForm } from "@orvia/api-client/form";
+import { ApiError } from "@orvistra/api-client";
+import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { FormMessage } from "@orvia/ui/app/form-field";
+import type { FormMessage } from "@orvistra/ui/app/form-field";
 import { useState } from "react";
 import type { FieldValues, Resolver } from "react-hook-form";
 import { queryClient } from "@/lib/api";

@@ -10,7 +10,7 @@ const PAGE_SIZE = 50;
 
 /** Every payment, and billing's numbers (subscriptions-and-payments.md, Admin controls). Staff admins. */
 @ApiTags("billing", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not a staff admin." })
 @StaffOnly("admin")

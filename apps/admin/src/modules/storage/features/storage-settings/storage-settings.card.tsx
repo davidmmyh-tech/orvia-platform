@@ -1,10 +1,10 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
-import { Input } from "@orvia/ui/ui/input";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
+import { Input } from "@orvistra/ui/ui/input";
 import { useState } from "react";
 import type { StorageSettings } from "../../shared/storage.service";
 import { useStorageSettings, useStorageSettingsForm } from "./use-storage-settings";

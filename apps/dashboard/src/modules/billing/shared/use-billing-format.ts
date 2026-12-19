@@ -1,4 +1,4 @@
-import { formatMoney } from "@orvia/content";
+import { formatMoney } from "@orvistra/content";
 import { useT } from "@/lib/i18n";
 
 /** Money and dates in the reader's language. No markup. */

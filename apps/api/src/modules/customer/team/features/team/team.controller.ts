@@ -11,7 +11,7 @@ const readRefusals = "`team_closed` (flag `agents` off), or the workspace refusa
  * A workspace's team (docs/features/team-roles.md). Anyone who can open the workspace sees it.
  */
 @ApiTags("team")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/team")
 export class TeamController {

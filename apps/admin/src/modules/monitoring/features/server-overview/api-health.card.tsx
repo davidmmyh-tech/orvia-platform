@@ -1,4 +1,4 @@
-import { Badge } from "@orvia/ui/ui/badge";
+import { Badge } from "@orvistra/ui/ui/badge";
 
 import { useApiHealth } from "./use-api-health";
 

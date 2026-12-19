@@ -1,4 +1,4 @@
-import { localPackages } from "@orvia/content";
+import { localPackages } from "@orvistra/content";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, ok, renderWithApp } from "@/test/render";

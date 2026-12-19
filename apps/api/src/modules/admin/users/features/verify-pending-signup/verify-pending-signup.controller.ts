@@ -11,7 +11,7 @@ import { VerifiedSignupDto } from "../../domain/pending-signup.dto";
 import { PendingSignups } from "../../domain/pending-signups";
 
 @ApiTags("users", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("pending-signups")
 export class VerifyPendingSignupController {
   constructor(private readonly signups: PendingSignups) {}

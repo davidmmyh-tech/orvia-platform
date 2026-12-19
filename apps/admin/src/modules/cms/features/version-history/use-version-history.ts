@@ -1,4 +1,4 @@
-import type { ContentKey } from "@orvia/content/schemas";
+import type { ContentKey } from "@orvistra/content/schemas";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { afterPublish, versionsQuery } from "../../shared/cms-queries";
 import { rollbackEntry } from "../../shared/cms.service";

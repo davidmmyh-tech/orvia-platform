@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
+import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   localizeHref,
   t,
@@ -10,7 +10,7 @@ import {
   type LandingContent,
   type Locale,
   type TaskTone,
-} from "@orvia/content";
+} from "@orvistra/content";
 
 type SectionProps = {
   content: LandingContent;

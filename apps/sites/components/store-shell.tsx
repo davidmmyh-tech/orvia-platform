@@ -1,4 +1,4 @@
-import { directionOf } from "@orvia/templates";
+import { directionOf } from "@orvistra/templates";
 import type { ReactNode } from "react";
 import type { Site } from "@/lib/site";
 

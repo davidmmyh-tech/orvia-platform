@@ -49,7 +49,7 @@ export class FirstSetupController {
     operationId: "auth_setup",
     summary: "Create the first admin",
     description:
-      "Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_staff_session cookie).",
+      "Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvistra_staff_session cookie).",
   })
   @ApiDataResponse(StaffProfileDto, { status: HttpStatus.CREATED, description: "The first admin, signed in." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })

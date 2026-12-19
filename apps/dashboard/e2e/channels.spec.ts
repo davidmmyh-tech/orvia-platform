@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { runSql } from "@orvia/testing/e2e";
+import { runSql } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 import { signUpAndVerify, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";

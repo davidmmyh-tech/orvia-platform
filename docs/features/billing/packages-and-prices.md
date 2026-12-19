@@ -73,7 +73,7 @@ stateDiagram-v2
 - **No card sells a number of roles** (decided 2026-12-13): every package includes every role (team-roles.md).
 - The section's own words, around the cards: title, subtitle, badge, region and period names, the text after a price, the switches' names for screen readers, and the saving line (`{percent}` and `{amount}` are filled in). One row, edited at `/packages/landing-text`, one section at a time.
 - **Live once saved,** so every field is filled in both languages (`validation_failed`, `required`). Not versioned; the audit record keeps each change's before and after.
-- **Seeded** from the repo's copy in `@orvia/content` by `content:seed`, once, like the CMS entries. With no text, the landing shows no pricing section.
+- **Seeded** from the repo's copy in `@orvistra/content` by `content:seed`, once, like the CMS entries. With no text, the landing shows no pricing section.
 
 ### VAT notes
 
@@ -84,7 +84,7 @@ stateDiagram-v2
 
 - **One read:** `packages_listPublic` answers the section's text, the active packages in order with their cards and prices, and the VAT notes. The landing caches it with the CMS content under one tag, so one refresh updates both.
 - **Every active package gets a card,** in the packages' order. Drafts and archived packages never show. A card with no button text yet (published before cards existed) shows without a button.
-- **Placeholder text and packages** in `@orvia/content` (`localPackages`) are used when the landing runs without the API. Nothing seeds packages into the database: staff create them.
+- **Placeholder text and packages** in `@orvistra/content` (`localPackages`) are used when the landing runs without the API. Nothing seeds packages into the database: staff create them.
 - **Region:** the cards show one region's prices, with a switch to the other. The first one shown comes from the visitor's country: Cloudflare, in front of the server, sends it in the `CF-IPCountry` header on every request, and the Next server reads it while rendering (`EG` shows `egypt`, any other country `global`). No header (local, or Cloudflare unsure: `XX`, `T1`) shows `global`. It is display only and never sets what anyone pays; the header is read, never stored or logged.
 - **Period:** a switch between the billing periods the shown cards offer; the shortest first. A card without the chosen period shows its shortest one, labelled.
 - **The switches change only what is shown,** in the browser, with no new request: the page carries both regions' prices.
@@ -92,7 +92,7 @@ stateDiagram-v2
 ### Discount per period
 
 - **Every package shows what each longer period saves,** as a percentage and an amount, worked out from its own prices in the same region: `saving = 1-month price × months − period price`, and the percentage `saving ÷ (1-month price × months)`. For example, a 12-month price against twelve 1-month prices.
-- **Shown, never stored:** the discount is display only, computed where prices are shown (the landing, the admin's price grid, the dashboard's plan page) by one shared function in `@orvia/content`, so every place shows the same number. Prices stay typed by hand; nothing is derived from a discount.
+- **Shown, never stored:** the discount is display only, computed where prices are shown (the landing, the admin's price grid, the dashboard's plan page) by one shared function in `@orvistra/content`, so every place shows the same number. Prices stay typed by hand; nothing is derived from a discount.
 - **Rounded down** to a whole percent, so a saving is never overstated. No 1-month price in that region, or a saving under 1%: no discount is shown for that period.
 - Same region and currency only: EGP prices are never compared with USD ones.
 

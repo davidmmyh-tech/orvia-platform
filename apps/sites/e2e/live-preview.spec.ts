@@ -16,7 +16,7 @@ async function openEditor(page: Page, origin: string, src = PREVIEW) {
 }
 const send = (page: Page, message: object) =>
   page.evaluate(([data, target]) => (document.getElementById("preview") as HTMLIFrameElement).contentWindow!.postMessage(data, target as string), [message, new URL(PREVIEW).origin] as const);
-const settings = (change: object) => ({ source: "orvia-editor", type: "settings", template: "essential", version: 1, settings: change, pictures: {} });
+const settings = (change: object) => ({ source: "orvistra-editor", type: "settings", template: "essential", version: 1, settings: change, pictures: {} });
 
 /** The instant preview (docs/features/sites/editor.md): the store's real page in a frame, redrawn in place from what the editor sends. */
 test.describe("a preview in the editor's frame", () => {
@@ -25,7 +25,7 @@ test.describe("a preview in the editor's frame", () => {
     const frame = page.frameLocator("#preview");
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Bags that last");
     // It said it was ready, to the editor's origin, with the page it shows.
-    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: { source: "orvia-preview", type: "ready", page: "home", language: "en" } });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: { source: "orvistra-preview", type: "ready", page: "home", language: "en" } });
 
     // A mark on the frame's own window and a scroll position: both are lost if the frame loads again.
     const inner = page.frames().find((frame) => frame.url().startsWith(PREVIEW))!;
@@ -68,7 +68,7 @@ test.describe("a preview in the editor's frame", () => {
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("<img src=x onerror=alert(1)>");
     await expect(frame.locator("h1 img")).toHaveCount(0);
 
-    await send(page, { source: "orvia-editor", type: "show", page: "about" });
+    await send(page, { source: "orvistra-editor", type: "show", page: "about" });
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("About us");
     await expect.poll(() => page.evaluate(() => (window as unknown as { heard: { data: { page?: string } }[] }).heard.map((item) => item.data.page))).toEqual(["home", "about"]);
   });
@@ -77,14 +77,14 @@ test.describe("a preview in the editor's frame", () => {
     await openEditor(page, EDITOR_ORIGIN);
     const frame = page.frameLocator("#preview");
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Bags that last");
-    await send(page, { source: "orvia-editor", type: "show", language: "ar" });
+    await send(page, { source: "orvistra-editor", type: "show", language: "ar" });
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("حقائب تدوم");
     await expect(frame.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: { source: "orvia-preview", type: "ready", page: "home", language: "ar" } });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: unknown[] }).heard)).toContainEqual({ origin: new URL(PREVIEW).origin, data: { source: "orvistra-preview", type: "ready", page: "home", language: "ar" } });
     // The page stays in that language when the editor then asks for another page; a language the store lacks changes nothing.
-    await send(page, { source: "orvia-editor", type: "show", page: "about" });
+    await send(page, { source: "orvistra-editor", type: "show", page: "about" });
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("من نحن");
-    await send(page, { source: "orvia-editor", type: "show", language: "fr" });
+    await send(page, { source: "orvistra-editor", type: "show", language: "fr" });
     await page.waitForTimeout(300);
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("من نحن");
   });

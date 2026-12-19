@@ -16,7 +16,7 @@ import { CreatedStaffDto, CreateStaffDto } from "./create-staff.dto";
 import { CreateStaffService } from "./create-staff.service";
 
 @ApiTags("staff", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("staff")
 export class CreateStaffController {

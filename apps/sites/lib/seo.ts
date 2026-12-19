@@ -1,4 +1,4 @@
-import { type Language, PAGE_KEYS, readSiteContent, type SiteContent } from "@orvia/templates";
+import { type Language, PAGE_KEYS, readSiteContent, type SiteContent } from "@orvistra/templates";
 import { logoPictures } from "./picture-addresses";
 import { SITEMAP_PATH } from "./store-routes";
 import { pageAddress, type Site } from "./site";

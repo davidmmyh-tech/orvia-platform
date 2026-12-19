@@ -1,23 +1,23 @@
 {
-  "name": "@orvia/content",
+  "name": "@orvistra/content",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": {
-      "orvia-source": "./src/index.ts",
+      "orvistra-source": "./src/index.ts",
       "types": "./src/index.ts",
       "require": "./dist/index.js",
       "default": "./src/index.ts"
     },
     "./schemas": {
-      "orvia-source": "./src/schemas.ts",
+      "orvistra-source": "./src/schemas.ts",
       "types": "./src/schemas.ts",
       "require": "./dist/schemas.js",
       "default": "./src/schemas.ts"
     },
     "./billing": {
-      "orvia-source": "./src/billing.ts",
+      "orvistra-source": "./src/billing.ts",
       "types": "./src/billing.ts",
       "require": "./dist/billing.js",
       "default": "./src/billing.ts"

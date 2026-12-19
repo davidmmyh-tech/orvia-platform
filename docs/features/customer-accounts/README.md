@@ -42,7 +42,7 @@ erDiagram
 | | Staff | Customers |
 | --- | --- | --- |
 | Routes | `/v1/admin/*` | `/v1/*` outside `/v1/admin` |
-| Cookie (API host only) | `orvia_staff_session` | `orvia_customer_session` |
+| Cookie (API host only) | `orvistra_staff_session` | `orvistra_customer_session` |
 | Origins | `ADMIN_ORIGINS` | the dashboard origin |
 | Code | `modules/admin/auth` | `modules/core/auth` (rules), `modules/customer/auth` (routes) |
 

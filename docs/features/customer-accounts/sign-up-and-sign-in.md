@@ -28,7 +28,7 @@ sequenceDiagram
     Owner->>Dash: opens the link
     Dash->>API: verify email (token)
     API->>DB: create user + account + workspace + owner membership, delete pending rows for that email
-    API-->>Dash: 200 + orvia_customer_session cookie
+    API-->>Dash: 200 + orvistra_customer_session cookie
     Dash->>Owner: first workspace
 ```
 

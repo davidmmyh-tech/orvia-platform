@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Team module strings (`team.*`); the roles' names and summaries are `roles.*`. Arabic copy needs native review before launch. */
 export const teamMessages = defineMessages("team", {

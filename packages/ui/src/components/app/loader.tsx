@@ -1,6 +1,6 @@
-import { LogoTile } from "@orvia/brand";
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import { LogoTile } from "@orvistra/brand";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import { cn } from "../../lib/utils";
 
 type LoaderProps = {

@@ -14,7 +14,7 @@ const refusals = "`team_closed` (flag `agents` off), `social_closed` (sending ag
  * stretch of days, changing a post's text and date, removing one. Anyone who can open the workspace.
  */
 @ApiTags("posts")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
 @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such post in this workspace, or a workspace the caller cannot open." })

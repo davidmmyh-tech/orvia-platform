@@ -1,4 +1,4 @@
-import { type BillingPeriod, billingPeriods, emptyStringPaths, type PackageCard, type PriceRegion, priceRegions, type PricingText, pricingTextSchema, REGION_CURRENCY } from "@orvia/content";
+import { type BillingPeriod, billingPeriods, emptyStringPaths, type PackageCard, type PriceRegion, priceRegions, type PricingText, pricingTextSchema, REGION_CURRENCY } from "@orvistra/content";
 import type { ErrorDetail } from "@/common/errors/error-response";
 
 /**

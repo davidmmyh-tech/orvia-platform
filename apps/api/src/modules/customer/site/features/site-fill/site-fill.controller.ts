@@ -15,7 +15,7 @@ const closed = "`sites_closed` (flag `sites` off), or the workspace refusals: `a
  * workspace sees whether a run is going and how the last one ended.
  */
 @ApiTags("store")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/store/site/fill")
 export class SiteFillController {

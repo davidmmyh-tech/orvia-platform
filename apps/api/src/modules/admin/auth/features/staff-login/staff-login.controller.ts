@@ -37,7 +37,7 @@ export class StaffLoginController {
   @ApiOperation({
     operationId: "auth_staffLogin",
     summary: "Staff sign in",
-    description: "Public. Sets the orvia_staff_session cookie. A wrong username and a wrong password return the same error.",
+    description: "Public. Sets the orvistra_staff_session cookie. A wrong username and a wrong password return the same error.",
   })
   @ApiNoContentResponse({ description: "Signed in; the session cookie is set." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })

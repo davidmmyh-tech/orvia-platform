@@ -9,8 +9,8 @@
 const shared = {
   rootDir: ".",
   testEnvironment: "node",
-  // Workspace packages (@orvia/content) resolve to their TypeScript source in tests, to dist at runtime.
-  testEnvironmentOptions: { customExportConditions: ["orvia-source", "node", "node-addons"] },
+  // Workspace packages (@orvistra/content) resolve to their TypeScript source in tests, to dist at runtime.
+  testEnvironmentOptions: { customExportConditions: ["orvistra-source", "node", "node-addons"] },
   moduleFileExtensions: ["ts", "js", "json"],
   // Relative ".js" imports (the generated Prisma client) point at .ts sources in tests.
   // "@/" is src/ (tsconfig paths).

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ApiError } from "@orvia/api-client";
-import { useAppForm } from "@orvia/api-client/form";
+import { ApiError } from "@orvistra/api-client";
+import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { anyText } from "@/lib/form/fields";

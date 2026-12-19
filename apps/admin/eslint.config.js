@@ -1,3 +1,3 @@
-import react from "@orvia/config/eslint/react";
+import react from "@orvistra/config/eslint/react";
 
 export default [...react];

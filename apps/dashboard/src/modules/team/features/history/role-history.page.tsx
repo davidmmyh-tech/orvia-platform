@@ -1,7 +1,7 @@
-import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
-import { PageLoader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";

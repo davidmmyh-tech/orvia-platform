@@ -7,7 +7,7 @@ import { AddOnPurchaseDto, AddOns, AddOnsDto, BuyAddOnDto } from "@/modules/core
 
 /** Add-ons (add-ons-and-credits.md): more people or AI credits, on top of the plan, for good. */
 @ApiTags("billing")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/add-ons")
 export class AddOnsController {

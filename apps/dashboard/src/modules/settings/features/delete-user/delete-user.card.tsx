@@ -1,9 +1,9 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { FormError, PasswordField } from "@orvia/ui/app/form-field";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { FormError, PasswordField } from "@orvistra/ui/app/form-field";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
+} from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { UserDeletion } from "../../shared/settings.service";

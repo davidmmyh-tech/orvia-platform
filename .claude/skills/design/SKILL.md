@@ -1,6 +1,6 @@
 ---
 name: design
-description: Orvistra's visual identity in code, for the landing, dashboard and admin. Covers the design references in design/, the brand tokens (@orvia/brand), the shared theme and components (@orvia/ui), colors and status tones, type and Arabic type, radius and sizes, the logo, voice in UI copy, light and dark mode, and how to check a screen. Use when styling, restyling or reviewing any page or component, choosing a color, badge or alert tone, adding a shadcn component, or when a value seems missing from the identity.
+description: Orvistra's visual identity in code, for the landing, dashboard and admin. Covers the design references in design/, the brand tokens (@orvistra/brand), the shared theme and components (@orvistra/ui), colors and status tones, type and Arabic type, radius and sizes, the logo, voice in UI copy, light and dark mode, and how to check a screen. Use when styling, restyling or reviewing any page or component, choosing a color, badge or alert tone, adding a shadcn component, or when a value seems missing from the identity.
 ---
 
 # Design
@@ -11,7 +11,7 @@ Where components live and how forms work is in the `frontend` skill. This skill 
 
 1. `design/Identity.dc.html`: logo, palette, type, voice, agents. Current; it wins every conflict.
 2. `design/Components.dc.html`: component states (buttons, fields, pills, alerts, switch, tabs) in light and dark, English and Arabic. Use its values; its screens are not final.
-3. `design/Tables.dc.html`: the table variants, built as `Table` and its parts in `@orvia/ui/ui/table` (the file's header lists which part makes which variant). The side bar of `design/AdminDashboard.dc.html` is the admin's layout (`AppShell layout="side"`, `sideNavLinkClassName`).
+3. `design/Tables.dc.html`: the table variants, built as `Table` and its parts in `@orvistra/ui/ui/table` (the file's header lists which part makes which variant). The side bar of `design/AdminDashboard.dc.html` is the admin's layout (`AppShell layout="side"`, `sideNavLinkClassName`).
 4. `design/Main.dc.html`: a draft of the landing. The landing app is the implementation to follow.
 5. The other `design/*.dc.html` screens: identity reference only. Do not build their layouts without the owner's OK (`design/README.md`).
 
@@ -19,7 +19,7 @@ Never invent a brand value. A color, size or font that is in none of these files
 
 ## How values flow
 
-`@orvia/brand/tokens.css` (`--orvia-*`) → `@orvia/ui/globals.css` (shadcn variables and Tailwind colors) → components. In app code, use the Tailwind names, never a hex or an `--orvia-*` variable:
+`@orvistra/brand/tokens.css` (`--orvistra-*`) → `@orvistra/ui/globals.css` (shadcn variables and Tailwind colors) → components. In app code, use the Tailwind names, never a hex or an `--orvistra-*` variable:
 
 | Use | Class |
 | --- | --- |
@@ -31,7 +31,7 @@ Never invent a brand value. A color, size or font that is in none of these files
 | Field error border and text | `border-error`, `text-error` |
 | Status | `Badge` / `Alert` variants (below), not raw tone colors |
 
-Exceptions: the logo's own colors live in `LogoTile` / `LogoMark`. Agent colors come from `agents` in `@orvia/brand`.
+Exceptions: the logo's own colors live in `LogoTile` / `LogoMark`. Agent colors come from `agents` in `@orvistra/brand`.
 
 ## Status tones
 
@@ -70,17 +70,17 @@ Any control you can click or tap is at least 36px, 44px where there is room (the
 
 ## Components
 
-`@orvia/ui` components already carry the identity. Use their variants, not class overrides for color, radius or height:
+`@orvistra/ui` components already carry the identity. Use their variants, not class overrides for color, radius or height:
 
 - `Button`: `default` (blue, the one main action of a screen), `highlight` (yellow, standout on dark or brand grounds), `dark`, `outline` (every other action), `secondary` (soft, inside dense lists), `ghost`, `destructive`, `link`. Hover darkens; disabled is flat grey. While an action runs, pass `loading` (not `disabled`): a spinner takes the place of the button's own icon (decided 2026-12-16; `spinIcon` turns the icon itself instead, only for an icon that is already a circle of arrows: the logs' Refresh), it keeps its color, cannot be pressed, and stays busy at least 500 ms so a fast answer still shows. For an action that can answer in milliseconds (a refresh), set the busy state in the click handler, not from the query.
 - Fields (`Input`, `Textarea`, `SelectTrigger`) share `lib/field-classes.ts`: focus is a 2px blue border with a 4px halo, error a 2px red border, disabled a grey fill. Wrap them in `Field` / `TextField` for label, hint and error.
 - `Switch`: 44×26 track, blue when on.
-- Loading: `PageLoader` for a page's first load, `Loader` inside a panel (`@orvia/ui/app/loader`): the logo tile with its ring drawing in and out and the dot pulsing, still under reduced motion. Tables load with `TableLoadingRows`, buttons with `loading`. Never "Loading…" text alone.
+- Loading: `PageLoader` for a page's first load, `Loader` inside a panel (`@orvistra/ui/app/loader`): the logo tile with its ring drawing in and out and the dot pulsing, still under reduced motion. Tables load with `TableLoadingRows`, buttons with `loading`. Never "Loading…" text alone.
 - After `shadcn add`, restyle the new component to the sheet before using it: radius, heights, tones, no opacity-based disabled state. Then do the fixes the `frontend` skill lists.
 
 ## Logo
 
-- `LogoTile` (`@orvia/brand`): the white ring and yellow dot on the deep blue tile. Use it in headers (32–34px) and on sign-in (44px). It thickens the ring and enlarges the dot on small tiles, as the identity's icon sizes do.
+- `LogoTile` (`@orvistra/brand`): the white ring and yellow dot on the deep blue tile. Use it in headers (32–34px) and on sign-in (44px). It thickens the ring and enlarges the dot on small tiles, as the identity's icon sizes do.
 - Next to the written name, pass `decorative` so screen readers read the name once.
 - `LogoMark` alone (blue ring, darker yellow dot on light grounds) for large brand moments only.
 - Never recolor, stretch, rotate or outline the mark.

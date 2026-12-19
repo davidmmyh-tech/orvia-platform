@@ -15,9 +15,9 @@ export default defineConfig([
   {
     languageOptions: { globals: globals.browser },
     // "messages": each module's UI strings, a leaf file read by the app's lib/i18n.ts (no import cycle with pages).
-    plugins: { orvia: moduleBoundaries({ publicEntries: ["", "index", "messages"] }) },
+    plugins: { orvistra: moduleBoundaries({ publicEntries: ["", "index", "messages"] }) },
     rules: {
-      "orvia/module-boundaries": "error",
+      "orvistra/module-boundaries": "error",
       ...nativeInputRules,
       // API calls live in services (`<module>.service.ts`); hooks and queries call the service.
       "no-restricted-imports": [

@@ -1,5 +1,5 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -9,16 +9,16 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
+} from "@orvistra/ui/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@orvia/ui/ui/select";
-import { Textarea } from "@orvia/ui/ui/textarea";
-import { cn } from "@orvia/ui/lib/utils";
+} from "@orvistra/ui/ui/select";
+import { Textarea } from "@orvistra/ui/ui/textarea";
+import { cn } from "@orvistra/ui/lib/utils";
 import { Flag, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 import { Controller } from "react-hook-form";

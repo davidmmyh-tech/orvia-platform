@@ -7,8 +7,8 @@ import {
   TableHeader,
   TableRow,
   TableRowHeader,
-} from "@orvia/ui/ui/table";
-import { Badge } from "@orvia/ui/ui/badge";
+} from "@orvistra/ui/ui/table";
+import { Badge } from "@orvistra/ui/ui/badge";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { Workspace } from "../../shared/account.service";

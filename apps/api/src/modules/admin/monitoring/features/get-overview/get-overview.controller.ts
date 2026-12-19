@@ -8,7 +8,7 @@ import { MonitoringOverviewDto } from "../../domain/monitoring.dto";
 import { MonitoringService } from "../../domain/monitoring.service";
 
 @ApiTags("monitoring", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("monitoring")
 export class GetOverviewController {

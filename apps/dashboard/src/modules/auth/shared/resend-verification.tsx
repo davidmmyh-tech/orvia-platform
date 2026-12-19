@@ -1,5 +1,5 @@
-import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import { useT } from "@/lib/i18n";
 import { useResendVerification } from "./use-resend-verification";
 

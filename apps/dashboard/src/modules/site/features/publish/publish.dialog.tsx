@@ -1,7 +1,7 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { type PublishAction, usePublish } from "./use-publish";

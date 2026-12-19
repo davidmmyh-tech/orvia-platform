@@ -77,7 +77,7 @@ stateDiagram-v2
 
 **Buyer fields** are up to 5 short questions a product asks the shopper when it is added to the cart (an engraving, a note), each required or not, with a longest answer. They are the product's own, in order. The answers belong to the order line (stage 14).
 
-**Formatted sections** (owner, 2026-12-19: free formatting, several per product, structure only). A product has up to 10 sections, in the merchant's order, each with a title and a document per language. A document is a checked tree, never HTML: paragraphs, headings (two levels), bullet and numbered lists, tables, pictures, bold, italic and links. There is no colour, size or font of the merchant's own: the store's page draws the tree with the store's look. One reader decides what a document is (`readRichText` in `@orvia/templates`), used by the API before storing, by the editor and by the page:
+**Formatted sections** (owner, 2026-12-19: free formatting, several per product, structure only). A product has up to 10 sections, in the merchant's order, each with a title and a document per language. A document is a checked tree, never HTML: paragraphs, headings (two levels), bullet and numbered lists, tables, pictures, bold, italic and links. There is no colour, size or font of the merchant's own: the store's page draws the tree with the store's look. One reader decides what a document is (`readRichText` in `@orvistra/templates`), used by the API before storing, by the editor and by the page:
 
 - What is stored is what the reader built, key by key: an attribute it does not name is never kept, and a node or mark it does not know refuses the save.
 - A link is `https`, `mailto`, `tel` or a path of the store. A picture is a ready picture of the workspace, by its id, never an address.

@@ -1,6 +1,6 @@
-import { Button } from "@orvia/ui/ui/button";
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
-import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { AuthLayout } from "@orvistra/ui/app/auth-layout";
+import { FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
 import { useSignIn } from "./use-sign-in";
 
 /**

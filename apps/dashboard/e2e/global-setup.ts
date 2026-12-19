@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import { resetE2eStores, runSql } from "@orvia/testing/e2e";
+import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL, OUTBOX_DIR } from "./env";
 
 /**

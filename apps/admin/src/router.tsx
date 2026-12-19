@@ -1,4 +1,4 @@
-import { PageLoader } from "@orvia/ui/app/loader";
+import { PageLoader } from "@orvistra/ui/app/loader";
 import { createRoute, createRouter, redirect } from "@tanstack/react-router";
 import { aiRoutes } from "./modules/ai";
 import { authRoutes } from "./modules/auth";

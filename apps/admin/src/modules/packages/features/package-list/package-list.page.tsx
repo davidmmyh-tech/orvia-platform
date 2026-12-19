@@ -1,8 +1,8 @@
 import { errorText } from "@/lib/error-text";
-import { formatMoney } from "@orvia/content/billing";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
+import { formatMoney } from "@orvistra/content/billing";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableLoadingRows,
   TableRow,
   TableRowHeader,
-} from "@orvia/ui/ui/table";
+} from "@orvistra/ui/ui/table";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { REGION_LABELS, STATUS_LABELS, STATUS_TONE } from "../../shared/package-labels";

@@ -1,4 +1,4 @@
-import type { Locale } from "@orvia/i18n";
+import type { Locale } from "@orvistra/i18n";
 
 const WEBSITE_URL = import.meta.env.VITE_WEBSITE_URL ?? "http://localhost:3000";
 

@@ -1,4 +1,4 @@
-import { resetE2eStores, runSql } from "@orvia/testing/e2e";
+import { resetE2eStores, runSql } from "@orvistra/testing/e2e";
 import { STORE_1_PREVIEW_TOKEN } from "./env";
 import { API_DIR, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, OLD_SLUG, STORE_1, STORE_2, SUSPENDED_STORE, TOGGLED_STORE, UNAVAILABLE_STORE } from "./env";
 

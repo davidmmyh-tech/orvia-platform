@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { useAppForm } from "@orvia/api-client/form";
+import { useAppForm } from "@orvistra/api-client/form";
 import { sessionQuery } from "@/lib/session";
 import { signIn as signInRequest } from "../../shared/auth.service";
 import { signInSchema, type SignInValues } from "./sign-in.schema";

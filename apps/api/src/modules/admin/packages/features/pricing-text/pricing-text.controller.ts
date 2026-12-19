@@ -7,7 +7,7 @@ import { Packages, PricingTextDto, SetPricingTextDto } from "@/modules/core/pack
 
 /** The landing pricing section's own text: its title, switches, period names and saving line. */
 @ApiTags("packages", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("pricing-text")
 export class PricingTextController {

@@ -1,4 +1,4 @@
-import { localPackages } from "@orvia/content";
+import { localPackages } from "@orvistra/content";
 import { changedPrices, contentProblems, emptyCard, emptyLimits, missingForPublish, newlyMissing, type PackageContent, pricingTextProblems, sortPrices, storedLimits, toStoredLimit } from "./package-rules";
 
 const ready = (): PackageContent => ({

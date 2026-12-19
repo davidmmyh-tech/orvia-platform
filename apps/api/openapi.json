@@ -7,7 +7,7 @@
         "parameters": [],
         "responses": {
           "204": {
-            "description": "The orvia_csrf cookie is set if it was missing."
+            "description": "The orvistra_csrf cookie is set if it was missing."
           }
         },
         "summary": "Set the CSRF cookie",
@@ -18,7 +18,7 @@
     },
     "/v1/admin/auth/staff/login": {
       "post": {
-        "description": "Public. Sets the orvia_staff_session cookie. A wrong username and a wrong password return the same error.",
+        "description": "Public. Sets the orvistra_staff_session cookie. A wrong username and a wrong password return the same error.",
         "operationId": "auth_staffLogin",
         "parameters": [],
         "requestBody": {
@@ -146,7 +146,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "The signed-in staff member",
@@ -188,7 +188,7 @@
         ]
       },
       "post": {
-        "description": "Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_staff_session cookie).",
+        "description": "Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvistra_staff_session cookie).",
         "operationId": "auth_setup",
         "parameters": [],
         "requestBody": {
@@ -318,7 +318,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "List staff accounts",
@@ -403,7 +403,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Create a staff account",
@@ -499,7 +499,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Set a new password for a staff account",
@@ -595,7 +595,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change a staff account's name, role or status",
@@ -645,7 +645,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Recent landing refreshs",
@@ -731,7 +731,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Retry a failed landing refresh",
@@ -781,7 +781,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "List the CMS entries",
@@ -853,7 +853,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Get an entry with its draft",
@@ -965,7 +965,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Save an entry's draft",
@@ -1077,7 +1077,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Publish an entry's draft",
@@ -1152,7 +1152,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "List an entry's published versions",
@@ -1264,7 +1264,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Publish an older version again",
@@ -1321,7 +1321,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Server health and performance",
@@ -1435,7 +1435,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Recent log lines of the API",
@@ -1553,7 +1553,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Audit events, newest first",
@@ -1613,7 +1613,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "List feature flags",
@@ -1709,7 +1709,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Turn a feature flag on or off",
@@ -1790,7 +1790,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Pending sign-ups for one email",
@@ -1866,7 +1866,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Verify a sign-up by hand",
@@ -1923,7 +1923,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Customer numbers",
@@ -2011,7 +2011,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Customer accounts",
@@ -2087,7 +2087,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "One customer account",
@@ -2178,7 +2178,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Suspend an account",
@@ -2237,7 +2237,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Lift a suspension",
@@ -2313,7 +2313,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Recovery requests",
@@ -2379,7 +2379,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "One recovery request",
@@ -2470,7 +2470,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Link a request to an account",
@@ -2539,7 +2539,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Unlink a request",
@@ -2630,7 +2630,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Approve a recovery request",
@@ -2721,7 +2721,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Reject a recovery request",
@@ -2800,7 +2800,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Is this address suppressed?",
@@ -2872,7 +2872,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Lift a suppression",
@@ -2922,7 +2922,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Packages",
@@ -3007,7 +3007,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Create a package",
@@ -3097,7 +3097,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Reorder packages",
@@ -3163,7 +3163,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "One package",
@@ -3267,7 +3267,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change a package's details, limits or rollover",
@@ -3336,7 +3336,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Delete a draft",
@@ -3442,7 +3442,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Set a package's landing card",
@@ -3548,7 +3548,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Set a package's prices",
@@ -3634,7 +3634,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Publish a draft",
@@ -3740,7 +3740,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Archive a package",
@@ -3826,7 +3826,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Restore an archived package",
@@ -3873,7 +3873,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "VAT notes",
@@ -3948,7 +3948,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change the VAT notes",
@@ -3995,7 +3995,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Pricing section text",
@@ -4070,7 +4070,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change the pricing section text",
@@ -4127,7 +4127,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "The trial setting",
@@ -4212,7 +4212,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change the trial setting",
@@ -4269,7 +4269,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Add-on prices",
@@ -4354,7 +4354,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change the add-on prices",
@@ -4467,7 +4467,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Payments",
@@ -4524,7 +4524,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Billing numbers",
@@ -4584,7 +4584,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Refund requests",
@@ -4660,7 +4660,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "One refund request",
@@ -4776,7 +4776,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Refund",
@@ -4882,7 +4882,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Refuse",
@@ -4958,7 +4958,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "An account's slots and next renewal",
@@ -5034,7 +5034,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "An account's billing",
@@ -5130,7 +5130,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change the billing country",
@@ -5226,7 +5226,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Give the account a gift",
@@ -5330,7 +5330,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Take a gift back",
@@ -5415,7 +5415,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "An account's credit ledger",
@@ -5491,7 +5491,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "An account's trial, usage and overrides",
@@ -5597,7 +5597,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Move the trial's end",
@@ -5701,7 +5701,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Override one limit",
@@ -5803,7 +5803,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Clear one override",
@@ -5860,7 +5860,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "AI settings",
@@ -5955,7 +5955,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change the AI settings",
@@ -6022,7 +6022,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "The models to choose from",
@@ -6079,7 +6079,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Read the model's prices now",
@@ -6136,7 +6136,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Read the AI provider's balance now",
@@ -6281,7 +6281,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Feedback on outputs",
@@ -6361,7 +6361,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Feedback numbers per model and action",
@@ -6428,7 +6428,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "One feedback item",
@@ -6488,7 +6488,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Delete a feedback item",
@@ -6565,7 +6565,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Show what was asked",
@@ -6662,7 +6662,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Mark reviewed, with an internal note",
@@ -6719,7 +6719,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Workspace brief numbers",
@@ -6776,7 +6776,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Task numbers and tasks that need someone",
@@ -6863,7 +6863,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Run a task again",
@@ -6950,7 +6950,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Cancel a task",
@@ -7007,7 +7007,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Publishing numbers and posts that need someone",
@@ -7094,7 +7094,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Send a post again",
@@ -7151,7 +7151,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Analytics numbers and the histories that failed",
@@ -7229,7 +7229,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Bring a channel's history in again",
@@ -7286,7 +7286,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Storage settings",
@@ -7371,7 +7371,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Change the storage settings",
@@ -7428,7 +7428,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "File storage numbers",
@@ -7496,7 +7496,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Storage by workspace",
@@ -7563,7 +7563,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Check storage against the database now",
@@ -7620,7 +7620,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Try stuck blob removals again",
@@ -7677,7 +7677,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Every retention rule, with its last runs",
@@ -7775,7 +7775,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Retention runs, newest first",
@@ -7863,7 +7863,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Count what a rule would delete or clear now",
@@ -7920,7 +7920,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Open staff alerts",
@@ -7982,7 +7982,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Dismiss a staff alert",
@@ -8058,7 +8058,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "An account's workspaces, their websites and stores",
@@ -8162,7 +8162,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Give one workspace a website, or take it back",
@@ -8257,7 +8257,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Stores that have an address",
@@ -8314,7 +8314,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Numbers across all stores",
@@ -8410,7 +8410,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Suspend a store, or lift its suspension",
@@ -8516,7 +8516,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Take a store's address back",
@@ -8602,7 +8602,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Reports about stores",
@@ -8678,7 +8678,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Close a report",
@@ -8735,7 +8735,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "Numbers across every store's catalog",
@@ -8792,7 +8792,7 @@
         },
         "security": [
           {
-            "orvia_staff_session": []
+            "orvistra_staff_session": []
           }
         ],
         "summary": "The Store manager's runs across every store",
@@ -8916,7 +8916,7 @@
     },
     "/v1/auth/email-verification": {
       "post": {
-        "description": "Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvia_customer_session).",
+        "description": "Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvistra_customer_session).",
         "operationId": "auth_verifyEmail",
         "parameters": [],
         "requestBody": {
@@ -8977,7 +8977,7 @@
     },
     "/v1/auth/login": {
       "post": {
-        "description": "Public. Sets the orvia_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.",
+        "description": "Public. Sets the orvistra_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.",
         "operationId": "auth_login",
         "parameters": [],
         "requestBody": {
@@ -9099,7 +9099,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Sign out everywhere",
@@ -9145,7 +9145,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The signed-in user",
@@ -9318,7 +9318,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Confirm your password",
@@ -9389,7 +9389,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change your email",
@@ -9531,7 +9531,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Start your own account",
@@ -9606,7 +9606,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change your name or language",
@@ -9660,7 +9660,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete my user",
@@ -9721,7 +9721,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change your password",
@@ -9800,7 +9800,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "List the account's members",
@@ -9889,7 +9889,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Set which workspaces a member opens",
@@ -9968,7 +9968,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Remove someone from the account",
@@ -10067,7 +10067,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Make someone an admin or a member",
@@ -10138,7 +10138,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Leave the account",
@@ -10217,7 +10217,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "List open invites",
@@ -10331,7 +10331,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Invite someone by email",
@@ -10425,7 +10425,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Send an invite again",
@@ -10494,7 +10494,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Revoke an invite",
@@ -10566,7 +10566,7 @@
     },
     "/v1/invites/accept": {
       "post": {
-        "description": "New person: `name`, `password`, `locale`. Existing user: `password`, or nothing when already signed in as them. Signs in (sets orvia_customer_session) unless already signed in. Wrong passwords count toward the sign-in delay.",
+        "description": "New person: `name`, `password`, `locale`. Existing user: `password`, or nothing when already signed in as them. Signs in (sets orvistra_customer_session) unless already signed in. Wrong passwords count toward the sign-in delay.",
         "operationId": "invites_accept",
         "parameters": [],
         "requestBody": {
@@ -10732,7 +10732,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add a workspace",
@@ -10828,7 +10828,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Rename a workspace",
@@ -10907,7 +10907,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete a workspace and its work",
@@ -10983,7 +10983,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "What deleting the account deletes",
@@ -11057,7 +11057,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete the account after 14 days",
@@ -11116,7 +11116,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Cancel the account's deletion",
@@ -11192,7 +11192,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask for the account's data",
@@ -11268,7 +11268,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The account's newest export",
@@ -11355,7 +11355,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Download an export",
@@ -11400,7 +11400,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "What deleting my user deletes",
@@ -11624,7 +11624,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "This wasn't me",
@@ -11700,7 +11700,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The account's plan",
@@ -11824,7 +11824,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Subscribe and pay",
@@ -11930,7 +11930,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "What a first purchase would charge",
@@ -12026,7 +12026,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change the plan from the next renewal",
@@ -12110,7 +12110,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Keep the current plan at renewal",
@@ -12196,7 +12196,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "End the plan when its paid period ends",
@@ -12282,7 +12282,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Keep renewing",
@@ -12361,7 +12361,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The account's payments",
@@ -12445,7 +12445,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "One payment's receipt",
@@ -12559,7 +12559,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask for a refund",
@@ -12692,7 +12692,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Usage against the plan's limits",
@@ -12768,7 +12768,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Gifts this person has not been shown yet",
@@ -12829,7 +12829,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Mark every gift notice as seen",
@@ -12905,7 +12905,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add-ons bought, and what can be bought",
@@ -13029,7 +13029,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Buy an add-on",
@@ -13105,7 +13105,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Paid slots, and what one more costs",
@@ -13229,7 +13229,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Buy one slot",
@@ -13325,7 +13325,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Choose what renews",
@@ -13429,7 +13429,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Switch a workspace's website on or off",
@@ -13513,7 +13513,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Unlock a workspace",
@@ -13594,7 +13594,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask the owner to choose a plan",
@@ -13670,7 +13670,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's campaigns",
@@ -13764,7 +13764,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Start a campaign",
@@ -13848,7 +13848,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "A campaign",
@@ -13915,7 +13915,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete a campaign",
@@ -14009,7 +14009,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Correct the working summary",
@@ -14093,7 +14093,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "A campaign's chat with its messages",
@@ -14187,7 +14187,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Send a message",
@@ -14290,7 +14290,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Stream the reply to the last message",
@@ -14394,7 +14394,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Rate or report a chat reply",
@@ -14510,7 +14510,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Draft the brief from a description",
@@ -14586,7 +14586,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's brief",
@@ -14682,7 +14682,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the business section",
@@ -14778,7 +14778,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the audience section",
@@ -14874,7 +14874,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the voice section",
@@ -14970,7 +14970,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the goals section",
@@ -15066,7 +15066,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the channels section",
@@ -15162,7 +15162,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the rules section",
@@ -15268,7 +15268,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add a product or service",
@@ -15372,7 +15372,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change a product or service",
@@ -15439,7 +15439,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Remove a product or service",
@@ -15515,7 +15515,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's team",
@@ -15599,7 +15599,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "A campaign's plan",
@@ -15711,7 +15711,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask the Strategist for a plan",
@@ -15822,7 +15822,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change what a task of a draft plan asks for",
@@ -15922,7 +15922,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Remove a task from a draft plan",
@@ -16024,7 +16024,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Run a failed task again",
@@ -16108,7 +16108,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Approve the plan",
@@ -16221,7 +16221,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The conversation with a role",
@@ -16344,7 +16344,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask a role, and stream its answer",
@@ -16456,7 +16456,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "A role's work",
@@ -16532,7 +16532,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "What the Product designer can be asked for now",
@@ -16638,7 +16638,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask the Product designer for shots or a 3D model",
@@ -16722,7 +16722,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "A task and its latest draft",
@@ -16826,7 +16826,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Approve a task's draft",
@@ -16940,7 +16940,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask for changes to a task's draft",
@@ -17044,7 +17044,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask for another preview of a 3D model",
@@ -17138,7 +17138,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Run again work asked for directly that failed",
@@ -17232,7 +17232,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Discard work asked for directly",
@@ -17338,7 +17338,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's posts for a stretch of days",
@@ -17452,7 +17452,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change a post's text and when it is planned",
@@ -17519,7 +17519,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Remove a post",
@@ -17613,7 +17613,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Send a failed or missed post again, now",
@@ -17689,7 +17689,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's connected social accounts",
@@ -17775,7 +17775,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Who may see a TikTok post",
@@ -17881,7 +17881,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Choose who may see TikTok posts",
@@ -17975,7 +17975,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Start connecting a channel's account",
@@ -18069,7 +18069,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Where connecting a channel stands",
@@ -18193,7 +18193,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Choose the Page or profile to connect",
@@ -18272,7 +18272,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Disconnect a channel's account",
@@ -18403,7 +18403,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The channels' numbers over a period",
@@ -18547,7 +18547,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "When posts do best, and what kind",
@@ -18724,7 +18724,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The posts published in a period",
@@ -18818,7 +18818,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "One post",
@@ -18912,7 +18912,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "How a post we published stands",
@@ -19025,7 +19025,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "A post's comments",
@@ -19119,7 +19119,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Who follows a channel",
@@ -19250,7 +19250,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "How campaigns do over a period",
@@ -19344,7 +19344,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "One campaign",
@@ -19430,7 +19430,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Read the channels now",
@@ -19499,7 +19499,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Bring a channel's history in again",
@@ -19711,7 +19711,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's files",
@@ -19845,7 +19845,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Upload a file",
@@ -19963,7 +19963,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "A file's bytes",
@@ -20067,7 +20067,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change a file's name, description, label or product",
@@ -20134,7 +20134,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete a file",
@@ -20218,7 +20218,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save a file the team made",
@@ -20294,7 +20294,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's brand",
@@ -20390,7 +20390,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the fonts",
@@ -20496,7 +20496,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add a colour",
@@ -20600,7 +20600,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change a colour",
@@ -20666,7 +20666,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Remove a colour",
@@ -20773,7 +20773,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The workspace's store",
@@ -20877,7 +20877,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save the store's address, country and languages",
@@ -20971,7 +20971,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Whether the store could take an address",
@@ -21067,7 +21067,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The store's preview link",
@@ -21126,7 +21126,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Reset the store's preview link",
@@ -21212,7 +21212,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Publish the store",
@@ -21286,7 +21286,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Take the store back to a draft",
@@ -21372,7 +21372,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The store's site, for the editor",
@@ -21486,7 +21486,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change some of the site's settings",
@@ -21562,7 +21562,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The store's last run of the fill action",
@@ -21676,7 +21676,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Write the site's texts from the brief",
@@ -21770,7 +21770,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Approve a proposal: the store shows it",
@@ -21854,7 +21854,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Discard a proposal: the store stays as it is",
@@ -21940,7 +21940,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The catalog's settings",
@@ -22044,7 +22044,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change the catalog's settings",
@@ -22133,7 +22133,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The store's categories",
@@ -22237,7 +22237,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add a category",
@@ -22346,7 +22346,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Put the categories in a new order",
@@ -22460,7 +22460,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Rename a category or change its address",
@@ -22537,7 +22537,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete a category",
@@ -22626,7 +22626,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The store's specs",
@@ -22730,7 +22730,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add a spec",
@@ -22839,7 +22839,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Put the specs in a new order",
@@ -22953,7 +22953,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change a spec's name, choices or whether shoppers can narrow by it",
@@ -23030,7 +23030,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete a spec",
@@ -23167,7 +23167,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The store's products",
@@ -23271,7 +23271,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add a product",
@@ -23365,7 +23365,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "One product",
@@ -23477,7 +23477,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change a product's texts, address, pictures or categories",
@@ -23554,7 +23554,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Delete a product",
@@ -23648,7 +23648,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Put a product on the store",
@@ -23742,7 +23742,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Take a product off the store",
@@ -23836,7 +23836,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Archive a product",
@@ -23930,7 +23930,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Bring an archived product back",
@@ -24024,7 +24024,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Copy a product",
@@ -24138,7 +24138,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save a product's options",
@@ -24252,7 +24252,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Add a combination",
@@ -24374,7 +24374,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Change a variant's price, cost, stock, SKU or picture",
@@ -24484,7 +24484,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Remove a combination",
@@ -24598,7 +24598,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save what a product states for the store's specs",
@@ -24712,7 +24712,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save what a product asks the shopper",
@@ -24826,7 +24826,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Save a product's formatted sections",
@@ -24912,7 +24912,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "The Store manager's drafts not decided yet",
@@ -25026,7 +25026,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Ask the Store manager to prepare products",
@@ -25119,7 +25119,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "One draft",
@@ -25233,7 +25233,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Make one part of a draft again",
@@ -25347,7 +25347,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Approve a draft: the product is made, or changed",
@@ -25426,7 +25426,7 @@
         },
         "security": [
           {
-            "orvia_customer_session": []
+            "orvistra_customer_session": []
           }
         ],
         "summary": "Discard a draft",
@@ -25743,7 +25743,7 @@
         "operationId": "storefront_currentStore",
         "parameters": [
           {
-            "name": "x-orvia-store-id",
+            "name": "x-orvistra-store-id",
             "in": "header",
             "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
             "required": true,
@@ -25809,7 +25809,7 @@
         "operationId": "storefront_reportStore",
         "parameters": [
           {
-            "name": "x-orvia-store-id",
+            "name": "x-orvistra-store-id",
             "in": "header",
             "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
             "required": true,
@@ -25890,7 +25890,7 @@
         "operationId": "storefront_storeSite",
         "parameters": [
           {
-            "name": "x-orvia-store-id",
+            "name": "x-orvistra-store-id",
             "in": "header",
             "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
             "required": true,
@@ -25956,7 +25956,7 @@
         "operationId": "storefront_storePicture",
         "parameters": [
           {
-            "name": "x-orvia-store-id",
+            "name": "x-orvistra-store-id",
             "in": "header",
             "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
             "required": true,
@@ -26038,20 +26038,20 @@
   "servers": [],
   "components": {
     "securitySchemes": {
-      "orvia_staff_session": {
+      "orvistra_staff_session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "orvia_staff_session"
+        "name": "orvistra_staff_session"
       },
-      "orvia_customer_session": {
+      "orvistra_customer_session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "orvia_customer_session"
+        "name": "orvistra_customer_session"
       },
       "storefront_internal_key": {
         "type": "apiKey",
         "in": "header",
-        "name": "x-orvia-internal-key"
+        "name": "x-orvistra-internal-key"
       }
     },
     "schemas": {
@@ -26586,7 +26586,7 @@
           },
           "draft": {
             "type": "object",
-            "description": "The entry's content in its @orvia/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text.",
+            "description": "The entry's content in its @orvistra/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text.",
             "additionalProperties": true
           }
         },
@@ -26612,7 +26612,7 @@
           },
           "content": {
             "type": "object",
-            "description": "The whole entry in its @orvia/content shape. Empty strings are allowed in a draft; publishing needs them filled.",
+            "description": "The whole entry in its @orvistra/content shape. Empty strings are allowed in a draft; publishing needs them filled.",
             "additionalProperties": true
           }
         },
@@ -42277,7 +42277,7 @@
           "template": {
             "type": "string",
             "example": "essential",
-            "description": "The template's key in `@orvia/templates`."
+            "description": "The template's key in `@orvistra/templates`."
           },
           "version": {
             "type": "number",
@@ -43215,13 +43215,13 @@
             "type": "object",
             "nullable": true,
             "additionalProperties": true,
-            "description": "A formatted document (`readRichText` of `@orvia/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written."
+            "description": "A formatted document (`readRichText` of `@orvistra/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written."
           },
           "ar": {
             "type": "object",
             "nullable": true,
             "additionalProperties": true,
-            "description": "A formatted document (`readRichText` of `@orvia/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written."
+            "description": "A formatted document (`readRichText` of `@orvistra/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written."
           }
         },
         "required": [
@@ -43754,13 +43754,13 @@
             "type": "object",
             "nullable": true,
             "additionalProperties": true,
-            "description": "A formatted document (`readRichText` of `@orvia/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had."
+            "description": "A formatted document (`readRichText` of `@orvistra/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had."
           },
           "ar": {
             "type": "object",
             "nullable": true,
             "additionalProperties": true,
-            "description": "A formatted document (`readRichText` of `@orvia/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had."
+            "description": "A formatted document (`readRichText` of `@orvistra/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had."
           }
         }
       },
@@ -44630,7 +44630,7 @@
           "template": {
             "type": "string",
             "example": "essential",
-            "description": "The template's key in `@orvia/templates`."
+            "description": "The template's key in `@orvistra/templates`."
           },
           "version": {
             "type": "number",

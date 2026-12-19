@@ -2,7 +2,7 @@
  * The VAT notes form's rules: a note per region in both languages, or none; never a rate
  * (packages-and-prices.md). Pure.
  */
-import { type PriceRegion, priceRegions } from "@orvia/content/billing";
+import { type PriceRegion, priceRegions } from "@orvistra/content/billing";
 import { z } from "zod";
 import type { VatNotes } from "../../shared/packages.service";
 

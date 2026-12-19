@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { PricingText } from "@orvia/content/billing";
-import { useAppForm } from "@orvia/api-client/form";
+import type { PricingText } from "@orvistra/content/billing";
+import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryClient } from "@/lib/api";

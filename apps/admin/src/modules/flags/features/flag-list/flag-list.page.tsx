@@ -1,5 +1,5 @@
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import {
   Table,
   TableBody,
@@ -9,7 +9,7 @@ import {
   TableLoadingRows,
   TableRow,
   TableRowHeader,
-} from "@orvia/ui/ui/table";
+} from "@orvistra/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { type Flag, FLAG_LABELS, flagListQuery } from "../../shared/flags-query";

@@ -1,5 +1,5 @@
-import { Checkbox } from "@orvia/ui/ui/checkbox";
-import { Label } from "@orvia/ui/ui/label";
+import { Checkbox } from "@orvistra/ui/ui/checkbox";
+import { Label } from "@orvistra/ui/ui/label";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { localText } from "../../shared/catalog-rules";

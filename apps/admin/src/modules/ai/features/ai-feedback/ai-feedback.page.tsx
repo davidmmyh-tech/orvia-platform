@@ -1,10 +1,10 @@
-import { DatePicker } from "@orvia/ui/app/date-picker";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Label } from "@orvia/ui/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import { DatePicker } from "@orvistra/ui/app/date-picker";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Label } from "@orvistra/ui/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import type { ReactNode } from "react";
 import { errorText } from "@/lib/error-text";
 import type { FeedbackFilter, FeedbackItem } from "../../shared/ai-feedback.service";

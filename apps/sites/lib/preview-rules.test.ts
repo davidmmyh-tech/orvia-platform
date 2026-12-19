@@ -5,7 +5,7 @@ const token = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0_-U";
 
 describe("previewFraming", () => {
   it("lets only the editor's origins frame a preview, and nobody when none is set", () => {
-    expect(previewFraming(["https://app.orvia.test", "http://localhost:5173"])).toBe("frame-ancestors https://app.orvia.test http://localhost:5173");
+    expect(previewFraming(["https://app.orvistra.test", "http://localhost:5173"])).toBe("frame-ancestors https://app.orvistra.test http://localhost:5173");
     expect(previewFraming([])).toBe("frame-ancestors 'none'");
   });
 });

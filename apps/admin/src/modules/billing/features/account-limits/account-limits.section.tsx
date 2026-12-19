@@ -1,8 +1,8 @@
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
 import { useState } from "react";
 import {
   Table,
@@ -13,7 +13,7 @@ import {
   TableLoadingRows,
   TableRow,
   TableRowHeader,
-} from "@orvia/ui/ui/table";
+} from "@orvistra/ui/ui/table";
 import type { AccountLimits, CreditEntry, LimitValue } from "../../shared/billing.service";
 import { when } from "../../shared/billing-labels";
 import { AccountGifts } from "./account-gifts";

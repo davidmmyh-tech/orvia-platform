@@ -1,5 +1,5 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { defaultSettings, essential, PREVIEW_SOURCE } from "@orvia/templates";
+import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
+import { defaultSettings, essential, PREVIEW_SOURCE } from "@orvistra/templates";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/api";
@@ -140,7 +140,7 @@ describe("EditorPage", () => {
     const preview = await frame();
     fireEvent.click(await screen.findByRole("button", { name: "Home: opening" }));
     // Opening a group takes the preview to the page it is about.
-    expect(preview.last()).toMatchObject({ source: "orvia-editor", type: "show", page: "home" });
+    expect(preview.last()).toMatchObject({ source: "orvistra-editor", type: "show", page: "home" });
 
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Bags that last" } });
     // At once, to the preview's own origin and nowhere else; nothing has been sent to the API yet.
@@ -319,7 +319,7 @@ describe("EditorPage", () => {
     expect(screen.queryByText(/to translate/)).not.toBeInTheDocument();
 
     fireEvent.mouseDown(languages.getByRole("tab", { name: "Arabic" }));
-    expect(preview.last()).toEqual({ source: "orvia-editor", type: "show", language: "ar" });
+    expect(preview.last()).toEqual({ source: "orvistra-editor", type: "show", language: "ar" });
     // Counted on its group, and said under the field, with the text shoppers read meanwhile.
     const group = screen.getByRole("button", { name: /Home: opening/ });
     expect(within(group).getByText("1 to translate")).toBeInTheDocument();

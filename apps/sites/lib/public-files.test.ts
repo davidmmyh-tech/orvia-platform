@@ -13,7 +13,7 @@ const FILE = "00000000-0000-4000-8000-0000000000a1";
 describe("a public copy from the storage's public folder (docs/features/sites/pictures.md)", () => {
   let dir: string;
   beforeAll(async () => {
-    dir = await mkdtemp(join(tmpdir(), "orvia-public-"));
+    dir = await mkdtemp(join(tmpdir(), "orvistra-public-"));
     await mkdir(join(dir, "stores", STORE, FILE, "v1"), { recursive: true });
     await writeFile(join(dir, "stores", STORE, FILE, "v1", "640.webp"), Buffer.from("test-bytes"));
     // What sits beside the public folder's stores is never reached.

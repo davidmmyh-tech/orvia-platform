@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import { picturesInRichText, readRichText, type RichText } from "@orvia/templates";
+import { picturesInRichText, readRichText, type RichText } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";

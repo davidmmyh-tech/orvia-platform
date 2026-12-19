@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import { useT } from "@/lib/i18n";
 import type { Store } from "../../shared/site.service";
 import { PublishDialog } from "./publish.dialog";

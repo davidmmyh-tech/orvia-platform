@@ -1,5 +1,5 @@
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { type ComponentProps, type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 import { countryOptions, filterCountries } from "../../lib/countries";

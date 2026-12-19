@@ -1,4 +1,4 @@
-import { formatNumber } from "@orvia/content";
+import { formatNumber } from "@orvistra/content";
 import { useT } from "@/lib/i18n";
 import type { Payment } from "./billing.service";
 

@@ -5,7 +5,7 @@
  * is the templates' own (`fillTargets`, `pictureSlots`, `readFill`); who the two roles are is
  * the team's (`ROLES`).
  */
-import type { FillTarget, FillText, Language, PictureSlot } from "@orvia/templates";
+import type { FillTarget, FillText, Language, PictureSlot } from "@orvistra/templates";
 import type { TextTurn } from "@/infra/providers/ai/text-model.port";
 import { type RoleId, ROLES, taskSystemTurn } from "@/modules/core/team/team.module";
 

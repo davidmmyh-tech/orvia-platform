@@ -1,4 +1,4 @@
-import { localPackages, publicPackagesSchema } from "@orvia/content";
+import { localPackages, publicPackagesSchema } from "@orvistra/content";
 import { Packages } from "@/modules/core/packages/packages.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 

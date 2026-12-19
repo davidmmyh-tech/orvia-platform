@@ -8,7 +8,7 @@ import { LocalDiskStorage, TMP_FOLDER } from "./local-disk.adapter";
 
 const folders: string[] = [];
 const newFolder = async () => {
-  const dir = await mkdtemp(join(tmpdir(), "orvia-storage-"));
+  const dir = await mkdtemp(join(tmpdir(), "orvistra-storage-"));
   folders.push(dir);
   return dir;
 };

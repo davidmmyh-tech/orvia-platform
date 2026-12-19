@@ -1,5 +1,5 @@
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import { Eye, EyeOff } from "lucide-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { cn } from "../../lib/utils";

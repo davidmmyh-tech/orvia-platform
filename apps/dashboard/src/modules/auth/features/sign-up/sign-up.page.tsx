@@ -1,6 +1,6 @@
-import { CountryPicker } from "@orvia/ui/app/country-picker";
-import { Field, fieldAria, FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { CountryPicker } from "@orvistra/ui/app/country-picker";
+import { Field, fieldAria, FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import { Controller } from "react-hook-form";
 import { FlagClosed } from "@/lib/flag-gate";
 import { useT } from "@/lib/i18n";

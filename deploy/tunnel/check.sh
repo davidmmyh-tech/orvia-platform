@@ -10,7 +10,7 @@ image="cloudflare/cloudflared:2026.12.2"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
-TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVIA_DOMAIN=example.com \
+TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN=example.com \
   STORES_DOMAIN=stores.example STAGING_STORES_DOMAIN=stores-test.example \
   sh "$here/render.sh" > "$out/config.yml"
 
@@ -53,12 +53,12 @@ expect https://stores.example/ "Matched rule #13  $refused"
 expect https://other.example.org/ "Matched rule #13  $refused"
 
 # With no stores domain yet, there is no stores route at all.
-TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVIA_DOMAIN=example.com sh "$here/render.sh" > "$out/config.yml"
+TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN=example.com sh "$here/render.sh" > "$out/config.yml"
 ingress validate | grep -qx "OK" || { echo "Not valid without a stores domain"; failed=1; }
 expect https://test-store-1.stores.example/ "Matched rule #9  $refused"
 
 # A value that is not a domain is refused before it reaches the file.
-if TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVIA_DOMAIN='example.com" x' sh "$here/render.sh" > /dev/null 2>&1; then
+if TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN='example.com" x' sh "$here/render.sh" > /dev/null 2>&1; then
   echo "WRONG a broken domain was accepted"; failed=1
 else
   echo "ok    a broken domain is refused"

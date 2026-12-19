@@ -1,6 +1,6 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
 import {
   Table,
   TableBody,
@@ -11,7 +11,7 @@ import {
   TableLoadingRows,
   TableRow,
   TableRowHeader,
-} from "@orvia/ui/ui/table";
+} from "@orvistra/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";

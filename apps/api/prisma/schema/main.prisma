@@ -1,4 +1,4 @@
-// Models are added per feature, each with a migration (`pnpm --filter @orvia/api db:migrate`).
+// Models are added per feature, each with a migration (`pnpm --filter @orvistra/api db:migrate`).
 // The database URL is set in prisma.config.ts, not here.
 
 generator client {

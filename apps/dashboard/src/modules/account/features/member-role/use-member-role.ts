@@ -1,4 +1,4 @@
-import { optimisticUpdate } from "@orvia/api-client/query";
+import { optimisticUpdate } from "@orvistra/api-client/query";
 import { useMutation } from "@tanstack/react-query";
 import { membersQuery } from "../../shared/account-queries";
 import { type Member, setMemberRole } from "../../shared/account.service";

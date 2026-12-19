@@ -7,7 +7,7 @@ import { Entitlements, UsageDto } from "@/modules/core/entitlements/entitlements
 
 /** What the account uses against its plan's limits (trial-and-limits.md). */
 @ApiTags("billing")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/usage")
 export class UsageController {

@@ -1,4 +1,4 @@
-import { ApiError } from "@orvia/api-client";
+import { ApiError } from "@orvistra/api-client";
 import { describe, expect, it } from "vitest";
 import { problemKey } from "./problems";
 

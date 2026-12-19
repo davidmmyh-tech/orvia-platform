@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import {
   type BillingPeriod,
   billingPeriods,
@@ -15,8 +15,8 @@ import {
   type Price,
   type PriceRegion,
   priceRegions,
-} from "@orvia/content/billing";
-import type { Locale } from "@orvia/content";
+} from "@orvistra/content/billing";
+import type { Locale } from "@orvistra/content";
 
 export type PricingCard = {
   key: string;

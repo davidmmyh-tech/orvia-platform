@@ -1,10 +1,10 @@
-import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Link } from "@tanstack/react-router";
 import { MessagesSquare, SendHorizontal } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";

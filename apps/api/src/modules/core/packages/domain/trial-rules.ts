@@ -2,7 +2,7 @@
  * Pure rules of the trial settings (trial-and-limits.md): what is wrong with a trial card, and the
  * trial as the landing shows it.
  */
-import { emptyStringPaths, type TrialCard, trialCardSchema } from "@orvia/content";
+import { emptyStringPaths, type TrialCard, trialCardSchema } from "@orvistra/content";
 import type { ErrorDetail } from "@/common/errors/error-response";
 import type { TrialSetting } from "@/generated/prisma/client";
 import { LIMIT_FEATURES, parseLimits } from "@/modules/core/entitlements/entitlements.module";

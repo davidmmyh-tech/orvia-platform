@@ -3,7 +3,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { queryClient, setOnSessionLost } from "./lib/api";
-import { EnglishOnlyProvider } from "@orvia/i18n/react";
+import { EnglishOnlyProvider } from "@orvistra/i18n/react";
 import { router } from "./router";
 import "./styles.css";
 

@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** The 3D model viewer's strings (`model.*`). Arabic copy needs native review before launch. */
 export const modelMessages = defineMessages("model", {

@@ -1,4 +1,4 @@
-import { PageLoader } from "@orvia/ui/app/loader";
+import { PageLoader } from "@orvistra/ui/app/loader";
 import { createRouter } from "@tanstack/react-router";
 import { queryClient, setOnSessionLost } from "./lib/api";
 import { meQuery } from "./lib/session";

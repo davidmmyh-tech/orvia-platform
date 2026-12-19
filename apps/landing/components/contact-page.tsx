@@ -1,4 +1,4 @@
-import { t, type ContactPage, type Locale } from "@orvia/content";
+import { t, type ContactPage, type Locale } from "@orvistra/content";
 
 type ContactPageProps = {
   page: ContactPage;

@@ -1,4 +1,4 @@
-import { cn } from "@orvia/ui/lib/utils";
+import { cn } from "@orvistra/ui/lib/utils";
 import { ImageOff, X } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";

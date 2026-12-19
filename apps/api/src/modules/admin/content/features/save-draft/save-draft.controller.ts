@@ -14,7 +14,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import type { ContentKey } from "@orvia/content/schemas";
+import type { ContentKey } from "@orvistra/content/schemas";
 import { IsInt, IsObject, Min } from "class-validator";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
@@ -28,7 +28,7 @@ export class SaveDraftDto {
   baseVersion: number;
 
   @ApiProperty({
-    description: "The whole entry in its @orvia/content shape. Empty strings are allowed in a draft; publishing needs them filled.",
+    description: "The whole entry in its @orvistra/content shape. Empty strings are allowed in a draft; publishing needs them filled.",
     type: "object",
     additionalProperties: true,
   })
@@ -37,7 +37,7 @@ export class SaveDraftDto {
 }
 
 @ApiTags("content", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("content/entries")
 export class SaveDraftController {
   constructor(private readonly entries: ContentEntries) {}

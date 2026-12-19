@@ -1,5 +1,5 @@
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "../ui/chart";

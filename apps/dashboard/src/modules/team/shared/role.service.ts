@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { api, ApiError, unwrap } from "@/lib/api";
 import { readEvents } from "@/lib/sse";
 import type { RoleId } from "./team.service";

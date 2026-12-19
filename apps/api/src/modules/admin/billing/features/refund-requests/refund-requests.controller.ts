@@ -7,7 +7,7 @@ import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admi
 
 /** Owners' refund requests, decided by hand (subscriptions-and-payments.md, Refunds). Staff admins. */
 @ApiTags("billing", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not a staff admin." })
 @StaffOnly("admin")

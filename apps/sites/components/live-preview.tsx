@@ -1,6 +1,6 @@
 "use client";
 
-import { type PageKey, PREVIEW_SOURCE, readEditorMessage, readSettings, type ReadyMessage, type TemplateDefinition, templates } from "@orvia/templates";
+import { type PageKey, PREVIEW_SOURCE, readEditorMessage, readSettings, type ReadyMessage, type TemplateDefinition, templates } from "@orvistra/templates";
 import { useEffect, useState } from "react";
 import { pageAddress, type Site } from "@/lib/site";
 import { storefrontText } from "@/lib/storefront-text";

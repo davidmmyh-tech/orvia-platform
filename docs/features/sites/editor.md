@@ -1,7 +1,7 @@
 # The site's editor
 
 **Status:** built 2026-12-19 (plan 10, stage 5, parts 5b and 5c).
-**Apps:** api, dashboard, sites (`@orvia/templates`)
+**Apps:** api, dashboard, sites (`@orvistra/templates`)
 **Flag:** `sites` (existing). Off: the editor's page is closed and the API refuses both calls (`sites_closed`).
 
 ## What it is
@@ -113,7 +113,7 @@ sequenceDiagram
 
 ## Tests
 
-- `@orvia/templates`: `kit/changes.test.ts` (paths, laying changes on settings, each refusal, what differs between two settings), the messages' shapes in `templates.test.ts`.
+- `@orvistra/templates`: `kit/changes.test.ts` (paths, laying changes on settings, each refusal, what differs between two settings), the messages' shapes in `templates.test.ts`.
 - API integration (`store-site.int-spec.ts`, "in the dashboard's editor"): who reads and who saves, another account, only the named settings change and the store's pages show them, each refusal with nothing saved, another workspace's picture, another template or version, no address, the flag, two saves at once, unreadable settings; `locked-workspace.int-spec.ts`.
 - Dashboard: `editor.schema.test.ts`; `editor.page.test.tsx` (loading, failed, no address, a member, the preview's link failing, a newer template, the preview drawn before the API answers, only what changed is sent, the frame's "ready" and whose it is, a refused value, a failed save and Try again, out of date, a list's item, leaving, Arabic, the language shown and followed, what is not translated, a colour's warning, offered social links); e2e in `website.spec.ts`.
 - Sites: `preview-rules.test.ts` (framing), `settings-rules.test.ts` (`EDITOR_ORIGINS`); e2e `live-preview.spec.ts` (redrawn in place with no reload, messages it ignores, going to another page or language, who may frame it).

@@ -1,4 +1,4 @@
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
+import { AuthLayout } from "@orvistra/ui/app/auth-layout";
 import type { ComponentProps } from "react";
 import { useT } from "@/lib/i18n";
 import { websiteHref } from "@/lib/website";

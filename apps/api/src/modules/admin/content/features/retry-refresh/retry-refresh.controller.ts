@@ -16,7 +16,7 @@ import { type AuthenticatedStaff, CurrentStaff } from "@/modules/admin/auth/auth
 import { LandingRefreshDto, LandingRefreshes } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("content/refreshes")
 export class RetryRefreshController {
   constructor(private readonly refreshes: LandingRefreshes) {}

@@ -1,5 +1,5 @@
 {
-  "extends": "@orvia/config/tsconfig/nest.json",
+  "extends": "@orvistra/config/tsconfig/nest.json",
   "compilerOptions": {
     "outDir": "dist",
     "types": ["node", "jest"],

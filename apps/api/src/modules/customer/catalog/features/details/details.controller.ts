@@ -14,7 +14,7 @@ import { notSetUp, writeRefusals } from "../../shared/refusals";
  * is the whole list, and each route answers the whole product as it is after the change.
  */
 @ApiTags("catalog")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such product in this workspace's store." })
 @ApiConflictResponse({ type: ErrorResponse, description: `\`product_archived\`: restore it first. ${notSetUp}` })

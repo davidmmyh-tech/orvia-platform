@@ -1,6 +1,6 @@
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@orvia/ui/ui/dropdown-menu";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@orvistra/ui/ui/dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
 import { Box, Download } from "lucide-react";
 import { useState } from "react";

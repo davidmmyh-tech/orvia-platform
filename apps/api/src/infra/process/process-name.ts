@@ -1,7 +1,7 @@
 /** Which process this is. Set first thing in `main.ts` and `worker.ts`; scripts and tests keep the default. */
-export type ProcessName = "orvia-api" | "orvia-worker" | "orvia-script";
+export type ProcessName = "orvistra-api" | "orvistra-worker" | "orvistra-script";
 
-let current: ProcessName = "orvia-script";
+let current: ProcessName = "orvistra-script";
 
 export function setProcessName(name: ProcessName): void {
   current = name;

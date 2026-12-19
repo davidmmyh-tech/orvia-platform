@@ -1,5 +1,5 @@
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import { Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 

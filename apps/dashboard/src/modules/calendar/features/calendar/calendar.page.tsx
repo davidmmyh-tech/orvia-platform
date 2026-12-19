@@ -1,8 +1,8 @@
 import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, pointerWithin, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
-import { Loader, PageLoader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@orvia/ui/ui/tooltip";
+import { Loader, PageLoader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { type ReactNode, useState } from "react";

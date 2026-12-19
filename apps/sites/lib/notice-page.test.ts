@@ -52,7 +52,7 @@ describe("noticePage", () => {
   it("uses Orvistra's values exactly as the brand's tokens give them", () => {
     const css = readFileSync(fileURLToPath(new URL("../../../packages/brand/src/tokens.css", import.meta.url)), "utf8");
     const [lightCss = "", darkCss = ""] = css.split('[data-theme="dark"]');
-    const valueOf = (source: string, name: string) => new RegExp(`--orvia-${name}:\\s*([^;]+);`).exec(source)?.[1]?.trim();
+    const valueOf = (source: string, name: string) => new RegExp(`--orvistra-${name}:\\s*([^;]+);`).exec(source)?.[1]?.trim();
     for (const [name, value] of Object.entries({ ...NOTICE_TOKENS.light, ...NOTICE_TOKENS.shared })) expect(valueOf(lightCss, name), name).toBe(value);
     for (const [name, value] of Object.entries(NOTICE_TOKENS.dark)) expect(valueOf(darkCss, name), `dark ${name}`).toBe(value);
     for (const [name, value] of Object.entries(NOTICE_TOKENS.fonts)) expect(valueOf(lightCss, `font-${name}`), name).toBe(value);

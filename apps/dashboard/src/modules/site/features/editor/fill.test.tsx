@@ -1,5 +1,5 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { defaultSettings, essential, PREVIEW_SOURCE } from "@orvia/templates";
+import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
+import { defaultSettings, essential, PREVIEW_SOURCE } from "@orvistra/templates";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, ok, renderWithApp } from "@/test/render";

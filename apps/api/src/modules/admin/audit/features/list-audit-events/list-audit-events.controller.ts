@@ -18,7 +18,7 @@ import { AuditEventPageDto, ListAuditEventsQueryDto } from "../../domain/audit-e
 import { AuditEvents } from "../../domain/audit-events";
 
 @ApiTags("audit", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("audit-events")
 export class ListAuditEventsController {

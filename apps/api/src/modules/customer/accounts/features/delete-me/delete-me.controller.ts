@@ -10,7 +10,7 @@ import { assertRecentPassword, type AuthenticatedUser, clearCustomerSessionCooki
 import { AccountDeletions, UserDeletionDto, UserDeletionResultDto } from "@/modules/core/accounts/accounts.module";
 
 @ApiTags("accounts")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("me")
 export class DeleteMeController {

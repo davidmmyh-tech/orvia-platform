@@ -1,4 +1,4 @@
-import { essential, fillTargets, pictureSlots } from "@orvia/templates";
+import { essential, fillTargets, pictureSlots } from "@orvistra/templates";
 import { pictureForPost, ROLES, splitPictures } from "@/modules/core/team/team.module";
 import { FILL_MAX_TOKENS, FILL_MIN_TOKENS, FILL_STUCK_MINUTES, fillErrorOf, fillMaxTokens, fillRequest, fillSystemTurn, isLost, pictureErrorOf, pictureSize, picturesRequest, picturesSystemTurn } from "./site-fill-rules";
 

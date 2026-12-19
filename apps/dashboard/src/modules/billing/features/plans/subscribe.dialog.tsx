@@ -1,6 +1,6 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,13 +9,13 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { formatNumber } from "@orvia/content";
-import { Field, fieldAria } from "@orvia/ui/app/form-field";
-import { Loader } from "@orvia/ui/app/loader";
-import { Checkbox } from "@orvia/ui/ui/checkbox";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
+} from "@orvistra/ui/ui/dialog";
+import { formatNumber } from "@orvistra/content";
+import { Field, fieldAria } from "@orvistra/ui/app/form-field";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Checkbox } from "@orvistra/ui/ui/checkbox";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { BillingPeriod, Subscription } from "../../shared/billing.service";

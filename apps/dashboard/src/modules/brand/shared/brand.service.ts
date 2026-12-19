@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
 
 // A workspace's files are shared with the library picker: their calls live in lib/files.

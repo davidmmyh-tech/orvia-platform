@@ -2,9 +2,9 @@
  * The dialogs of one account's limits: set or clear an override, change the trial's end, give or take
  * back a gift (trial-and-limits.md, gifts.md). UI only.
  */
-import { DatePicker } from "@orvia/ui/app/date-picker";
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { DatePicker } from "@orvistra/ui/app/date-picker";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,11 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
-import { Switch } from "@orvia/ui/ui/switch";
-import { Textarea } from "@orvia/ui/ui/textarea";
+} from "@orvistra/ui/ui/dialog";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
+import { Switch } from "@orvistra/ui/ui/switch";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { type ReactNode, useState } from "react";
 import { Controller, type FieldError } from "react-hook-form";
 import type { LimitFeature } from "../../shared/billing.service";

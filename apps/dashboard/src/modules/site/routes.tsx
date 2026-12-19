@@ -1,5 +1,5 @@
 /** The dashboard's website page, at `/w/$workspaceId/website` (sites/store.md, Routes). */
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import { createRoute, Link, redirect } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
 import { signedInRoute, useMe } from "@/root-route";

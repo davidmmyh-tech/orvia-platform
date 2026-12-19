@@ -1,4 +1,4 @@
-import { COLOR_ROLES, type ColorRole, defaultSettings, DEFAULT_TEMPLATE, isTemplateKey, readSettings, type TemplateDefinition, templates } from "@orvia/templates";
+import { COLOR_ROLES, type ColorRole, defaultSettings, DEFAULT_TEMPLATE, isTemplateKey, readSettings, type TemplateDefinition, templates } from "@orvistra/templates";
 
 /**
  * From what a store keeps to what its pages are drawn from (docs/features/sites/templates.md).

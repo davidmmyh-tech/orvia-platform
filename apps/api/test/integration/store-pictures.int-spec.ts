@@ -1,7 +1,7 @@
 import { getQueueToken } from "@nestjs/bullmq";
 import type { Queue } from "bullmq";
 import sharp from "sharp";
-import { essential } from "@orvia/templates";
+import { essential } from "@orvistra/templates";
 import { FILE_STORAGE, type FileStorage } from "@/infra/providers/storage/file-storage.port";
 import { StorageChecks, StorageCleanup } from "@/modules/core/files/files.module";
 import { StorePictures, SYNC_PICTURES_QUEUE } from "@/modules/core/sites/sites.module";
@@ -35,7 +35,7 @@ describe("Stores: public copies of a store's pictures (integration)", () => {
   const queue = () => t.app.get<Queue>(getQueueToken(SYNC_PICTURES_QUEUE), { strict: false });
   const queued = async () => (await queue().getJobs(["waiting", "delayed", "prioritized"])).map((job) => job.data.storeId as string);
   const sync = (storeId: string) => t.app.get(StorePictures).sync(storeId);
-  const site = async (storeId: string) => (await t.http().get("/v1/storefront/store/site").set("x-orvia-internal-key", KEY).set("x-orvia-store-id", storeId).expect(200)).body.data;
+  const site = async (storeId: string) => (await t.http().get("/v1/storefront/store/site").set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId).expect(200)).body.data;
   const publicKeys = async () => (await storage().list("public/")).sort();
   const bytesAt = async (key: string) => {
     const parts: Buffer[] = [];

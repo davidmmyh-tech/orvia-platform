@@ -1,8 +1,8 @@
-import { Field, fieldAria } from "@orvia/ui/app/form-field";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Progress } from "@orvia/ui/ui/progress";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
+import { Field, fieldAria } from "@orvistra/ui/app/form-field";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Progress } from "@orvistra/ui/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { AudienceKind, Channel } from "../../shared/analytics.service";

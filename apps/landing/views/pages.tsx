@@ -4,7 +4,7 @@ import {
   pathFor,
   t,
   type Locale,
-} from "@orvia/content";
+} from "@orvistra/content";
 import { Closing, Hero, How, Team } from "@/components/landing-sections";
 import { LegalPage as LegalDocumentView } from "@/components/legal-page";
 import { ContactPageView } from "@/components/contact-page";

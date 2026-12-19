@@ -32,7 +32,7 @@ model StaffUser {
 /// Landing CMS (docs/features/landing-cms.md). One row per entry key (`landing`, `pricing`, …).
 model ContentEntry {
   key                   String   @id
-  /// The working draft, in the entry's @orvia/content shape.
+  /// The working draft, in the entry's @orvistra/content shape.
   draft                 Json
   /// Goes up by one on every save; a save must name the version it started from.
   draftVersion          Int      @default(1) @map("draft_version")

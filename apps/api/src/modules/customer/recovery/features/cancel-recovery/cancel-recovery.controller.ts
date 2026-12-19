@@ -11,7 +11,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 import { AccountRecoveries } from "@/modules/core/recovery/recovery.module";
 
 @ApiTags("auth")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @Controller("me/account-recovery")
 export class CancelRecoveryController {
   constructor(private readonly recoveries: AccountRecoveries) {}

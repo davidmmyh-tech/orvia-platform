@@ -1,7 +1,7 @@
 import { errorText } from "@/lib/error-text";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableLoadingRows,
   TableRow,
   TableRowHeader,
-} from "@orvia/ui/ui/table";
+} from "@orvistra/ui/ui/table";
 import type { ReactNode } from "react";
 
 import type { MonitoringOverview, RuleStatus } from "../../shared/monitoring.service";

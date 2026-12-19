@@ -40,7 +40,7 @@ export default defineConfig([
   tseslint.configs.recommended,
   {
     languageOptions: { globals: globals.node },
-    plugins: { orvia: moduleBoundaries({
+    plugins: { orvistra: moduleBoundaries({
         publicEntries: ["{module}.module", "{module}.jobs.module"],
         // modules/core/<name> holds the business rules; the other groups hold what one kind of
         // caller reaches. Core imports no group; a caller group imports only core (docs/architecture.md).
@@ -48,7 +48,7 @@ export default defineConfig([
         allowedGroups: { core: [], admin: ["core"], customer: ["core"], public: ["core"], storefront: ["core"] },
       }) },
     rules: {
-      "orvia/module-boundaries": "error",
+      "orvistra/module-boundaries": "error",
       // Logs go through the pino logger (backend-logging skill).
       "no-console": "error",
     },

@@ -40,7 +40,7 @@ class StoreChannelDto {
   handle!: string;
 }
 
-/** `StoreFacts` of `@orvia/templates`: what is true of the store whatever its template. */
+/** `StoreFacts` of `@orvistra/templates`: what is true of the store whatever its template. */
 export class StoreFactsDto {
   @ApiProperty({ description: "The brand's name as the brief says it, or the workspace's name." })
   name!: string;
@@ -97,7 +97,7 @@ class StorePictureDto {
 // Named only inside a map, so the spec would not carry it without this.
 @ApiExtraModels(StorePictureDto)
 export class StoreSiteDto {
-  @ApiProperty({ example: "essential", description: "The template's key in `@orvia/templates`." })
+  @ApiProperty({ example: "essential", description: "The template's key in `@orvistra/templates`." })
   template!: string;
 
   @ApiProperty({ description: "The version of the template's schema `settings` are in: always its current one." })

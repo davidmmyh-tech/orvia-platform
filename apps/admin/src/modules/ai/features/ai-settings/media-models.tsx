@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import type { AiMediaState } from "../../shared/ai.service";
 import { MEDIA_KIND_NAME, priceText, usdText } from "./ai-settings.schema";
 

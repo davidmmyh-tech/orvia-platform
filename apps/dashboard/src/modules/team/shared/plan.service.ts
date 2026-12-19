@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
 
 /** API calls for a campaign's plan (plan-and-tasks.md). Hooks and queries call these, never `api` directly. */

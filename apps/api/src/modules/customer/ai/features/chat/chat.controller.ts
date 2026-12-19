@@ -24,7 +24,7 @@ const writeRefusals =
 
 /** A campaign's chat (docs/features/ai-and-chat.md): its messages and the streamed reply. Everyone who can open the workspace. */
 @ApiTags("chat")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiExtraModels(ChatTextEventDto, ChatMessageDto)
 @Controller("workspaces/:workspaceId/chat/conversations")

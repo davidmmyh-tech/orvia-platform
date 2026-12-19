@@ -3,8 +3,8 @@
  * (packages-and-prices.md). UI only.
  */
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,9 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { Label } from "@orvia/ui/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
+} from "@orvistra/ui/ui/dialog";
+import { Label } from "@orvistra/ui/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { type ReactNode, useState } from "react";
 import { missingLabel } from "../../shared/package-labels";
 import type { Package } from "../../shared/packages.service";

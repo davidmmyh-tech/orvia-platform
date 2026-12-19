@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { runSql } from "@orvia/testing/e2e";
+import { runSql } from "@orvistra/testing/e2e";
 import { ADMIN_STATE_FILE, API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 
 // Starts signed in as the first admin, without another sign-in (see ADMIN_STATE_FILE).

@@ -1,4 +1,4 @@
-import { localContent } from "@orvia/content";
+import { localContent } from "@orvistra/content";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContentEntry } from "../../shared/cms.service";

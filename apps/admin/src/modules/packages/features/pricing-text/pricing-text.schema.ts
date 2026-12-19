@@ -1,9 +1,9 @@
-import type { PricingText } from "@orvia/content/billing";
+import type { PricingText } from "@orvistra/content/billing";
 import { z } from "zod";
 
 /**
  * The landing pricing section's own text. Pure. Live once saved, so every field is filled in
- * both languages (the API checks again with the same shape from @orvia/content).
+ * both languages (the API checks again with the same shape from @orvistra/content).
  */
 
 const text = (max: number) =>

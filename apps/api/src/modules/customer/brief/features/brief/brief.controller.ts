@@ -16,7 +16,7 @@ const writeRefusals =
  * it; the account's owner and admins edit it, a section at a time.
  */
 @ApiTags("brief")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/brief")
 export class BriefController {

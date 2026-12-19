@@ -12,7 +12,7 @@ import { AccountExportDto, AccountExports, LatestExportDto } from "@/modules/cor
  * worker, downloaded here once ready. The owner only, also while a deletion is scheduled.
  */
 @ApiTags("accounts")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not the account's owner." })
 @Controller("accounts/:accountId/exports")
@@ -63,7 +63,7 @@ export class ExportController {
     return new StreamableFile(file.stream, {
       type: "application/zip",
       length: file.sizeBytes,
-      disposition: `attachment; filename="orvia-export-${file.createdAt.toISOString().slice(0, 10)}.zip"`,
+      disposition: `attachment; filename="orvistra-export-${file.createdAt.toISOString().slice(0, 10)}.zip"`,
     });
   }
 }

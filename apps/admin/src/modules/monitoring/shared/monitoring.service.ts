@@ -1,4 +1,4 @@
-import { type components, isErrorResponse } from "@orvia/api-client";
+import { type components, isErrorResponse } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
 
 export type ServiceStatus = { name: string; up: boolean };

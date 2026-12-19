@@ -5,7 +5,7 @@
 set -euo pipefail
 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
-file="/tmp/orvia-${BACKUP_NAME}-${stamp}.dump.age"
+file="/tmp/orvistra-${BACKUP_NAME}-${stamp}.dump.age"
 
 pg_dump --format=custom --no-owner | age --recipient "$AGE_RECIPIENT" > "$file"
 rclone copyto "$file" "r2:${R2_BUCKET}/${BACKUP_NAME}/$(basename "$file")"

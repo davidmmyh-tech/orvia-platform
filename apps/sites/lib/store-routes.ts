@@ -1,4 +1,4 @@
-import { pageOfPath } from "@orvia/templates";
+import { pageOfPath } from "@orvistra/templates";
 
 /** Where a store's pictures are served from, under its own host (and under the token in a preview). */
 export const MEDIA_PREFIX = "/media/";

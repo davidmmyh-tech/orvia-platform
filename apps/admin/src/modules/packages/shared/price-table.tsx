@@ -1,5 +1,5 @@
-import { billingPeriods, formatMoney, periodDiscount, priceRegions, REGION_CURRENCY } from "@orvia/content/billing";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import { billingPeriods, formatMoney, periodDiscount, priceRegions, REGION_CURRENCY } from "@orvistra/content/billing";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import { PERIOD_LABELS, REGION_LABELS } from "./package-labels";
 import type { PackagePrice } from "./packages.service";
 

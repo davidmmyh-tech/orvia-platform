@@ -1,6 +1,6 @@
 import { defineMessages } from "../messages";
 
-/** Text inside the shared components of `@orvia/ui/app` (`ui.*`). Arabic copy needs native review before launch. */
+/** Text inside the shared components of `@orvistra/ui/app` (`ui.*`). Arabic copy needs native review before launch. */
 export const uiMessages = defineMessages("ui", {
   en: {
     close: "Close",

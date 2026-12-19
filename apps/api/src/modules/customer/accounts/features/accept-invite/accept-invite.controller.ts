@@ -39,7 +39,7 @@ export class AcceptInviteController {
     operationId: "invites_accept",
     summary: "Join from an invite",
     description:
-      "New person: `name`, `password`, `locale`. Existing user: `password`, or nothing when already signed in as them. Signs in (sets orvia_customer_session) unless already signed in. Wrong passwords count toward the sign-in delay.",
+      "New person: `name`, `password`, `locale`. Existing user: `password`, or nothing when already signed in as them. Signs in (sets orvistra_customer_session) unless already signed in. Wrong passwords count toward the sign-in delay.",
   })
   @ApiDataResponse(AcceptedInviteDto, { description: "Joined." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`token_invalid` or `validation_failed` (`name`, `password`, `locale`)" })

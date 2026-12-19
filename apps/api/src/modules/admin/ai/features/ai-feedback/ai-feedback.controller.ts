@@ -8,7 +8,7 @@ import { AiFeedbackDetailDto, AiFeedbackNumbersDto, AiFeedbackNumbersQueryDto, A
 
 /** Feedback on outputs, for staff (docs/features/output-feedback.md). Admins and editors read and review; admins delete. */
 @ApiTags("ai", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("ai-feedback")
 export class AiFeedbackController {

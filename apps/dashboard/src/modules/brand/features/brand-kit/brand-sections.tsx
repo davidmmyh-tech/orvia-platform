@@ -1,8 +1,8 @@
-import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { formatFileSize } from "@orvia/ui/lib/file-rules";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
+import { FormError, TextField } from "@orvistra/ui/app/form-field";
+import { formatFileSize } from "@orvistra/ui/lib/file-rules";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import type { Brand, BrandColor, LogoSlot } from "../../shared/brand.service";

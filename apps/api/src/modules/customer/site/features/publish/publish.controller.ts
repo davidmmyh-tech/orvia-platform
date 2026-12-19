@@ -13,7 +13,7 @@ const workspaceRefusals = "`sites_closed` (flag `sites` off), `forbidden` (a mem
  * The account's owner and admins only.
  */
 @ApiTags("store")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/store/publish")
 export class PublishController {

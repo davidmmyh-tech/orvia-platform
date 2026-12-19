@@ -1,4 +1,4 @@
-import { Badge } from "@orvia/ui/ui/badge";
+import { Badge } from "@orvistra/ui/ui/badge";
 import { useT } from "@/lib/i18n";
 
 /** Marks anything paid through the simulator: no money moved. */

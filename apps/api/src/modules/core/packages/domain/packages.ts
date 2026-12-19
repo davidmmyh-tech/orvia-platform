@@ -1,6 +1,6 @@
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Inject, Injectable } from "@nestjs/common";
-import { localPackages, type PackageCard, priceRegions, type PricingText } from "@orvia/content";
+import { localPackages, type PackageCard, priceRegions, type PricingText } from "@orvistra/content";
 import type { Cache } from "cache-manager";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
@@ -348,7 +348,7 @@ export class Packages {
   }
 
   /**
-   * The repo's section text (@orvia/content), when none exists yet: `content:seed`, like the CMS
+   * The repo's section text (@orvistra/content), when none exists yet: `content:seed`, like the CMS
    * entries. Never touches a saved text. No landing refresh: it shows the same words.
    */
   async seedPricingText(): Promise<boolean> {

@@ -1,5 +1,5 @@
 # The landing as a Next server (output: "standalone"). Build from the repo root:
-#   docker build -f apps/landing/Dockerfile -t orvia-landing .
+#   docker build -f apps/landing/Dockerfile -t orvistra-landing .
 # The build needs no CMS: pages render per request from cached CMS content (lib/content.ts).
 
 FROM node:24-alpine AS base
@@ -15,10 +15,10 @@ COPY packages/content ./packages/content
 COPY packages/i18n ./packages/i18n
 COPY packages/ui ./packages/ui
 COPY apps/landing/package.json ./apps/landing/
-RUN pnpm install --frozen-lockfile --filter "@orvia/landing..."
+RUN pnpm install --frozen-lockfile --filter "@orvistra/landing..."
 COPY apps/landing ./apps/landing
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter @orvia/landing build
+RUN pnpm --filter @orvistra/landing build
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000

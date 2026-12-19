@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Workspace module strings (`workspace.*`). Arabic copy needs native review before launch. */
 export const workspaceMessages = defineMessages("workspace", {

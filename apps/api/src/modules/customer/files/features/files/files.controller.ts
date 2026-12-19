@@ -34,7 +34,7 @@ const writeRefusals = `\`files_closed\` (flag \`brand_assets\` off), \`plan_requ
  * bytes are only ever sent through these routes, after the access check.
  */
 @ApiTags("files")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/files")
 export class FilesController {

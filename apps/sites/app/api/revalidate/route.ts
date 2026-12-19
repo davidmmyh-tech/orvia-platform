@@ -6,7 +6,7 @@ import { settings } from "@/lib/settings";
 import { forgetStores } from "@/lib/stores";
 
 /** The API's header for the key both sides hold (apps/api/src/common/security/internal-key.ts). */
-const KEY_HEADER = "x-orvia-internal-key";
+const KEY_HEADER = "x-orvistra-internal-key";
 
 function sameKey(sent: string | null, expected: string): boolean {
   if (!sent) return false;

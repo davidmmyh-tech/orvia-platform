@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "./api";
 import { lineOnSale, linesQuery } from "./lines-query";

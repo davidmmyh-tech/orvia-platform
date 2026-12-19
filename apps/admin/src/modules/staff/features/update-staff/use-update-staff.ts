@@ -1,4 +1,4 @@
-import { optimisticUpdate } from "@orvia/api-client/query";
+import { optimisticUpdate } from "@orvistra/api-client/query";
 import { useMutation } from "@tanstack/react-query";
 import { staffListQuery } from "../../shared/staff-query";
 import { type StaffAccount, updateStaff } from "../../shared/staff.service";

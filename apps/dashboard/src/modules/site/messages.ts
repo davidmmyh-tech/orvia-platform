@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Site module strings (`site.*`): a workspace's website. Arabic copy needs native review before launch. */
 export const siteMessages = defineMessages("site", {

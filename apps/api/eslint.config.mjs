@@ -1,3 +1,3 @@
-import nest from "@orvia/config/eslint/nest";
+import nest from "@orvistra/config/eslint/nest";
 
 export default [...nest];

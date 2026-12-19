@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "./api";
 import { getCurrentStaff, logout, type StaffProfile } from "./session.service";

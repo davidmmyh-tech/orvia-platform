@@ -1,6 +1,6 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { Textarea } from "@orvia/ui/ui/textarea";
+} from "@orvistra/ui/ui/dialog";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useRefund } from "./use-refund";

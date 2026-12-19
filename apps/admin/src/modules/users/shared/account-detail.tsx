@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, AlertTitle } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import type { ReactNode } from "react";
 import { SUSPENSION_REASON_LABELS } from "./customer-labels";
 import type { CustomerAccountDetail } from "./users.service";

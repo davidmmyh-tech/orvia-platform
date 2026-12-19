@@ -1,12 +1,12 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Link } from "@tanstack/react-router";
 import { Check, PenLine, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Loader } from "@orvia/ui/app/loader";
+import { Loader } from "@orvistra/ui/app/loader";
 import { fileUrl } from "@/lib/files/files.service";
 import { PictureTile } from "@/lib/files/picture-tile";
 import { PictureViewerDialog } from "@/lib/files/picture-viewer.dialog";

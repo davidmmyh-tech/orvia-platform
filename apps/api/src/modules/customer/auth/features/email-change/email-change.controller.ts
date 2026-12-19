@@ -44,7 +44,7 @@ export class EmailChangeController {
 
   @Post()
   @HttpCode(204)
-  @ApiCookieAuth("orvia_customer_session")
+  @ApiCookieAuth("orvistra_customer_session")
   @Throttle({ default: { limit: 10, ttl: 60 * 60 * 1000 } })
   @ApiOperation({
     operationId: "users_requestEmailChange",

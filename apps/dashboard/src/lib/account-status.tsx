@@ -1,6 +1,6 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { Alert, AlertDescription, AlertTitle } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { type MessageKey, useT } from "./i18n";
 import type { Me } from "./session";

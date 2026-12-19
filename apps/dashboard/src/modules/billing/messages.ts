@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Billing module strings (`billing.*`): the plan, choosing one, payments and receipts. Arabic copy needs native review before launch. */
 export const billingMessages = defineMessages("billing", {

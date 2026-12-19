@@ -115,7 +115,7 @@ describe("Exports, the purge of files and the storage check (integration)", () =
 
       const res = await download(a, asked.id).expect(200);
       expect(res.headers["content-type"]).toBe("application/zip");
-      expect(res.headers["content-disposition"]).toMatch(/^attachment; filename="orvia-export-\d{4}-\d{2}-\d{2}\.zip"$/);
+      expect(res.headers["content-disposition"]).toMatch(/^attachment; filename="orvistra-export-\d{4}-\d{2}-\d{2}\.zip"$/);
       expect(res.headers["cache-control"]).toBe("no-store");
       expect(Number(res.headers["content-length"])).toBe(ready.sizeBytes);
 

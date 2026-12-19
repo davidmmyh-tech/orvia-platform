@@ -1,7 +1,7 @@
-import { PageLoader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription, AlertTitle } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { BriefSection, SavedSection } from "../../shared/brief.service";

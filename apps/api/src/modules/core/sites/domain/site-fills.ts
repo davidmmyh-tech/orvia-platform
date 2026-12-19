@@ -1,6 +1,6 @@
 import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable } from "@nestjs/common";
-import { type FillTarget, fillTargets, type PictureSlot, pictureSlots, readFill, valueAt } from "@orvia/templates";
+import { type FillTarget, fillTargets, type PictureSlot, pictureSlots, readFill, valueAt } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";

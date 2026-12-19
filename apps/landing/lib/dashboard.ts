@@ -1,4 +1,4 @@
-import type { Locale } from "@orvia/content";
+import type { Locale } from "@orvistra/content";
 
 export type DashboardLinks = { signIn: string; signUp: string };
 

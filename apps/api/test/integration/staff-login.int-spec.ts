@@ -16,7 +16,7 @@ describe("Staff login (integration)", () => {
 
     const res = await browser.signIn("Test-Editor-1");
     expect(res.status).toBe(204);
-    const cookie = [res.headers["set-cookie"]].flat().find((c) => c?.startsWith("orvia_staff_session="));
+    const cookie = [res.headers["set-cookie"]].flat().find((c) => c?.startsWith("orvistra_staff_session="));
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
 

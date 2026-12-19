@@ -7,7 +7,7 @@ import { LandingRefreshDto, LandingRefreshes, REFRESH_LIST_LIMIT } from "@/modul
 
 
 @ApiTags("content", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("content/refreshes")
 export class ListRefreshesController {
   constructor(private readonly refreshes: LandingRefreshes) {}

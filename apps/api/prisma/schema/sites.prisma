@@ -22,9 +22,9 @@ model Store {
   /// The token in the store's preview link (docs/features/sites/preview.md). Whoever holds it can look at the draft; null until the link is first asked for, replaced when it is reset.
   previewToken String?  @unique @map("preview_token")
   /// What its site has whatever its template: the announcement line, social links and policies
-  /// (`siteSchema` of `@orvia/templates`). Null until something is written.
+  /// (`siteSchema` of `@orvistra/templates`). Null until something is written.
   siteContent Json?    @map("site_content")
-  /// The template its pages are drawn with: a key of `@orvia/templates`.
+  /// The template its pages are drawn with: a key of `@orvistra/templates`.
   templateKey String   @default("essential") @map("template_key")
   /// The one currency its prices are in (ISO 4217). Null until chosen; fixed once a product has a price.
   currency    String?  @db.Char(3)

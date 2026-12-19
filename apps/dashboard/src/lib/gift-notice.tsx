@@ -1,6 +1,6 @@
-import { formatNumber } from "@orvia/content";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
+import { formatNumber } from "@orvistra/content";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Gift as GiftIcon } from "lucide-react";

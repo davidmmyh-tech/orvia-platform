@@ -1,4 +1,4 @@
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { ShoppingCart } from "lucide-react";
 import type { ReactNode } from "react";

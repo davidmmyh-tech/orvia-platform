@@ -1,5 +1,5 @@
-import { FormError } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { FormError } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,8 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { TableAction } from "@orvia/ui/ui/table";
+} from "@orvistra/ui/ui/dialog";
+import { TableAction } from "@orvistra/ui/ui/table";
 import { LayoutGrid } from "lucide-react";
 import { useState } from "react";
 import { Controller } from "react-hook-form";

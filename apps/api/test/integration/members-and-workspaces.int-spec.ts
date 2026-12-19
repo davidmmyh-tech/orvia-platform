@@ -188,7 +188,7 @@ describe("Members and workspaces (integration)", () => {
 
       expect((await a.browser.post("/v1/invites/accept", { token }).expect(403)).body.errorCode).toBe("invite_for_other_user");
       const res = await other.browser.post("/v1/invites/accept", { token }).expect(200);
-      expect(res.headers["set-cookie"]?.toString() ?? "").not.toContain("orvia_customer_session=");
+      expect(res.headers["set-cookie"]?.toString() ?? "").not.toContain("orvistra_customer_session=");
       const me = (await other.browser.get("/v1/auth/me").expect(200)).body.data;
       expect(me.accounts.map((acc: { role: string }) => acc.role).sort()).toEqual(["member", "owner"]);
     });

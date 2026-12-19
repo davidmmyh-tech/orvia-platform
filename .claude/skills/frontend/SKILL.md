@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: Frontend rules for the Orvistra React apps (dashboard, admin) and the shared packages they use (@orvia/ui, @orvia/i18n, @orvia/api-client). Covers where a component lives, adding shadcn components, inputs (no native pickers), forms with useAppForm, server state with TanStack Query, English/Arabic and RTL, and accessibility. Use when building, changing or reviewing any page, dialog, component or form, or adding a shadcn component.
+description: Frontend rules for the Orvistra React apps (dashboard, admin) and the shared packages they use (@orvistra/ui, @orvistra/i18n, @orvistra/api-client). Covers where a component lives, adding shadcn components, inputs (no native pickers), forms with useAppForm, server state with TanStack Query, English/Arabic and RTL, and accessibility. Use when building, changing or reviewing any page, dialog, component or form, or adding a shadcn component.
 ---
 
 # Frontend
@@ -11,17 +11,17 @@ The landing app follows only the parts marked *(landing too)*. Testing rules are
 
 | What | Where |
 | --- | --- |
-| shadcn primitive (button, dialog, calendar…) | `packages/ui/src/components/ui`, imported as `@orvia/ui/ui/<name>` |
-| A component that two or more apps use, or that any app is expected to use (layouts, form fields, pickers, language switch) | `packages/ui/src/components/app`, imported as `@orvia/ui/app/<name>` |
+| shadcn primitive (button, dialog, calendar…) | `packages/ui/src/components/ui`, imported as `@orvistra/ui/ui/<name>` |
+| A component that two or more apps use, or that any app is expected to use (layouts, form fields, pickers, language switch) | `packages/ui/src/components/app`, imported as `@orvistra/ui/app/<name>` |
 | Used by one feature | that feature's folder |
 | Used by several features of one module | the module's `shared/` |
 | Used by several modules of one app, and no other app | the app's `src/lib` |
 
-- Every stat number (a count, total, balance or percentage shown as a figure with its label) is a `StatCard` (`@orvia/ui/app/stat-card`), the KPI card of the dashboard designs, laid out in a grid. Never a hand-made tile.
-- Hints on hover or focus use shadcn's `Tooltip` (`@orvia/ui/ui/tooltip`, which brings its own provider), never a `title` attribute.
-- Light and dark: `ThemeSwitch` (`@orvia/ui/app/theme-switch`) sets `<html data-theme>`; each app's `index.html` applies the saved theme before the first paint. Style with tokens and the `dark:` variant only.
-- Before writing a component, check `@orvia/ui/app`. When a second app needs something an app already has, move it to `@orvia/ui/app` in the same change and delete the copy.
-- `@orvia/ui/app` components know no router, API or app: links, data and actions come in as props or children. Their text comes from the shared `ui.*` catalog in `@orvia/i18n` (`catalogs/ui.ts`), read with `useI18n<SharedKey>()`.
+- Every stat number (a count, total, balance or percentage shown as a figure with its label) is a `StatCard` (`@orvistra/ui/app/stat-card`), the KPI card of the dashboard designs, laid out in a grid. Never a hand-made tile.
+- Hints on hover or focus use shadcn's `Tooltip` (`@orvistra/ui/ui/tooltip`, which brings its own provider), never a `title` attribute.
+- Light and dark: `ThemeSwitch` (`@orvistra/ui/app/theme-switch`) sets `<html data-theme>`; each app's `index.html` applies the saved theme before the first paint. Style with tokens and the `dark:` variant only.
+- Before writing a component, check `@orvistra/ui/app`. When a second app needs something an app already has, move it to `@orvistra/ui/app` in the same change and delete the copy.
+- `@orvistra/ui/app` components know no router, API or app: links, data and actions come in as props or children. Their text comes from the shared `ui.*` catalog in `@orvistra/i18n` (`catalogs/ui.ts`), read with `useI18n<SharedKey>()`.
 - Pure helpers for them (`file-rules.ts`, `date-value.ts`) live in `packages/ui/src/lib` with their unit tests.
 
 ## Adding a shadcn component
@@ -48,8 +48,8 @@ The landing app follows only the parts marked *(landing too)*. Testing rules are
   | A country | `CountryPicker` (type to search, names in the page's language) | ISO 3166-1 alpha-2 code, `""` for none |
   | A colour | `ColorPicker` (shade square and hue strip; pair it with a hex text field on the same value) | `#RRGGBB`, or null for none |
 
-- Missing a picker or control (month, range, color, combobox)? If shadcn has the component, install it in `packages/ui` with the CLI (see "Adding a shadcn component"), with the library it brings, without asking first, and build the `@orvia/ui/app` component on it, with tests. Hand-build only what shadcn does not offer, and ask before adding a library shadcn does not bring. (`CountryPicker` predates this rule: hand-built on `Popover`, kept by choice on 2026-12-13.)
-- Passwords use `PasswordField` (`@orvia/ui/app/form-field`): `TextField` with an eye button to show or hide it, ours rather than the browser's (Edge's is hidden in `globals.css`). ESLint refuses `type="password"` anywhere else.
+- Missing a picker or control (month, range, color, combobox)? If shadcn has the component, install it in `packages/ui` with the CLI (see "Adding a shadcn component"), with the library it brings, without asking first, and build the `@orvistra/ui/app` component on it, with tests. Hand-build only what shadcn does not offer, and ask before adding a library shadcn does not bring. (`CountryPicker` predates this rule: hand-built on `Popover`, kept by choice on 2026-12-13.)
+- Passwords use `PasswordField` (`@orvistra/ui/app/form-field`): `TextField` with an eye button to show or hide it, ours rather than the browser's (Edge's is hidden in `globals.css`). ESLint refuses `type="password"` anywhere else.
 - Text that is always Latin (usernames, emails, URLs, codes, passwords) gets `dir="ltr"`.
 
 ## Forms
@@ -75,7 +75,7 @@ See the CLAUDE.md decision. In practice:
 
 ## Server state
 
-- **Services:** every API call lives in the module's `shared/<module>.service.ts` (app-wide calls in `lib/<name>.service.ts`): plain async functions over `@orvia/api-client` and `unwrap()`, typed from the generated schema. Hooks, `queryOptions` and route loaders call the service, never `api` itself (ESLint refuses `api` outside `*.service.ts`). No axios: the generated client already types every path, body and response.
+- **Services:** every API call lives in the module's `shared/<module>.service.ts` (app-wide calls in `lib/<name>.service.ts`): plain async functions over `@orvistra/api-client` and `unwrap()`, typed from the generated schema. Hooks, `queryOptions` and route loaders call the service, never `api` itself (ESLint refuses `api` outside `*.service.ts`). No axios: the generated client already types every path, body and response.
 - **Reads:** `queryOptions(...)` objects next to the feature that owns the data, shared through the module's `shared/` when other features need them. No string keys scattered in components.
 - **Calls:** `unwrap()` returns `data` from `{ data }`, and throws `ApiError` (`status`, `errorCode`, `details`) otherwise.
 - **Error text:** show `errorCode` translated (`errors.*`), never the API's message. The admin uses `errorText(error)` (`lib/error-text.ts`), the same catalog in English.
@@ -95,7 +95,7 @@ See the CLAUDE.md decision. In practice:
   - *What comes and goes does not push its neighbours:* an action that exists only in some states (Retry, Cancel, a count) sits at the end of its row, or keeps its place when hidden (`invisible`, not removed) when others follow it. Numbers that change use `tabular-nums`.
   - *Checking:* watch the screen while each state changes (slow the network, make the call fail); a test that only reads the final text does not show a shift.
 - **Tests cover the states:** each page's test has at least loading, failed and empty next to the filled case (`testing` skill).
-- **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvia/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.
+- **Quick actions are optimistic:** a switch, toggle or one-click change (enable, approve, change role) shows its result at once. Spread `optimisticUpdate({ queryKey, apply })` from `@orvistra/api-client/query` into `useMutation`, with `apply` a pure function next to the hook. It goes back when the API refuses, and the hook exposes the error for the row to show. Forms and anything that creates, deletes or charges money wait for the API instead.
 
 ## Client state
 
@@ -104,9 +104,9 @@ See the CLAUDE.md decision. In practice:
 
 ## English and Arabic *(landing too)*
 
-The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): it writes its text in place, with no `messages.ts` and no `useT`, and runs inside `EnglishOnlyProvider` (from `@orvia/i18n/react`) so the shared components read English and hide the language switch. Its form rules may give English text as the message. The rest of this section is for the dashboard and landing.
+The dashboard and landing are bilingual. The admin is English only (CLAUDE.md): it writes its text in place, with no `messages.ts` and no `useT`, and runs inside `EnglishOnlyProvider` (from `@orvistra/i18n/react`) so the shared components read English and hide the language switch. Its form rules may give English text as the message. The rest of this section is for the dashboard and landing.
 
-- **Text:** every visible string comes from a messages catalog, in English and Arabic, in the same change. The module's `messages.ts` holds feature text; `@orvia/i18n` holds shared text.
+- **Text:** every visible string comes from a messages catalog, in English and Arabic, in the same change. The module's `messages.ts` holds feature text; `@orvistra/i18n` holds shared text.
 - **The frontend owns all display text.** The API sends keys, enums and numbers, never a sentence for a person. Map each to text here: an `errorCode` through `errors.*`, a status or kind through a message per value (a lookup typed on the enum, so a new value fails the type check until it has text). Never show an API `message`, a raw enum value or a raw key, and never build a sentence in the API to save a catalog entry. A value the app does not know yet falls back to a general text, not to the raw value.
 - **Direction:** logical classes only (`ms-`, `pe-`, `start-`, `end-`, `text-start`). Icons that point a direction flip with `rtl:rotate-180`.
 - **Formatting:** dates, numbers and sizes use `Intl` with the current locale, never a hand-written format.

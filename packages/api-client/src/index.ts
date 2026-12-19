@@ -9,7 +9,7 @@ import type { components, paths } from "./schema";
 export type { components, paths };
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
 
-const CSRF_COOKIE = "orvia_csrf";
+const CSRF_COOKIE = "orvistra_csrf";
 const CSRF_HEADER = "x-csrf-token";
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -56,7 +56,7 @@ export function isErrorResponse(value: unknown): value is ErrorResponse {
   return typeof value === "object" && value !== null && "errorCode" in value && "requestId" in value;
 }
 
-/** An API error the app can show: the status and the API's errorCode (text comes from @orvia/i18n). */
+/** An API error the app can show: the status and the API's errorCode (text comes from @orvistra/i18n). */
 /** One invalid field from a `validation_failed` error: its path and the rule that failed. */
 export type ErrorDetail = { field: string; rule: string };
 

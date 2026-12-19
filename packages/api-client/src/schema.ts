@@ -32,7 +32,7 @@ export interface paths {
         put?: never;
         /**
          * Staff sign in
-         * @description Public. Sets the orvia_staff_session cookie. A wrong username and a wrong password return the same error.
+         * @description Public. Sets the orvistra_staff_session cookie. A wrong username and a wrong password return the same error.
          */
         post: operations["auth_staffLogin"];
         delete?: never;
@@ -93,7 +93,7 @@ export interface paths {
         put?: never;
         /**
          * Create the first admin
-         * @description Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvia_staff_session cookie).
+         * @description Public, only while no staff account exists. Outside local it needs the server's SETUP_TOKEN. Creates an admin and signs them in (sets the orvistra_staff_session cookie).
          */
         post: operations["auth_setup"];
         delete?: never;
@@ -2053,7 +2053,7 @@ export interface paths {
         put?: never;
         /**
          * Open the verification link
-         * @description Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvia_customer_session).
+         * @description Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvistra_customer_session).
          */
         post: operations["auth_verifyEmail"];
         delete?: never;
@@ -2073,7 +2073,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in
-         * @description Public. Sets the orvia_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.
+         * @description Public. Sets the orvistra_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.
          */
         post: operations["auth_login"];
         delete?: never;
@@ -2498,7 +2498,7 @@ export interface paths {
         put?: never;
         /**
          * Join from an invite
-         * @description New person: `name`, `password`, `locale`. Existing user: `password`, or nothing when already signed in as them. Signs in (sets orvia_customer_session) unless already signed in. Wrong passwords count toward the sign-in delay.
+         * @description New person: `name`, `password`, `locale`. Existing user: `password`, or nothing when already signed in as them. Signs in (sets orvistra_customer_session) unless already signed in. Wrong passwords count toward the sign-in delay.
          */
         post: operations["invites_accept"];
         delete?: never;
@@ -5631,7 +5631,7 @@ export interface components {
              * @example false
              */
             hasUnpublishedChanges: boolean;
-            /** @description The entry's content in its @orvia/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text. */
+            /** @description The entry's content in its @orvistra/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text. */
             draft: {
                 [key: string]: unknown;
             };
@@ -5642,7 +5642,7 @@ export interface components {
              * @example 3
              */
             baseVersion: number;
-            /** @description The whole entry in its @orvia/content shape. Empty strings are allowed in a draft; publishing needs them filled. */
+            /** @description The whole entry in its @orvistra/content shape. Empty strings are allowed in a draft; publishing needs them filled. */
             content: {
                 [key: string]: unknown;
             };
@@ -12232,7 +12232,7 @@ export interface components {
         };
         StoreSiteEditorDto: {
             /**
-             * @description The template's key in `@orvia/templates`.
+             * @description The template's key in `@orvistra/templates`.
              * @example essential
              */
             template: string;
@@ -12581,11 +12581,11 @@ export interface components {
             maxLength: number;
         };
         SectionContentDto: {
-            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. */
+            /** @description A formatted document (`readRichText` of `@orvistra/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. */
             en: {
                 [key: string]: unknown;
             } | null;
-            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. */
+            /** @description A formatted document (`readRichText` of `@orvistra/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. */
             ar: {
                 [key: string]: unknown;
             } | null;
@@ -12755,11 +12755,11 @@ export interface components {
             ar?: string;
         };
         SectionContentInputDto: {
-            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had. */
+            /** @description A formatted document (`readRichText` of `@orvistra/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had. */
             en?: {
                 [key: string]: unknown;
             } | null;
-            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had. */
+            /** @description A formatted document (`readRichText` of `@orvistra/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had. */
             ar?: {
                 [key: string]: unknown;
             } | null;
@@ -13061,7 +13061,7 @@ export interface components {
         };
         StoreSiteDto: {
             /**
-             * @description The template's key in `@orvia/templates`.
+             * @description The template's key in `@orvistra/templates`.
              * @example essential
              */
             template: string;
@@ -13100,7 +13100,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The orvia_csrf cookie is set if it was missing. */
+            /** @description The orvistra_csrf cookie is set if it was missing. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -30888,7 +30888,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
-                "x-orvia-store-id": string;
+                "x-orvistra-store-id": string;
             };
             path?: never;
             cookie?: never;
@@ -30930,7 +30930,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
-                "x-orvia-store-id": string;
+                "x-orvistra-store-id": string;
             };
             path?: never;
             cookie?: never;
@@ -30991,7 +30991,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
-                "x-orvia-store-id": string;
+                "x-orvistra-store-id": string;
             };
             path?: never;
             cookie?: never;
@@ -31033,7 +31033,7 @@ export interface operations {
             query?: never;
             header: {
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
-                "x-orvia-store-id": string;
+                "x-orvistra-store-id": string;
             };
             path: {
                 fileId: string;

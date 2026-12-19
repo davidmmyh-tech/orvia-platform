@@ -38,7 +38,7 @@ export class UpdateStaffDto {
 }
 
 @ApiTags("staff", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("staff")
 export class UpdateStaffController {

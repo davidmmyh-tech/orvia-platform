@@ -1,7 +1,7 @@
-import { formatFileSize } from "@orvia/ui/lib/file-rules";
-import { Button } from "@orvia/ui/ui/button";
-import { Progress } from "@orvia/ui/ui/progress";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@orvia/ui/ui/tooltip";
+import { formatFileSize } from "@orvistra/ui/lib/file-rules";
+import { Button } from "@orvistra/ui/ui/button";
+import { Progress } from "@orvistra/ui/ui/progress";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { Link } from "@tanstack/react-router";
 import { HardDrive } from "lucide-react";
 import { useT } from "./i18n";

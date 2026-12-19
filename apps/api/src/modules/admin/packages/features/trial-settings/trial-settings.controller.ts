@@ -7,7 +7,7 @@ import { SetTrialSettingDto, TrialSettings, TrialSettingStateDto } from "@/modul
 
 /** The product's trial (billing/trial-and-limits.md): on or off, days, limits and its landing card. */
 @ApiTags("billing", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors) or `csrf_invalid`" })
 @StaffOnly("admin")

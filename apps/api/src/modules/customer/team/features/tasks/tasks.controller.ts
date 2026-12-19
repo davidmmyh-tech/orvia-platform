@@ -14,7 +14,7 @@ const notInReview = "`task_not_in_review`: its draft is not waiting for review (
  * approving it, or sending it back with what to change. Anyone who can open the workspace.
  */
 @ApiTags("plan")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
 @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: no such task in this workspace, or a workspace the caller cannot open." })

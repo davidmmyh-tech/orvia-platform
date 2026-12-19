@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   distDir: e2eDistDir || ".next",
   // Workspace packages ship their source.
-  transpilePackages: ["@orvia/brand", "@orvia/i18n", "@orvia/templates"],
+  transpilePackages: ["@orvistra/brand", "@orvistra/i18n", "@orvistra/templates"],
   reactStrictMode: true,
   poweredByHeader: false,
 };

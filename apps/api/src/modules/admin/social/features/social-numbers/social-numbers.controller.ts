@@ -7,7 +7,7 @@ import { PostPublisher, SocialNumbersDto } from "@/modules/core/social/social.mo
 
 /** Social publishing, for staff (docs/features/social-publishing.md): numbers, and sending a failed post again. Never a post's text or an account's handle. */
 @ApiTags("social", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors), `csrf_invalid`, or `social_closed` (retrying with the flag `social_publishing` off)" })
 @StaffOnly("admin")

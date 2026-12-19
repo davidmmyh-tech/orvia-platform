@@ -1,6 +1,6 @@
-import { priceRegions } from "@orvia/content/billing";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { priceRegions } from "@orvistra/content/billing";
+import { FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
+} from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { REGION_LABELS } from "../../shared/package-labels";
 import { useVatNotes } from "./use-vat-notes";

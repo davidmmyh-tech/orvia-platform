@@ -1,5 +1,5 @@
 /** The CMS's reads with their cache keys, and what is read again after a publish or a rollback. */
-import type { ContentKey } from "@orvia/content/schemas";
+import type { ContentKey } from "@orvistra/content/schemas";
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { getEntry, type LandingRefresh, listRefreshes, listEntries, listVersions, type PublishResult } from "./cms.service";

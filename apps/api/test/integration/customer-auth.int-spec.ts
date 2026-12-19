@@ -172,7 +172,7 @@ describe("Customer sign-up and sign-in (integration)", () => {
       const browser = await newBrowser(t);
       const res = await browser.signInCustomer(" OWNER-1@example.test ");
       expect(res.status).toBe(204);
-      const cookie = ([] as string[]).concat(res.headers["set-cookie"] ?? []).find((c) => c.startsWith("orvia_customer_session="));
+      const cookie = ([] as string[]).concat(res.headers["set-cookie"] ?? []).find((c) => c.startsWith("orvistra_customer_session="));
       expect(cookie).toMatch(/HttpOnly/i);
       expect(cookie).not.toMatch(/Domain=/i);
       await browser.get("/v1/auth/me").expect(200);

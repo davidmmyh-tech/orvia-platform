@@ -7,9 +7,9 @@ import { settings } from "./settings";
  * (apps/api/src/common/security/internal-key.ts); the API reads the store and the shopper's
  * address only next to a valid key.
  */
-const INTERNAL_KEY_HEADER = "x-orvia-internal-key";
-export const STORE_ID_HEADER = "x-orvia-store-id";
-const SHOPPER_IP_HEADER = "x-orvia-shopper-ip";
+const INTERNAL_KEY_HEADER = "x-orvistra-internal-key";
+export const STORE_ID_HEADER = "x-orvistra-store-id";
+const SHOPPER_IP_HEADER = "x-orvistra-shopper-ip";
 
 /** Headers a visitor must never be able to send on to a page or the API. The proxy removes them from every request. */
 export const INTERNAL_HEADERS = [INTERNAL_KEY_HEADER, STORE_ID_HEADER, SHOPPER_IP_HEADER];

@@ -10,7 +10,7 @@ import { type AuthenticatedUser, CurrentUser, MeDto } from "@/modules/core/auth/
 import { MeService } from "./me.service";
 
 @ApiTags("auth")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @Controller("auth")
 export class MeController {
   constructor(private readonly service: MeService) {}

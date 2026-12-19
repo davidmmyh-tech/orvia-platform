@@ -1,7 +1,7 @@
-import { formatNumber } from "@orvia/content";
-import { PageLoader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { formatNumber } from "@orvistra/content";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, ListChecks, RefreshCw } from "lucide-react";
 import { useState } from "react";

@@ -1,6 +1,6 @@
-import { formatNumber } from "@orvia/content";
-import { Button } from "@orvia/ui/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@orvia/ui/ui/tooltip";
+import { formatNumber } from "@orvistra/content";
+import { Button } from "@orvistra/ui/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { Link } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { useOnSale } from "./add-ons-query";

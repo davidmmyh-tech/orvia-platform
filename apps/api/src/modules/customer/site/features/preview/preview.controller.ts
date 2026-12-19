@@ -11,7 +11,7 @@ import { PreviewLinkDto, Stores } from "@/modules/core/sites/sites.module";
  * the workspace gets it, on any plan and in a locked workspace; the owner and admins reset it.
  */
 @ApiTags("store")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/store/preview")
 export class PreviewController {

@@ -1,5 +1,5 @@
-import { Badge } from "@orvia/ui/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { REQUIRED_SECTIONS } from "../../shared/brief-options";

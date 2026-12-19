@@ -18,7 +18,7 @@ model TrialSetting {
   days          Int
   /// { users, workspaces, aiCredits }, each { unlimited: true } or { unlimited: false, max }.
   limits        Json
-  /// The landing card (@orvia/content trialCardSchema).
+  /// The landing card (@orvistra/content trialCardSchema).
   card          Json
   showOnLanding Boolean  @map("show_on_landing")
   /// Goes up by one on every save; a save must name the one it read.

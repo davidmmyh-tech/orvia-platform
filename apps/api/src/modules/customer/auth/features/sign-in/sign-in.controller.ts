@@ -40,7 +40,7 @@ export class SignInController {
     operationId: "auth_login",
     summary: "Sign in",
     description:
-      "Public. Sets the orvia_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.",
+      "Public. Sets the orvistra_customer_session cookie. After 5 failures for one email each attempt waits longer (`sign_in_delayed`, with `Retry-After`); after 10 from one IP that IP waits 15 minutes.",
   })
   @ApiNoContentResponse({ description: "Signed in; the session cookie is set." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
@@ -73,7 +73,7 @@ export class SignInController {
 
   @Post("logout-all")
   @HttpCode(204)
-  @ApiCookieAuth("orvia_customer_session")
+  @ApiCookieAuth("orvistra_customer_session")
   @ApiOperation({ operationId: "auth_logoutAll", summary: "Sign out everywhere", description: "Ends every session of the signed-in user, this one included." })
   @ApiNoContentResponse({ description: "Every session ended." })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })

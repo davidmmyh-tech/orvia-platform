@@ -1,6 +1,6 @@
-import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
+import { FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { useT } from "@/lib/i18n";
 import type { StoreLanguage } from "../../shared/catalog.service";
 import { useNewProduct } from "./use-products";

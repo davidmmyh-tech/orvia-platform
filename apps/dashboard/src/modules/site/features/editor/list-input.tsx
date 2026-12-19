@@ -1,7 +1,7 @@
-import { type FormMessage, useFormMessage } from "@orvia/ui/app/form-field";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { type Field, SOCIAL_NAMES, type SocialLink, socialOffers } from "@orvia/templates";
+import { type FormMessage, useFormMessage } from "@orvistra/ui/app/form-field";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { type Field, SOCIAL_NAMES, type SocialLink, socialOffers } from "@orvistra/templates";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useT } from "@/lib/i18n";

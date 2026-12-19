@@ -8,7 +8,7 @@ import { BuyLineDto, LinePurchaseDto, Lines, LinesDto, LineUses, SetRenewalListD
 
 /** Renewing lines (renewing-lines.md): paid slots for extra workspaces and for websites, renewed with the plan. */
 @ApiTags("billing")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId")
 export class LinesController {

@@ -1,4 +1,4 @@
-import type { StoreFacts } from "@orvia/templates";
+import type { StoreFacts } from "@orvistra/templates";
 import { describe, expect, it } from "vitest";
 import { jsonLd, robotsTxt, sitemapXml, storeOrigin, structuredData } from "./seo";
 import { inLanguage, siteOf } from "./site";

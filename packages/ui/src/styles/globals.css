@@ -1,10 +1,10 @@
 /*
  * Shared shadcn/ui theme for every Orvistra app (design skill: .claude/skills/design).
- * The shadcn variables are mapped to the brand tokens in @orvia/brand, so components pick
+ * The shadcn variables are mapped to the brand tokens in @orvistra/brand, so components pick
  * up the Orvistra palette without per-component colors. Each app sets the three font faces
  * (--font-body-face, --font-display-face, --font-arabic-face) and imports this file.
  */
-@import "@orvia/brand/tokens.css";
+@import "@orvistra/brand/tokens.css";
 /* shadcn's enter/exit animations (animate-in, fade-in-0, zoom-in-95, accordion-down…). */
 @import "tw-animate-css";
 
@@ -30,47 +30,47 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-brand: var(--orvia-blue);
-  --color-brand-deep: var(--orvia-blue-deep);
-  --color-brand-text: var(--orvia-blue-text);
-  --color-brand-line: var(--orvia-blue-line);
-  --color-brand-yellow: var(--orvia-yellow);
-  --color-on-yellow: var(--orvia-on-yellow);
-  --color-subtle: var(--orvia-subtle);
-  --color-divider: var(--orvia-divider);
-  --color-body: var(--orvia-body);
-  --color-focus: var(--orvia-focus-ring);
-  --color-error: var(--orvia-error-text);
-  --color-disabled: var(--orvia-disabled);
-  --color-disabled-foreground: var(--orvia-disabled-fg);
-  --color-chip-bg: var(--orvia-chip-bg);
-  --color-chip-fg: var(--orvia-chip-fg);
-  --color-tone-info: var(--orvia-tone-info-bg);
-  --color-tone-info-foreground: var(--orvia-tone-info-fg);
-  --color-tone-ok: var(--orvia-tone-ok-bg);
-  --color-tone-ok-foreground: var(--orvia-tone-ok-fg);
-  --color-tone-warn: var(--orvia-tone-warn-bg);
-  --color-tone-warn-foreground: var(--orvia-tone-warn-fg);
-  --color-tone-bad: var(--orvia-tone-bad-bg);
-  --color-tone-bad-foreground: var(--orvia-tone-bad-fg);
-  --color-tone-off: var(--orvia-tone-off-bg);
-  --color-tone-off-foreground: var(--orvia-tone-off-fg);
-  --color-status-working-bg: var(--orvia-status-working-bg);
-  --color-status-working-fg: var(--orvia-status-working-fg);
-  --color-status-review-bg: var(--orvia-status-review-bg);
-  --color-status-review-fg: var(--orvia-status-review-fg);
-  --color-status-approved-bg: var(--orvia-status-approved-bg);
-  --color-status-approved-fg: var(--orvia-status-approved-fg);
-  --color-table-head: var(--orvia-table-head);
-  --color-row-selected: var(--orvia-row-selected);
-  --color-skeleton: var(--orvia-skeleton);
-  --color-nav-active: var(--orvia-nav-active-bg);
-  --color-nav-active-foreground: var(--orvia-nav-active-fg);
-  --color-chart-1: var(--orvia-chart-1);
-  --color-chart-2: var(--orvia-chart-2);
-  --color-chart-3: var(--orvia-chart-3);
-  --color-chart-4: var(--orvia-chart-4);
-  --color-chart-5: var(--orvia-chart-5);
+  --color-brand: var(--orvistra-blue);
+  --color-brand-deep: var(--orvistra-blue-deep);
+  --color-brand-text: var(--orvistra-blue-text);
+  --color-brand-line: var(--orvistra-blue-line);
+  --color-brand-yellow: var(--orvistra-yellow);
+  --color-on-yellow: var(--orvistra-on-yellow);
+  --color-subtle: var(--orvistra-subtle);
+  --color-divider: var(--orvistra-divider);
+  --color-body: var(--orvistra-body);
+  --color-focus: var(--orvistra-focus-ring);
+  --color-error: var(--orvistra-error-text);
+  --color-disabled: var(--orvistra-disabled);
+  --color-disabled-foreground: var(--orvistra-disabled-fg);
+  --color-chip-bg: var(--orvistra-chip-bg);
+  --color-chip-fg: var(--orvistra-chip-fg);
+  --color-tone-info: var(--orvistra-tone-info-bg);
+  --color-tone-info-foreground: var(--orvistra-tone-info-fg);
+  --color-tone-ok: var(--orvistra-tone-ok-bg);
+  --color-tone-ok-foreground: var(--orvistra-tone-ok-fg);
+  --color-tone-warn: var(--orvistra-tone-warn-bg);
+  --color-tone-warn-foreground: var(--orvistra-tone-warn-fg);
+  --color-tone-bad: var(--orvistra-tone-bad-bg);
+  --color-tone-bad-foreground: var(--orvistra-tone-bad-fg);
+  --color-tone-off: var(--orvistra-tone-off-bg);
+  --color-tone-off-foreground: var(--orvistra-tone-off-fg);
+  --color-status-working-bg: var(--orvistra-status-working-bg);
+  --color-status-working-fg: var(--orvistra-status-working-fg);
+  --color-status-review-bg: var(--orvistra-status-review-bg);
+  --color-status-review-fg: var(--orvistra-status-review-fg);
+  --color-status-approved-bg: var(--orvistra-status-approved-bg);
+  --color-status-approved-fg: var(--orvistra-status-approved-fg);
+  --color-table-head: var(--orvistra-table-head);
+  --color-row-selected: var(--orvistra-row-selected);
+  --color-skeleton: var(--orvistra-skeleton);
+  --color-nav-active: var(--orvistra-nav-active-bg);
+  --color-nav-active-foreground: var(--orvistra-nav-active-fg);
+  --color-chart-1: var(--orvistra-chart-1);
+  --color-chart-2: var(--orvistra-chart-2);
+  --color-chart-3: var(--orvistra-chart-3);
+  --color-chart-4: var(--orvistra-chart-4);
+  --color-chart-5: var(--orvistra-chart-5);
 
   --font-sans: var(--font-body-face);
   --font-display: var(--font-display-face);
@@ -79,11 +79,11 @@
   /* Radius scale from the component sheet. */
   --radius-sm: 6px;
   --radius-md: 8px; /* segmented items */
-  --radius-lg: var(--orvia-radius-control); /* buttons, fields */
-  --radius-xl: var(--orvia-radius-box); /* alerts, toasts, menus */
-  --radius-table: var(--orvia-radius-table); /* tables */
-  --radius-2xl: var(--orvia-radius-panel); /* cards, dialogs */
-  --radius-3xl: var(--orvia-radius-card); /* large brand cards */
+  --radius-lg: var(--orvistra-radius-control); /* buttons, fields */
+  --radius-xl: var(--orvistra-radius-box); /* alerts, toasts, menus */
+  --radius-table: var(--orvistra-radius-table); /* tables */
+  --radius-2xl: var(--orvistra-radius-panel); /* cards, dialogs */
+  --radius-3xl: var(--orvistra-radius-card); /* large brand cards */
 
   /* The loader: the ring (your team) draws in and out while the dot (the conductor) pulses. Same 1.6s beat. */
   --animate-ring-draw: ring-draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -94,26 +94,26 @@
 }
 
 :root {
-  --radius: var(--orvia-radius-control);
+  --radius: var(--orvistra-radius-control);
 
-  --background: var(--orvia-ground);
-  --foreground: var(--orvia-ink);
-  --card: var(--orvia-surface);
-  --card-foreground: var(--orvia-ink);
-  --popover: var(--orvia-surface);
-  --popover-foreground: var(--orvia-ink);
-  --primary: var(--orvia-blue);
+  --background: var(--orvistra-ground);
+  --foreground: var(--orvistra-ink);
+  --card: var(--orvistra-surface);
+  --card-foreground: var(--orvistra-ink);
+  --popover: var(--orvistra-surface);
+  --popover-foreground: var(--orvistra-ink);
+  --primary: var(--orvistra-blue);
   --primary-foreground: #ffffff;
-  --secondary: var(--orvia-subtle);
-  --secondary-foreground: var(--orvia-ink);
-  --muted: var(--orvia-subtle);
-  --muted-foreground: var(--orvia-muted);
-  --accent: var(--orvia-subtle);
-  --accent-foreground: var(--orvia-ink);
-  --destructive: var(--orvia-danger);
-  --border: var(--orvia-border);
-  --input: var(--orvia-border);
-  --ring: var(--orvia-blue);
+  --secondary: var(--orvistra-subtle);
+  --secondary-foreground: var(--orvistra-ink);
+  --muted: var(--orvistra-subtle);
+  --muted-foreground: var(--orvistra-muted);
+  --accent: var(--orvistra-subtle);
+  --accent-foreground: var(--orvistra-ink);
+  --destructive: var(--orvistra-danger);
+  --border: var(--orvistra-border);
+  --input: var(--orvistra-border);
+  --ring: var(--orvistra-blue);
 }
 
 /* With pathLength 1 and a dash of 1 in a period of 3, the ring is hidden at ±1.05 and whole at 0. */
@@ -196,7 +196,7 @@
   h3,
   .font-display {
     font-family: var(--font-display-face);
-    letter-spacing: var(--orvia-heading-tracking);
+    letter-spacing: var(--orvistra-heading-tracking);
   }
 
   /* Arabic: one face for headings and text, no letter-spacing, in either direction. */

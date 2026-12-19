@@ -1,4 +1,4 @@
-import { LogoTile } from "@orvia/brand";
+import { LogoTile } from "@orvistra/brand";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { LanguageSwitch } from "./language-switch";

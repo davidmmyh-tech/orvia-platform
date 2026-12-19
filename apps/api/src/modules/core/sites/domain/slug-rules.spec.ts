@@ -35,7 +35,7 @@ describe("slug rules", () => {
     expect(slugProblem("")).toBe("too_short");
     expect(slugProblem("a".repeat(SLUG_CHOICE_MAX + 1))).toBe("too_long");
     for (const slug of ["Test-Store", "test--store", "-test", "test-", "test_store", "متجر", "A"]) expect(slugProblem(slug)).toBe("invalid");
-    for (const slug of ["admin", "www", "api", "login", "support", "billing", "orvia"]) expect(slugProblem(slug)).toBe("reserved");
+    for (const slug of ["admin", "www", "api", "login", "support", "billing", "orvistra"]) expect(slugProblem(slug)).toBe("reserved");
   });
 
   it("keeps every reserved name a slug someone could otherwise have chosen", () => {

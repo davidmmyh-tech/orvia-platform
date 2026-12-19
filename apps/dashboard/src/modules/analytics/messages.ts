@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Analytics module strings (`analytics.*`). Arabic copy needs native review before launch. */
 export const analyticsMessages = defineMessages("analytics", {

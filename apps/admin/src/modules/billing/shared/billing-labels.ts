@@ -1,5 +1,5 @@
-import { formatMoney } from "@orvia/content";
-import type { components } from "@orvia/api-client";
+import { formatMoney } from "@orvistra/content";
+import type { components } from "@orvistra/api-client";
 
 /** English labels and formats: the admin is English only. */
 

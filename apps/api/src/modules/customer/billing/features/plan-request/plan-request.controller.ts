@@ -7,7 +7,7 @@ import { PlanRequests } from "@/modules/core/entitlements/entitlements.module";
 
 /** "Ask the owner" while the account has no plan (trial-and-limits.md). */
 @ApiTags("billing")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/plan-request")
 export class PlanRequestController {

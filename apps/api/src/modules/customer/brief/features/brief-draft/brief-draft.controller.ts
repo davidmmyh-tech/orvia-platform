@@ -11,7 +11,7 @@ import { BriefDraftService } from "./brief-draft.service";
 
 /** The brief shortcut (docs/features/workspace-brief.md). The account's owner and admins. */
 @ApiTags("brief")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/brief/draft")
 export class BriefDraftController {

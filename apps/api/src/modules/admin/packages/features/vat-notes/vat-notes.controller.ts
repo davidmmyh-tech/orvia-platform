@@ -7,7 +7,7 @@ import { Packages, VatNotesDto } from "@/modules/core/packages/packages.module";
 
 /** What each region's prices include. A note shown with prices; the system never calculates VAT. */
 @ApiTags("packages", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("vat-notes")
 export class VatNotesController {

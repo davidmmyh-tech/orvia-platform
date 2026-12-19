@@ -1,6 +1,6 @@
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
-import { type ContentKey, contentKeys } from "@orvia/content/schemas";
+import { type ContentKey, contentKeys } from "@orvistra/content/schemas";
 import type { Cache } from "cache-manager";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";

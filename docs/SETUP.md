@@ -18,7 +18,7 @@ Run these steps once. Step 0 scaffolds the apps; steps 1 to 8 prepare tests and 
 | App i18n | `packages/i18n`; English and Arabic, `<html lang/dir>` switched at runtime (no reload) |
 | CMS to landing | The landing renders per request (SSR) from CMS content it caches; publishing in the admin revalidates that cache, so no deploy is needed (decided 2026-12-11, replacing the first plan of a deploy hook and a static build) |
 
-Types flow one way: API code → `openapi.json` → `@orvia/api-client` (step 6c). No shared DTO package.
+Types flow one way: API code → `openapi.json` → `@orvistra/api-client` (step 6c). No shared DTO package.
 
 ### 0.2 Modules and features
 
@@ -60,7 +60,7 @@ modules/<module>/
   features/<feature>/    # <feature>.schema.ts (rules), use-<feature>.ts (logic), <feature>.page.tsx or .dialog.tsx (UI)
 ```
 
-Components used by two or more apps live in `packages/ui` (`@orvia/ui/app`), not in an app (`frontend` skill).
+Components used by two or more apps live in `packages/ui` (`@orvistra/ui/app`), not in an app (`frontend` skill).
 
 
 - API: `core/` for the business rules, and three groups by who calls: `admin/` (staff, served under `/v1/admin/*`), `public/` (no session) and `customer/`. The modules in each are the folders under `apps/api/src/modules/<group>/`; what each does is in `docs/features/`. Why and the import direction: [architecture.md](architecture.md).
@@ -79,8 +79,8 @@ Scaffold each module empty, plus one example feature per app (`approvals/submit-
 
 ### 0.4 Packages to add
 
-- `packages/config` (`@orvia/config`): shared tsconfig presets and ESLint config. It enforces rules 1 to 3 with its own `module-boundaries` rule, so a cross-feature or cross-group import fails lint.
-- `packages/i18n` (`@orvia/i18n`): UI strings for dashboard and admin in `en` and `ar`, plus `dir` helpers. Landing copy stays in `@orvia/content`.
+- `packages/config` (`@orvistra/config`): shared tsconfig presets and ESLint config. It enforces rules 1 to 3 with its own `module-boundaries` rule, so a cross-feature or cross-group import fails lint.
+- `packages/i18n` (`@orvistra/i18n`): UI strings for dashboard and admin in `en` and `ar`, plus `dir` helpers. Landing copy stays in `@orvistra/content`.
 - `packages/api-client` and `packages/testing`: see steps 6b and 6c.
 
 ### 0.5 Landing CMS
@@ -90,8 +90,8 @@ The CMS lives in the admin (`cms` module) and is stored by the API (`content` mo
 Flow: admin saves and publishes → API stores the content → worker calls the landing's revalidate endpoint → the landing reads the published content again and caches it until the next publish.
 
 1. The worker reads `LANDING_REVALIDATE_URL` and `LANDING_REVALIDATE_SECRET` (env vars, never committed).
-2. The landing reads published content from `CMS_API_URL` (`apps/landing/lib/content.ts`). Without it, it uses the local files in `@orvia/content`, which stay the fallback for local runs and the seed for the database.
-3. The landing validates the content against the `@orvia/content` schemas. When the API is down, visitors keep getting the last cached copy.
+2. The landing reads published content from `CMS_API_URL` (`apps/landing/lib/content.ts`). Without it, it uses the local files in `@orvistra/content`, which stay the fallback for local runs and the seed for the database.
+3. The landing validates the content against the `@orvistra/content` schemas. When the API is down, visitors keep getting the last cached copy.
 
 The content model and CMS features are planned per feature (`docs/features/`), not here. Preview is not decided (see section 9).
 
@@ -124,7 +124,7 @@ Set these up with the scaffold, before the first feature.
 1. **Headers.** `helmet` in the API. A strict Content Security Policy for the dashboard and admin, set at the static host. HTTPS only, with HSTS.
 2. **CORS.** Allow only the dashboard and admin origins of the current environment, from an env var. Never `*` with credentials.
 3. **Sessions.** Cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, scoped to the API domain. Sessions are stored server side (Redis) so they can be revoked.
-4. **CSRF.** Required because auth uses cookies. Every state-changing request must carry a CSRF token (double-submit cookie, sent as a header by `@orvia/api-client`). The API rejects requests without it.
+4. **CSRF.** Required because auth uses cookies. Every state-changing request must carry a CSRF token (double-submit cookie, sent as a header by `@orvistra/api-client`). The API rejects requests without it.
 5. **Rate limiting.** `@nestjs/throttler` with Redis storage (the cache instance), so limits hold across API instances. A global default per IP, and stricter limits on login, sign-up, password reset and public CMS reads.
 6. **Input.** A global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted`, so unknown fields are rejected.
 7. **Secrets.** Locally: `.env` files, git-ignored, with a committed `.env.example`. Staging and production: root-only env files on the server, never in the repo (step 0.10). The config module (step 0.9) refuses to start if a required secret is missing.
@@ -141,7 +141,7 @@ What to set up now:
 3. **Env examples.** A committed `.env.example` in every app that has config (`api`, `dashboard`, `admin`, `landing`), with placeholder values only.
 4. **Local services.** A `docker-compose.yml` at the root with Postgres and Redis, and a root script `pnpm services:up`. `pnpm dev` starts them itself, applies migrations, then runs every app and the worker against them.
 5. **Migrations.** Only through Prisma migration files, committed. Deploys run `prisma migrate deploy` before the new API starts. Nobody changes a staging or production database by hand.
-6. **Staging data.** Fake data from a seed script (`pnpm --filter @orvia/api db:seed`), built from the `@orvia/testing` factories. Never copy production data into staging.
+6. **Staging data.** Fake data from a seed script (`pnpm --filter @orvistra/api db:seed`), built from the `@orvistra/testing` factories. Never copy production data into staging.
 7. **Builds.** Every app builds once per commit. The same artifact goes to staging, then to production.
 
 CI is GitHub Actions, and the registry is GitHub's (decided 2026-12-19).
@@ -200,20 +200,20 @@ Run from the repo root. Install the latest versions; do not pin them here.
 API (Jest, Nest testing, HTTP):
 
 ```bash
-pnpm --filter @orvia/api add -D jest ts-jest @types/jest @nestjs/testing supertest @types/supertest
+pnpm --filter @orvistra/api add -D jest ts-jest @types/jest @nestjs/testing supertest @types/supertest
 ```
 
 Dashboard and admin (Vitest, Testing Library, Playwright):
 
 ```bash
-pnpm --filter @orvia/dashboard add -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @playwright/test
-pnpm --filter @orvia/admin add -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @playwright/test
+pnpm --filter @orvistra/dashboard add -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @playwright/test
+pnpm --filter @orvistra/admin add -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @playwright/test
 ```
 
 Playwright browsers (once per machine):
 
 ```bash
-pnpm --filter @orvia/dashboard exec playwright install --with-deps chromium
+pnpm --filter @orvistra/dashboard exec playwright install --with-deps chromium
 ```
 
 ## 3. Configure each runner
@@ -275,21 +275,21 @@ Check the `--selectProjects` flag against the installed Jest version when you fi
 For now, the local Postgres (`compose.yml`) also holds an `orvia_test` database, which the API integration tests use; they run four files at a time, each Jest worker on its own copy (`orvia_test_2`… and its own Redis db, made by the tests' setup: `apps/api/test/worker-stores.ts`). The admin, dashboard and sites e2e tests each have their own stores (`orvia_e2e` and Redis db 2; `orvia_dashboard_e2e` and Redis db 3; `orvia_sites_e2e` and Redis db 15; emptied at the start of each run) and their own servers, so they never touch dev data or each other. Still pending: Docker or testcontainers for isolated test databases (see section 9). When that is decided, add:
 
 - the database service to a `docker-compose.test.yml` (or a testcontainers helper);
-- a `pnpm --filter @orvia/api test:db` command that starts it;
+- a `pnpm --filter @orvistra/api test:db` command that starts it;
 - the test database URL in `.env.test.example`;
 - one database or schema per Jest worker (use `JEST_WORKER_ID` in the name), created and migrated in a global setup file.
 
 ## 6b. Shared test package
 
-Create `packages/testing` named `@orvia/testing` (private, workspace package). It holds factories, fakes for third-party adapters, and test-app builders. Add it as a dev dependency of each app: `pnpm --filter @orvia/api add -D @orvia/testing@workspace:*` (same for dashboard and admin).
+Create `packages/testing` named `@orvistra/testing` (private, workspace package). It holds factories, fakes for third-party adapters, and test-app builders. Add it as a dev dependency of each app: `pnpm --filter @orvistra/api add -D @orvistra/testing@workspace:*` (same for dashboard and admin).
 
 ## 6c. API contract (spec and client from the API code)
 
 1. In `apps/api`, install `@nestjs/swagger` and document controllers and DTOs with it.
 2. Add a script in `apps/api` that boots the app without listening and writes the spec to `apps/api/openapi.json` (`SwaggerModule.createDocument`). Commit the file.
-3. Create `packages/api-client` named `@orvia/api-client`. Install `openapi-typescript` as a dev dependency, and generate `src/schema.ts` from `../../apps/api/openapi.json`.
+3. Create `packages/api-client` named `@orvistra/api-client`. Install `openapi-typescript` as a dev dependency, and generate `src/schema.ts` from `../../apps/api/openapi.json`.
 4. Add a root script `api:generate` that runs step 2, then step 3.
-5. Add `@orvia/api-client@workspace:*` to dashboard and admin. Do not add it to `apps/api`.
+5. Add `@orvistra/api-client@workspace:*` to dashboard and admin. Do not add it to `apps/api`.
 6. In CI, run `pnpm api:generate` and fail if `git diff --exit-code` shows changes. This stops stale types from shipping.
 7. Serve Swagger UI at `/docs/admin` (staff routes) and `/docs` (the rest) (`SwaggerModule.setup`) in staging and locally only. Gate it on an explicit flag, `SWAGGER_ENABLED=true`, set in staging and in local `.env` files (and in `apps/api/.env.example`), never in production. Do not gate it on `NODE_ENV`, because staging may run with `NODE_ENV=production`.
 8. Define the shared schemas once in `apps/api/src/common/`: the success envelope (every 2xx body is `{ data }`; 204 has no body), `ErrorResponse` (`statusCode`, `errorCode`, `message`, `requestId`, and `details` for `validation_failed` field errors and the down services of a failed readiness check) and the pagination shape (once its style is decided, section 9). An interceptor wraps every success in `{ data }`, the global exception filter returns `ErrorResponse`, and a contract test fails if any documented response breaks either shape (`api-documentation` skill). An unreachable Postgres or Redis returns 503 `service_unavailable`, not 500.
@@ -299,7 +299,7 @@ Create `packages/testing` named `@orvia/testing` (private, workspace package). I
 Until the first test file exists, `--passWithNoTests` lets the API scripts pass. Then:
 
 1. `pnpm test`
-2. `pnpm --filter @orvia/dashboard test:e2e`
+2. `pnpm --filter @orvistra/dashboard test:e2e`
 
 Write one smoke test for each runner to confirm the wiring before real tests are added.
 
@@ -310,8 +310,8 @@ The logging rules are in the backend-logging skill (`.claude/skills/backend-logg
 ### 8.1 Packages
 
 ```bash
-pnpm --filter @orvia/api add nestjs-pino pino pino-http
-pnpm --filter @orvia/api add -D pino-pretty
+pnpm --filter @orvistra/api add nestjs-pino pino pino-http
+pnpm --filter @orvistra/api add -D pino-pretty
 ```
 
 Peer ranges checked on 2026-12-10: `nestjs-pino` 5.3.2 needs `pino` ^10, `pino-http` ^11, and `@nestjs/core` ^11 or ^12. Check them again when installing.

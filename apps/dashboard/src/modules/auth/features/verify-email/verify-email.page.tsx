@@ -1,7 +1,7 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { ApiError } from "@orvia/api-client";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { ApiError } from "@orvistra/api-client";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { useT } from "@/lib/i18n";
 import { AuthPage } from "../../shared/auth-page";
 import { AuthFooterLink } from "../../shared/auth-links";

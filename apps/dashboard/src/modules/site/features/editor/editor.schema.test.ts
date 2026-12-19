@@ -1,4 +1,4 @@
-import { defaultSettings, essential, type TemplateDefinition, withValue } from "@orvia/templates";
+import { defaultSettings, essential, type TemplateDefinition, withValue } from "@orvistra/templates";
 import { describe, expect, it } from "vitest";
 import {
   changesToSave,

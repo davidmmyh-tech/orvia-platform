@@ -1,4 +1,4 @@
-import { TableAction } from "@orvia/ui/ui/table";
+import { TableAction } from "@orvistra/ui/ui/table";
 import { useMutation } from "@tanstack/react-query";
 import { UserMinus } from "lucide-react";
 import { useT } from "@/lib/i18n";

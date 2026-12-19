@@ -1,5 +1,5 @@
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import { CalendarIcon, XIcon } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { ar, enUS } from "react-day-picker/locale";

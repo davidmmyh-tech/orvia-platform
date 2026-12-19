@@ -1,4 +1,4 @@
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
 import type { Me } from "@/lib/session";

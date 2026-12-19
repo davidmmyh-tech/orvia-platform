@@ -1,7 +1,7 @@
 import { slugOfHost, storePath } from "./host-rules";
 import type { PreviewLookup } from "./preview-lookup";
 import { isPreviewHost, previewPath, previewRequest } from "./preview-rules";
-import { splitLanguage } from "@orvia/templates";
+import { splitLanguage } from "@orvistra/templates";
 import type { Lookup, StoreLanguages } from "./store-lookup";
 import { MISSING_PATH, routeOf } from "./store-routes";
 

@@ -1,5 +1,5 @@
-import { optimisticUpdate } from "@orvia/api-client/query";
-import type { Locale } from "@orvia/i18n";
+import { optimisticUpdate } from "@orvistra/api-client/query";
+import type { Locale } from "@orvistra/i18n";
 import { useMutation } from "@tanstack/react-query";
 import { type Me, meQuery } from "./session";
 import { updateMe } from "./session.service";

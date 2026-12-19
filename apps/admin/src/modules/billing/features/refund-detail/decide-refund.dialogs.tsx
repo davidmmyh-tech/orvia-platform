@@ -1,6 +1,6 @@
 /** The dialogs that approve or reject a refund request (subscriptions-and-payments.md, Refunds). UI only. */
-import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { Field, fieldAria, FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { Textarea } from "@orvia/ui/ui/textarea";
+} from "@orvistra/ui/ui/dialog";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { useState } from "react";
 import { money } from "../../shared/billing-labels";
 import type { RefundRequestDetail } from "../../shared/billing.service";

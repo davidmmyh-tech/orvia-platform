@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Account module strings (`account.*`): members, invites and workspaces. Arabic copy needs native review before launch. */
 export const accountMessages = defineMessages("account", {

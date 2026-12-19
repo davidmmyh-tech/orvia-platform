@@ -1,9 +1,9 @@
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@orvia/ui/ui/tabs";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@orvistra/ui/ui/tabs";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";

@@ -1,6 +1,6 @@
-import { type FormMessage, useFormMessage } from "@orvia/ui/app/form-field";
-import { Checkbox } from "@orvia/ui/ui/checkbox";
-import { Label } from "@orvia/ui/ui/label";
+import { type FormMessage, useFormMessage } from "@orvistra/ui/app/form-field";
+import { Checkbox } from "@orvistra/ui/ui/checkbox";
+import { Label } from "@orvistra/ui/ui/label";
 
 type Props = {
   id: string;

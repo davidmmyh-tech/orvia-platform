@@ -25,7 +25,7 @@ sequenceDiagram
     Admin->>API: staff login
     API->>DB: find staff user by username, verify password hash
     API->>Redis: create session (new id)
-    API-->>Admin: 204 + orvia_staff_session cookie
+    API-->>Admin: 204 + orvistra_staff_session cookie
     Admin->>Staff: back to the page they opened
 ```
 

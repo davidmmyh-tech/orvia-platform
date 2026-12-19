@@ -8,7 +8,7 @@ import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.mo
 
 /** A workspace's campaigns (docs/features/ai-and-chat.md, Campaigns). Everyone who can open the workspace. */
 @ApiTags("campaigns")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/campaigns")
 export class CampaignsController {

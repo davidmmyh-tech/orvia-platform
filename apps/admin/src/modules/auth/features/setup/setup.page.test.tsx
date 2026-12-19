@@ -53,7 +53,7 @@ describe("SetupPage", () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     // This browser now knows setup is done, so sign-in will not ask again.
-    expect(window.localStorage.getItem("orvia-admin-setup-done")).toBe("1");
+    expect(window.localStorage.getItem("orvistra-admin-setup-done")).toBe("1");
     const setup = requests.find((r) => r.url.endsWith("/v1/admin/auth/setup"))!;
     expect(await setup.json()).toEqual({
       username: "owner",

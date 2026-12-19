@@ -2,7 +2,7 @@
  * API calls for a workspace's files (files-and-storage.md), used by the brand pages and by the
  * library picker any module opens. Hooks and queries call these, never `api` directly.
  */
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { api, API_URL, unwrap } from "@/lib/api";
 
 type Schemas = components["schemas"];

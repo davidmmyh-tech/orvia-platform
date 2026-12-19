@@ -8,7 +8,7 @@ import { StaffAlertListDto, toAlert } from "../../domain/alert.dto";
 import { Alerts } from "../../domain/alerts";
 
 @ApiTags("alerts", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors) or `csrf_invalid`" })
 @StaffOnly("admin")

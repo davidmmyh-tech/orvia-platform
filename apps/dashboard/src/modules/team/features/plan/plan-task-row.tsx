@@ -1,9 +1,9 @@
-import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Textarea } from "@orvia/ui/ui/textarea";
-import { formatNumber } from "@orvia/content";
+import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Textarea } from "@orvistra/ui/ui/textarea";
+import { formatNumber } from "@orvistra/content";
 import { FileText, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import type { Plan, PlanTask } from "../../shared/plan.service";

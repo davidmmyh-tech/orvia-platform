@@ -1,7 +1,7 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { FileDropzone } from "@orvia/ui/app/file-dropzone";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { FileDropzone } from "@orvistra/ui/app/file-dropzone";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { cn } from "@orvia/ui/lib/utils";
+} from "@orvistra/ui/ui/dialog";
+import { cn } from "@orvistra/ui/lib/utils";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { fileUrl, type UploadFields, type WorkspaceFile } from "./brand.service";

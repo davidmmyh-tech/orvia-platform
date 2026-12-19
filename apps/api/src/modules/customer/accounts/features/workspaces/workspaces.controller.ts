@@ -17,7 +17,7 @@ export class WorkspaceNameDto {
 }
 
 @ApiTags("workspaces")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`name`: 1 to 80 characters, not only spaces)" })
 @Controller()

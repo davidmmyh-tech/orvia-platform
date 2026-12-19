@@ -72,7 +72,7 @@ export function TopLoader() {
     <div
       ref={barRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px] origin-left bg-brand opacity-0 shadow-[0_0_8px_var(--orvia-blue)] rtl:origin-right"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px] origin-left bg-brand opacity-0 shadow-[0_0_8px_var(--orvistra-blue)] rtl:origin-right"
       style={{ transform: "scaleX(0)" }}
     />
   );

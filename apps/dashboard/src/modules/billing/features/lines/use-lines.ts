@@ -1,4 +1,4 @@
-import { optimisticUpdate } from "@orvia/api-client/query";
+import { optimisticUpdate } from "@orvistra/api-client/query";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
 import { flagsQuery } from "@/lib/flags";

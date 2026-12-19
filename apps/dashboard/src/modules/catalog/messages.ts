@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Catalog module strings (`catalog.*`): a store's products. Arabic copy needs native review before launch. */
 export const catalogMessages = defineMessages("catalog", {

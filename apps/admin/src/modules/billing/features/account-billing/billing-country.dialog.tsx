@@ -1,6 +1,6 @@
-import { CountryPicker } from "@orvia/ui/app/country-picker";
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { CountryPicker } from "@orvistra/ui/app/country-picker";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
-import { Textarea } from "@orvia/ui/ui/textarea";
+} from "@orvistra/ui/ui/dialog";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { useBillingCountry } from "./use-billing-country";

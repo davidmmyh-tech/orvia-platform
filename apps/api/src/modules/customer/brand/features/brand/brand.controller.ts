@@ -26,7 +26,7 @@ export class BrandDto extends BrandKitDto {
  * are uploaded through the files routes.
  */
 @ApiTags("brand")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/brand")
 export class BrandController {

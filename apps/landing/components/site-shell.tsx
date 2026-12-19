@@ -1,4 +1,4 @@
-import type { Locale } from "@orvia/content";
+import type { Locale } from "@orvistra/content";
 import { getLandingContent } from "@/lib/content";
 import { dashboardLinks } from "@/lib/dashboard";
 import { SiteHeader } from "@/components/site-header";

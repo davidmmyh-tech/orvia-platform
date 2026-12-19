@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { defaultSettings, essential } from "@orvia/templates";
+import { defaultSettings, essential } from "@orvistra/templates";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, type TestApp } from "./helpers";
 
@@ -23,7 +23,7 @@ describe("Stores: a store's site (integration)", () => {
   });
   afterAll(() => t.app.close());
 
-  const asStore = (storeId: string, path: string) => t.http().get(`/v1/storefront/store${path}`).set("x-orvia-internal-key", KEY).set("x-orvia-store-id", storeId);
+  const asStore = (storeId: string, path: string) => t.http().get(`/v1/storefront/store${path}`).set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId);
 
   /** An account whose first workspace has a store with an address. Not published: the sites app decides who sees a site. */
   async function store(email = "owner-1@example.test", slug = "test-store-1") {
@@ -141,8 +141,8 @@ describe("Stores: a store's site (integration)", () => {
     const s = await store();
     const other = await store("owner-2@example.test", "test-store-2");
     await save(s.storeId, { footer: { note: { en: "Made in a test." } } });
-    expect((await t.http().get("/v1/storefront/store/site").set("x-orvia-store-id", s.storeId).expect(401)).body.errorCode).toBe("unauthorized");
-    expect((await t.http().get("/v1/storefront/store/site").set("x-orvia-internal-key", "made-up-key-made-up-key-made-up-key").set("x-orvia-store-id", s.storeId).expect(401)).body.errorCode).toBe("unauthorized");
+    expect((await t.http().get("/v1/storefront/store/site").set("x-orvistra-store-id", s.storeId).expect(401)).body.errorCode).toBe("unauthorized");
+    expect((await t.http().get("/v1/storefront/store/site").set("x-orvistra-internal-key", "made-up-key-made-up-key-made-up-key").set("x-orvistra-store-id", s.storeId).expect(401)).body.errorCode).toBe("unauthorized");
     expect((await asStore(other.storeId, "/site").expect(200)).body.data.settings.footer.note).toEqual(EMPTY);
     expect((await asStore(s.storeId, "/site").expect(200)).body.data.settings.footer.note).toEqual({ en: "Made in a test.", ar: "" });
   });

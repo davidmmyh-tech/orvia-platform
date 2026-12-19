@@ -1,4 +1,4 @@
-import { ApiError, createApiClient } from "@orvia/api-client";
+import { ApiError, createApiClient } from "@orvistra/api-client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 /** Where the API is. Also for what the browser loads itself, such as a file in an `<img>`. */
@@ -6,7 +6,7 @@ export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost
 
 export const api = createApiClient({ baseUrl: API_URL });
 
-export { ApiError, unwrap } from "@orvia/api-client";
+export { ApiError, unwrap } from "@orvistra/api-client";
 
 /** Called when the API says the session is gone (expired or ended elsewhere). Set in main.tsx. */
 let onSessionLost = () => {};

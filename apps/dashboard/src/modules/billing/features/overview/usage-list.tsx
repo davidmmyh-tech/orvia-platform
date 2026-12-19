@@ -1,6 +1,6 @@
-import { formatNumber } from "@orvia/content";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { formatFileSize } from "@orvia/ui/lib/file-rules";
+import { formatNumber } from "@orvistra/content";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { formatFileSize } from "@orvistra/ui/lib/file-rules";
 import { useT } from "@/lib/i18n";
 import type { Credits, Usage } from "../../shared/billing.service";
 import { useBillingFormat } from "../../shared/use-billing-format";

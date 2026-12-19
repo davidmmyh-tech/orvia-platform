@@ -5,7 +5,7 @@
 # after the next deploy. The first rule that matches a request wins.
 #
 #   TUNNEL_ID              the tunnel's UUID (cloudflared tunnel create)
-#   ORVIA_DOMAIN           the brand's domain: the landing, and api.<domain>
+#   ORVISTRA_DOMAIN           the brand's domain: the landing, and api.<domain>
 #   STORES_DOMAIN          production stores answer at <slug>.<this>. Empty: no route (not bought yet)
 #   STAGING_STORES_DOMAIN  staging stores answer at <slug>.<this>: a test domain. Empty: no route
 #
@@ -14,12 +14,12 @@
 set -eu
 
 : "${TUNNEL_ID:?Set TUNNEL_ID to the tunnel's UUID}"
-: "${ORVIA_DOMAIN:?Set ORVIA_DOMAIN, for example example.com}"
+: "${ORVISTRA_DOMAIN:?Set ORVISTRA_DOMAIN, for example example.com}"
 STORES_DOMAIN="${STORES_DOMAIN:-}"
 STAGING_STORES_DOMAIN="${STAGING_STORES_DOMAIN:-}"
 
 # A domain is letters, digits, dots and hyphens: anything else would write a broken file.
-for domain in "$ORVIA_DOMAIN" "$STORES_DOMAIN" "$STAGING_STORES_DOMAIN"; do
+for domain in "$ORVISTRA_DOMAIN" "$STORES_DOMAIN" "$STAGING_STORES_DOMAIN"; do
   case "$domain" in
     *[!a-z0-9.-]*) echo "render.sh: not a domain: $domain" >&2; exit 1 ;;
   esac
@@ -45,10 +45,10 @@ REVALIDATE='^/api/revalidate'
 printf 'tunnel: %s\n' "$TUNNEL_ID"
 printf 'credentials-file: /etc/cloudflared/credentials.json\n'
 printf 'ingress:\n'
-route "api.$ORVIA_DOMAIN" http://api-production:4000 "$STOREFRONT"
-route "staging-api.$ORVIA_DOMAIN" http://api-staging:4000 "$STOREFRONT"
-route "$ORVIA_DOMAIN" http://landing-production:3000 "$REVALIDATE"
-route "staging.$ORVIA_DOMAIN" http://landing-staging:3000 "$REVALIDATE"
+route "api.$ORVISTRA_DOMAIN" http://api-production:4000 "$STOREFRONT"
+route "staging-api.$ORVISTRA_DOMAIN" http://api-staging:4000 "$STOREFRONT"
+route "$ORVISTRA_DOMAIN" http://landing-production:3000 "$REVALIDATE"
+route "staging.$ORVISTRA_DOMAIN" http://landing-staging:3000 "$REVALIDATE"
 # Every store, and the preview host, is one label under the stores domain. The bare domain has no route.
 if [ -n "$STORES_DOMAIN" ]; then
   route "*.$STORES_DOMAIN" http://sites-production:3000 "$REVALIDATE"
@@ -59,6 +59,6 @@ fi
 # How a deploy reaches the server (deploy/README.md, Deploys from GitHub): SSH to the host itself,
 # which the `tunnel` service names host.docker.internal. Cloudflare Access must guard this hostname
 # before its DNS record exists; without the record nothing reaches this rule.
-route "ssh.$ORVIA_DOMAIN" ssh://host.docker.internal:22
+route "ssh.$ORVISTRA_DOMAIN" ssh://host.docker.internal:22
 # Any other hostname pointed at the tunnel.
 printf '  - service: http_status:404\n'

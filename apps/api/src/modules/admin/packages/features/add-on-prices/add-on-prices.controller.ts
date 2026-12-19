@@ -7,7 +7,7 @@ import { AddOnPrices, AddOnPricesStateDto, SetAddOnPricesDto } from "@/modules/c
 
 /** Add-on prices shared by all packages (billing/add-ons-and-credits.md). */
 @ApiTags("billing", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors) or `csrf_invalid`" })
 @StaffOnly("admin")

@@ -26,7 +26,7 @@ export class VerifyEmailController {
     operationId: "auth_verifyEmail",
     summary: "Open the verification link",
     description:
-      "Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvia_customer_session).",
+      "Public, with the link's token. Creates the user, account, first workspace and admin membership, removes the other pending sign-ups for that email, and signs in (sets orvistra_customer_session).",
   })
   @ApiDataResponse(VerifiedDto, { description: "Signed in." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`token_invalid` (used, expired or unknown) or `validation_failed`" })

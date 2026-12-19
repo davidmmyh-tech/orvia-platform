@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAppForm } from "@orvia/api-client/form";
+import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { planQuery } from "../../shared/plan-queries";

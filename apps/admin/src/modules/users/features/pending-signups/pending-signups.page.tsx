@@ -1,9 +1,9 @@
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { pendingSignupsQuery } from "../../shared/pending-signups-query";

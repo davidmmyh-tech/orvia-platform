@@ -1,5 +1,5 @@
 import { getQueueToken } from "@nestjs/bullmq";
-import { localContent } from "@orvia/content";
+import { localContent } from "@orvistra/content";
 import type { Job, Queue } from "bullmq";
 import type { PinoLogger } from "nestjs-pino";
 import { RefreshHookError, RefreshLandingProcessor, type LandingRefreshHook } from "@/modules/core/content/content.jobs.module";

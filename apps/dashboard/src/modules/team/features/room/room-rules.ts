@@ -144,7 +144,7 @@ export function poseAt(path: readonly Point[], t: number, speed = WALK_SPEED, pa
 /**
  * How each person looks, by their place in the team: skin, hair and its cut. These are people's
  * natural tones, not brand colours (the identity has none for people); the shirt is the role's
- * own colour from @orvia/brand.
+ * own colour from @orvistra/brand.
  */
 export interface Look {
   skin: string;

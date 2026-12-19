@@ -1,9 +1,9 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Input } from "@orvia/ui/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Input } from "@orvistra/ui/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Controller } from "react-hook-form";
 import type { AccountGift, LimitFeature } from "../../shared/billing.service";
 import { when } from "../../shared/billing-labels";

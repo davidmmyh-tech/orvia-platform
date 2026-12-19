@@ -62,21 +62,21 @@ describe("paths and differences", () => {
 
 describe("messages between the editor and the preview", () => {
   it("reads what the editor sends and nothing else", () => {
-    const message = { source: "orvia-editor", type: "settings", template: "essential", version: 1, settings: defaults, pictures: { "00000000-0000-4000-8000-0000000000f1": { width: 10, height: null } } };
+    const message = { source: "orvistra-editor", type: "settings", template: "essential", version: 1, settings: defaults, pictures: { "00000000-0000-4000-8000-0000000000f1": { width: 10, height: null } } };
     expect(readEditorMessage(message)).toEqual(message);
-    expect(readEditorMessage({ source: "orvia-editor", type: "show", page: "about" })).toEqual({ source: "orvia-editor", type: "show", page: "about" });
+    expect(readEditorMessage({ source: "orvistra-editor", type: "show", page: "about" })).toEqual({ source: "orvistra-editor", type: "show", page: "about" });
     // A page, a language, or both; what is neither is dropped, and a message with neither is no message.
-    expect(readEditorMessage({ source: "orvia-editor", type: "show", language: "ar", page: "nowhere" })).toEqual({ source: "orvia-editor", type: "show", language: "ar" });
-    expect(readEditorMessage({ source: "orvia-editor", type: "show", language: "fr" })).toBeNull();
-    for (const bad of [null, "settings", { ...message, source: "someone" }, { ...message, version: "1" }, { ...message, pictures: { "00000000-0000-4000-8000-0000000000f1": { width: "10", height: 1 } } }, { ...message, pictures: { "../x": { width: 10, height: 1 } } }, { source: "orvia-editor", type: "show", page: "admin" }]) {
+    expect(readEditorMessage({ source: "orvistra-editor", type: "show", language: "ar", page: "nowhere" })).toEqual({ source: "orvistra-editor", type: "show", language: "ar" });
+    expect(readEditorMessage({ source: "orvistra-editor", type: "show", language: "fr" })).toBeNull();
+    for (const bad of [null, "settings", { ...message, source: "someone" }, { ...message, version: "1" }, { ...message, pictures: { "00000000-0000-4000-8000-0000000000f1": { width: "10", height: 1 } } }, { ...message, pictures: { "../x": { width: 10, height: 1 } } }, { source: "orvistra-editor", type: "show", page: "admin" }]) {
       expect(readEditorMessage(bad)).toBeNull();
     }
   });
 
   it("reads a preview saying it is ready", () => {
-    expect(readPreviewMessage({ source: "orvia-preview", type: "ready", page: "notFound", language: "ar" })).toEqual({ source: "orvia-preview", type: "ready", page: "notFound", language: "ar" });
-    expect(readPreviewMessage({ source: "orvia-preview", type: "ready", page: "x", language: "en" })).toBeNull();
-    expect(readPreviewMessage({ source: "orvia-preview", type: "ready", page: "home" })).toBeNull();
-    expect(readPreviewMessage({ source: "orvia-editor", type: "ready", page: "home", language: "en" })).toBeNull();
+    expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "notFound", language: "ar" })).toEqual({ source: "orvistra-preview", type: "ready", page: "notFound", language: "ar" });
+    expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "x", language: "en" })).toBeNull();
+    expect(readPreviewMessage({ source: "orvistra-preview", type: "ready", page: "home" })).toBeNull();
+    expect(readPreviewMessage({ source: "orvistra-editor", type: "ready", page: "home", language: "en" })).toBeNull();
   });
 });

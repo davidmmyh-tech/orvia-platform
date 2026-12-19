@@ -1,6 +1,6 @@
 import { errorText } from "@/lib/error-text";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { useQuery } from "@tanstack/react-query";
 import { billingOverviewQuery } from "../../shared/billing-queries";
 import { money, when } from "../../shared/billing-labels";

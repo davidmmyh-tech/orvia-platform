@@ -24,7 +24,7 @@ const down = ApiServiceUnavailableResponse({ type: ErrorResponse, description: "
  * see them; the owner and admins connect, choose and disconnect.
  */
 @ApiTags("social")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/social/accounts")
 export class SocialAccountsController {

@@ -11,8 +11,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@orvia/ui/ui/dropdown-menu";
-import type { Locale } from "@orvia/i18n";
+} from "@orvistra/ui/ui/dropdown-menu";
+import type { Locale } from "@orvistra/i18n";
 import { Link } from "@tanstack/react-router";
 import {
   Building2,

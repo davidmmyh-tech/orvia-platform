@@ -17,7 +17,7 @@ const conflicts = `\`product_archived\`: restore it first. ${notSetUp}`;
  * whole product as it is after the change.
  */
 @ApiTags("catalog")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })
 @ApiForbiddenResponse({ type: ErrorResponse, description: writeRefusals })

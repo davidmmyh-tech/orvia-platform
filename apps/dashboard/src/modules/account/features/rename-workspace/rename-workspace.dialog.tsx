@@ -1,5 +1,5 @@
 /** The dialog that renames a workspace, opened from its row. */
-import { TableAction } from "@orvia/ui/ui/table";
+import { TableAction } from "@orvistra/ui/ui/table";
 import { Pencil } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { refreshAccount } from "../../shared/account-queries";

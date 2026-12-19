@@ -259,7 +259,7 @@ model ProductBuyerField {
 
 /// One formatted section of a product's page (what makes it special, its details), in the
 /// merchant's order. The content is a checked tree per language (`readRichText` of
-/// `@orvia/templates`), never HTML.
+/// `@orvistra/templates`), never HTML.
 model ProductSection {
   id        String @id @default(uuid()) @db.Uuid
   productId String @map("product_id") @db.Uuid

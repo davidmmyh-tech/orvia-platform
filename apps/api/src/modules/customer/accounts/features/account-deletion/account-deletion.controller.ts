@@ -11,7 +11,7 @@ import { assertRecentPassword, type AuthenticatedUser, CurrentUser } from "@/mod
 import { AccountAccess, AccountDeletionDto, AccountDeletions, CurrentMember, DuringDeletion, type Membership, ScheduledDeletionDto } from "@/modules/core/accounts/accounts.module";
 
 @ApiTags("accounts")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/deletion")
 export class AccountDeletionController {

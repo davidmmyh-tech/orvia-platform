@@ -27,7 +27,7 @@ sequenceDiagram
     API->>API: check the setup token
     API->>DB: lock, check still empty, create admin
     API->>Redis: create session
-    API-->>Admin: 201 profile + orvia_staff_session cookie
+    API-->>Admin: 201 profile + orvistra_staff_session cookie
     Admin->>Owner: signed in, on the home page
 ```
 

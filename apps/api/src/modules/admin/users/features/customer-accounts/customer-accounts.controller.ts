@@ -8,7 +8,7 @@ import { CustomerAccounts } from "../../domain/customer-accounts";
 
 /** Staff admins see customer accounts (admin-views-bounces-and-recovery.md). Editors cannot. */
 @ApiTags("users", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("customer-accounts")

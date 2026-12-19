@@ -1,4 +1,4 @@
-import { createTranslator, storefrontMessages, type StorefrontKey, type Translator } from "@orvia/i18n";
+import { createTranslator, storefrontMessages, type StorefrontKey, type Translator } from "@orvistra/i18n";
 import {
   clipText,
   DEFAULT_TEMPLATE,
@@ -20,8 +20,8 @@ import {
   type TemplateDefinition,
   type TemplateKey,
   templates,
-} from "@orvia/templates";
-import type { StoreTextKey, ViewProps } from "@orvia/templates/view";
+} from "@orvistra/templates";
+import type { StoreTextKey, ViewProps } from "@orvistra/templates/view";
 import type { Metadata } from "next";
 import { type LogoPictures, logoPictures, shownPicture } from "./picture-addresses";
 import { REPORT_PATH } from "./store-routes";

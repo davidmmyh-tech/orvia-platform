@@ -12,7 +12,7 @@ import { InvitesService } from "./invites.service";
 const HOUR = 60 * 60 * 1000;
 
 @ApiTags("invites")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/invites")
 export class InvitesController {

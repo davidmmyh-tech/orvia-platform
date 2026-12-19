@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { MAX_PRICE_MINOR } from "@orvia/content";
+import { MAX_PRICE_MINOR } from "@orvistra/content";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
 import { BillingPeriod, Currency, PackageStatus, PriceRegion } from "@/generated/prisma/enums";
@@ -258,7 +258,7 @@ export class VatNotesDto {
   global: VatNoteTextDto | null;
 }
 
-/** The landing pricing section's text, in the @orvia/content PricingText shape. */
+/** The landing pricing section's text, in the @orvistra/content PricingText shape. */
 export class SetPricingTextDto {
   @ApiProperty({
     type: "object",

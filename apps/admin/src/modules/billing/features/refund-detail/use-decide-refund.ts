@@ -3,7 +3,7 @@
  * money, so it waits for the API.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAppForm } from "@orvia/api-client/form";
+import { useAppForm } from "@orvistra/api-client/form";
 import { useMutation } from "@tanstack/react-query";
 import { amountText, parseAmount } from "@/modules/packages";
 import { refreshBilling } from "../../shared/billing-queries";

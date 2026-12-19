@@ -12,7 +12,7 @@ import { MemberDto, SetAccessDto, SetRoleDto } from "./members.dto";
 import { MembersService } from "./members.service";
 
 @ApiTags("members")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId")
 export class MembersController {

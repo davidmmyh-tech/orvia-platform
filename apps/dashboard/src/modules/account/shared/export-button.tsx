@@ -1,6 +1,6 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { formatFileSize } from "@orvia/ui/lib/file-rules";
-import { Button } from "@orvia/ui/ui/button";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { formatFileSize } from "@orvistra/ui/lib/file-rules";
+import { Button } from "@orvistra/ui/ui/button";
 import { Download } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { exportFileUrl } from "./account.service";

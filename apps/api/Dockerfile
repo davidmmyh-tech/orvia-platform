@@ -1,5 +1,5 @@
 # One image for the API and the worker (different commands). Build from the repo root:
-#   docker build -f apps/api/Dockerfile -t orvia-api .
+#   docker build -f apps/api/Dockerfile -t orvistra-api .
 
 FROM node:24-alpine AS base
 RUN corepack enable
@@ -14,11 +14,11 @@ COPY packages/content ./packages/content
 COPY packages/templates ./packages/templates
 COPY apps/api/package.json apps/api/prisma.config.ts ./apps/api/
 COPY apps/api/prisma ./apps/api/prisma
-RUN pnpm install --frozen-lockfile --filter "@orvia/api..."
+RUN pnpm install --frozen-lockfile --filter "@orvistra/api..."
 COPY apps/api ./apps/api
-# The API build also builds @orvia/content and @orvia/templates: the API runs their dist/ (the apps compile their source).
-RUN pnpm --filter @orvia/api build \
- && pnpm --filter @orvia/api deploy --prod --legacy /out
+# The API build also builds @orvistra/content and @orvistra/templates: the API runs their dist/ (the apps compile their source).
+RUN pnpm --filter @orvistra/api build \
+ && pnpm --filter @orvistra/api deploy --prod --legacy /out
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production

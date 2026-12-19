@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { resetE2eStores } from "@orvia/testing/e2e";
+import { resetE2eStores } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 
 /** Stores the repo's landing content as version 1 of every CMS entry, as on a new server (content:seed). */

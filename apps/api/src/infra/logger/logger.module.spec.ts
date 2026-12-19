@@ -21,7 +21,7 @@ describe("log redaction", () => {
       id: "req-1",
       method: "POST",
       url: "/v1/admin/auth/staff/login?token=secret-query-token",
-      headers: { cookie: "orvia_staff_session=secret-session", authorization: "Bearer secret-bearer", "x-csrf-token": "secret-csrf" },
+      headers: { cookie: "orvistra_staff_session=secret-session", authorization: "Bearer secret-bearer", "x-csrf-token": "secret-csrf" },
     };
 
     logger.info({ req, body: { password: "secret-password" }, staff: { passwordHash: "secret-hash" } }, "login");

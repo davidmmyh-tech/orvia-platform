@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Field, fieldAria, type FormMessage, FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Input } from "@orvia/ui/ui/input";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, type FormMessage, FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Input } from "@orvistra/ui/ui/input";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import type { ReactNode } from "react";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";

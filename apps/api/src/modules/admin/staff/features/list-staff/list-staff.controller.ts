@@ -8,7 +8,7 @@ import { StaffAccountDto } from "../../domain/staff-account.dto";
 import { StaffAccounts } from "../../domain/staff-accounts";
 
 @ApiTags("staff", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("staff")
 export class ListStaffController {

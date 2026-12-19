@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /**
  * The team's roles, by the id the API answers (`roles.<id>.name`, `roles.<id>.summary`): the one

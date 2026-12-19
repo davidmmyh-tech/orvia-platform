@@ -3,7 +3,7 @@ import type { AppConfig } from "@/config/app-config";
 import { SESSION_MAX_MS } from "@/infra/sessions/redis-session-store";
 
 /** The customer session. The staff guard never reads it, nor this guard the staff cookie. */
-export const CUSTOMER_SESSION_COOKIE = "orvia_customer_session";
+export const CUSTOMER_SESSION_COOKIE = "orvistra_customer_session";
 
 function options(config: AppConfig): CookieOptions {
   // No `domain`: the cookie stays on the API's own host.

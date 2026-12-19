@@ -1,5 +1,5 @@
-import type { PageKey } from "@orvia/templates";
-import { views } from "@orvia/templates/view";
+import type { PageKey } from "@orvistra/templates";
+import { views } from "@orvistra/templates/view";
 import { type Site, viewProps } from "@/lib/site";
 
 /** One page of a store, drawn by its template from what the store keeps. */

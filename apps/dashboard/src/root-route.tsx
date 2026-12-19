@@ -3,9 +3,9 @@ import {
   BrandMark,
   brandLinkClassName,
   sideNavLinkClassName,
-} from "@orvia/ui/app/app-shell";
-import { FullPageError } from "@orvia/ui/app/full-page-error";
-import { ThemeSwitch } from "@orvia/ui/app/theme-switch";
+} from "@orvistra/ui/app/app-shell";
+import { FullPageError } from "@orvistra/ui/app/full-page-error";
+import { ThemeSwitch } from "@orvistra/ui/app/theme-switch";
 import { useQuery } from "@tanstack/react-query";
 import {
   createRootRoute,

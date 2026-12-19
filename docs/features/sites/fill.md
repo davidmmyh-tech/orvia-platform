@@ -1,7 +1,7 @@
 # The fill action
 
 **Status:** built 2026-12-19 (plan 10, stage 6, parts 6a and 6c): the Web designer's draft and the Designer's pictures, written at once on a draft store (6a, 6c) and kept as a proposal to approve on a public one (6b).
-**Apps:** api (and its worker), dashboard (`@orvia/templates`)
+**Apps:** api (and its worker), dashboard (`@orvistra/templates`)
 **Flag:** `sites` (existing). Off: both calls are refused (`sites_closed`). The AI switch and the daily cap stop a run like any other AI work ([ai-and-chat.md](../ai-and-chat.md)); `ai_media` off stops its pictures only ([ai-media.md](../ai-media.md)).
 
 ## What it is
@@ -64,7 +64,7 @@ sequenceDiagram
 - The template's text settings whose note says they come from the brief (`source: "brief"`), and lists made only of such texts.
 - The switches and choices whose note leaves them to it (`source: "designer"`): which sections of the home page show, how the opening is laid out.
 - Never a colour, a font or the corners (the brand kit's), a link, the announcement line, the social links or the policies: those are the merchant's own words or facts.
-- Which settings those are is the template's (`fillTargets` in `@orvia/templates`). A new template or setting needs no change in the API or the dashboard.
+- Which settings those are is the template's (`fillTargets` in `@orvistra/templates`). A new template or setting needs no change in the API or the dashboard.
 - Each text is written in every language the store has. A language the store does not have keeps what it had, and so does a language the answer leaves out.
 - **It replaces what is there.** The dialog says so before it starts. There is no undo ([editor.md](editor.md), Later).
 
@@ -148,7 +148,7 @@ The admin's stores page shows the runs of the last 30 days that made something, 
 
 ## Tests
 
-- `@orvia/templates`: `kit/fill.test.ts` (which settings are written, the layout choices, one group, each language, a refused value, lists, where a picture may be made).
+- `@orvistra/templates`: `kit/fill.test.ts` (which settings are written, the layout choices, one group, each language, a refused value, lists, where a picture may be made).
 - API unit: `site-fill-rules.spec.ts` (the Web designer's instruction and request, the Designer's request read by the pictures' own rule, a picture's size, the token bound, error keys, a lost run); `roles.spec.ts`.
 - API integration (`store-site-fill.int-spec.ts`): a whole run and what it charges, the layout choices, pictures for the empty places and one section's again, pictures off or failing with the texts kept, one group, who asks and who reads, each refusal at the asking, one at a time, a public store, no credits, nothing usable, the model away, a lost run, a locked workspace, staff's numbers.
 - Dashboard: `fill.test.tsx` (the note's bound, what is offered about pictures, words for every ending, saved first then asked, locked while it goes, what was made and what it took, pictures chosen or not, one section, a refusal in the dialog, opened while a run goes, a failed run, a member, Arabic; a proposal: in the preview and not the form, the store as it is, approving, discarding, a failed answer, a member, Arabic); `room.page.test.tsx` (the Web designer's window); e2e `website.spec.ts`.

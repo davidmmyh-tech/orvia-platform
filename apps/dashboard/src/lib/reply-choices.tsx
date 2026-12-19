@@ -1,4 +1,4 @@
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 
 /**
  * Answers a person picks with one click (ai-and-chat.md, Quick answers): shown under a reply that

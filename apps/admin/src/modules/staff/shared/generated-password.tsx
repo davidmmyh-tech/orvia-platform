@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import { useState } from "react";
 
 /** A password the API generated. It exists only in this view: once closed, it cannot be shown again. */

@@ -1,9 +1,9 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { type ReactNode, useState } from "react";
 import { errorText } from "@/lib/error-text";
 import { RATING, REASON, STATUS, when } from "../../shared/feedback-labels";

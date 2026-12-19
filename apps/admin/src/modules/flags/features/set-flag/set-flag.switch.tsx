@@ -1,5 +1,5 @@
 import { errorText } from "@/lib/error-text";
-import { Switch } from "@orvia/ui/ui/switch";
+import { Switch } from "@orvistra/ui/ui/switch";
 import { type Flag, FLAG_LABELS } from "../../shared/flags-query";
 import { useSetFlag } from "./use-set-flag";
 

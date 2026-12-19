@@ -30,7 +30,7 @@ export class BriefNumbersDto {
 
 /** The brief's numbers for staff (docs/features/workspace-brief.md). Counts only: never a brief's text. */
 @ApiTags("brief", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors)" })
 @StaffOnly("admin")

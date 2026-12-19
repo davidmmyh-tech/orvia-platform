@@ -3,7 +3,7 @@ import {
   BrandMark,
   brandLinkClassName,
   sideNavLinkClassName,
-} from "@orvia/ui/app/app-shell";
+} from "@orvistra/ui/app/app-shell";
 import {
   Activity,
   Building2,
@@ -22,9 +22,9 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { FullPageError } from "@orvia/ui/app/full-page-error";
-import { ThemeSwitch } from "@orvia/ui/app/theme-switch";
-import { Button } from "@orvia/ui/ui/button";
+import { FullPageError } from "@orvistra/ui/app/full-page-error";
+import { ThemeSwitch } from "@orvistra/ui/app/theme-switch";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   createRootRoute,
   createRoute,

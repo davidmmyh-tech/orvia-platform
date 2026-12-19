@@ -1,6 +1,6 @@
 import { applyDecorators, HttpStatus, Injectable, type PipeTransform } from "@nestjs/common";
 import { ApiParam } from "@nestjs/swagger";
-import { type ContentKey, contentKeys, isContentKey } from "@orvia/content/schemas";
+import { type ContentKey, contentKeys, isContentKey } from "@orvistra/content/schemas";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 

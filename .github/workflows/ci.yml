@@ -85,9 +85,9 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       # The API each suite starts runs these two packages from their dist/.
-      - run: pnpm --filter @orvia/content --filter @orvia/templates build
-      - run: pnpm --filter @orvia/${{ matrix.app }} exec playwright install --with-deps chromium
-      - run: pnpm --filter @orvia/${{ matrix.app }} test:e2e
+      - run: pnpm --filter @orvistra/content --filter @orvistra/templates build
+      - run: pnpm --filter @orvistra/${{ matrix.app }} exec playwright install --with-deps chromium
+      - run: pnpm --filter @orvistra/${{ matrix.app }} test:e2e
       - name: Keep the report and traces of a failed run
         if: failure()
         uses: actions/upload-artifact@v4
@@ -129,7 +129,7 @@ jobs:
       - name: Is there an image of this source already?
         id: source
         env:
-          IMAGE: ghcr.io/${{ github.repository_owner }}/orvia-${{ matrix.app }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/orvistra-${{ matrix.app }}
           DOCKERFILE: apps/${{ matrix.app }}/Dockerfile
         shell: bash
         run: |
@@ -153,7 +153,7 @@ jobs:
           push: true
           # The commit is the tag a deploy asks for: what production runs is always one named commit.
           tags: |
-            ghcr.io/${{ github.repository_owner }}/orvia-${{ matrix.app }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/orvistra-${{ matrix.app }}:${{ github.sha }}
             ${{ steps.source.outputs.tag }}
           # Ties the package to this repository, so its own token may read it at a deploy.
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

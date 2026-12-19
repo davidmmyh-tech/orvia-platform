@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { applyChanges, NEUTRAL, picturesIn, readSiteContent, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvia/templates";
+import { applyChanges, NEUTRAL, picturesIn, readSiteContent, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvistra/templates";
 import { Prisma } from "@/generated/prisma/client";
 import { PinoLogger } from "nestjs-pino";
 import { PrismaService } from "@/infra/database/prisma.service";

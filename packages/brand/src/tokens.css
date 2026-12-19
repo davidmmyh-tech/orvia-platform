@@ -7,122 +7,122 @@
 
 :root {
   /* Ground and surfaces */
-  --orvia-ground: #f8f7fc;
-  --orvia-surface: #ffffff;
-  --orvia-subtle: #f2f1f8; /* segmented controls, disabled fields, soft fills */
-  --orvia-border: #e7e5f0;
-  --orvia-divider: #efedf5;
+  --orvistra-ground: #f8f7fc;
+  --orvistra-surface: #ffffff;
+  --orvistra-subtle: #f2f1f8; /* segmented controls, disabled fields, soft fills */
+  --orvistra-border: #e7e5f0;
+  --orvistra-divider: #efedf5;
 
   /* Text */
-  --orvia-ink: #0f1222;
-  --orvia-muted: #4a4f66;
-  --orvia-body: #3a3f55;
+  --orvistra-ink: #0f1222;
+  --orvistra-muted: #4a4f66;
+  --orvistra-body: #3a3f55;
 
   /* Brand */
-  --orvia-blue: #2f5bff; /* primary actions, focus, selected */
-  --orvia-blue-deep: #1e40d6; /* the mark's tile, pressed */
-  --orvia-blue-text: #2f5bff; /* blue text and ghost buttons */
-  --orvia-yellow: #ffc83d; /* the conductor dot, highlight button */
-  --orvia-on-yellow: #0f1222; /* text on yellow, in both themes */
-  --orvia-yellow-ink: #e0a400; /* the dot on light grounds */
-  --orvia-blue-line: #bfd0ff; /* the border of an item that waits for you */
+  --orvistra-blue: #2f5bff; /* primary actions, focus, selected */
+  --orvistra-blue-deep: #1e40d6; /* the mark's tile, pressed */
+  --orvistra-blue-text: #2f5bff; /* blue text and ghost buttons */
+  --orvistra-yellow: #ffc83d; /* the conductor dot, highlight button */
+  --orvistra-on-yellow: #0f1222; /* text on yellow, in both themes */
+  --orvistra-yellow-ink: #e0a400; /* the dot on light grounds */
+  --orvistra-blue-line: #bfd0ff; /* the border of an item that waits for you */
 
   /* States */
-  --orvia-focus-ring: #e6ecff; /* 4px halo around a focused field */
-  --orvia-danger: #b4331a; /* danger button */
-  --orvia-error-text: #b4331a; /* field error border and text */
-  --orvia-disabled: #e7e5f0;
-  --orvia-disabled-fg: #6b6f85;
+  --orvistra-focus-ring: #e6ecff; /* 4px halo around a focused field */
+  --orvistra-danger: #b4331a; /* danger button */
+  --orvistra-error-text: #b4331a; /* field error border and text */
+  --orvistra-disabled: #e7e5f0;
+  --orvistra-disabled-fg: #6b6f85;
 
   /* Tones: status pills and alerts (background, text) */
-  --orvia-tone-info-bg: #e6ecff;
-  --orvia-tone-info-fg: #1e40d6;
-  --orvia-tone-ok-bg: #ddf3e7;
-  --orvia-tone-ok-fg: #17603c;
-  --orvia-tone-warn-bg: #fff1c2;
-  --orvia-tone-warn-fg: #6b4a00;
-  --orvia-tone-bad-bg: #fbe3de;
-  --orvia-tone-bad-fg: #8f2410;
-  --orvia-tone-off-bg: #f2f1f7;
-  --orvia-tone-off-fg: #3a3f55;
+  --orvistra-tone-info-bg: #e6ecff;
+  --orvistra-tone-info-fg: #1e40d6;
+  --orvistra-tone-ok-bg: #ddf3e7;
+  --orvistra-tone-ok-fg: #17603c;
+  --orvistra-tone-warn-bg: #fff1c2;
+  --orvistra-tone-warn-fg: #6b4a00;
+  --orvistra-tone-bad-bg: #fbe3de;
+  --orvistra-tone-bad-fg: #8f2410;
+  --orvistra-tone-off-bg: #f2f1f7;
+  --orvistra-tone-off-fg: #3a3f55;
 
   /* Status names from the identity sheet, mapped to tones */
-  --orvia-status-working-bg: var(--orvia-tone-info-bg);
-  --orvia-status-working-fg: var(--orvia-tone-info-fg);
-  --orvia-status-review-bg: var(--orvia-tone-warn-bg);
-  --orvia-status-review-fg: var(--orvia-tone-warn-fg);
-  --orvia-status-approved-bg: var(--orvia-tone-ok-bg);
-  --orvia-status-approved-fg: var(--orvia-tone-ok-fg);
+  --orvistra-status-working-bg: var(--orvistra-tone-info-bg);
+  --orvistra-status-working-fg: var(--orvistra-tone-info-fg);
+  --orvistra-status-review-bg: var(--orvistra-tone-warn-bg);
+  --orvistra-status-review-fg: var(--orvistra-tone-warn-fg);
+  --orvistra-status-approved-bg: var(--orvistra-tone-ok-bg);
+  --orvistra-status-approved-fg: var(--orvistra-tone-ok-fg);
 
   /* Chip (eyebrow labels) */
-  --orvia-chip-bg: #fff1c2;
-  --orvia-chip-fg: #6b4a00;
+  --orvistra-chip-bg: #fff1c2;
+  --orvistra-chip-fg: #6b4a00;
 
   /* Tables (Tables.dc.html) */
-  --orvia-table-head: #f6f5fb; /* header and footer rows */
-  --orvia-row-selected: #eef2ff; /* a selected row; the bulk bar while rows are selected */
-  --orvia-skeleton: #eceaf3; /* loading bars */
+  --orvistra-table-head: #f6f5fb; /* header and footer rows */
+  --orvistra-row-selected: #eef2ff; /* a selected row; the bulk bar while rows are selected */
+  --orvistra-skeleton: #eceaf3; /* loading bars */
 
   /* Side navigation (AdminDashboard.dc.html) */
-  --orvia-nav-active-bg: #e6ecff;
-  --orvia-nav-active-fg: #1a36b8;
+  --orvistra-nav-active-bg: #e6ecff;
+  --orvistra-nav-active-fg: #1a36b8;
 
   /* Type */
-  --orvia-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --orvia-font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --orvia-font-arabic: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
-  --orvia-heading-tracking: -0.03em; /* English headings; Arabic uses 0 */
+  --orvistra-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --orvistra-font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --orvistra-font-arabic: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --orvistra-heading-tracking: -0.03em; /* English headings; Arabic uses 0 */
 
   /* Shape */
-  --orvia-radius-control: 10px; /* buttons, fields */
-  --orvia-radius-box: 12px; /* alerts, toasts, segmented control */
-  --orvia-radius-table: 16px; /* tables (Tables.dc.html) */
-  --orvia-radius-panel: 20px; /* cards and panels in the product */
-  --orvia-radius-card: 28px; /* large brand cards (identity, landing) */
-  --orvia-radius-chip: 999px;
+  --orvistra-radius-control: 10px; /* buttons, fields */
+  --orvistra-radius-box: 12px; /* alerts, toasts, segmented control */
+  --orvistra-radius-table: 16px; /* tables (Tables.dc.html) */
+  --orvistra-radius-panel: 20px; /* cards and panels in the product */
+  --orvistra-radius-card: 28px; /* large brand cards (identity, landing) */
+  --orvistra-radius-chip: 999px;
 
   /* Chart series, in the order they are given out: the identity's agent colours (Strategist,
      Designer, Copywriter, Web builder, Analyst), the same in both themes as the agents are
      (the owner, 2026-12-16). */
-  --orvia-chart-1: #2f5bff;
-  --orvia-chart-2: #0e8a75;
-  --orvia-chart-3: #a87300;
-  --orvia-chart-4: #c7366b;
-  --orvia-chart-5: #7a4fd6;
+  --orvistra-chart-1: #2f5bff;
+  --orvistra-chart-2: #0e8a75;
+  --orvistra-chart-3: #a87300;
+  --orvistra-chart-4: #c7366b;
+  --orvistra-chart-5: #7a4fd6;
 }
 
 [data-theme="dark"] {
-  --orvia-ground: #0b0d19;
-  --orvia-surface: #121527;
-  --orvia-subtle: #181b2f;
-  --orvia-border: #262a40;
-  --orvia-divider: #262a40;
-  --orvia-ink: #f4f3fa;
-  --orvia-muted: #a9adc4;
-  --orvia-body: #c9cce0;
-  --orvia-blue: #3d66ff;
-  --orvia-blue-text: #8fa8ff;
-  --orvia-blue-line: #2a3f8f;
-  --orvia-focus-ring: #1c2c66;
-  --orvia-danger: #c9442a;
-  --orvia-error-text: #ff9c8a;
-  --orvia-disabled: #262a40;
-  --orvia-disabled-fg: #8a8ea6;
-  --orvia-tone-info-bg: #1c2c66;
-  --orvia-tone-info-fg: #bfd0ff;
-  --orvia-tone-ok-bg: #1f4d37;
-  --orvia-tone-ok-fg: #9be8be;
-  --orvia-tone-warn-bg: #3d3208;
-  --orvia-tone-warn-fg: #ffd866;
-  --orvia-tone-bad-bg: #4a1a14;
-  --orvia-tone-bad-fg: #ffb4a6;
-  --orvia-tone-off-bg: #2a2e45;
-  --orvia-tone-off-fg: #c9cce0;
-  --orvia-chip-bg: #3d3208;
-  --orvia-chip-fg: #ffd866;
-  --orvia-table-head: #161a2e;
-  --orvia-row-selected: #141e45;
-  --orvia-skeleton: #22263c;
-  --orvia-nav-active-bg: #172453;
-  --orvia-nav-active-fg: #ffffff;
+  --orvistra-ground: #0b0d19;
+  --orvistra-surface: #121527;
+  --orvistra-subtle: #181b2f;
+  --orvistra-border: #262a40;
+  --orvistra-divider: #262a40;
+  --orvistra-ink: #f4f3fa;
+  --orvistra-muted: #a9adc4;
+  --orvistra-body: #c9cce0;
+  --orvistra-blue: #3d66ff;
+  --orvistra-blue-text: #8fa8ff;
+  --orvistra-blue-line: #2a3f8f;
+  --orvistra-focus-ring: #1c2c66;
+  --orvistra-danger: #c9442a;
+  --orvistra-error-text: #ff9c8a;
+  --orvistra-disabled: #262a40;
+  --orvistra-disabled-fg: #8a8ea6;
+  --orvistra-tone-info-bg: #1c2c66;
+  --orvistra-tone-info-fg: #bfd0ff;
+  --orvistra-tone-ok-bg: #1f4d37;
+  --orvistra-tone-ok-fg: #9be8be;
+  --orvistra-tone-warn-bg: #3d3208;
+  --orvistra-tone-warn-fg: #ffd866;
+  --orvistra-tone-bad-bg: #4a1a14;
+  --orvistra-tone-bad-fg: #ffb4a6;
+  --orvistra-tone-off-bg: #2a2e45;
+  --orvistra-tone-off-fg: #c9cce0;
+  --orvistra-chip-bg: #3d3208;
+  --orvistra-chip-fg: #ffd866;
+  --orvistra-table-head: #161a2e;
+  --orvistra-row-selected: #141e45;
+  --orvistra-skeleton: #22263c;
+  --orvistra-nav-active-bg: #172453;
+  --orvistra-nav-active-fg: #ffffff;
 }

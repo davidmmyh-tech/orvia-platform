@@ -15,7 +15,7 @@ export class ConfirmPasswordDto {
 }
 
 @ApiTags("auth")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @Controller("auth")
 export class ConfirmPasswordController {
   constructor(private readonly profile: ProfileService) {}

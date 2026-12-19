@@ -12,7 +12,7 @@ const featurePipe = new ParseEnumPipe(LimitFeature, { exceptionFactory: () => ne
 
 /** One account's trial, usage and limit overrides, on its admin page (trial-and-limits.md). Staff admins. */
 @ApiTags("billing", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not a staff admin; or `csrf_invalid`." })
 @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })

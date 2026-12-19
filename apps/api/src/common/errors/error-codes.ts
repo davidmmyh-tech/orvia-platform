@@ -1,5 +1,5 @@
 /**
- * Machine-readable error codes. The apps translate them (@orvia/i18n, `error.<code>`),
+ * Machine-readable error codes. The apps translate them (@orvistra/i18n, `error.<code>`),
  * so every new code needs English and Arabic text in the frontend in the same PR.
  */
 export const ErrorCode = {

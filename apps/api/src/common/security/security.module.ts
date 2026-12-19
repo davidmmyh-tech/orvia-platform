@@ -22,7 +22,7 @@ class CsrfController {
   @Get()
   @HttpCode(204)
   @ApiOperation({ operationId: "security_csrf", summary: "Set the CSRF cookie" })
-  @ApiNoContentResponse({ description: "The orvia_csrf cookie is set if it was missing." })
+  @ApiNoContentResponse({ description: "The orvistra_csrf cookie is set if it was missing." })
   issue(): void {}
 }
 

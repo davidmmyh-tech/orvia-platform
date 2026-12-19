@@ -3,7 +3,7 @@
  * the API's bounds in `core/commerce/domain/catalog-rules.ts` (named beside each); the API checks
  * again and alone knows what is taken, in stock or on the store. Pure.
  */
-import { isEmptyRichText, readRichText, type RichText, type RichTextRule, richTextOf } from "@orvia/templates";
+import { isEmptyRichText, readRichText, type RichText, type RichTextRule, richTextOf } from "@orvistra/templates";
 import { z } from "zod";
 import { bothTexts, fromMinor, isWritten, moved, toMinor } from "../../shared/catalog-rules";
 import type { BuyerField, BuyerFieldInput, LocalText, OptionsBody, Product, ProductBody, ProductOption, ProductSection, ProductVariant, SectionInput, Spec, SpecValue, SpecValueInput, VariantBody } from "../../shared/catalog.service";

@@ -8,7 +8,7 @@ import { TeamTasksDto } from "../../domain/team-tasks.dto";
 
 /** The team's tasks, for staff (docs/features/plan-and-tasks.md): numbers, and recovery of failed and stuck tasks. Never a task's text. */
 @ApiTags("team", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors) or `csrf_invalid`" })
 @StaffOnly("admin")

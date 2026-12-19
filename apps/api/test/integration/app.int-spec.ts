@@ -66,7 +66,7 @@ describe("App (integration)", () => {
   it("rejects a write without the CSRF header and accepts it with the header", async () => {
     const res = await request(app.getHttpServer()).get("/v1/csrf").expect(204);
     const cookie = res.headers["set-cookie"]?.[0] ?? "";
-    const token = /^orvia_csrf=([^;]+)/.exec(cookie)?.[1];
+    const token = /^orvistra_csrf=([^;]+)/.exec(cookie)?.[1];
     expect(token).toBeDefined();
 
     const refused = await request(app.getHttpServer()).post("/v1/test-probe").set("Cookie", cookie).expect(403);

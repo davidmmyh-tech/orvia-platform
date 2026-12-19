@@ -1,5 +1,5 @@
 /** A subscription's status as a badge, one tone per status (design skill, Status tones). */
-import { Badge } from "@orvia/ui/ui/badge";
+import { Badge } from "@orvistra/ui/ui/badge";
 import { useT } from "@/lib/i18n";
 import type { Subscription } from "./billing.service";
 

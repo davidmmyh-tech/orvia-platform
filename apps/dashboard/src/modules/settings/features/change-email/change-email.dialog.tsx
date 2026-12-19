@@ -1,5 +1,5 @@
-import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
+import { FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
+} from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useChangeEmail } from "./use-change-email";

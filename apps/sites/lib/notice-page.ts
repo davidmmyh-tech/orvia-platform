@@ -1,5 +1,5 @@
-import { brand, logoShape } from "@orvia/brand";
-import { createTranslator, dirFor, type Locale, storefrontMessages } from "@orvia/i18n";
+import { brand, logoShape } from "@orvistra/brand";
+import { createTranslator, dirFor, type Locale, storefrontMessages } from "@orvistra/i18n";
 
 /**
  * The pages a visitor sees when the proxy has no store's page to show
@@ -22,7 +22,7 @@ export function noticeLocale(acceptLanguage: string | null | undefined): Locale 
 const escapeHtml = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
- * Orvistra's own values, by their token's name in `@orvia/brand/tokens.css`. A page written as text
+ * Orvistra's own values, by their token's name in `@orvistra/brand/tokens.css`. A page written as text
  * cannot load that stylesheet, so they are repeated here; `notice-page.test.ts` reads the
  * stylesheet and fails when one differs.
  */
@@ -58,7 +58,7 @@ const STYLE = [
   `p{margin:0;color:var(--muted);text-wrap:pretty}`,
 ].join("");
 
-/** The mark on its tile, as the identity draws it at this size (`LogoTile` in `@orvia/brand`): a white ring and the yellow dot. */
+/** The mark on its tile, as the identity draws it at this size (`LogoTile` in `@orvistra/brand`): a white ring and the yellow dot. */
 const LOGO = `<span class="tile" aria-hidden="true"><svg viewBox="${logoShape.viewBox}" width="23" height="23" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"><path d="${logoShape.ring}"/><circle cx="${String(logoShape.dot.cx)}" cy="${String(logoShape.dot.cy)}" r="1.8" fill="${shared.yellow}" stroke="none"/></svg></span>`;
 
 /** The status each notice is sent with (`lib/request-path.ts` decides it); shown so the page says plainly what happened. */

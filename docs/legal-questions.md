@@ -10,7 +10,7 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 | --- | --- | --- | --- | --- |
 | 1.1 | Does Orvistra need a registered company to charge customers, and of which kind? | Which payment providers can be used (the provider choice is open in `later-decisions.md`) | L, A | Before real money |
 | 1.2 | Is "Orvistra" free to use and register as a trademark in Egypt and in the other markets it sells to? | The name, the domains | L | Before launch |
-| 1.3 | Does a stores domain with "orvia" in its name create any problem or duty? | The stores domain's final name (plan 10) | L | Before the domain is bought |
+| 1.3 | Does a stores domain with "orvistra" in its name create any problem or duty? | The stores domain's final name (plan 10) | L | Before the domain is bought |
 | 1.4 | The legal facts still in `[brackets]` on the landing's legal pages (company name, address, contact, governing law) | The legal pages | L | Before launch |
 
 ## 2. Orvistra's own billing and tax

@@ -1,7 +1,7 @@
-import { Loader } from "@orvia/ui/app/loader";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@orvia/ui/ui/tooltip";
+import { Loader } from "@orvistra/ui/app/loader";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orvistra/ui/ui/tooltip";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import type { Overview, Patterns, Range, Scope, Tile, TileMetric } from "../../shared/analytics.service";

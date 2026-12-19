@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 
 /**
  * The team's roles in the API's order (`ROLE_IDS` in the API's `core/team/domain/roles.ts`), for

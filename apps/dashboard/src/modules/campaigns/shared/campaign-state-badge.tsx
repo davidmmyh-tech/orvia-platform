@@ -1,4 +1,4 @@
-import { Badge } from "@orvia/ui/ui/badge";
+import { Badge } from "@orvistra/ui/ui/badge";
 import { useT } from "@/lib/i18n";
 import type { Campaign } from "./campaigns.service";
 

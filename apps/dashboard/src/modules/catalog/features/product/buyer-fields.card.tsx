@@ -1,9 +1,9 @@
-import { TextField } from "@orvia/ui/app/form-field";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Checkbox } from "@orvia/ui/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
-import { Label } from "@orvia/ui/ui/label";
+import { TextField } from "@orvistra/ui/app/form-field";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Checkbox } from "@orvistra/ui/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import { Label } from "@orvistra/ui/ui/label";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import { localText } from "../../shared/catalog-rules";

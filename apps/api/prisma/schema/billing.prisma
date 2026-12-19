@@ -116,7 +116,7 @@ model VatNote {
 }
 
 /// The landing pricing section's own text (title, switches, period names, saving line), in the
-/// @orvia/content PricingText shape. One row; live once saved. No row: the section is not shown.
+/// @orvistra/content PricingText shape. One row; live once saved. No row: the section is not shown.
 model PricingText {
   id          String   @id @default("landing")
   text        Json

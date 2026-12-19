@@ -24,7 +24,7 @@ export const FINISHED_JOB_KEEP_SECONDS = 7 * 24 * 60 * 60;
         connection: { url: config.get("REDIS_URL"), maxRetriesPerRequest: null },
         prefix: "queue",
         // Adding a job and running it are spans of one trace, from the request to the worker. Does nothing while telemetry is off.
-        telemetry: new BullMQOtel({ tracerName: "orvia-queue" }),
+        telemetry: new BullMQOtel({ tracerName: "orvistra-queue" }),
         defaultJobOptions: {
           attempts: 5,
           backoff: { type: "exponential", delay: 5_000 },

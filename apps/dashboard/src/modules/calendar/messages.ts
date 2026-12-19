@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Calendar module strings (`calendar.*`). Arabic copy needs native review before launch. */
 export const calendarMessages = defineMessages("calendar", {

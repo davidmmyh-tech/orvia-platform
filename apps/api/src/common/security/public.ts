@@ -1,6 +1,6 @@
 import { SetMetadata } from "@nestjs/common";
 
-export const IS_PUBLIC = "orvia:public";
+export const IS_PUBLIC = "orvistra:public";
 
 /**
  * Every route needs a signed-in user unless it is marked public (default deny).

@@ -2,9 +2,9 @@
  * The fill action's rules in the editor (sites/fill.md). Pure. Which settings a run writes is the
  * templates' own (`fillTargets`), and whether a run may start is the API's to answer.
  */
-import { errorMessageKey } from "@orvia/i18n";
+import { errorMessageKey } from "@orvistra/i18n";
 import { z } from "zod";
-import type { Language } from "@orvia/templates";
+import type { Language } from "@orvistra/templates";
 import type { SiteFillError, SiteFillPictureError } from "../../shared/site.service";
 import type { Template } from "./editor.schema";
 

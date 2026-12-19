@@ -1,4 +1,4 @@
-import { t, type LegalDocument, type Locale } from "@orvia/content";
+import { t, type LegalDocument, type Locale } from "@orvistra/content";
 
 type LegalPageProps = {
   doc: LegalDocument;

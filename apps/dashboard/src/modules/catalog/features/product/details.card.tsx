@@ -1,8 +1,8 @@
-import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Checkbox } from "@orvia/ui/ui/checkbox";
-import { Label } from "@orvia/ui/ui/label";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Checkbox } from "@orvistra/ui/ui/checkbox";
+import { Label } from "@orvistra/ui/ui/label";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import { localText } from "../../shared/catalog-rules";

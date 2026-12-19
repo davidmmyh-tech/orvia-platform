@@ -1,4 +1,4 @@
-import { type Language, LANGUAGES } from "@orvia/templates";
+import { type Language, LANGUAGES } from "@orvistra/templates";
 import type { UnknownHosts } from "./unknown-hosts";
 
 /**

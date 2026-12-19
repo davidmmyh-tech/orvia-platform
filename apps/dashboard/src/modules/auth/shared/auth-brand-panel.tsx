@@ -1,7 +1,7 @@
-import { LogoMark } from "@orvia/brand";
-import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
+import { LogoMark } from "@orvistra/brand";
+import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
 import { useT } from "@/lib/i18n";
 import { ROLE_IDS } from "@/lib/roles/role-ids";
 import { websiteHref } from "@/lib/website";

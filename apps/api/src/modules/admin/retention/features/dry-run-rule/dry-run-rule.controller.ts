@@ -10,7 +10,7 @@ import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admi
 import { Retention, RetentionRunDto, toRun } from "@/modules/core/retention/retention.module";
 
 @ApiTags("retention", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("retention/rules")
 export class DryRunRuleController {

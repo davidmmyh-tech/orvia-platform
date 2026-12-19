@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { queryClient } from "@/lib/api";
-import { EnglishOnlyProvider } from "@orvia/i18n/react";
+import { EnglishOnlyProvider } from "@orvistra/i18n/react";
 
 /** Renders with the app's providers. The shared query client is emptied first. */
 export function renderWithApp(ui: ReactNode) {

@@ -8,7 +8,7 @@ import { AiBalanceCheckDto, AiModelOptionsDto, AiRatesRefreshDto, AiSettingsStat
 
 /** What AI costs, and the credit's value (ai-and-chat.md). */
 @ApiTags("ai", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors) or `csrf_invalid`" })
 @StaffOnly("admin")

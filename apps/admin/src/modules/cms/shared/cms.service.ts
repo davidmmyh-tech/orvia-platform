@@ -1,6 +1,6 @@
 /** API calls of the CMS module (landing-cms.md). Hooks and queries call these, never `api` directly. */
-import type { components } from "@orvia/api-client";
-import type { ContentKey } from "@orvia/content/schemas";
+import type { components } from "@orvistra/api-client";
+import type { ContentKey } from "@orvistra/content/schemas";
 import { api, unwrap } from "@/lib/api";
 
 export type ContentEntrySummary = components["schemas"]["ContentEntrySummaryDto"];

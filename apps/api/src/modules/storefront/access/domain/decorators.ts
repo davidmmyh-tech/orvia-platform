@@ -2,7 +2,7 @@ import { createParamDecorator, type ExecutionContext, SetMetadata } from "@nestj
 import type { Request } from "express";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
 
-export const WITHOUT_STORE = "orvia:storefront:without-store";
+export const WITHOUT_STORE = "orvistra:storefront:without-store";
 
 /**
  * Marks a storefront route that is called before a store is known: finding the store a host

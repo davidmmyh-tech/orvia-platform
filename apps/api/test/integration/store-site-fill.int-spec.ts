@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { getQueueToken } from "@nestjs/bullmq";
-import { defaultSettings, essential } from "@orvia/templates";
+import { defaultSettings, essential } from "@orvistra/templates";
 import type { Queue } from "bullmq";
 import type { SimulatedMediaModel } from "@/infra/providers/media/adapters/simulated-media.adapter";
 import { MEDIA_MODEL } from "@/infra/providers/media/media.port";
@@ -260,7 +260,7 @@ describe("Stores: the fill action (integration)", () => {
       await runFill(asked.id);
       return (await s.browser.get(s.fill).expect(200)).body.data.latest as { id: string; status: string; proposal: string | null; proposed: Record<string, unknown> | null; filled: number; pictures: number; credits: number };
     };
-    const asStore = (storeId: string, path: string) => t.http().get(`/v1/storefront/store${path}`).set("x-orvia-internal-key", "test-storefront-internal-key-current-not-real").set("x-orvia-store-id", storeId);
+    const asStore = (storeId: string, path: string) => t.http().get(`/v1/storefront/store${path}`).set("x-orvistra-internal-key", "test-storefront-internal-key-current-not-real").set("x-orvistra-store-id", storeId);
 
     it("writes nothing: what the two roles made waits as a proposal, its pictures already there to look at", async () => {
       const s = await store();

@@ -1,8 +1,8 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
-import { Switch } from "@orvia/ui/ui/switch";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import { Switch } from "@orvistra/ui/ui/switch";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import type { PictureOffer } from "./fill.schema";

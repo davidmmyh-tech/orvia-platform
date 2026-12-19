@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EnglishOnlyProvider } from "@orvia/i18n/react";
+import { EnglishOnlyProvider } from "@orvistra/i18n/react";
 import { ApiHealthCard } from "./api-health.card";
 
 function renderPage() {

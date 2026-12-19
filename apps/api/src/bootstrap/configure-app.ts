@@ -49,7 +49,7 @@ const SHARED_PATHS = new Set(["/v1/csrf", "/v1/flags"]);
 
 /**
  * The full spec split by route group, for two Swagger UIs: /docs/admin (staff routes) and
- * /docs (everything else). openapi.json and @orvia/api-client keep the full spec.
+ * /docs (everything else). openapi.json and @orvistra/api-client keep the full spec.
  */
 export function splitOpenApiDocument(document: OpenAPIObject): { admin: OpenAPIObject; rest: OpenAPIObject } {
   const pick = (keep: (path: string) => boolean): OpenAPIObject => ({
@@ -67,8 +67,8 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setTitle("Orvistra API")
     .setVersion("1")
     // Each scheme is named after its cookie, as @ApiCookieAuth(<cookie>) refers to it.
-    .addCookieAuth("orvia_staff_session", { type: "apiKey", in: "cookie" }, "orvia_staff_session")
-    .addCookieAuth("orvia_customer_session", { type: "apiKey", in: "cookie" }, "orvia_customer_session")
+    .addCookieAuth("orvistra_staff_session", { type: "apiKey", in: "cookie" }, "orvistra_staff_session")
+    .addCookieAuth("orvistra_customer_session", { type: "apiKey", in: "cookie" }, "orvistra_customer_session")
     // /v1/storefront/*: the sites app's key, never a browser's.
     .addApiKey({ type: "apiKey", in: "header", name: INTERNAL_KEY_HEADER }, INTERNAL_KEY_SCHEME)
     .build();

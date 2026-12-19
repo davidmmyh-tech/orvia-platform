@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
-import { LogoTile } from "@orvia/brand";
-import { Button } from "@orvia/ui/ui/button";
+import { LogoTile } from "@orvistra/brand";
+import { Button } from "@orvistra/ui/ui/button";
 import {
   localizeHref,
   LOCALE_COOKIE,
@@ -13,7 +13,7 @@ import {
   t,
   type LandingContent,
   type Locale,
-} from "@orvia/content";
+} from "@orvistra/content";
 import type { DashboardLinks } from "@/lib/dashboard";
 
 type SiteHeaderProps = {
@@ -23,8 +23,8 @@ type SiteHeaderProps = {
   dashboard: DashboardLinks | null;
 };
 
-const THEME_KEY = "orvia-theme";
-const THEME_EVENT = "orvia-theme-change";
+const THEME_KEY = "orvistra-theme";
+const THEME_EVENT = "orvistra-theme-change";
 
 function subscribeTheme(onChange: () => void) {
   window.addEventListener(THEME_EVENT, onChange);

@@ -6,7 +6,7 @@ import { ApiDataListResponse } from "@/common/responses/api-data-response";
 import { ContentEntries, ContentEntrySummaryDto } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("content/entries")
 export class ListEntriesController {
   constructor(private readonly entries: ContentEntries) {}

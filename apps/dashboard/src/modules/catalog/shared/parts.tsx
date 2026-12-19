@@ -1,5 +1,5 @@
-import { type FormMessage, useFormMessage } from "@orvia/ui/app/form-field";
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { type FormMessage, useFormMessage } from "@orvistra/ui/app/form-field";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { problemKey } from "./problems";

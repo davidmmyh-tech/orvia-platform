@@ -24,7 +24,7 @@ const notPublishable = "`package_not_publishable`: `details` lists what is missi
  * them; only staff admins change them.
  */
 @ApiTags("packages", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("packages")
 export class ManagePackagesController {

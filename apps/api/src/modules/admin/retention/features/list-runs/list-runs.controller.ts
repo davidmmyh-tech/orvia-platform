@@ -19,7 +19,7 @@ function decodeCursor(cursor: string): { at: Date; id: string } {
 }
 
 @ApiTags("retention", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("retention/runs")
 export class ListRetentionRunsController {

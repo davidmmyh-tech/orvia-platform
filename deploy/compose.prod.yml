@@ -1,7 +1,7 @@
 # Production on the VPS (SETUP.md step 0.10). Run from deploy/ on the server:
-#   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> SITES_IMAGE=<registry>/orvia-sites:<sha> docker compose -f compose.prod.yml up -d --wait
-# Secrets live in /etc/orvia/production/*.env (root-only), never in this repo.
-name: orvia-production
+#   API_IMAGE=<registry>/orvistra-api:<sha> LANDING_IMAGE=<registry>/orvistra-landing:<sha> SITES_IMAGE=<registry>/orvistra-sites:<sha> docker compose -f compose.prod.yml up -d --wait
+# Secrets live in /etc/orvistra/production/*.env (root-only), never in this repo.
+name: orvistra-production
 
 # Every container's log is capped: 5 files of 10 MB, the oldest dropped (plan 09, application logs).
 x-logging: &logging
@@ -11,7 +11,7 @@ x-logging: &logging
 x-app: &app
   logging: *logging
   image: ${API_IMAGE:?Set API_IMAGE to the image tag to deploy}
-  env_file: /etc/orvia/production/api.env
+  env_file: /etc/orvistra/production/api.env
   restart: unless-stopped
   networks: [internal]
   # Customers' files (STORAGE_LOCAL_DIR): one volume for the API and the worker.
@@ -26,7 +26,7 @@ services:
     network_mode: none
     environment:
       TUNNEL_ID: ${TUNNEL_ID:?Set TUNNEL_ID to the tunnel's UUID}
-      ORVIA_DOMAIN: ${ORVIA_DOMAIN:?Set ORVIA_DOMAIN, for example example.com}
+      ORVISTRA_DOMAIN: ${ORVISTRA_DOMAIN:?Set ORVISTRA_DOMAIN, for example example.com}
       STORES_DOMAIN: ${STORES_DOMAIN:-}
       STAGING_STORES_DOMAIN: ${STAGING_STORES_DOMAIN:-}
     volumes:
@@ -47,7 +47,7 @@ services:
     volumes:
       - tunnel-config:/etc/cloudflared/config:ro
       # From `cloudflared tunnel create`; readable by the container's user (65532).
-      - /etc/orvia/tunnel/credentials.json:/etc/cloudflared/credentials.json:ro
+      - /etc/orvistra/tunnel/credentials.json:/etc/cloudflared/credentials.json:ro
     networks: [edge]
     # The server itself, for the SSH route a deploy comes in by (tunnel/render.sh).
     extra_hosts: ["host.docker.internal:host-gateway"]
@@ -91,7 +91,7 @@ services:
   landing:
     logging: *logging
     image: ${LANDING_IMAGE:?Set LANDING_IMAGE to the image tag to deploy}
-    env_file: /etc/orvia/production/landing.env
+    env_file: /etc/orvistra/production/landing.env
     restart: unless-stopped
     networks:
       internal: {}
@@ -118,7 +118,7 @@ services:
   sites:
     logging: *logging
     image: ${SITES_IMAGE:?Set SITES_IMAGE to the image tag to deploy}
-    env_file: /etc/orvia/production/sites.env
+    env_file: /etc/orvistra/production/sites.env
     restart: unless-stopped
     # The storage's public folder only, read-only (PUBLIC_FILES_DIR, docs/features/sites/pictures.md):
     # the public copies of stores' pictures. Customers' files beside it are not in this container.
@@ -139,7 +139,7 @@ services:
     logging: *logging
     image: postgres:18-alpine
     restart: unless-stopped
-    env_file: /etc/orvia/production/postgres.env
+    env_file: /etc/orvistra/production/postgres.env
     volumes: [postgres-data:/var/lib/postgresql]
     networks: [internal]
     shm_size: 256m
@@ -184,7 +184,7 @@ services:
     logging: *logging
     build: ./backup
     restart: unless-stopped
-    env_file: /etc/orvia/production/backup.env
+    env_file: /etc/orvistra/production/backup.env
     environment: { BACKUP_NAME: production }
     networks: [internal]
     depends_on: { postgres: { condition: service_healthy } }
@@ -192,8 +192,8 @@ services:
 
 networks:
   internal: {}
-  # Shared with staging so one tunnel serves both. Create once: docker network create orvia-edge
-  edge: { external: true, name: orvia-edge }
+  # Shared with staging so one tunnel serves both. Create once: docker network create orvistra-edge
+  edge: { external: true, name: orvistra-edge }
 
 volumes:
   storage-data:

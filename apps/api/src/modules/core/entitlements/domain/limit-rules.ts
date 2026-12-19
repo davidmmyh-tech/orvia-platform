@@ -3,7 +3,7 @@
  * limits come from (a paying subscription, a trial, or the last one stated), what add-ons and gifts
  * add, and storage sizes.
  */
-import { type Limit, limitSchema } from "@orvia/content";
+import { type Limit, limitSchema } from "@orvistra/content";
 import type { LimitFeature, SubscriptionStatus } from "@/generated/prisma/enums";
 
 /** Every feature a plan limits, in the order the apps list them. */

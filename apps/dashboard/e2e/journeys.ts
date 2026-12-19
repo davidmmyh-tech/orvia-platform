@@ -32,7 +32,7 @@ export const LABELS = {
 
 /** Opens the dashboard in Arabic, as if the visitor chose it before. */
 export async function useArabic(page: Page): Promise<void> {
-  await page.addInitScript(() => window.localStorage.setItem("orvia-locale", "ar"));
+  await page.addInitScript(() => window.localStorage.setItem("orvistra-locale", "ar"));
 }
 
 /** Fills the sign-up form and waits for "check your email". */
@@ -105,7 +105,7 @@ export async function prepareWorkspace(page: Page): Promise<void> {
   const refused = await page.evaluate(
     async ({ brief }) => {
       await fetch(new URL("/v1/csrf", brief), { credentials: "include" });
-      const token = decodeURIComponent(/(?:^|; )orvia_csrf=([^;]+)/.exec(document.cookie)?.[1] ?? "");
+      const token = decodeURIComponent(/(?:^|; )orvistra_csrf=([^;]+)/.exec(document.cookie)?.[1] ?? "");
       const send = async (method: string, path: string, body: object) => {
         const response = await fetch(`${brief}${path}`, {
           method,

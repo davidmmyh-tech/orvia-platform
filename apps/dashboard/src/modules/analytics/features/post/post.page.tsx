@@ -1,8 +1,8 @@
-import { PageLoader } from "@orvia/ui/app/loader";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";

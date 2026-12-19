@@ -31,9 +31,9 @@ describe("Stores: the abuse controls (integration)", () => {
   afterAll(() => t.app.close());
 
   const path = (workspaceId: string, rest = "") => `/v1/workspaces/${workspaceId}/store${rest}`;
-  const host = (slug: string) => t.http().get(`/v1/storefront/stores/by-slug/${slug}`).set("x-orvia-internal-key", KEY);
+  const host = (slug: string) => t.http().get(`/v1/storefront/stores/by-slug/${slug}`).set("x-orvistra-internal-key", KEY);
   const report = (storeId: string, body: object, ip = "203.0.113.7") =>
-    t.http().post("/v1/storefront/store/reports").set("x-orvia-internal-key", KEY).set("x-orvia-store-id", storeId).set("x-orvia-shopper-ip", ip).send(body);
+    t.http().post("/v1/storefront/store/reports").set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId).set("x-orvistra-shopper-ip", ip).send(body);
   const suspend = (storeId: string, suspended: boolean, reason = "Sells what it may not") => admin.put(`/v1/admin/stores/${storeId}/suspension`, { suspended, reason });
 
   /** A subscribed account whose first workspace has a published store. */
@@ -64,7 +64,7 @@ describe("Stores: the abuse controls (integration)", () => {
     it("takes it away from visitors and its preview at once, tells the owner without the reason, and is audited", async () => {
       const { a, first, storeId } = await live();
       const preview = (await a.browser.get(path(first, "/preview")).expect(200)).body.data.url as string;
-      const behind = () => t.http().get(`/v1/storefront/stores/by-preview-token/${preview.split("/").pop()!}`).set("x-orvia-internal-key", KEY);
+      const behind = () => t.http().get(`/v1/storefront/stores/by-preview-token/${preview.split("/").pop()!}`).set("x-orvistra-internal-key", KEY);
       await host("test-store-1").expect(200);
       await behind().expect(200);
       const before = (await t.emails()).length;
@@ -134,7 +134,7 @@ describe("Stores: the abuse controls (integration)", () => {
       for (const body of [{}, { reason: "spam" }, { reason: "scam", note: "x".repeat(1001) }, { reason: "scam", contactEmail: "not an address" }]) {
         expect((await report(storeId, body).expect(400)).body.errorCode).toBe("validation_failed");
       }
-      await t.http().post("/v1/storefront/store/reports").set("x-orvia-store-id", storeId).send({ reason: "scam" }).expect(401);
+      await t.http().post("/v1/storefront/store/reports").set("x-orvistra-store-id", storeId).send({ reason: "scam" }).expect(401);
       expect((await report(randomUUID(), { reason: "scam" }).expect(404)).body.errorCode).toBe("store_not_found");
       expect(await t.prisma.storeReport.count()).toBe(0);
     });

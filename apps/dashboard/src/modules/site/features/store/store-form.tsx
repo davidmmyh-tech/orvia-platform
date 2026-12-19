@@ -1,10 +1,10 @@
-import { CountryPicker } from "@orvia/ui/app/country-picker";
-import { Field, fieldAria, FormError, useFormMessage } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Checkbox } from "@orvia/ui/ui/checkbox";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
+import { CountryPicker } from "@orvistra/ui/app/country-picker";
+import { Field, fieldAria, FormError, useFormMessage } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Checkbox } from "@orvistra/ui/ui/checkbox";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import type { Store, StoreLanguage } from "../../shared/site.service";

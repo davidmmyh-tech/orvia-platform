@@ -15,13 +15,13 @@ import {
   type TemplateDefinition,
   toPage,
   valueAt,
-} from "@orvia/templates";
+} from "@orvistra/templates";
 
 /**
  * The editor's rules (sites/editor.md). Pure: no React, no API. The editor is generic: it knows
  * the kinds of input a template's fields name and nothing about any template. What may be saved
  * is decided by the template's own schema, the same code the API runs (`applyChanges` in
- * `@orvia/templates`), so a refusal shows before anything is sent; the API still checks.
+ * `@orvistra/templates`), so a refusal shows before anything is sent; the API still checks.
  */
 export type Template = TemplateDefinition<unknown>;
 export type Settings = Record<string, unknown>;

@@ -44,7 +44,7 @@ export function safeRedirect(value: unknown): string {
     : "/";
 }
 
-const LAST_WORKSPACE_KEY = "orvia-last-workspace";
+const LAST_WORKSPACE_KEY = "orvistra-last-workspace";
 
 /** The workspace `/` opens: the last one opened, if the user can still open it, else the first. */
 export function homeWorkspace(me: Me): string | null {

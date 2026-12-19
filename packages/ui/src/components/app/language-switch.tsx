@@ -1,5 +1,5 @@
-import { useI18n } from "@orvia/i18n/react";
-import type { SharedKey } from "@orvia/i18n";
+import { useI18n } from "@orvistra/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
 import { Button } from "../ui/button";
 
 /** Switches English and Arabic in place: no reload, <html lang dir> follows. Needs the app's I18nProvider. Hidden in an English-only app. */

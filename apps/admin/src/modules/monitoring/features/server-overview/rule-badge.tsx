@@ -1,4 +1,4 @@
-import { Badge } from "@orvia/ui/ui/badge";
+import { Badge } from "@orvistra/ui/ui/badge";
 import type { RuleStatus } from "../../shared/monitoring.service";
 
 /** The badge a stat card shows while the rule watching its value is above its limit. */

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { localizeHref, t, type LandingContent, type Locale } from "@orvia/content";
+import { localizeHref, t, type LandingContent, type Locale } from "@orvistra/content";
 
 type SiteFooterProps = {
   content: LandingContent;

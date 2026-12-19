@@ -59,7 +59,7 @@ describe("Pending sign-ups, verified by staff (integration)", () => {
 
     const res = await admin.post(`/v1/admin/pending-signups/${chosen!.id}/verify`).expect(201);
     const { userId, accountId, workspaceId } = res.body.data;
-    expect(res.headers["set-cookie"]?.toString() ?? "").not.toContain("orvia_customer_session");
+    expect(res.headers["set-cookie"]?.toString() ?? "").not.toContain("orvistra_customer_session");
     expect(await t.prisma.pendingSignup.count()).toBe(0);
     expect(await t.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId } })).toMatchObject({ accountId, name: "Test Business 1" });
     expect(await t.prisma.accountMember.findFirstOrThrow({ where: { userId } })).toMatchObject({ accountId, role: "owner" });

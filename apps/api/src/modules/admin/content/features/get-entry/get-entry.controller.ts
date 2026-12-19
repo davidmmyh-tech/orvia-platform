@@ -1,13 +1,13 @@
 /** Any staff member reads one CMS entry with its draft (landing-cms.md). */
 import { Controller, Get, Param } from "@nestjs/common";
 import { ApiCookieAuth, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
-import type { ContentKey } from "@orvia/content/schemas";
+import type { ContentKey } from "@orvistra/content/schemas";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { ApiContentKeyParam, ContentEntries, ContentEntryDto, ContentKeyPipe } from "@/modules/core/content/content.module";
 
 @ApiTags("content", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("content/entries")
 export class GetEntryController {
   constructor(private readonly entries: ContentEntries) {}

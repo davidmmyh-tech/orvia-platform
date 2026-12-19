@@ -1,5 +1,5 @@
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import { Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../ui/button";
@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 export type Theme = "light" | "dark";
 
 /** Where the chosen theme is kept. Each app's index.html reads it before the first paint. */
-export const THEME_STORAGE_KEY = "orvia.theme";
+export const THEME_STORAGE_KEY = "orvistra.theme";
 
 /** The saved theme, else the device's (prefers-color-scheme). */
 export function currentTheme(): Theme {

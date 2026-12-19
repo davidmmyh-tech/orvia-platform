@@ -1,8 +1,8 @@
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription, AlertTitle } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
+import { Alert, AlertDescription, AlertTitle } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
 import { useState } from "react";
 import { useEmailSuppression } from "./use-email-suppression";
 

@@ -1,10 +1,10 @@
 import { errorText } from "@/lib/error-text";
-import { PageLoader } from "@orvia/ui/app/loader";
-import type { ContentKey } from "@orvia/content/schemas";
-import { FormError } from "@orvia/ui/app/form-field";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import type { ContentKey } from "@orvistra/content/schemas";
+import { FormError } from "@orvistra/ui/app/form-field";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { FormProvider } from "react-hook-form";

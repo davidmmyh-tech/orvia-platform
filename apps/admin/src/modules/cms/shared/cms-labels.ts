@@ -2,7 +2,7 @@
  * Words for the CMS: each entry's name, a refresh's status and failure reason, and field and option
  * labels. English only: the admin has no catalogs.
  */
-import type { ContentKey } from "@orvia/content/schemas";
+import type { ContentKey } from "@orvistra/content/schemas";
 import type { LandingRefresh } from "./cms.service";
 
 export const ENTRY_LABELS: Record<ContentKey, string> = {

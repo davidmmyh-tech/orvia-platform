@@ -1,6 +1,6 @@
 @import "tailwindcss";
 /* A store's look: the merchant's colours, fonts and corners as tokens (docs/features/sites/templates.md). */
-@import "@orvia/templates/theme.css";
+@import "@orvistra/templates/theme.css";
 
 /* The templates' markup lives in their package. */
 @source "../../../packages/templates/src";

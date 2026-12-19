@@ -17,7 +17,7 @@ const noSpec = "`not_found`: no such spec in this workspace's store.";
  * can state, defined once per store. They never make a variant and never touch stock.
  */
 @ApiTags("catalog")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiConflictResponse({ type: ErrorResponse, description: notSetUp })
 @Controller("workspaces/:workspaceId/catalog/specs")

@@ -1,5 +1,5 @@
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { hexToHsv, type Hsv, hsvToHex, isHex } from "../../lib/color";
 import { cn } from "../../lib/utils";

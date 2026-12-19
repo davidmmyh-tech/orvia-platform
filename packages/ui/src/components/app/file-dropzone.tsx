@@ -1,5 +1,5 @@
-import type { SharedKey } from "@orvia/i18n";
-import { useI18n } from "@orvia/i18n/react";
+import type { SharedKey } from "@orvistra/i18n";
+import { useI18n } from "@orvistra/i18n/react";
 import { FileIcon, UploadIcon, XIcon } from "lucide-react";
 import { type ComponentProps, type DragEvent, useId, useRef, useState } from "react";
 import { addFiles, type FileRejection, type FileRules, formatFileSize } from "../../lib/file-rules";

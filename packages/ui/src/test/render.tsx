@@ -1,5 +1,5 @@
-import { type Locale, LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { createI18n } from "@orvia/i18n/react";
+import { type Locale, LOCALE_STORAGE_KEY } from "@orvistra/i18n";
+import { createI18n } from "@orvistra/i18n/react";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 

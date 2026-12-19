@@ -3,7 +3,7 @@
  * period and for the days left of one, when one can be bought, and which workspaces keep their
  * place when an account has more than it pays for. No database and no clock of their own.
  */
-import { PERIOD_MONTHS } from "@orvia/content";
+import { PERIOD_MONTHS } from "@orvistra/content";
 import type { BillingPeriod, LineFeature, SubscriptionStatus } from "@/generated/prisma/enums";
 import { parsePriceList, type RegionPrices } from "../add-ons/add-on-rules";
 

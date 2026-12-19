@@ -1,12 +1,12 @@
-import { ApiError } from "@orvia/api-client";
-import { type ContentKey, contentSchemas, emptyStringPaths } from "@orvia/content/schemas";
+import { ApiError } from "@orvistra/api-client";
+import { type ContentKey, contentSchemas, emptyStringPaths } from "@orvistra/content/schemas";
 import type { FieldErrors, Resolver } from "react-hook-form";
 import type { z } from "zod";
-import { errorKeyOf } from "@orvia/api-client/form";
+import { errorKeyOf } from "@orvistra/api-client/form";
 
 /**
  * The entry editor's rules. Pure: no React. The form is built from the entry's zod schema
- * in @orvia/content, the same schema the API validates saves with.
+ * in @orvistra/content, the same schema the API validates saves with.
  */
 
 export type ContentValues = Record<string, unknown>;

@@ -1,11 +1,11 @@
 import { errorText } from "@/lib/error-text";
-import { Loader } from "@orvia/ui/app/loader";
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { formatFileSize } from "@orvia/ui/lib/file-rules";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import { Loader } from "@orvistra/ui/app/loader";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { formatFileSize } from "@orvistra/ui/lib/file-rules";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import { DownloadCloud, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Channel } from "../../shared/social.service";

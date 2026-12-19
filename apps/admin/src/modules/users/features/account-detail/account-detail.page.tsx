@@ -1,6 +1,6 @@
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Table, TableBody, TableLoadingRows } from "@orvia/ui/ui/table";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Table, TableBody, TableLoadingRows } from "@orvistra/ui/ui/table";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { AccountDetail } from "../../shared/account-detail";

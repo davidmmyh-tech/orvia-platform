@@ -20,13 +20,13 @@ export const locales: readonly Locale[] = ["en", "ar"] as const;
 export const defaultLocale: Locale = "en";
 
 /** Cookie that remembers the visitor's language choice. English is the default when it is absent. */
-export const LOCALE_COOKIE = "orvia-locale";
+export const LOCALE_COOKIE = "orvistra-locale";
 
 export type LocalizedText = Record<Locale, string>;
 
 export type Link = z.infer<typeof linkSchema>;
 
-/** Agent ids match `agents` in @orvia/brand, which supplies the color. */
+/** Agent ids match `agents` in @orvistra/brand, which supplies the color. */
 export type AgentRef = z.infer<typeof agentRefSchema>;
 
 export type TaskTone = z.infer<typeof taskToneSchema>;

@@ -9,7 +9,7 @@ import { UnknownHosts } from "./unknown-hosts";
  * file again with a list of its own: the route that forgets a slug must reach the list the proxy reads.
  */
 const shared = globalThis as typeof globalThis & { [UNKNOWN_KEY]?: UnknownHosts };
-const UNKNOWN_KEY = Symbol.for("orvia.sites.unknown-hosts");
+const UNKNOWN_KEY = Symbol.for("orvistra.sites.unknown-hosts");
 const unknown = (shared[UNKNOWN_KEY] ??= new UnknownHosts());
 
 /**

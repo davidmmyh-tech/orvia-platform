@@ -55,11 +55,11 @@ jobs:
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy)
           # Only the server's own key is accepted, under one fixed name.
-          printf 'orvia-server %s\n' "$DEPLOY_SSH_HOST_KEY" > ~/.ssh/known_hosts
+          printf 'orvistra-server %s\n' "$DEPLOY_SSH_HOST_KEY" > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<EOF
-          Host orvia-server
+          Host orvistra-server
             HostName $DEPLOY_SSH_HOST
-            HostKeyAlias orvia-server
+            HostKeyAlias orvistra-server
             User deploy
             IdentityFile ~/.ssh/deploy
             IdentitiesOnly yes
@@ -88,7 +88,7 @@ jobs:
           for attempt in 1 2 3 4; do
             status=0
             # shellcheck disable=SC2029 # the sha is meant to be read here: it is all the server is told
-            send | ssh orvia-server "$sha" || status=$?
+            send | ssh orvistra-server "$sha" || status=$?
             [ "$status" -eq 255 ] || exit "$status"
             echo "No connection to the server (attempt $attempt). Trying again in 30 seconds."
             sleep 30

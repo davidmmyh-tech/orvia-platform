@@ -6,7 +6,7 @@ import { SESSION_MAX_MS } from "./session.store";
  * The staff session. Must match addCookieAuth in bootstrap/configure-app.ts.
  * Customers get their own cookie; a guard reads only its own (plans/01, Staff and customer isolation).
  */
-export const SESSION_COOKIE = "orvia_staff_session";
+export const SESSION_COOKIE = "orvistra_staff_session";
 
 function options(config: AppConfig): CookieOptions {
   return {

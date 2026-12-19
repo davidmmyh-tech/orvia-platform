@@ -1,12 +1,12 @@
 import { errorText } from "@/lib/error-text";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
-import { Switch } from "@orvia/ui/ui/switch";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import { Switch } from "@orvistra/ui/ui/switch";
 import {
   Table,
   TableAction,
@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableLoadingRows,
   TableRow,
-} from "@orvia/ui/ui/table";
+} from "@orvistra/ui/ui/table";
 import { ChevronDown, ChevronUp, RefreshCw, ScrollText } from "lucide-react";
 import { memo, useId, useSyncExternalStore } from "react";
 import type { LogEntry } from "../../shared/monitoring.service";

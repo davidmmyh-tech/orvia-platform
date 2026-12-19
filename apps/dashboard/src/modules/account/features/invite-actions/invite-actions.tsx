@@ -1,5 +1,5 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { TableAction, TableActions } from "@orvia/ui/ui/table";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { TableAction, TableActions } from "@orvistra/ui/ui/table";
 import { useMutation } from "@tanstack/react-query";
 import { Send, X } from "lucide-react";
 import { useT } from "@/lib/i18n";

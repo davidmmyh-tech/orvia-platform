@@ -10,13 +10,13 @@ import {
   publicPackagesSchema,
   type PublicPackages,
   publishedContentSchema,
-} from "@orvia/content";
+} from "@orvistra/content";
 import { connection } from "next/server";
 
 /**
  * Where the landing reads its copy (docs/features/landing-cms.md). Pages render per request;
  * the CMS content is cached by Next under CONTENT_TAG until a publish revalidates it
- * (app/api/revalidate). Without CMS_API_URL (local), the copy in @orvia/content is used.
+ * (app/api/revalidate). Without CMS_API_URL (local), the copy in @orvistra/content is used.
  */
 export const CONTENT_TAG = "cms-content";
 
@@ -39,7 +39,7 @@ async function fetchCached<T>(url: string, parse: (data: unknown) => T): Promise
       if (!res.ok) throw new Error(`CMS answered ${res.status}`);
       const body = (await res.json()) as { data?: unknown };
       // The API validates every publish with the same schemas; a mismatch means the API
-      // and the landing run different versions of @orvia/content.
+      // and the landing run different versions of @orvistra/content.
       return parse(body.data);
     } catch (error) {
       lastError = error;

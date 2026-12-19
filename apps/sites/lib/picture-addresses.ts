@@ -1,5 +1,5 @@
-import type { PictureFacts } from "@orvia/templates";
-import type { ShownPicture } from "@orvia/templates/view";
+import type { PictureFacts } from "@orvistra/templates";
+import type { ShownPicture } from "@orvistra/templates/view";
 import { MEDIA_PREFIX } from "./store-routes";
 
 /**

@@ -52,17 +52,17 @@ test.describe("the forward path", () => {
     await page.goto(storeUrl(STORE_1.slug));
     const answer = await page.evaluate(async (other) => {
       // A visitor claiming another store, and a key: neither is passed on.
-      const res = await fetch("/api/store", { headers: { "x-orvia-store-id": other, "x-orvia-internal-key": "made-up-key-made-up-key-made-up-key" } });
+      const res = await fetch("/api/store", { headers: { "x-orvistra-store-id": other, "x-orvistra-internal-key": "made-up-key-made-up-key-made-up-key" } });
       return { status: res.status, body: (await res.json()) as unknown, cache: res.headers.get("cache-control") };
     }, STORE_2.id);
     expect(answer).toEqual({ status: 200, body: { data: STORE_1 }, cache: "no-store" });
   });
 
   test("the API's storefront routes refuse a caller without the key, and answer the sites app's", async ({ request }) => {
-    const refused = await request.get(`${API_URL}/v1/storefront/store`, { headers: { "x-orvia-store-id": STORE_1.id } });
+    const refused = await request.get(`${API_URL}/v1/storefront/store`, { headers: { "x-orvistra-store-id": STORE_1.id } });
     expect(refused.status()).toBe(401);
     expect(((await refused.json()) as { errorCode: string }).errorCode).toBe("unauthorized");
-    const allowed = await request.get(`${API_URL}/v1/storefront/store`, { headers: { "x-orvia-store-id": STORE_1.id, "x-orvia-internal-key": INTERNAL_KEY } });
+    const allowed = await request.get(`${API_URL}/v1/storefront/store`, { headers: { "x-orvistra-store-id": STORE_1.id, "x-orvistra-internal-key": INTERNAL_KEY } });
     expect(((await allowed.json()) as { data: unknown }).data).toEqual(STORE_1);
   });
 

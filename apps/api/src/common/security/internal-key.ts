@@ -6,9 +6,9 @@ import { isIP } from "node:net";
  * The store id and the shopper's IP are honoured only next to a valid key, and are their own
  * headers: never mixed with the `X-Forwarded-For` hop the API trusts for everything else.
  */
-export const INTERNAL_KEY_HEADER = "x-orvia-internal-key";
-export const STORE_ID_HEADER = "x-orvia-store-id";
-export const SHOPPER_IP_HEADER = "x-orvia-shopper-ip";
+export const INTERNAL_KEY_HEADER = "x-orvistra-internal-key";
+export const STORE_ID_HEADER = "x-orvistra-store-id";
+export const SHOPPER_IP_HEADER = "x-orvistra-shopper-ip";
 /** The key's security scheme in the OpenAPI document. */
 export const INTERNAL_KEY_SCHEME = "storefront_internal_key";
 

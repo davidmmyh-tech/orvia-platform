@@ -1,12 +1,12 @@
-import { errorKeyOf } from "@orvia/api-client/form";
-import { LogoTile } from "@orvia/brand";
-import { AgentAvatar } from "@orvia/ui/app/agent-avatar";
-import { Loader } from "@orvia/ui/app/loader";
-import { formatNumber } from "@orvia/content";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Textarea } from "@orvia/ui/ui/textarea";
-import { cn } from "@orvia/ui/lib/utils";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { LogoTile } from "@orvistra/brand";
+import { AgentAvatar } from "@orvistra/ui/app/agent-avatar";
+import { Loader } from "@orvistra/ui/app/loader";
+import { formatNumber } from "@orvistra/content";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Textarea } from "@orvistra/ui/ui/textarea";
+import { cn } from "@orvistra/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, ImagePlus, Square } from "lucide-react";
 import {

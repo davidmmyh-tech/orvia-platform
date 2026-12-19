@@ -18,7 +18,7 @@ import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admi
 import { FeatureFlags, FLAG_KEYS, FlagDto, isFlagKey, SetFlagDto, toFlag } from "@/modules/core/flags/flags.module";
 
 @ApiTags("flags", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("flags")
 export class SetFlagController {

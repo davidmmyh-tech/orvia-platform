@@ -14,7 +14,7 @@ const refusals = "`team_closed` (flag `agents` off), or the workspace refusals: 
  * role work: a person asks here. Anyone who can open the workspace.
  */
 @ApiTags("team")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
 @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: a workspace the caller cannot open." })

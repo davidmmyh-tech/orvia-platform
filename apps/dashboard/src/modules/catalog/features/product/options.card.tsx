@@ -1,8 +1,8 @@
-import { Button } from "@orvia/ui/ui/button";
-import { Checkbox } from "@orvia/ui/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
+import { Button } from "@orvistra/ui/ui/button";
+import { Checkbox } from "@orvistra/ui/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { useFieldArray } from "react-hook-form";

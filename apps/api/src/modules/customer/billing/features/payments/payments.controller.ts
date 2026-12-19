@@ -8,7 +8,7 @@ import { BillingRecords, PaymentDto, ReceiptDto, RefundRequestStateDto, Refunds,
 
 /** The owner's payments, receipts and refund requests (subscriptions-and-payments.md, Payments). */
 @ApiTags("billing")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/payments")
 export class PaymentsController {

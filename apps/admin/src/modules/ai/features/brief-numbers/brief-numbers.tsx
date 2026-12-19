@@ -1,6 +1,6 @@
-import { StatCard } from "@orvia/ui/app/stat-card";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { StatCard } from "@orvistra/ui/app/stat-card";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { briefNumbersQuery } from "../../shared/brief-numbers.service";
 

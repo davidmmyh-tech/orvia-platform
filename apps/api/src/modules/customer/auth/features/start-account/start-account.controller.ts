@@ -33,7 +33,7 @@ export class StartedAccountDto {
  * The same as completing a sign-up: the account, its first workspace, the owner, and the trial.
  */
 @ApiTags("users")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @Controller("me/account")
 export class StartAccountController {
   constructor(private readonly service: StartAccountService) {}

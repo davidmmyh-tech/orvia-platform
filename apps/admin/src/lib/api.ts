@@ -1,9 +1,9 @@
-import { ApiError, createApiClient } from "@orvia/api-client";
+import { ApiError, createApiClient } from "@orvistra/api-client";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 export const api = createApiClient({ baseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:4000" });
 
-export { ApiError, unwrap } from "@orvia/api-client";
+export { ApiError, unwrap } from "@orvistra/api-client";
 
 /** Called when the API says the session is gone (expired, revoked or disabled). Set in main.tsx. */
 let onSessionLost = () => {};

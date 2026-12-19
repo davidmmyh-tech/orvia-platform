@@ -1,8 +1,8 @@
 import { errorText } from "@/lib/error-text";
-import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Table, TableBody, TableLoadingRows } from "@orvia/ui/ui/table";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Table, TableBody, TableLoadingRows } from "@orvistra/ui/ui/table";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import type { ReactNode } from "react";
 import { type FieldError, get } from "react-hook-form";
 import { Section, SectionButtons, Summary } from "../../shared/section";

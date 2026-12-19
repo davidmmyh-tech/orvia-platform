@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { runSql } from "@orvia/testing/e2e";
+import { runSql } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL, previewUrl, STORE_1, STORE_2, storeUrl, SUSPENDED_STORE } from "./env";
 
 const stores = { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR };

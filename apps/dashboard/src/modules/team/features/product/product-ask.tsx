@@ -1,8 +1,8 @@
-import { Field, fieldAria, FormError } from "@orvia/ui/app/form-field";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Textarea } from "@orvia/ui/ui/textarea";
+import { Field, fieldAria, FormError } from "@orvistra/ui/app/form-field";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Textarea } from "@orvistra/ui/ui/textarea";
 import { ImagePlus } from "lucide-react";
 import { useState } from "react";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";

@@ -2,5 +2,5 @@
 import { setProcessName } from "@/infra/process/process-name";
 import { startTelemetry } from "@/infra/telemetry/telemetry";
 
-setProcessName("orvia-api");
-startTelemetry("orvia-api");
+setProcessName("orvistra-api");
+startTelemetry("orvistra-api");

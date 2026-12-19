@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Limit } from "@orvia/content";
+import type { Limit } from "@orvistra/content";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
 import type { LimitFeature, LineFeature } from "@/generated/prisma/enums";

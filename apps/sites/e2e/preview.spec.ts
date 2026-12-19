@@ -1,4 +1,4 @@
-import { runSql } from "@orvia/testing/e2e";
+import { runSql } from "@orvistra/testing/e2e";
 import { expect, test } from "@playwright/test";
 import { API_DIR, DRAFT_STORE, E2E_DATABASE_URL, E2E_REDIS_URL, PREVIEW_HOST, previewUrl, SERVER_URL, STORE_1, storeHost, storeUrl } from "./env";
 
@@ -39,7 +39,7 @@ test.describe("a store's preview link", () => {
       expect(response.status(), method).toBe(403);
     }
     // A header naming another store changes nothing: the store comes from the token alone.
-    const page = await request.get(`${SERVER_URL}/${DRAFT_STORE.previewToken}`, { headers: { host: PREVIEW_HOST, "x-orvia-store-id": STORE_1.id } });
+    const page = await request.get(`${SERVER_URL}/${DRAFT_STORE.previewToken}`, { headers: { host: PREVIEW_HOST, "x-orvistra-store-id": STORE_1.id } });
     expect(await page.text()).toContain(`data-store="${DRAFT_STORE.slug}"`);
     expect(await page.text()).not.toContain(`data-store="${STORE_1.slug}"`);
   });

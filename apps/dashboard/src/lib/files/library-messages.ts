@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** The library picker's strings (`library.*`). Arabic copy needs native review before launch. */
 export const libraryMessages = defineMessages("library", {

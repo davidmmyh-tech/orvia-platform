@@ -1,7 +1,7 @@
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { TextField } from "@orvia/ui/app/form-field";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { TextField } from "@orvistra/ui/app/form-field";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { ArrowLeft, ArrowRight, Captions } from "lucide-react";
 import { useState } from "react";
 import { FileLibraryDialog } from "@/lib/files/file-library.dialog";

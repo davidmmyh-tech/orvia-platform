@@ -35,7 +35,7 @@ describe("Admin route isolation (integration)", () => {
     const res = await (await newBrowser(t)).signIn("test-editor-1");
     expect(res.status).toBe(204);
     const cookies = ([] as string[]).concat(res.headers["set-cookie"] ?? []);
-    const session = cookies.find((cookie) => cookie.startsWith("orvia_staff_session="));
+    const session = cookies.find((cookie) => cookie.startsWith("orvistra_staff_session="));
     expect(session).toBeDefined();
     expect(session).toMatch(/HttpOnly/i);
     expect(session).not.toMatch(/Domain=/i);

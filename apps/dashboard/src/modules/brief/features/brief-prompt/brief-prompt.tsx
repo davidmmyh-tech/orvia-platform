@@ -1,5 +1,5 @@
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";

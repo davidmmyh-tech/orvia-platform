@@ -1,4 +1,4 @@
-import type { ValidationKey } from "@orvia/i18n";
+import type { ValidationKey } from "@orvistra/i18n";
 import { z } from "zod";
 
 /**

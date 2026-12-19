@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createConnection } from "node:net";
 
 /**
- * Store helpers for Playwright global setups (Node only; import from `@orvia/testing/e2e`).
+ * Store helpers for Playwright global setups (Node only; import from `@orvistra/testing/e2e`).
  * Each app's e2e run owns its own database and Redis db, so runs never share data.
  */
 

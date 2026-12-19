@@ -8,7 +8,7 @@ export type { SetupStatus } from "./auth.service";
  * localStorage key: set once this browser has seen setup done. Setup never reopens in normal use,
  * so sign-in then skips the status call for good. Only "done" is kept; open and closed can change.
  */
-export const SETUP_DONE_STORAGE_KEY = "orvia-admin-setup-done";
+export const SETUP_DONE_STORAGE_KEY = "orvistra-admin-setup-done";
 
 const storage = () => (typeof window === "undefined" ? null : window.localStorage);
 

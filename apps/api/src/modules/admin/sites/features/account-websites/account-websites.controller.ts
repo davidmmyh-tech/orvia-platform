@@ -12,7 +12,7 @@ import { AccountWebsitesDto, GiveWebsiteDto, Stores } from "@/modules/core/sites
  * beyond what its plan covers or take it back. Staff admins.
  */
 @ApiTags("store", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not a staff admin; or `csrf_invalid`." })
 @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })

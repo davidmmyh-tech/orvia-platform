@@ -1,4 +1,4 @@
-import { PERIOD_MONTHS, regionForCountry } from "@orvia/content";
+import { PERIOD_MONTHS, regionForCountry } from "@orvistra/content";
 import type { BillingPeriod, Currency, PriceRegion, SubscriptionStatus } from "@/generated/prisma/enums";
 
 /**

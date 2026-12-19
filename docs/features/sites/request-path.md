@@ -53,14 +53,14 @@ sequenceDiagram
 
 **The key.**
 
-- Every `/v1/storefront/*` route needs `x-orvia-internal-key` (`StorefrontGuard`, deny by default). Without it the answer is `unauthorized`, whatever else is sent; a customer's or staff's session opens nothing there, and the key opens no other route.
+- Every `/v1/storefront/*` route needs `x-orvistra-internal-key` (`StorefrontGuard`, deny by default). Without it the answer is `unauthorized`, whatever else is sent; a customer's or staff's session opens nothing there, and the key opens no other route.
 - Two keys are valid at once (`STOREFRONT_INTERNAL_KEY`, `STOREFRONT_INTERNAL_KEY_PREVIOUS`), so the key is changed one side at a time. With no key set, every storefront route is refused.
 - The public API host refuses `/v1/storefront*` at the tunnel (`deploy/tunnel/render.sh`): only the internal network reaches them. The internal key guards them either way.
-- The proxy removes `x-orvia-internal-key`, `x-orvia-store-id` and `x-orvia-shopper-ip` from every visitor's request.
+- The proxy removes `x-orvistra-internal-key`, `x-orvistra-store-id` and `x-orvistra-shopper-ip` from every visitor's request.
 
 **The store and the shopper.**
 
-- The store id travels in `x-orvia-store-id` and the shopper's address in `x-orvia-shopper-ip`: their own headers, read only next to a valid key, never mixed with the `X-Forwarded-For` hop the API trusts for its other routes.
+- The store id travels in `x-orvistra-store-id` and the shopper's address in `x-orvistra-shopper-ip`: their own headers, read only next to a valid key, never mixed with the `X-Forwarded-For` hop the API trusts for its other routes.
 - A valid key with a missing, malformed or unknown store id is `store_not_found` (404). Only finding a store by its slug is called without one (`@WithoutStore()`).
 - The guard turns the id into a `StoreScope`. A controller takes it with `@CurrentStore()` and core filters with `inStore(scope)`: there is no other way to name a store.
 - **Rate limits** on storefront routes count per store and shopper (in the cache Redis), never per the sites app's own address. A call with no shopper's address is a page being rendered for the cache: it is not limited, because a limit there would cache a broken page. Without a valid key the forwarded address is not read.

@@ -15,14 +15,14 @@ import { isStorefrontPath } from "./route-groups";
 /**
  * CSRF protection for cookie auth: double-submit token (SETUP.md step 0.8).
  * The API sets a readable cookie; the apps send its value back in a header on every
- * state-changing request (@orvia/api-client does this). A cross-site page cannot read
+ * state-changing request (@orvistra/api-client does this). A cross-site page cannot read
  * the cookie, so it cannot forge the header.
  */
-export const CSRF_COOKIE = "orvia_csrf";
+export const CSRF_COOKIE = "orvistra_csrf";
 export const CSRF_HEADER = "x-csrf-token";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const SKIP_CSRF = "orvia:skip-csrf";
+const SKIP_CSRF = "orvistra:skip-csrf";
 
 /** For endpoints called by other servers without cookies, such as payment webhooks. They must verify a signature instead. */
 export const SkipCsrf = () => SetMetadata(SKIP_CSRF, true);

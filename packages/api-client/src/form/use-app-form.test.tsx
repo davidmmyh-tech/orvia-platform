@@ -4,7 +4,7 @@ import { useAppForm } from "./use-app-form";
 
 type Values = { title: string; password: string };
 const defaults: Values = { title: "", password: "" };
-const KEY = "orvia-draft:campaign";
+const KEY = "orvistra-draft:campaign";
 const stored = () => JSON.parse(window.localStorage.getItem(KEY) ?? "null") as Partial<Values> | null;
 
 function type(form: ReturnType<typeof useAppForm<Values>>, values: Partial<Values>) {

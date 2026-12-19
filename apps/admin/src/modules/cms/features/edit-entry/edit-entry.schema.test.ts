@@ -1,5 +1,5 @@
-import { ApiError } from "@orvia/api-client";
-import { contentSchemas, localizedTextSchema } from "@orvia/content/schemas";
+import { ApiError } from "@orvistra/api-client";
+import { contentSchemas, localizedTextSchema } from "@orvistra/content/schemas";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { contentResolver, describeSchema, emptyFieldErrors, emptyValue, itemTitle, placeContentError, toFormErrors } from "./edit-entry.schema";

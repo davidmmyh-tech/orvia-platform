@@ -14,7 +14,7 @@ import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
  * admins change them.
  */
 @ApiTags("catalog")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiConflictResponse({ type: ErrorResponse, description: notSetUp })
 @Controller("workspaces/:workspaceId/catalog")

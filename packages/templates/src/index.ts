@@ -3,7 +3,7 @@ import type { TemplateDefinition } from "./kit/template.ts";
 
 /**
  * Store templates (plan 10, part B): each one's settings schema, editor fields and AI notes, and
- * what the platform hands every template. No markup here: that is `@orvia/templates/view`, which
+ * what the platform hands every template. No markup here: that is `@orvistra/templates/view`, which
  * only the stores app loads. The API checks settings with this, the dashboard draws its editor
  * from it.
  */

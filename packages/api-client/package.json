@@ -1,5 +1,5 @@
 {
-  "name": "@orvia/api-client",
+  "name": "@orvistra/api-client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@orvia/i18n": "workspace:*",
+    "@orvistra/i18n": "workspace:*",
     "openapi-fetch": "^0.17.0"
   },
   "peerDependencies": {

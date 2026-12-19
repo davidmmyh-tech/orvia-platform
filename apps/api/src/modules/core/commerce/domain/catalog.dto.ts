@@ -676,7 +676,7 @@ export class SaveBuyerFieldsDto {
 
 // ---- Formatted sections ----
 
-const document = { type: "object", nullable: true, additionalProperties: true, description: "A formatted document (`readRichText` of `@orvia/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written." } as const;
+const document = { type: "object", nullable: true, additionalProperties: true, description: "A formatted document (`readRichText` of `@orvistra/templates`): `{ type: \"doc\", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written." } as const;
 
 export class SectionContentDto {
   @ApiProperty(document)

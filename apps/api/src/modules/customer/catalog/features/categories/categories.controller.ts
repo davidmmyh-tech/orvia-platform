@@ -12,7 +12,7 @@ const badCategory = "`validation_failed`: details name `name` (`required`: in at
 
 /** A store's categories in the dashboard (docs/features/commerce/catalog.md): one flat list, in the merchant's order. */
 @ApiTags("catalog")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiConflictResponse({ type: ErrorResponse, description: notSetUp })
 @Controller("workspaces/:workspaceId/catalog/categories")

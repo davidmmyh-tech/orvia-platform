@@ -92,7 +92,7 @@ No new endpoint. `GET /v1/storefront/store/site` answers `updatedAt`; `store_pub
 
 ## Tests
 
-- `@orvia/templates`: `kit/seo.test.ts` (found by the mark, language fallback, both settings per page, a long fact cut at a word); `essential/view/view.test.tsx` (one `h1` on every page).
+- `@orvistra/templates`: `kit/seo.test.ts` (found by the mark, language fallback, both settings per page, a long fact cut at a word); `essential/view/view.test.tsx` (one `h1` on every page).
 - Sites: `seo.test.ts` (sitemap for one and two languages, robots.txt on and off, structured data from data only, safe inside a script), `site.test.ts` (canonical, `hreflang` with `x-default`, Open Graph, listed or not, what the merchant wrote and the fallbacks), `settings-rules.test.ts` (`STORES_INDEXABLE`), `store-routes.test.ts`; e2e `seo.spec.ts` (every page of a published store in both languages, a one-language store, "not found" and the report form not listed, the home page's data, the sitemap and robots.txt, none on a host that is no store's or the preview).
 - API integration: `store.int-spec.ts` (the brief's link set on publish over a typed one, followed, cleared, a link typed since left alone, a brief with no business section), `store-abuse.int-spec.ts` (cleared when an address is taken back), `store-site.int-spec.ts` (the settings saved with the store, the bound, `updatedAt` moves with a save).
 - Dashboard: `publish.card.test.tsx` (the note with the sitemap's address on a public store only, Arabic, what the dialogs say of the brief's link).

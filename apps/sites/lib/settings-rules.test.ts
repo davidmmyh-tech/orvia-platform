@@ -7,13 +7,13 @@ const valid = {
   STOREFRONT_INTERNAL_KEY: "test-storefront-internal-key-not-real",
   CACHE_REDIS_URL: "redis://cache.internal:6379/0",
   TRUST_PROXY: "1",
-  EDITOR_ORIGINS: "https://app.orvia.test, http://localhost:5173",
+  EDITOR_ORIGINS: "https://app.orvistra.test, http://localhost:5173",
 };
 
 describe("readSettings", () => {
   it("reads every setting", () => {
     expect(readSettings(valid)).toEqual({
-      settings: { storesDomain: "stores.test", apiUrl: "http://api.internal:4000", internalKey: valid.STOREFRONT_INTERNAL_KEY, cacheRedisUrl: valid.CACHE_REDIS_URL, trustedProxies: 1, editorOrigins: ["https://app.orvia.test", "http://localhost:5173"], indexable: false, publicFilesDir: null },
+      settings: { storesDomain: "stores.test", apiUrl: "http://api.internal:4000", internalKey: valid.STOREFRONT_INTERNAL_KEY, cacheRedisUrl: valid.CACHE_REDIS_URL, trustedProxies: 1, editorOrigins: ["https://app.orvistra.test", "http://localhost:5173"], indexable: false, publicFilesDir: null },
     });
   });
 
@@ -26,7 +26,7 @@ describe("readSettings", () => {
   });
 
   it("takes only origins for the editor: a scheme and a host, with no path", () => {
-    for (const bad of ["app.orvia.test", "https://app.orvia.test/", "https://app.orvia.test/editor", "*", "https://app.orvia.test, nope"]) {
+    for (const bad of ["app.orvistra.test", "https://app.orvistra.test/", "https://app.orvistra.test/editor", "*", "https://app.orvistra.test, nope"]) {
       const result = readSettings({ ...valid, EDITOR_ORIGINS: bad });
       expect("problems" in result && result.problems.map((problem) => problem.split(" ")[0]), bad).toEqual(["EDITOR_ORIGINS"]);
     }

@@ -1,6 +1,6 @@
-import { type AgentId, agents } from "@orvia/brand";
+import { type AgentId, agents } from "@orvistra/brand";
 
-/** Agent avatar shapes, by agent id. Colors come from @orvia/brand. */
+/** Agent avatar shapes, by agent id. Colors come from @orvistra/brand. */
 const shapes: Record<AgentId, string> = {
   strategist: "M12 3l9 16H3z",
   copywriter: "M5 5h14v14H5z",

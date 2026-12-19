@@ -7,7 +7,7 @@ import { AnalyticsRequests, AnalyticsWatch, SocialAnalyticsDto } from "@/modules
 
 /** Social analytics, for staff (docs/features/social-analytics.md): numbers, and bringing a failed history in again. Never a post's text or an account's handle. */
 @ApiTags("social", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors), `csrf_invalid`, or `social_closed` (importing again with the flag `social_publishing` off)" })
 @StaffOnly("admin")

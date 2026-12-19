@@ -1,9 +1,9 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { type ContentKey, contentKeys } from "@orvia/content/schemas";
+import { type ContentKey, contentKeys } from "@orvistra/content/schemas";
 import type { Prisma } from "@/generated/prisma/client";
 
 const CONTENT_DESCRIPTION =
-  "The entry's content in its @orvia/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text.";
+  "The entry's content in its @orvistra/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text.";
 
 /** An entry as the CMS list shows it. */
 export class ContentEntrySummaryDto {

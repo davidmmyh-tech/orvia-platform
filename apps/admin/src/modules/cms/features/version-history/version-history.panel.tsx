@@ -1,11 +1,11 @@
 import { errorText } from "@/lib/error-text";
-import { Loader } from "@orvia/ui/app/loader";
-import type { ContentKey } from "@orvia/content/schemas";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
+import { Loader } from "@orvistra/ui/app/loader";
+import type { ContentKey } from "@orvistra/content/schemas";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { useVersionHistory } from "./use-version-history";
 

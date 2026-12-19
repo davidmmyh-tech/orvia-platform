@@ -1,8 +1,8 @@
-import { billingPeriods, formatMoney, periodDiscount, priceRegions, REGION_CURRENCY } from "@orvia/content/billing";
-import { fieldAria, FormError, useFormMessage } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvia/ui/ui/dialog";
-import { Input } from "@orvia/ui/ui/input";
+import { billingPeriods, formatMoney, periodDiscount, priceRegions, REGION_CURRENCY } from "@orvistra/content/billing";
+import { fieldAria, FormError, useFormMessage } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
+import { Input } from "@orvistra/ui/ui/input";
 import { useState } from "react";
 import { get } from "react-hook-form";
 import { PERIOD_LABELS, REGION_LABELS } from "./package-labels";

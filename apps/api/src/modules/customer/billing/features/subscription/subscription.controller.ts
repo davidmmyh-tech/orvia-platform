@@ -10,7 +10,7 @@ const stateInvalid = "`subscription_state_invalid`: not allowed in the subscript
 
 /** The account's plan (subscriptions-and-payments.md). Everyone in the account sees it; the owner, who pays, changes it. */
 @ApiTags("billing")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("accounts/:accountId/subscription")
 export class SubscriptionController {

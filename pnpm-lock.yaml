@@ -32,19 +32,19 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.13
         version: 7.0.13(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@5.9.3))(zod@4.6.7)
-      '@orvia/api-client':
+      '@orvistra/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@orvia/brand':
+      '@orvistra/brand':
         specifier: workspace:*
         version: link:../../packages/brand
-      '@orvia/content':
+      '@orvistra/content':
         specifier: workspace:*
         version: link:../../packages/content
-      '@orvia/i18n':
+      '@orvistra/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@orvia/ui':
+      '@orvistra/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-query':
@@ -69,10 +69,10 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@orvia/config':
+      '@orvistra/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@orvia/testing':
+      '@orvistra/testing':
         specifier: workspace:*
         version: link:../../packages/testing
       '@playwright/test':
@@ -189,10 +189,10 @@ importers:
       '@opentelemetry/sdk-trace':
         specifier: ^3.1.2
         version: 3.1.2(@opentelemetry/api@1.10.0)
-      '@orvia/content':
+      '@orvistra/content':
         specifier: workspace:*
         version: link:../../packages/content
-      '@orvia/templates':
+      '@orvistra/templates':
         specifier: workspace:*
         version: link:../../packages/templates
       '@prisma/adapter-pg':
@@ -274,10 +274,10 @@ importers:
       '@nestjs/testing':
         specifier: ^12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(@nestjs/platform-express@12.6.3)
-      '@orvia/config':
+      '@orvistra/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@orvia/testing':
+      '@orvistra/testing':
         specifier: workspace:*
         version: link:../../packages/testing
       '@types/cookie-parser':
@@ -379,22 +379,22 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.13
         version: 7.0.13(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(class-transformer@0.5.1)(class-validator@0.15.1)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@5.9.3))(zod@4.6.7)
-      '@orvia/api-client':
+      '@orvistra/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@orvia/brand':
+      '@orvistra/brand':
         specifier: workspace:*
         version: link:../../packages/brand
-      '@orvia/content':
+      '@orvistra/content':
         specifier: workspace:*
         version: link:../../packages/content
-      '@orvia/i18n':
+      '@orvistra/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@orvia/templates':
+      '@orvistra/templates':
         specifier: workspace:*
         version: link:../../packages/templates
-      '@orvia/ui':
+      '@orvistra/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@react-three/drei':
@@ -446,10 +446,10 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@orvia/config':
+      '@orvistra/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@orvia/testing':
+      '@orvistra/testing':
         specifier: workspace:*
         version: link:../../packages/testing
       '@playwright/test':
@@ -503,13 +503,13 @@ importers:
 
   apps/landing:
     dependencies:
-      '@orvia/brand':
+      '@orvistra/brand':
         specifier: workspace:*
         version: link:../../packages/brand
-      '@orvia/content':
+      '@orvistra/content':
         specifier: workspace:*
         version: link:../../packages/content
-      '@orvia/ui':
+      '@orvistra/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       lucide-react:
@@ -528,7 +528,7 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1
     devDependencies:
-      '@orvia/config':
+      '@orvistra/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@tailwindcss/postcss':
@@ -600,13 +600,13 @@ importers:
       '@fontsource/tajawal':
         specifier: ^5.3.1
         version: 5.3.1
-      '@orvia/brand':
+      '@orvistra/brand':
         specifier: workspace:*
         version: link:../../packages/brand
-      '@orvia/i18n':
+      '@orvistra/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@orvia/templates':
+      '@orvistra/templates':
         specifier: workspace:*
         version: link:../../packages/templates
       ioredis:
@@ -625,10 +625,10 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1
     devDependencies:
-      '@orvia/config':
+      '@orvistra/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@orvia/testing':
+      '@orvistra/testing':
         specifier: workspace:*
         version: link:../../packages/testing
       '@playwright/test':
@@ -664,7 +664,7 @@ importers:
 
   packages/api-client:
     dependencies:
-      '@orvia/i18n':
+      '@orvistra/i18n':
         specifier: workspace:*
         version: link:../i18n
       openapi-fetch:
@@ -798,10 +798,10 @@ importers:
 
   packages/ui:
     dependencies:
-      '@orvia/brand':
+      '@orvistra/brand':
         specifier: workspace:*
         version: link:../brand
-      '@orvia/i18n':
+      '@orvistra/i18n':
         specifier: workspace:*
         version: link:../i18n
       '@radix-ui/react-slot':

@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { ApiError, api, unwrap } from "./api";
 
 export type StaffProfile = components["schemas"]["StaffProfileDto"];

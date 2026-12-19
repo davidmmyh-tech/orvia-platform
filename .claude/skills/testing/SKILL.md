@@ -34,16 +34,16 @@ Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
 8. **Test data is fake.** No real customer names, emails, prices or claims, even in fixtures. Use obvious placeholders such as `test-team-1`.
 9. **Test environment config** is in `.env.test.example` (committed). Real values never go in the repo.
 10. **Parallel-safe.** Tests run in parallel. Each worker uses its own database or schema, and each test uses unique ids. No shared global state between tests.
-11. **Shared helpers live in `@orvia/testing`** (`packages/testing`): factories, fakes for third-party adapters, and test-app builders. Never copy a factory or fake between apps.
-12. **The API code is the contract.** The API's controllers and DTOs produce the OpenAPI spec, and `@orvia/api-client` types are generated from it. Never write API types by hand, and never import `apps/api` into a frontend.
-    - Dashboard and admin unit and component tests mock the API with responses typed from `@orvia/api-client`, so an API change breaks the mock at compile time.
-    - E2E tests use the real API, with no mocks, on their own stores: never the dev database or dev Redis. Sites e2e starts its own API (:4120) and sites server (:3101) on `orvia_sites_e2e` and Redis db 15, reaches stores at `<slug>.localhost:3101`, and sends any other host in the `Host` header. Admin e2e starts its own API (:4100) and admin (:5175) on `orvia_e2e` and Redis db 2; dashboard e2e its own API (:4110), worker and dashboard (:5176) on `orvia_dashboard_e2e` and Redis db 3, so both can run at once. Each is emptied at the start of its run (`e2e/global-setup.ts`, through `@orvia/testing/e2e`).
+11. **Shared helpers live in `@orvistra/testing`** (`packages/testing`): factories, fakes for third-party adapters, and test-app builders. Never copy a factory or fake between apps.
+12. **The API code is the contract.** The API's controllers and DTOs produce the OpenAPI spec, and `@orvistra/api-client` types are generated from it. Never write API types by hand, and never import `apps/api` into a frontend.
+    - Dashboard and admin unit and component tests mock the API with responses typed from `@orvistra/api-client`, so an API change breaks the mock at compile time.
+    - E2E tests use the real API, with no mocks, on their own stores: never the dev database or dev Redis. Sites e2e starts its own API (:4120) and sites server (:3101) on `orvia_sites_e2e` and Redis db 15, reaches stores at `<slug>.localhost:3101`, and sends any other host in the `Host` header. Admin e2e starts its own API (:4100) and admin (:5175) on `orvia_e2e` and Redis db 2; dashboard e2e its own API (:4110), worker and dashboard (:5176) on `orvia_dashboard_e2e` and Redis db 3, so both can run at once. Each is emptied at the start of its run (`e2e/global-setup.ts`, through `@orvistra/testing/e2e`).
     - Dashboard e2e reads emails from the worker's simulated outbox (`test-results/outbox`, `e2e/outbox.ts`), gives each test its own addresses and its own visitor IP (`e2e/test.ts`, so per-IP limits never mix tests), and imports `test` from `./test`, not `@playwright/test`.
     - After changing a controller or DTO, regenerate the spec and client (`pnpm api:generate`) and commit both.
 13. **Frontend behaviour that users rely on is tested where it lives.**
     - A form's schema has unit tests. Its hook or component test checks that an API error lands under the right field.
     - A quick action (optimistic) has a test that the screen changes before the API answers, and goes back with an error when the API refuses: hold the mocked reply until the test releases it.
-    - A shared component in `@orvia/ui/app` is tested in `packages/ui`, in English and Arabic, rendered inside the shared messages.
+    - A shared component in `@orvistra/ui/app` is tested in `packages/ui`, in English and Arabic, rendered inside the shared messages.
 14. **Flaky tests are fixed or quarantined the same day.** Do not add retries to make a test pass. In Playwright, retries only in CI, and traces are kept on failure.
 
 ## Must-have coverage
@@ -76,17 +76,17 @@ Run from the repo root. Test tools must be set up first (see `SETUP.md` in the p
 | `pnpm test` | Unit tests in all apps |
 | `pnpm test:int` | API integration tests (needs the test database) |
 | `pnpm test:e2e` | E2E tests in all apps that have them |
-| `pnpm api:generate` | Regenerate the OpenAPI spec and `@orvia/api-client` from the API code |
-| `pnpm --filter @orvia/api test` | API unit tests |
-| `pnpm --filter @orvia/api test:watch` | API unit tests, watch mode |
-| `pnpm --filter @orvia/api test:int` | API integration tests |
-| `pnpm --filter @orvia/api test:e2e` | API e2e tests |
-| `pnpm --filter @orvia/dashboard test` | Dashboard unit tests |
-| `pnpm --filter @orvia/dashboard test:e2e` | Dashboard e2e tests |
-| `pnpm --filter @orvia/admin test` | Admin unit tests |
-| `pnpm --filter @orvia/admin test:e2e` | Admin e2e tests |
-| `pnpm --filter @orvia/ui test` | Shared components and their helpers |
-| `pnpm --filter @orvia/api-client test` | Query helpers (`optimisticUpdate`) |
+| `pnpm api:generate` | Regenerate the OpenAPI spec and `@orvistra/api-client` from the API code |
+| `pnpm --filter @orvistra/api test` | API unit tests |
+| `pnpm --filter @orvistra/api test:watch` | API unit tests, watch mode |
+| `pnpm --filter @orvistra/api test:int` | API integration tests |
+| `pnpm --filter @orvistra/api test:e2e` | API e2e tests |
+| `pnpm --filter @orvistra/dashboard test` | Dashboard unit tests |
+| `pnpm --filter @orvistra/dashboard test:e2e` | Dashboard e2e tests |
+| `pnpm --filter @orvistra/admin test` | Admin unit tests |
+| `pnpm --filter @orvistra/admin test:e2e` | Admin e2e tests |
+| `pnpm --filter @orvistra/ui test` | Shared components and their helpers |
+| `pnpm --filter @orvistra/api-client test` | Query helpers (`optimisticUpdate`) |
 
 Run only what changed since `main` (use this before pushing):
 
@@ -95,10 +95,10 @@ Run only what changed since `main` (use this before pushing):
 
 Run one file or one test:
 
-- `pnpm --filter @orvia/api test -- approvals.service.spec.ts`
-- `pnpm --filter @orvia/api test -- -t "rejects a second approval"`
-- `pnpm --filter @orvia/dashboard test:e2e -- review.spec.ts`
-- `pnpm --filter @orvia/dashboard test:e2e -- --grep "Arabic"`
+- `pnpm --filter @orvistra/api test -- approvals.service.spec.ts`
+- `pnpm --filter @orvistra/api test -- -t "rejects a second approval"`
+- `pnpm --filter @orvistra/dashboard test:e2e -- review.spec.ts`
+- `pnpm --filter @orvistra/dashboard test:e2e -- --grep "Arabic"`
 
 Do not set `LOG_LEVEL` by hand. The test setup sets it to `silent`.
 

@@ -19,7 +19,7 @@ test.describe("deleting accounts and users (docs/features/customer-accounts/dele
     const download = page.waitForEvent("download");
     await link.click();
     const file = await download;
-    expect(file.suggestedFilename()).toMatch(/^orvia-export-\d{4}-\d{2}-\d{2}\.zip$/);
+    expect(file.suggestedFilename()).toMatch(/^orvistra-export-\d{4}-\d{2}-\d{2}\.zip$/);
     expect(readFileSync((await file.path())!).subarray(0, 2).toString()).toBe("PK");
 
     await page.getByRole("button", { name: "Delete account" }).click();

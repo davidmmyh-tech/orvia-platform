@@ -241,7 +241,7 @@ describe("A workspace's store (integration)", () => {
 
   describe("publishing", () => {
     const KEY = "test-storefront-internal-key-current-not-real";
-    const host = (slug: string) => t.http().get(`/v1/storefront/stores/by-slug/${slug}`).set("x-orvia-internal-key", KEY);
+    const host = (slug: string) => t.http().get(`/v1/storefront/stores/by-slug/${slug}`).set("x-orvistra-internal-key", KEY);
     const publish = (browser: Browser, workspaceId: string) => browser.post(path(workspaceId, "/publish"), {});
     const unpublish = (browser: Browser, workspaceId: string) => browser.delete(path(workspaceId, "/publish"));
 
@@ -285,7 +285,7 @@ describe("A workspace's store (integration)", () => {
       const { a, first, storeId } = await ready();
       await publish(a.browser, first).expect(200);
       expect((await host("test-store-1").expect(200)).body.data).toMatchObject({ language: "ar", languages: ["ar", "en"] });
-      const asStore = () => t.http().get("/v1/storefront/store").set("x-orvia-internal-key", KEY).set("x-orvia-store-id", storeId);
+      const asStore = () => t.http().get("/v1/storefront/store").set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId);
       expect((await asStore().expect(200)).body.data).toEqual({ id: storeId, slug: "test-store-1", language: "ar", languages: ["ar", "en"] });
 
       // The default language changes on a published store: allowed, and the answer follows at once.
@@ -449,7 +449,7 @@ describe("A workspace's store (integration)", () => {
   describe("the preview link", () => {
     const KEY = "test-storefront-internal-key-current-not-real";
     const link = async (browser: Browser, workspaceId: string) => (await browser.get(path(workspaceId, "/preview")).expect(200)).body.data.url as string;
-    const behind = (url: string) => t.http().get(`/v1/storefront/stores/by-preview-token/${url.split("/").pop()!}`).set("x-orvia-internal-key", KEY);
+    const behind = (url: string) => t.http().get(`/v1/storefront/stores/by-preview-token/${url.split("/").pop()!}`).set("x-orvistra-internal-key", KEY);
 
     it("is one link per store, the same for everyone in the workspace, and leads to the draft", async () => {
       const a = await fx.account("owner-1@example.test", ["Test Business 1"]);
@@ -466,7 +466,7 @@ describe("A workspace's store (integration)", () => {
       expect(await link(a.browser, workspaceId)).toBe(url);
       // A store that was never published is found by its link, and not by its host.
       expect((await behind(url).expect(200)).body.data).toEqual({ id: store.id, slug: "test-store-1", language: "ar", languages: ["ar", "en"] });
-      await t.http().get("/v1/storefront/stores/by-slug/test-store-1").set("x-orvia-internal-key", KEY).expect(404);
+      await t.http().get("/v1/storefront/stores/by-slug/test-store-1").set("x-orvistra-internal-key", KEY).expect(404);
     });
 
     it("works with no plan and in a locked workspace, where nothing else changes", async () => {
@@ -521,16 +521,16 @@ describe("A workspace's store (integration)", () => {
       await t.http().get(`/v1/storefront/stores/by-preview-token/${token}`).expect(401);
       await a.browser.get(`/v1/storefront/stores/by-preview-token/${token}`).expect(401);
       for (const text of ["test-store-1", "a".repeat(42), `${token}x`, "a".repeat(43)]) {
-        expect((await t.http().get(`/v1/storefront/stores/by-preview-token/${text}`).set("x-orvia-internal-key", KEY).expect(404)).body.errorCode).toBe("store_not_found");
+        expect((await t.http().get(`/v1/storefront/stores/by-preview-token/${text}`).set("x-orvistra-internal-key", KEY).expect(404)).body.errorCode).toBe("store_not_found");
       }
       // One visitor guessing tokens runs into the limit; another is not held back.
       let limited = 0;
       for (let i = 0; i < 400 && limited === 0; i++) {
-        const res = await behind(url).set("x-orvia-shopper-ip", "203.0.113.7");
+        const res = await behind(url).set("x-orvistra-shopper-ip", "203.0.113.7");
         if (res.status === 429) limited = i;
       }
       expect(limited).toBeGreaterThan(0);
-      await behind(url).set("x-orvia-shopper-ip", "203.0.113.8").expect(200);
+      await behind(url).set("x-orvistra-shopper-ip", "203.0.113.8").expect(200);
     });
   });
 

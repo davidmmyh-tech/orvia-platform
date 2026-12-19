@@ -41,7 +41,7 @@ const badRange = ApiBadRequestResponse({ type: ErrorResponse, description: "`ana
  * from what the worker kept, except a post's comments, which are read from the channel.
  */
 @ApiTags("analytics")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/analytics")
 export class AnalyticsController {

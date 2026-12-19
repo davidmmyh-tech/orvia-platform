@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { missingPolicies, readSiteContent } from "@orvia/templates";
+import { missingPolicies, readSiteContent } from "@orvistra/templates";
 import { isUUID } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";

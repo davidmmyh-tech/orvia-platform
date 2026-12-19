@@ -8,7 +8,7 @@ import { PendingSignupDto, PendingSignupQueryDto } from "../../domain/pending-si
 import { PendingSignups } from "../../domain/pending-signups";
 
 @ApiTags("users", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @Controller("pending-signups")
 export class ListPendingSignupsController {
   constructor(private readonly signups: PendingSignups) {}

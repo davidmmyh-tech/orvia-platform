@@ -68,7 +68,7 @@ Inside a module, imports are relative. Anything outside the module is imported f
 - Each process opens one pool with a set size (`DATABASE_POOL_MAX`). The sum over every API copy and worker must stay under Postgres's `max_connections`, with room left for migrations, backups and a person with `psql`. Raise the number of copies and this is the first number to check.
 - Every statement has a time limit (`DATABASE_STATEMENT_TIMEOUT_MS`), so one bad query fails instead of holding a connection. The worker's limit is longer than the API's: retention and exports run there.
 - A request that cannot get a connection in 10 seconds fails with 503 instead of waiting. A statement that hits its time limit is a 500: it is a slow query to fix, not an outage.
-- Each process names itself to Postgres (`orvia-api`, `orvia-worker`), so `pg_stat_activity` shows who holds what.
+- Each process names itself to Postgres (`orvistra-api`, `orvistra-worker`), so `pg_stat_activity` shows who holds what.
 
 ## Redis
 

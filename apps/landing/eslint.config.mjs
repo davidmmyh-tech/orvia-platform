@@ -1,7 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import { nativeInputRules } from "@orvia/config/eslint/native-inputs";
+import { nativeInputRules } from "@orvistra/config/eslint/native-inputs";
 
 export default defineConfig([
   ...nextVitals,

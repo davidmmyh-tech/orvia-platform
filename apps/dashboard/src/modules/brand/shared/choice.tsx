@@ -1,5 +1,5 @@
-import { Field, fieldAria, type FormMessage } from "@orvia/ui/app/form-field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
+import { Field, fieldAria, type FormMessage } from "@orvistra/ui/app/form-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import type { CSSProperties } from "react";
 import { useT } from "@/lib/i18n";
 

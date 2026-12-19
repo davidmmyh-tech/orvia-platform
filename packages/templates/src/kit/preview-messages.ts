@@ -9,8 +9,8 @@ import { PAGE_KEYS, type PageKey } from "./pages.ts";
  * origin and the message's shape before it believes anything; settings are read again through
  * the template's schema by whoever receives them.
  */
-export const EDITOR_SOURCE = "orvia-editor";
-export const PREVIEW_SOURCE = "orvia-preview";
+export const EDITOR_SOURCE = "orvistra-editor";
+export const PREVIEW_SOURCE = "orvistra-preview";
 
 /** Editor to preview: the settings as they are now in the editor, saved or not, and the pictures they may show. */
 export interface SettingsMessage {

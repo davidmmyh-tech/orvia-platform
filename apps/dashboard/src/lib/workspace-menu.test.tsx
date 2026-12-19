@@ -1,4 +1,4 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
+import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { meAccount, meLines, meUsage } from "@/test/me-fixtures";

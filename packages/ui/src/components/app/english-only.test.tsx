@@ -1,5 +1,5 @@
-import { LOCALE_STORAGE_KEY } from "@orvia/i18n";
-import { EnglishOnlyProvider } from "@orvia/i18n/react";
+import { LOCALE_STORAGE_KEY } from "@orvistra/i18n";
+import { EnglishOnlyProvider } from "@orvistra/i18n/react";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useFormMessage } from "./form-field";

@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { formatNumber, localizeHref, regionForCountry, t, type Locale } from "@orvia/content";
+import { formatNumber, localizeHref, regionForCountry, t, type Locale } from "@orvistra/content";
 import { getPackages } from "@/lib/content";
 import { PricingCards, type PricingCard, type TrialCard } from "./pricing-cards";
 

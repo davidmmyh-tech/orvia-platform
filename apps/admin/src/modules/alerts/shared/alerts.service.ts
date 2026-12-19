@@ -1,5 +1,5 @@
 /** API calls of the alerts module (staff-alerts.md). Hooks and queries call these, never `api` directly. */
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { api, unwrap } from "@/lib/api";
 
 export type StaffAlert = components["schemas"]["StaffAlertDto"];

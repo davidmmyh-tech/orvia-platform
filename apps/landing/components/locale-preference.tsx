@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LOCALE_COOKIE, pathFor, type Locale } from "@orvia/content";
+import { LOCALE_COOKIE, pathFor, type Locale } from "@orvistra/content";
 
 /** English page slugs that have an Arabic twin under /ar. */
 const SLUGS = ["", "privacy", "terms", "contact"];

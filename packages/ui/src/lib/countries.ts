@@ -1,4 +1,4 @@
-import type { Locale } from "@orvia/i18n";
+import type { Locale } from "@orvistra/i18n";
 
 /** ISO 3166-1 alpha-2 codes (the API checks the same standard). Names come from Intl, in the page's language. */
 export const COUNTRY_CODES = (

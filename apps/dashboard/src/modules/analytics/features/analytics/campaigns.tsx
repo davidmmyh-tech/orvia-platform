@@ -1,4 +1,4 @@
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvia/ui/ui/table";
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableLoadingRows, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import { Link } from "@tanstack/react-router";
 import { Megaphone } from "lucide-react";
 import { useT } from "@/lib/i18n";

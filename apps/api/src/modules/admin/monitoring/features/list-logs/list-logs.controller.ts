@@ -16,7 +16,7 @@ import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { ListLogsQueryDto, LogPageDto } from "../../domain/monitoring.dto";
 
 @ApiTags("monitoring", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("monitoring/logs")
 export class ListLogsController {

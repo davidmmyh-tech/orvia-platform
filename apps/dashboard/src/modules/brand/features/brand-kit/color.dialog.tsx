@@ -1,8 +1,8 @@
-import { ColorPicker } from "@orvia/ui/app/color-picker";
-import { FormError, TextField } from "@orvia/ui/app/form-field";
-import { readableOn } from "@orvia/ui/lib/color";
-import { Button } from "@orvia/ui/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvia/ui/ui/dialog";
+import { ColorPicker } from "@orvistra/ui/app/color-picker";
+import { FormError, TextField } from "@orvistra/ui/app/form-field";
+import { readableOn } from "@orvistra/ui/lib/color";
+import { Button } from "@orvistra/ui/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
 import { Pipette } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";

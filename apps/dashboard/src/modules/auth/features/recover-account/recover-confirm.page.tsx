@@ -1,8 +1,8 @@
-import { ApiError } from "@orvia/api-client";
-import { errorKeyOf } from "@orvia/api-client/form";
-import { Loader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
+import { ApiError } from "@orvistra/api-client";
+import { errorKeyOf } from "@orvistra/api-client/form";
+import { Loader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import { Link } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
 import { AuthPage } from "../../shared/auth-page";

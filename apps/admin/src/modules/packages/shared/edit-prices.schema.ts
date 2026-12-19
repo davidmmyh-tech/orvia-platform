@@ -1,4 +1,4 @@
-import { type BillingPeriod, billingPeriods, MAX_PRICE_MINOR, type PriceRegion, priceRegions } from "@orvia/content/billing";
+import { type BillingPeriod, billingPeriods, MAX_PRICE_MINOR, type PriceRegion, priceRegions } from "@orvistra/content/billing";
 import { z } from "zod";
 import { amountText, parseAmount } from "./money";
 import type { PackagePrice, PriceInput } from "./packages.service";

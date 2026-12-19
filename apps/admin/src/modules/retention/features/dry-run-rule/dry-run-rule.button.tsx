@@ -1,5 +1,5 @@
 import { errorText } from "@/lib/error-text";
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import { runResult } from "../../shared/retention-format";
 import type { RetentionRule } from "../../shared/retention-queries";
 import { useDryRunRule } from "./use-dry-run-rule";

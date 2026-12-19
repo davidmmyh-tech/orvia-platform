@@ -10,7 +10,7 @@ import { StaffOnly } from "@/modules/admin/auth/auth.module";
 import { Retention, RetentionOverviewDto, toRule } from "@/modules/core/retention/retention.module";
 
 @ApiTags("retention", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @Controller("retention")
 export class GetRetentionController {

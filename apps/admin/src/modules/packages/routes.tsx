@@ -3,7 +3,7 @@
  * prices (packages-and-prices.md). Admins only.
  */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import { ArrowLeft, Gift, PackagePlus, Type } from "lucide-react";
 import { signedInRoute } from "@/root-route";
 import { AddOnPricesPage } from "./features/add-on-prices/add-on-prices.page";

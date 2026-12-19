@@ -19,7 +19,7 @@ import {
  * requests beside the linked account's basic details; only admins link, approve and reject.
  */
 @ApiTags("users", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("recovery-requests")
 export class RecoveryRequestsController {

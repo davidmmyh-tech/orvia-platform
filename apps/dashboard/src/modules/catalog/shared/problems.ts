@@ -1,5 +1,5 @@
-import { ApiError } from "@orvia/api-client";
-import { errorKeyOf } from "@orvia/api-client/form";
+import { ApiError } from "@orvistra/api-client";
+import { errorKeyOf } from "@orvistra/api-client/form";
 import type { MessageKey } from "@/lib/i18n";
 
 /**

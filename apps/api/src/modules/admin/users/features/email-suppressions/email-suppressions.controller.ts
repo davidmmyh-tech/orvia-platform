@@ -12,7 +12,7 @@ import { UsersEvent } from "../../domain/users.events";
 
 /** Staff admins look up and lift email suppressions, by exact address only (admin-views-bounces-and-recovery.md). */
 @ApiTags("users", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @StaffOnly("admin")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("email-suppressions")

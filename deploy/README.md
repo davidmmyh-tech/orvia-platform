@@ -4,16 +4,16 @@ The Hostinger VPS behind Cloudflare (SETUP.md step 0.10). Do the setup once, in 
 
 ## One-time setup
 
-1. **The tunnel.** The server has no open web port: one Cloudflare Tunnel connects out from it, and is the only way in (decided 2026-12-19; it replaced Caddy and the origin certificate). On any machine with `cloudflared`: `cloudflared tunnel login`, then `cloudflared tunnel create orvia`. It prints the tunnel's UUID (`TUNNEL_ID` below) and writes `<UUID>.json`: save that file on the server as `/etc/orvia/tunnel/credentials.json`, owned by user 65532 (the tunnel container's user), mode 600. Whoever holds it can run the tunnel: keep a copy with the other secrets (step 7).
-2. **Cloudflare DNS.** Proxied (orange cloud) `CNAME` records for `<domain>` (the landing), `staging`, `api` and `staging-api`, each pointing at `<TUNNEL_ID>.cfargotunnel.com` (`cloudflared tunnel route dns orvia <hostname>` writes one). Which hostname reaches which container, and the paths refused from outside, are in `tunnel/render.sh`: change it there, check it with `pnpm deploy:check`, and it is live after the next `up` of `compose.prod.yml`.
+1. **The tunnel.** The server has no open web port: one Cloudflare Tunnel connects out from it, and is the only way in (decided 2026-12-19; it replaced Caddy and the origin certificate). On any machine with `cloudflared`: `cloudflared tunnel login`, then `cloudflared tunnel create orvistra`. It prints the tunnel's UUID (`TUNNEL_ID` below) and writes `<UUID>.json`: save that file on the server as `/etc/orvistra/tunnel/credentials.json`, owned by user 65532 (the tunnel container's user), mode 600. Whoever holds it can run the tunnel: keep a copy with the other secrets (step 7).
+2. **Cloudflare DNS.** Proxied (orange cloud) `CNAME` records for `<domain>` (the landing), `staging`, `api` and `staging-api`, each pointing at `<TUNNEL_ID>.cfargotunnel.com` (`cloudflared tunnel route dns orvistra <hostname>` writes one). Which hostname reaches which container, and the paths refused from outside, are in `tunnel/render.sh`: change it there, check it with `pnpm deploy:check`, and it is live after the next `up` of `compose.prod.yml`.
 3. **SSH.** Add your key, then in `/etc/ssh/sshd_config` set `PasswordAuthentication no` and `PermitRootLogin no`. Create a sudo user for deploys.
 4. **Updates and fail2ban.** `apt install unattended-upgrades fail2ban`, then enable both.
 5. **Firewall.** Allow SSH from your IP only and deny every other inbound port, 80 and 443 included: nothing here listens for the web, and no compose service publishes a port. Outbound stays open (the tunnel connects out).
-6. **Docker.** Install Docker Engine with the Compose plugin. Then `docker network create orvia-edge`.
-7. **Secrets.** Create `/etc/orvia/production/` and `/etc/orvia/staging/` (mode 700, owner root). Fill `api.env`, `landing.env`, `sites.env` and `postgres.env` in each, and `backup.env` in production, from `deploy/env/*.example`. Keep an encrypted copy (SOPS with age) somewhere off the server.
+6. **Docker.** Install Docker Engine with the Compose plugin. Then `docker network create orvistra-edge`.
+7. **Secrets.** Create `/etc/orvistra/production/` and `/etc/orvistra/staging/` (mode 700, owner root). Fill `api.env`, `landing.env`, `sites.env` and `postgres.env` in each, and `backup.env` in production, from `deploy/env/*.example`. Keep an encrypted copy (SOPS with age) somewhere off the server.
 8. **Backups.** Create the R2 bucket and a token scoped to it. Create an age key pair: the public key goes in `backup.env`, the private key goes in your password manager, never on the server.
 9. **Cloudflare features.** WAF managed rules on, rate limiting rules for login and sign-up paths, Turnstile on public forms, Cloudflare Access on `admin.<domain>`.
-10. **Static apps.** In Cloudflare Pages, create one project each for dashboard and admin (and their staging previews). Build command: `pnpm --filter @orvia/<app> build`; output `apps/<app>/dist`. Set the build variables (read at build time, from `apps/<app>/.env.example`): `VITE_API_URL` for both, and `VITE_WEBSITE_URL` (the landing's address) for the dashboard, or its auth pages' logo leads to `localhost`. The landing is not on Pages: it runs as a container here (docs/features/landing-cms.md).
+10. **Static apps.** In Cloudflare Pages, create one project each for dashboard and admin (and their staging previews). Build command: `pnpm --filter @orvistra/<app> build`; output `apps/<app>/dist`. Set the build variables (read at build time, from `apps/<app>/.env.example`): `VITE_API_URL` for both, and `VITE_WEBSITE_URL` (the landing's address) for the dashboard, or its auth pages' logo leads to `localhost`. The landing is not on Pages: it runs as a container here (docs/features/landing-cms.md).
 11. **First admin** (after the first API deploy). Set `SETUP_TOKEN` in that environment's `api.env` and restart `api`. Open `admin.<domain>/setup`, enter the token, and create your admin account. Then empty `SETUP_TOKEN` and restart. Without a token, run `node dist/scripts/staff-create.js --username <name> --name "<display name>"` in the `api` container instead (docs/features/first-time-setup.md).
 12. **Landing CMS** (after the first API deploy). Run `node dist/scripts/content-seed.js` once in the `api` container: it stores the repo's landing copy as version 1 of each entry (running it again changes nothing). Until then the landing shows an error page, since it has no published content to read. Set the same `LANDING_REVALIDATE_SECRET` in `api.env` and `landing.env` (docs/features/landing-cms.md).
 
@@ -25,7 +25,7 @@ For each stores domain (the test domain now):
 
 1. Add the domain to Cloudflare as its own site. Its free certificate covers `*.<stores domain>`, one label deep, which is all a store and the preview host need.
 2. DNS: one proxied `CNAME` named `*` pointing at `<TUNNEL_ID>.cfargotunnel.com`. No record for the bare domain: it leads nowhere. (Cloudflare's tunnel pages do not show a wildcard record; check this first, with one store, before anything else.)
-3. On the server, where `compose.prod.yml` is run, set `STAGING_STORES_DOMAIN` (or `STORES_DOMAIN` for production) beside `ORVIA_DOMAIN` and `TUNNEL_ID`, and run its `up` again: the tunnel then routes `*.<stores domain>` to that environment's `sites`.
+3. On the server, where `compose.prod.yml` is run, set `STAGING_STORES_DOMAIN` (or `STORES_DOMAIN` for production) beside `ORVISTRA_DOMAIN` and `TUNNEL_ID`, and run its `up` again: the tunnel then routes `*.<stores domain>` to that environment's `sites`.
 4. In that environment's `sites.env`: `STORES_DOMAIN`. In its `api.env`: `STORES_DOMAIN`, `STORES_PREVIEW_URL=https://preview.<stores domain>`, `SITES_REVALIDATE_URL=http://sites:3000/api/revalidate`, and the same `STOREFRONT_INTERNAL_KEY` in both.
 5. In the stores domain's Cloudflare site, Rules → Transform Rules → Modify Response Header: remove `x-middleware-rewrite` from every response. It shows only the path a page has inside the app; removing it is tidiness, not protection.
 6. Stores are public only once staff turn the `storefront` flag on in the admin (docs/features/sites/publishing.md).
@@ -36,31 +36,31 @@ A preview link holds its token in its address. The tunnel logs request addresses
 
 GitHub Actions does it (decided 2026-12-19; `.github/workflows/`). On every pull request and every push to `main`, `ci.yml` runs the checks: lint, types, unit, integration and e2e tests, the committed API spec against the code, and the tunnel's routes. On `main` it also pushes the three images to the registry under the commit SHA, and when every check passed it deploys that commit to production (`deploy.yml`). Only what changed is built and restarted: an image is built when the paths its Dockerfile copies changed, and otherwise the image the app already had gets the new commit's tag; the server names each service by its image's content, so a service whose image and settings are as they were keeps running through the deploy. A new base image alone rebuilds nothing: change the Dockerfile to take one. A landing copy change needs no deploy: publishing it in the CMS is enough. Dashboard and admin are built by Cloudflare Pages (step 10), not here.
 
-A deploy is one command on the server, `orvia-deploy <sha>` (`deploy/deploy.sh`): it takes that commit's `deploy/` folder, pulls the three images and runs `docker compose -f compose.prod.yml up`. `up` runs `migrate` (`prisma migrate deploy`) first; `api` and `worker` start only if it succeeds, and the deploy fails unless every service comes up healthy. Nothing rolls back by itself.
+A deploy is one command on the server, `orvistra-deploy <sha>` (`deploy/deploy.sh`): it takes that commit's `deploy/` folder, pulls the three images and runs `docker compose -f compose.prod.yml up`. `up` runs `migrate` (`prisma migrate deploy`) first; `api` and `worker` start only if it succeeds, and the deploy fails unless every service comes up healthy. Nothing rolls back by itself.
 
 **Rollback:** in GitHub, Actions → Deploy → Run workflow, with the SHA of an older commit CI built on `main`. Migrations must stay backward compatible for one release, so the previous image still works.
 
 **Before launch:** production follows every push to `main` only while there are no real users. To deploy by hand only, remove the `deploy` job from `ci.yml`; the Deploy workflow stays as the button.
 
-**Staging** is not deployed by CI yet (production only, owner 2026-12-19). By hand, from `/opt/orvia/release` on the server, with the variables of `/etc/orvia/deploy.env` and the three `*_IMAGE` names exported: `docker compose -f compose.staging.yml up -d --wait`. The tunnel lives in `compose.prod.yml` and serves staging too.
+**Staging** is not deployed by CI yet (production only, owner 2026-12-19). By hand, from `/opt/orvistra/release` on the server, with the variables of `/etc/orvistra/deploy.env` and the three `*_IMAGE` names exported: `docker compose -f compose.staging.yml up -d --wait`. The tunnel lives in `compose.prod.yml` and serves staging too.
 
 ### Deploys from GitHub: one-time setup
 
-GitHub reaches the server by SSH through the tunnel (`ssh.<domain>`, in `tunnel/render.sh`), never through an open port. Three locks: Cloudflare Access lets only one service token reach the hostname, the SSH key behind it may run `orvia-deploy` and nothing else, and that script takes a commit SHA and nothing else. The server keeps no GitHub credential: each deploy brings a token that reads the images and ends with the job.
+GitHub reaches the server by SSH through the tunnel (`ssh.<domain>`, in `tunnel/render.sh`), never through an open port. Three locks: Cloudflare Access lets only one service token reach the hostname, the SSH key behind it may run `orvistra-deploy` and nothing else, and that script takes a commit SHA and nothing else. The server keeps no GitHub credential: each deploy brings a token that reads the images and ends with the job.
 
 On the server:
 
-1. **The script and its settings.** Copy `deploy/deploy.sh` to the server and install it: `install -o root -g root -m 755 deploy.sh /usr/local/sbin/orvia-deploy`. Fill `/etc/orvia/deploy.env` from `deploy/env/deploy.env.example`. The installed script is not replaced by a deploy: after changing `deploy.sh`, install it again.
-2. **The deploy user.** `adduser --disabled-password --gecos "" deploy`. It is in no group and may run one command as root, in `/etc/sudoers.d/orvia-deploy` (edit with `visudo -f`):
+1. **The script and its settings.** Copy `deploy/deploy.sh` to the server and install it: `install -o root -g root -m 755 deploy.sh /usr/local/sbin/orvistra-deploy`. Fill `/etc/orvistra/deploy.env` from `deploy/env/deploy.env.example`. The installed script is not replaced by a deploy: after changing `deploy.sh`, install it again.
+2. **The deploy user.** `adduser --disabled-password --gecos "" deploy`. It is in no group and may run one command as root, in `/etc/sudoers.d/orvistra-deploy` (edit with `visudo -f`):
 
    ```
-   deploy ALL=(root) NOPASSWD: /usr/local/sbin/orvia-deploy
+   deploy ALL=(root) NOPASSWD: /usr/local/sbin/orvistra-deploy
    ```
 
-3. **Its key.** On your own machine: `ssh-keygen -t ed25519 -N "" -C github-deploy -f orvia-deploy-key`. Put the public half in `/home/deploy/.ssh/authorized_keys` (folder 700, file 600, owner `deploy`) as one line, with the command it is limited to in front:
+3. **Its key.** On your own machine: `ssh-keygen -t ed25519 -N "" -C github-deploy -f orvistra-deploy-key`. Put the public half in `/home/deploy/.ssh/authorized_keys` (folder 700, file 600, owner `deploy`) as one line, with the command it is limited to in front:
 
    ```
-   restrict,command="sudo /usr/local/sbin/orvia-deploy \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA... github-deploy
+   restrict,command="sudo /usr/local/sbin/orvistra-deploy \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA... github-deploy
    ```
 
 4. **Firewall.** The tunnel's container reaches the server's SSH from Docker's own networks. Allow those and nothing wider: `ufw allow from 172.16.0.0/12 to any port 22 proto tcp`. Add the same range to fail2ban's `ignoreip`, or one bad attempt through the tunnel bans every deploy.
@@ -69,7 +69,7 @@ In Cloudflare (Zero Trust), **before** the DNS record exists:
 
 5. **The service token.** Access → Service credentials → Service Tokens → create one. Keep its Client ID and Client Secret: the secret is shown once.
 6. **The application.** Access → Applications → Add → Self-hosted, for `ssh.<domain>`, with one policy: action **Service Auth**, include that service token. No other policy, so no person and no other token gets through.
-7. **DNS.** `cloudflared tunnel route dns orvia ssh.<domain>`.
+7. **DNS.** `cloudflared tunnel route dns orvistra ssh.<domain>`.
 
 In GitHub (the repository's Settings → Secrets and variables → Actions → secrets):
 
@@ -84,12 +84,12 @@ In GitHub (the repository's Settings → Secrets and variables → Actions → s
 **The first deploy is by hand**, since the SSH route exists only once the tunnel runs. Push to `main` and let CI build the images (its deploy job fails this once). On the server, with a GitHub personal token that can read packages (delete it afterwards) and the repository's `deploy/` folder copied beside you:
 
 ```bash
-{ echo <token>; tar -czf - deploy; } | sudo orvia-deploy <the commit's full sha>
+{ echo <token>; tar -czf - deploy; } | sudo orvistra-deploy <the commit's full sha>
 ```
 
 Then start the Deploy workflow for the same commit: it should answer that production runs it.
 
-**When a deploy fails:** the job's log shows what `up` printed and each service's state; the same is in `/var/log/orvia-deploy.log` on the server. A service's own log never leaves the server: `docker compose -f compose.prod.yml logs <service>` in `/opt/orvia/release`. A deploy may replace the tunnel it came through (a new tunnel version, a changed route); it then finishes on its own and the job connects again to read how it ended.
+**When a deploy fails:** the job's log shows what `up` printed and each service's state; the same is in `/var/log/orvistra-deploy.log` on the server. A service's own log never leaves the server: `docker compose -f compose.prod.yml logs <service>` in `/opt/orvistra/release`. A deploy may replace the tunnel it came through (a new tunnel version, a changed route); it then finishes on its own and the job connects again to read how it ended.
 
 ## Monthly restore drill
 
@@ -97,12 +97,12 @@ Restore the latest production backup into staging, then check staging works:
 
 ```bash
 # The backup image (built by compose.prod.yml) joins staging's private network to reach its database.
-docker run --rm --network orvia-staging_internal \
-  --env-file /etc/orvia/production/backup.env \
-  --env-file /etc/orvia/staging/postgres.env \
+docker run --rm --network orvistra-staging_internal \
+  --env-file /etc/orvistra/production/backup.env \
+  --env-file /etc/orvistra/staging/postgres.env \
   -e PGHOST=postgres -e PGUSER=orvia -e PGDATABASE=orvia -e PGPASSWORD="$STAGING_DB_PASSWORD" \
   -v /path/to/age-key.txt:/key.txt:ro \
-  orvia-production-backup restore.sh production/<file> /key.txt
+  orvistra-production-backup restore.sh production/<file> /key.txt
 ```
 
 Bring the age private key to the server only for the drill, and delete it afterwards.

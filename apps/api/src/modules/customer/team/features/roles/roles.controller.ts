@@ -17,7 +17,7 @@ const notFound = "`not_found`: no such role, a campaign that is not this workspa
  */
 @ApiTags("team")
 @ApiExtraModels(ChatTextEventDto, RoleChatExchangeDto, RoleChatFailedEventDto)
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
 @ApiNotFoundResponse({ type: ErrorResponse, description: notFound })

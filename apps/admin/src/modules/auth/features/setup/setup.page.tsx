@@ -1,8 +1,8 @@
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { AuthLayout } from "@orvia/ui/app/auth-layout";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { AuthLayout } from "@orvistra/ui/app/auth-layout";
 import { MIN_PASSWORD_LENGTH } from "@/lib/form/fields";
-import { FormError, PasswordField, TextField } from "@orvia/ui/app/form-field";
+import { FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
 import type { SetupStatus } from "../../shared/setup-query";
 import { useSetup } from "./use-setup";
 

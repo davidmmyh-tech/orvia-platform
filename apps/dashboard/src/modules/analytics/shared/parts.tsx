@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { cn } from "@orvia/ui/lib/utils";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { cn } from "@orvistra/ui/lib/utils";
 import { ImageOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ApiError } from "@/lib/api";

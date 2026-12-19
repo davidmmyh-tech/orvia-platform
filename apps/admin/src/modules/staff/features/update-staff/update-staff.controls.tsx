@@ -1,5 +1,5 @@
 import { errorText } from "@/lib/error-text";
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import type { StaffAccount } from "../../shared/staff-query";
 import { useUpdateStaff } from "./use-update-staff";
 

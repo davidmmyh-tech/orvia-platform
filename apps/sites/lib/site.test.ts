@@ -1,4 +1,4 @@
-import { defaultSettings, essential, type StoreFacts } from "@orvia/templates";
+import { defaultSettings, essential, type StoreFacts } from "@orvistra/templates";
 import { describe, expect, it } from "vitest";
 import { inLanguage, pageAt, pageMeta, pageTitle, reportAddress, type SiteData, siteOf, storeMetadata, viewProps } from "./site";
 

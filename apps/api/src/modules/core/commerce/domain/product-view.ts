@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ProductDto, ProductSummaryDto, ProductVariantDto } from "./catalog.dto";
 import { keepsPerUnit, textOf } from "./catalog-rules";
 import type { CatalogStore } from "./catalogs";
-import { richTextOf } from "@orvia/templates";
+import { richTextOf } from "@orvistra/templates";
 import { missingOf, stateOf } from "./product-rules";
 import { type SpecNow, specValuesOf } from "./spec-rules";
 

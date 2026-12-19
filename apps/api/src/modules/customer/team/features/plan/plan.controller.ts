@@ -16,7 +16,7 @@ const notFound = "`not_found`: no such campaign in this workspace, no draft plan
  * approved by a person before anything runs. Everyone who can open the workspace.
  */
 @ApiTags("plan")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: refusals })
 @Controller("workspaces/:workspaceId/campaigns/:campaignId/plan")

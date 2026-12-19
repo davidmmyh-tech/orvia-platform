@@ -1,7 +1,7 @@
-import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@orvia/ui/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
+import { Field, fieldAria, FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import type { ReactNode } from "react";
 import { Controller } from "react-hook-form";
 import { useT } from "@/lib/i18n";

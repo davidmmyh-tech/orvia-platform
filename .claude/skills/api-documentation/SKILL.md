@@ -5,7 +5,7 @@ description: API documentation rules for apps/api (NestJS). Use when adding or c
 
 # API documentation (apps/api)
 
-API docs use Swagger, generated from the code. Swagger UI is served in staging and locally, never in production: `/docs/admin` for staff routes (`/v1/admin/*`), `/docs` for the rest. `openapi.json` stays one full spec. Controllers and DTOs, documented with `@nestjs/swagger`, produce `apps/api/openapi.json`. `@orvia/api-client` is generated from that spec. One-time setup is in `SETUP.md` (step 6c).
+API docs use Swagger, generated from the code. Swagger UI is served in staging and locally, never in production: `/docs/admin` for staff routes (`/v1/admin/*`), `/docs` for the rest. `openapi.json` stays one full spec. Controllers and DTOs, documented with `@nestjs/swagger`, produce `apps/api/openapi.json`. `@orvistra/api-client` is generated from that spec. One-time setup is in `SETUP.md` (step 6c).
 
 ## Rules
 
@@ -20,7 +20,7 @@ API docs use Swagger, generated from the code. Swagger UI is served in staging a
 4. **Every DTO field has** a description, an example and its constraints (required, format, min and max, enum). Use the DTO class for the body, not an inline type.
 5. **Two response shapes, nothing else.** A success with a body is `{ data }`: return the bare value from the handler (a global interceptor wraps it) and document it with `@ApiDataResponse(Dto)` or `@ApiDataListResponse(Dto)`, never `@ApiOkResponse` or `@ApiCreatedResponse`. A success without a body is a 204. Every error is the shared `ErrorResponse` schema: `statusCode`, `errorCode`, `message`, `requestId`, optional `details`. Document each endpoint's error codes; the `errorCode` values are the same codes used in logs. The response contract test (`response-contract.spec.ts`) fails on any endpoint that breaks this.
 6. **The backend always returns a key and an English message, never display text.** Everything in the API is English: it has no catalogs, reads no `Accept-Language` and never translates.
-   - *The key* is what the apps act on and turn into text: an `errorCode` from `ErrorCode` on every error, a status or kind as an enum, a count as a number. Each is documented as an enum in Swagger. A new case gets a new key, never a reused key with a different `message`; its text is added to `@orvia/i18n` (`catalogs/errors.ts`, English and Arabic) in the same change.
+   - *The key* is what the apps act on and turn into text: an `errorCode` from `ErrorCode` on every error, a status or kind as an enum, a count as a number. Each is documented as an enum in Swagger. A new case gets a new key, never a reused key with a different `message`; its text is added to `@orvistra/i18n` (`catalogs/errors.ts`, English and Arabic) in the same change.
    - *The message* is one short, constant English sentence for developers and logs (`new AppException(ErrorCode.x, status, "Draft is already published")`). It carries no customer content or personal data, is not built from values (those go in `details`), and the apps never show it.
    - A sentence for a person (a notice, a reason, an email subject chosen by the API) is returned as a key with its parameters, and the app or the email template writes it.
    - The dashboard and admin own all display text: the dashboard in English and Arabic, the admin in English only.

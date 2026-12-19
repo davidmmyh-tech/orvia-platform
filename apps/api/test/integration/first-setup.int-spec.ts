@@ -37,7 +37,7 @@ describe("First-time setup (integration)", () => {
     const res = await browser.post("/v1/admin/auth/setup", owner).expect(201);
     expect(res.body.data).toMatchObject({ username: "test-owner", displayName: "Test Owner", role: "admin" });
     expect(res.body.data).not.toHaveProperty("passwordHash");
-    expect([res.headers["set-cookie"]].flat().find((c) => c?.startsWith("orvia_staff_session="))).toMatch(/HttpOnly/i);
+    expect([res.headers["set-cookie"]].flat().find((c) => c?.startsWith("orvistra_staff_session="))).toMatch(/HttpOnly/i);
 
     browser.keepSession(res);
     const me = await browser.get("/v1/admin/auth/staff/me").expect(200);

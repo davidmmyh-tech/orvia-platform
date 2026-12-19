@@ -1,7 +1,7 @@
 import { errorText } from "@/lib/error-text";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Badge } from "@orvia/ui/ui/badge";
-import { Card, CardContent } from "@orvia/ui/ui/card";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Badge } from "@orvistra/ui/ui/badge";
+import { Card, CardContent } from "@orvistra/ui/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { refundRequestQuery } from "../../shared/billing-queries";

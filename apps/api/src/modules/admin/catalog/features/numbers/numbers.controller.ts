@@ -7,7 +7,7 @@ import { CatalogNumbersDto, Catalogs, DraftNumbersDto, ProductDrafts } from "@/m
 
 /** The catalog across every store, for staff (docs/features/commerce/catalog.md). Counts only: no product is read here. Staff admins. */
 @ApiTags("catalog", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden`: not a staff admin." })
 @StaffOnly("admin")

@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { contentKeys, localContent } from "@orvia/content";
+import { contentKeys, localContent } from "@orvistra/content";
 import { PinoLogger } from "nestjs-pino";
 import type { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
@@ -9,7 +9,7 @@ import { assertPublishable } from "./content-validation";
 import { ContentEvent } from "./content.events";
 
 /**
- * Stores the repo's content (@orvia/content local files) as version 1 of every entry
+ * Stores the repo's content (@orvistra/content local files) as version 1 of every entry
  * that does not exist yet. Safe to run again: existing entries are never touched.
  * No landing refresh: the landing already shows the same content.
  */

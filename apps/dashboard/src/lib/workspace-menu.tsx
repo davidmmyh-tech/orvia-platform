@@ -6,7 +6,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@orvia/ui/ui/dropdown-menu";
+} from "@orvistra/ui/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, Lock, Plus, ShoppingCart } from "lucide-react";
 import { useOnSale } from "./add-ons-query";

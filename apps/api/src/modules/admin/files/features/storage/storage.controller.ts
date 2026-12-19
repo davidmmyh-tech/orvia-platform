@@ -34,7 +34,7 @@ export class DeletionsRetriedDto {
 
 /** File storage for staff: numbers, the last check, and the two things staff can start. Counts and ids only: never a file's name or bytes. */
 @ApiTags("storage", "admin")
-@ApiCookieAuth("orvia_staff_session")
+@ApiCookieAuth("orvistra_staff_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @ApiForbiddenResponse({ type: ErrorResponse, description: "`forbidden` (editors) or `csrf_invalid`" })
 @StaffOnly("admin")

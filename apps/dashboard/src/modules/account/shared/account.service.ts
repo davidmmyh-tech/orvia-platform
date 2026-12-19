@@ -1,4 +1,4 @@
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { api, API_URL, unwrap } from "@/lib/api";
 
 /** API calls of the account module. Hooks and queries call these, never `api` directly. */

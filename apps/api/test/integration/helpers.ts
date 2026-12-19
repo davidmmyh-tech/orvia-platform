@@ -97,7 +97,7 @@ const cookieValue = (setCookie: string[] | string | undefined, name: string): st
 /** A browser-like session: CSRF cookie and header on writes, session cookie after sign-in. */
 export async function newBrowser(testApp: TestApp) {
   const csrfResponse = await testApp.http().get("/v1/csrf").expect(204);
-  const csrfCookie = cookieValue(csrfResponse.headers["set-cookie"], "orvia_csrf")!;
+  const csrfCookie = cookieValue(csrfResponse.headers["set-cookie"], "orvistra_csrf")!;
   const csrfToken = csrfCookie.split("=")[1]!;
   let sessionCookie: string | undefined;
   let customerCookie: string | undefined;
@@ -105,8 +105,8 @@ export async function newBrowser(testApp: TestApp) {
   const cookies = () => [csrfCookie, sessionCookie, customerCookie].filter(Boolean).join("; ");
   /** Keeps the customer cookie a response set, or forgets it when the response cleared it. */
   const keepCustomer = (res: { headers: Record<string, unknown> }) => {
-    const set = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvia_customer_session");
-    if (set !== undefined) customerCookie = set === "orvia_customer_session=" ? undefined : set;
+    const set = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvistra_customer_session");
+    if (set !== undefined) customerCookie = set === "orvistra_customer_session=" ? undefined : set;
   };
   return {
     get: (path: string) => testApp.http().get(path).set("Cookie", cookies()),
@@ -123,7 +123,7 @@ export async function newBrowser(testApp: TestApp) {
     },
     signIn: async (username: string, password = "test-password-123") => {
       const res = await testApp.http().post("/v1/admin/auth/staff/login").set("Cookie", cookies()).set("x-csrf-token", csrfToken).send({ username, password });
-      sessionCookie = cookieValue(res.headers["set-cookie"], "orvia_staff_session") ?? sessionCookie;
+      sessionCookie = cookieValue(res.headers["set-cookie"], "orvistra_staff_session") ?? sessionCookie;
       return res;
     },
     sessionCookie: () => sessionCookie,
@@ -137,7 +137,7 @@ export async function newBrowser(testApp: TestApp) {
     },
     /** Keeps the session cookie a response set (first-time setup signs in), like a browser. */
     keepSession: (res: { headers: Record<string, unknown> }) => {
-      sessionCookie = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvia_staff_session") ?? sessionCookie;
+      sessionCookie = cookieValue(res.headers["set-cookie"] as string[] | undefined, "orvistra_staff_session") ?? sessionCookie;
     },
   };
 }

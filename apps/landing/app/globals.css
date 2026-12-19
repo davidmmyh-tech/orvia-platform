@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@orvia/ui/globals.css";
+@import "@orvistra/ui/globals.css";
 
 /* Scan the shared UI package so its shadcn classes are generated here. */
 @source "../../../packages/ui/src";

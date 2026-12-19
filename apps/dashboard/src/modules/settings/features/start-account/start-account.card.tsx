@@ -1,7 +1,7 @@
-import { CountryPicker } from "@orvia/ui/app/country-picker";
-import { Field, fieldAria, FormError, TextField } from "@orvia/ui/app/form-field";
-import { Button } from "@orvia/ui/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@orvia/ui/ui/card";
+import { CountryPicker } from "@orvistra/ui/app/country-picker";
+import { Field, fieldAria, FormError, TextField } from "@orvistra/ui/app/form-field";
+import { Button } from "@orvistra/ui/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@orvia/ui/ui/dialog";
+} from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { FlagGate } from "@/lib/flag-gate";

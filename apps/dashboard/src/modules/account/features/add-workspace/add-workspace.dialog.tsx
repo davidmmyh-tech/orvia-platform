@@ -1,4 +1,4 @@
-import { Button } from "@orvia/ui/ui/button";
+import { Button } from "@orvistra/ui/ui/button";
 import { Plus } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { refreshAccount } from "../../shared/account-queries";

@@ -12,7 +12,7 @@ export interface RoomRole {
   name: string;
   /** What a screen reader hears on its name tag. */
   label: string;
-  /** The role's colour (@orvia/brand): the shirt and the screen. */
+  /** The role's colour (@orvistra/brand): the shirt and the screen. */
   color: string;
   /** Making a draft now: they stay at their desk, at work, until it is done. */
   working?: boolean;

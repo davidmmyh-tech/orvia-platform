@@ -1,4 +1,4 @@
-import { defineMessages } from "@orvia/i18n";
+import { defineMessages } from "@orvistra/i18n";
 
 /** Auth module strings (`auth.*`). Arabic copy needs native review before launch. */
 export const authMessages = defineMessages("auth", {

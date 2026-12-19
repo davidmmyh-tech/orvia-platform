@@ -16,7 +16,7 @@ const archived = "`product_archived`: restore it first.";
  * workspace manages them. The API says whether a product is ready and what is missing.
  */
 @ApiTags("catalog")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/catalog/products")
 export class ProductsController {

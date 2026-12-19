@@ -32,7 +32,7 @@ export class ChangePasswordDto {
 }
 
 @ApiTags("users")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @Controller("me")
 export class ProfileController {
   constructor(private readonly profile: ProfileService) {}

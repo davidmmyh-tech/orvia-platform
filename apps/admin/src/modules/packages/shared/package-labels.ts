@@ -2,7 +2,7 @@
  * Words and badge tones for packages: statuses, regions, periods, limits, and what publishing still
  * needs. English only: the admin has no catalogs.
  */
-import type { BillingPeriod, PriceRegion } from "@orvia/content/billing";
+import type { BillingPeriod, PriceRegion } from "@orvistra/content/billing";
 import type { PackageStatus } from "./packages.service";
 
 export const STATUS_LABELS: Record<PackageStatus, string> = { draft: "Draft", active: "Active", archived: "Archived" };

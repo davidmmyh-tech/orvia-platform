@@ -1,8 +1,8 @@
 # Staging on the same VPS, with its own database, Redis and secrets, and lower limits.
 # The production tunnel routes staging-api.<domain>, staging.<domain> and the staging stores here
 # (tunnel/render.sh). Run from deploy/:
-#   API_IMAGE=<registry>/orvia-api:<sha> LANDING_IMAGE=<registry>/orvia-landing:<sha> SITES_IMAGE=<registry>/orvia-sites:<sha> docker compose -f compose.staging.yml up -d --wait
-name: orvia-staging
+#   API_IMAGE=<registry>/orvistra-api:<sha> LANDING_IMAGE=<registry>/orvistra-landing:<sha> SITES_IMAGE=<registry>/orvistra-sites:<sha> docker compose -f compose.staging.yml up -d --wait
+name: orvistra-staging
 
 # Every container's log is capped: 5 files of 10 MB, the oldest dropped (plan 09, application logs).
 x-logging: &logging
@@ -12,7 +12,7 @@ x-logging: &logging
 x-app: &app
   logging: *logging
   image: ${API_IMAGE:?Set API_IMAGE to the image tag to deploy}
-  env_file: /etc/orvia/staging/api.env
+  env_file: /etc/orvistra/staging/api.env
   restart: unless-stopped
   networks: [internal]
   # Customers' files (STORAGE_LOCAL_DIR): one volume for the API and the worker.
@@ -56,7 +56,7 @@ services:
   landing:
     logging: *logging
     image: ${LANDING_IMAGE:?Set LANDING_IMAGE to the image tag to deploy}
-    env_file: /etc/orvia/staging/landing.env
+    env_file: /etc/orvistra/staging/landing.env
     restart: unless-stopped
     networks:
       internal: {}
@@ -83,7 +83,7 @@ services:
   sites:
     logging: *logging
     image: ${SITES_IMAGE:?Set SITES_IMAGE to the image tag to deploy}
-    env_file: /etc/orvia/staging/sites.env
+    env_file: /etc/orvistra/staging/sites.env
     restart: unless-stopped
     # The storage's public folder only, read-only (PUBLIC_FILES_DIR, docs/features/sites/pictures.md):
     # the public copies of stores' pictures. Customers' files beside it are not in this container.
@@ -104,7 +104,7 @@ services:
     logging: *logging
     image: postgres:18-alpine
     restart: unless-stopped
-    env_file: /etc/orvia/staging/postgres.env
+    env_file: /etc/orvistra/staging/postgres.env
     volumes: [postgres-data:/var/lib/postgresql]
     networks: [internal]
     healthcheck:
@@ -145,7 +145,7 @@ services:
 
 networks:
   internal: {}
-  edge: { external: true, name: orvia-edge }
+  edge: { external: true, name: orvistra-edge }
 
 volumes:
   storage-data:

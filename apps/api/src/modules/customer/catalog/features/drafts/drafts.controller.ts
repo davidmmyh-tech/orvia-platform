@@ -15,7 +15,7 @@ import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
  * until they approve it, and approving never publishes.
  */
 @ApiTags("catalog")
-@ApiCookieAuth("orvia_customer_session")
+@ApiCookieAuth("orvistra_customer_session")
 @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
 @Controller("workspaces/:workspaceId/catalog/drafts")
 export class DraftsController {

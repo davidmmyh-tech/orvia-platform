@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { components } from "@orvia/api-client";
+import type { components } from "@orvistra/api-client";
 import { teamQuery } from "./team-queries";
 import type { RoleId, TeamRole } from "./team.service";
 

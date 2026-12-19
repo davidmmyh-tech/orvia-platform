@@ -1,7 +1,7 @@
-import { Field, fieldAria } from "@orvia/ui/app/form-field";
-import { Input } from "@orvia/ui/ui/input";
-import { Label } from "@orvia/ui/ui/label";
-import { Switch } from "@orvia/ui/ui/switch";
+import { Field, fieldAria } from "@orvistra/ui/app/form-field";
+import { Input } from "@orvistra/ui/ui/input";
+import { Label } from "@orvistra/ui/ui/label";
+import { Switch } from "@orvistra/ui/ui/switch";
 import { type Control, Controller, type FieldError, type FieldErrors, type UseFormRegister, type UseFormWatch } from "react-hook-form";
 import { LIMIT_LABELS } from "./package-labels";
 import { LIMIT_KEYS } from "./limits.schema";

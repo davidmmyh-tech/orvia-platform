@@ -272,7 +272,7 @@ describe("Deleting accounts and users (integration)", () => {
 
       const res = await m.browser.delete("/v1/me").expect(200);
       expect(res.body.data).toEqual({ result: "deleted" });
-      expect(String(res.headers["set-cookie"])).toContain("orvia_customer_session=;");
+      expect(String(res.headers["set-cookie"])).toContain("orvistra_customer_session=;");
       expect((await m.browser.get("/v1/auth/me").expect(401)).body.errorCode).toBe("unauthorized");
       expect(await t.prisma.accountMember.count({ where: { accountId: a.accountId } })).toBe(1);
       expect(await sent()).toEqual([["user_deleted", "member-1@example.test"]]);

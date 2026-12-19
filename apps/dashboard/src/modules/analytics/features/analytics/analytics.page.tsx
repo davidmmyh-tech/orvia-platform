@@ -1,10 +1,10 @@
-import { DatePicker } from "@orvia/ui/app/date-picker";
-import { Field, fieldAria } from "@orvia/ui/app/form-field";
-import { PageLoader } from "@orvia/ui/app/loader";
-import { Alert, AlertDescription } from "@orvia/ui/ui/alert";
-import { Button } from "@orvia/ui/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvia/ui/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@orvia/ui/ui/tabs";
+import { DatePicker } from "@orvistra/ui/app/date-picker";
+import { Field, fieldAria } from "@orvistra/ui/app/form-field";
+import { PageLoader } from "@orvistra/ui/app/loader";
+import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@orvistra/ui/ui/tabs";
 import { Link } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
