@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "pnpm dev:prepare && turbo run dev dev:worker",
-    "dev:prepare": "pnpm services:up && pnpm --filter @orvia/content build && pnpm --filter @orvia/api db:deploy && pnpm --filter @orvia/api db:generate",
+    "dev:prepare": "pnpm services:up && pnpm --filter @orvia/content build && pnpm --filter @orvia/templates build && pnpm --filter @orvia/api db:deploy && pnpm --filter @orvia/api db:generate",
     "dev:landing": "turbo run dev --filter=@orvia/landing",
     "build": "turbo run build",
     "lint": "pnpm docs:code-map:check && turbo run lint",
@@ -19,6 +19,7 @@
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",
     "api:generate": "pnpm --filter @orvia/api openapi:generate && pnpm --filter @orvia/api-client generate",
+    "deploy:check": "sh deploy/tunnel/check.sh",
     "docs:code-map": "node docs/scripts/code-map.mjs",
     "docs:code-map:check": "node docs/scripts/code-map.mjs --check",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,css}\" --ignore-path .gitignore"

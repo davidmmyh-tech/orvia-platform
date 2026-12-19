@@ -1,0 +1,51 @@
+import { essential } from "./essential/index.ts";
+import type { TemplateDefinition } from "./kit/template.ts";
+
+/**
+ * Store templates (plan 10, part B): each one's settings schema, editor fields and AI notes, and
+ * what the platform hands every template. No markup here: that is `@orvia/templates/view`, which
+ * only the stores app loads. The API checks settings with this, the dashboard draws its editor
+ * from it.
+ */
+export { COLOR_ROLES, type ColorRole, type PictureFacts, type StoreFacts } from "./kit/facts.ts";
+export { FIELD_KINDS, type Field, type FieldGroup, type FieldKind, type SettingNote } from "./kit/fields.ts";
+export { directionOf, EMPTY, type Language, languagePrefix, LANGUAGES, type Localized, localized, splitLanguage, textIn } from "./kit/localized.ts";
+export { clipText, type PageSeo, seoOf } from "./kit/seo.ts";
+export { isEmptyRichText, isRichLink, picturesInRichText, readRichText, RICH_TEXT_BOUNDS, RICH_TEXT_RULES, type RichBlock, type RichInline, type RichMark, type RichText, type RichTextRule, richTextOf } from "./kit/rich-text.ts";
+export { missingPolicies, readSiteContent, SEO_PAGES, type SeoPage, SITE_BOUNDS, SITE_KEY, type SiteContent, siteSchema, type SocialLink, SOCIAL_NAMES, SOCIAL_NETWORKS, type SocialNetwork, socialOffers, type WithSite } from "./kit/site-content.ts";
+export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey, pageOfPath, pagePath, POLICY_KEYS, type PolicyKey, toPage } from "./kit/pages.ts";
+export { defaultSettings, readSettings, settingPaths, type TemplateDefinition } from "./kit/template.ts";
+export { applyChanges, CHANGE_RULES, type ChangeProblem, type ChangeRule, changeableFields, changesBetween, type SettingChanges, valueAt, withValue } from "./kit/changes.ts";
+export { type FillTarget, fillTargets, type PictureSlot, pictureSlots, type FillText, readFill } from "./kit/fill.ts";
+export { EDITOR_SOURCE, type EditorMessage, PREVIEW_SOURCE, readEditorMessage, readPreviewMessage, type ReadyMessage, type SettingsMessage, type ShowMessage } from "./kit/preview-messages.ts";
+export { contrast, CORNERS, type Corners, HEX, luminance, NEUTRAL, readableOn, type ResolvedTheme, resolveTheme, THEME_CHECK_RULES, type ThemeCheckRule, themeChecks, type ThemeSettings, themeSchema, themeVars } from "./kit/theme.ts";
+export { essential } from "./essential/index.ts";
+export type { EssentialSettings } from "./essential/schema.ts";
+
+/** Every template, by its key. The second template brings the registry's own rules (plan 10, stage 5). */
+export const templates = { essential } as const;
+export type TemplateKey = keyof typeof templates;
+/** The template a store has until its owner chooses another. */
+export const DEFAULT_TEMPLATE: TemplateKey = "essential";
+export const isTemplateKey = (value: string): value is TemplateKey => Object.hasOwn(templates, value);
+
+/** Every picture a template's settings name, whatever their shape: a file's id wherever a `picture` field is. */
+export function picturesIn(template: Pick<TemplateDefinition, "fields">, settings: unknown): string[] {
+  const found = new Set<string>();
+  for (const field of template.fields) {
+    if (field.kind !== "picture") continue;
+    for (const value of valuesAt(settings, field.path.split("."))) if (typeof value === "string" && value) found.add(value);
+  }
+  return [...found];
+}
+
+/** The values at a field's path; `name[]` walks every item of a list. */
+function valuesAt(value: unknown, parts: string[]): unknown[] {
+  const [part, ...rest] = parts;
+  if (part === undefined) return [value];
+  if (value === null || typeof value !== "object") return [];
+  const each = part.endsWith("[]");
+  const child = (value as Record<string, unknown>)[each ? part.slice(0, -2) : part];
+  if (!each) return valuesAt(child, rest);
+  return Array.isArray(child) ? child.flatMap((item) => valuesAt(item, rest)) : [];
+}

@@ -1,0 +1,71 @@
+import type { PictureFacts } from "./facts.ts";
+import { type Language, LANGUAGES } from "./localized.ts";
+import { PAGE_KEYS, type PageKey } from "./pages.ts";
+
+/**
+ * What the dashboard's editor and a store's preview say to each other (plan 10, stage 5, "Editing
+ * is instant"): the preview is the store's real page in a frame, and it draws changed settings in
+ * place when the editor sends them. Messages between windows, so each side checks the other's
+ * origin and the message's shape before it believes anything; settings are read again through
+ * the template's schema by whoever receives them.
+ */
+export const EDITOR_SOURCE = "orvia-editor";
+export const PREVIEW_SOURCE = "orvia-preview";
+
+/** Editor to preview: the settings as they are now in the editor, saved or not, and the pictures they may show. */
+export interface SettingsMessage {
+  source: typeof EDITOR_SOURCE;
+  type: "settings";
+  template: string;
+  version: number;
+  settings: unknown;
+  pictures: Record<string, PictureFacts>;
+}
+
+/** Editor to preview: show this page (the person opened the group that edits it), or this language of it (they chose which text to edit). One of the two at least. */
+export interface ShowMessage {
+  source: typeof EDITOR_SOURCE;
+  type: "show";
+  page?: PageKey;
+  language?: Language;
+}
+
+/** Preview to editor: a page has loaded and can draw settings; which page it is. */
+export interface ReadyMessage {
+  source: typeof PREVIEW_SOURCE;
+  type: "ready";
+  page: PageKey | "notFound";
+  language: Language;
+}
+
+export type EditorMessage = SettingsMessage | ShowMessage;
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isPage = (value: unknown): value is PageKey => typeof value === "string" && (PAGE_KEYS as readonly string[]).includes(value);
+const isLanguage = (value: unknown): value is Language => typeof value === "string" && (LANGUAGES as readonly string[]).includes(value);
+
+/** A file's id and nothing else: it is written into a picture's address. */
+const FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const isPictures = (value: unknown): value is Record<string, PictureFacts> =>
+  isObject(value) &&
+  Object.keys(value).every((id) => FILE_ID.test(id)) &&
+  Object.values(value).every((item) => isObject(item) && [item.width, item.height].every((side) => side === null || (typeof side === "number" && Number.isFinite(side) && side > 0)));
+
+/** A message from the editor, or null for anything else a window may be sent. */
+export function readEditorMessage(data: unknown): EditorMessage | null {
+  if (!isObject(data) || data.source !== EDITOR_SOURCE) return null;
+  if (data.type === "show") {
+    const page = isPage(data.page) ? data.page : undefined;
+    const language = isLanguage(data.language) ? data.language : undefined;
+    return page || language ? { source: EDITOR_SOURCE, type: "show", ...(page ? { page } : {}), ...(language ? { language } : {}) } : null;
+  }
+  if (data.type !== "settings" || typeof data.template !== "string" || typeof data.version !== "number" || !isPictures(data.pictures)) return null;
+  return { source: EDITOR_SOURCE, type: "settings", template: data.template, version: data.version, settings: data.settings, pictures: data.pictures };
+}
+
+/** A message from a preview, or null. */
+export function readPreviewMessage(data: unknown): ReadyMessage | null {
+  if (!isObject(data) || data.source !== PREVIEW_SOURCE || data.type !== "ready") return null;
+  return (data.page === "notFound" || isPage(data.page)) && isLanguage(data.language) ? { source: PREVIEW_SOURCE, type: "ready", page: data.page, language: data.language } : null;
+}

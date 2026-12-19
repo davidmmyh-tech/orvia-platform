@@ -1,0 +1,32 @@
+/*
+ * A store's look as Tailwind tokens (plan 10, stage 5, Theme). Every value is one of the
+ * variables `themeVars` writes on the element that wraps a store's page: the merchant's own
+ * colours, fonts and corners. Nothing of Orvia's brand. Imported by the stores app's stylesheet.
+ */
+@theme inline {
+  --color-s-bg: var(--s-bg);
+  --color-s-ink: var(--s-ink);
+  --color-s-main: var(--s-main);
+  --color-s-link: var(--s-link);
+  --color-s-on-main: var(--s-on-main);
+  --color-s-accent: var(--s-accent);
+  --color-s-on-accent: var(--s-on-accent);
+  /* Made from the two the merchant chose, so they fit any palette. */
+  --color-s-soft: color-mix(in srgb, var(--s-ink) 5%, var(--s-bg));
+  --color-s-line: color-mix(in srgb, var(--s-ink) 14%, var(--s-bg));
+  --color-s-muted: color-mix(in srgb, var(--s-ink) 70%, var(--s-bg));
+  --font-s-heading: var(--s-font-heading);
+  --font-s-body: var(--s-font-body);
+  --radius-s: var(--s-radius);
+}
+
+.store-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--s-bg);
+  color: var(--s-ink);
+  font-family: var(--s-font-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}

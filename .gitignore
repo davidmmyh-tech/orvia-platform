@@ -5,6 +5,9 @@ node_modules/
 
 # build output
 .next/
+.next-e2e/
+# rewritten by every build, with the folder it built into
+apps/sites/next-env.d.ts
 out/
 dist/
 dist-worker/

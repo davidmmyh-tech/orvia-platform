@@ -44,8 +44,8 @@ export default defineConfig([
         publicEntries: ["{module}.module", "{module}.jobs.module"],
         // modules/core/<name> holds the business rules; the other groups hold what one kind of
         // caller reaches. Core imports no group; a caller group imports only core (docs/architecture.md).
-        groups: ["core", "admin", "public", "customer"],
-        allowedGroups: { core: [], admin: ["core"], customer: ["core"], public: ["core"] },
+        groups: ["core", "admin", "public", "customer", "storefront"],
+        allowedGroups: { core: [], admin: ["core"], customer: ["core"], public: ["core"], storefront: ["core"] },
       }) },
     rules: {
       "orvia/module-boundaries": "error",
@@ -67,7 +67,7 @@ export default defineConfig([
     // The worker runs core only: no controllers, no guards (docs/architecture.md).
     files: ["src/worker.ts", "src/worker.module.ts"],
     rules: {
-      "no-restricted-imports": ["error", { ...vendorImports, patterns: [...vendorImports.patterns, { regex: "modules/(admin|customer|public)/", message: "The worker imports modules/core only." }] }],
+      "no-restricted-imports": ["error", { ...vendorImports, patterns: [...vendorImports.patterns, { regex: "modules/(admin|customer|public|storefront)/", message: "The worker imports modules/core only." }] }],
     },
   },
   {

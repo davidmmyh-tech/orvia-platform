@@ -1802,6 +1802,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/customer-accounts/{accountId}/websites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's workspaces, their websites and stores
+         * @description Read-only: for each workspace, whether its website is switched on or given by staff, whether its store may be public, the store's address and its state.
+         */
+        get: operations["customerAccounts_listWebsites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customer-accounts/{accountId}/websites/{workspaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give one workspace a website, or take it back
+         * @description Beyond what the plan covers or a slot pays for: it uses no place and is charged to no one, and counts only while the account pays for a plan. Audited with the reason. Taking it back makes a published store unavailable at once unless the workspace's own website is switched on.
+         */
+        put: operations["customerAccounts_giveWebsite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stores that have an address
+         * @description The last changed first, so a store just published or set up is at the top. 25 a page. Each with its state as a visitor meets it, and its open reports.
+         */
+        get: operations["stores_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Numbers across all stores
+         * @description Counted from what stores keep. A published store that is unavailable because of its workspace's plan counts as published here.
+         */
+        get: operations["stores_numbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{storeId}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Suspend a store, or lift its suspension
+         * @description Suspended: its address answers as if no store were there and its preview link stops, at once. What it was (published or a draft) is kept and comes back when the suspension is lifted. The owner is emailed, never with the reason. Audited with the reason. Nothing happens when it already is as asked.
+         */
+        put: operations["stores_suspend"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{storeId}/address/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a store's address back
+         * @description For an address that imitates a name that is someone else's. The address is blocked for everyone with no time limit and leads nowhere; the store becomes a draft on a generated address until its owner chooses another and publishes again. The owner is emailed. Audited with the reason. Cannot be undone from here.
+         */
+        post: operations["stores_takeBackAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/store-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reports about stores
+         * @description Open ones the oldest first; closed ones the last closed first. 25 a page. A reporter's address is cleared 90 days after the report is closed.
+         */
+        get: operations["storeReports_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/store-reports/{reportId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a report
+         * @description Staff are done with it, whatever they did about the store. Audited. Closing a closed report changes nothing.
+         */
+        post: operations["storeReports_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/catalog/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Numbers across every store's catalog
+         * @description Stores with products, products and how many are on a store or archived, variants, and variants on a store with none left to sell.
+         */
+        get: operations["catalog_numbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -4079,8 +4259,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a photo's label or product
-         * @description What a photo shows, and the product of the brief it is linked to. A field left out stays; null clears it. Photos only.
+         * Change a file's name, description, label or product
+         * @description Any listed file: what it is called and a description of what it shows. A photo also: its label, and the product of the brief it is linked to. A field left out stays; null clears it. The name also names the download.
          */
         patch: operations["files_update"];
         trace?: never;
@@ -4206,6 +4386,622 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspace's store
+         * @description Every workspace has one. Its facts (null until set up), its state, whether it may be published and what stands in the way, and what to offer in the set-up form. Building is free on any plan, on the trial and with no plan.
+         */
+        get: operations["store_get"];
+        /**
+         * Save the store's address, country and languages
+         * @description The set-up the first time, a change after. The address is the store's while it exists; one it gives up stays out of other accounts' reach for 90 days.
+         */
+        put: operations["store_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/slug-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the store could take an address
+         * @description For the form, before saving: `problem` says why not (`invalid`, `too_short`, `too_long`, `reserved`, `taken`). Saving checks again.
+         */
+        get: operations["store_checkSlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's preview link
+         * @description The same link every time, until it is reset; made at the first ask. Whoever holds it can look at the draft store, signed in or not, and can do nothing through it. It has no time limit.
+         */
+        get: operations["store_previewLink"];
+        put?: never;
+        post?: never;
+        /**
+         * Reset the store's preview link
+         * @description The old link stops at once, for everyone who has it. The next ask makes a new one. Nothing happens when there is none.
+         */
+        delete: operations["store_resetPreviewLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the store
+         * @description Public at once on its address, with no review. Refused with the first thing in the way as the `errorCode`; the same key the store's `publish.refusal` shows beforehand. Publishing a published store changes nothing. Audited.
+         */
+        post: operations["store_publish"];
+        /**
+         * Take the store back to a draft
+         * @description Its address leads nowhere at once. Nothing is deleted, and the address stays the store's. Unpublishing a draft changes nothing. Audited.
+         */
+        delete: operations["store_unpublish"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's site, for the editor
+         * @description Its template, that template's settings (saved ones, or its defaults), the store's facts as the brief and the brand kit have them now, and the pictures its pages show.
+         */
+        get: operations["store_site"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change some of the site's settings
+         * @description Applies the named settings and checks the whole against the template's schema; nothing is applied when any is refused. There is no draft: a published store shows the change within seconds. Answers the site as it is after the change.
+         */
+        patch: operations["store_saveSite"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/site/fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's last run of the fill action
+         * @description Asked again while a run is `queued` or `working`. A run nobody is working on after 10 minutes reads as `failed`.
+         */
+        get: operations["store_siteFill"];
+        put?: never;
+        /**
+         * Write the site's texts from the brief
+         * @description Starts one run: the Web designer writes every text the template takes from the brief, in the store's languages, and chooses the sections and layout; with `pictures` the Designer makes pictures at the same time. Or one group again, with a note. On a store that is a draft the run writes the site; on a public store it writes nothing and ends as a proposal (`proposal: open`). It uses AI credits; what it took is on the run once it has ended. The run is the worker's: read it with `store_siteFill`. What only the run can meet (`credits_exhausted`, `plan_required`, `ai_unavailable`) ends it as `failed` with that key.
+         */
+        post: operations["store_fillSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a proposal: the store shows it
+         * @description Applies everything an open proposal holds, over what the settings say now, the way `store_saveSite` saves: a public store shows it within seconds. A change the site no longer takes (its picture was deleted since) is left out.
+         */
+        post: operations["store_approveProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/store/site/fill/{fillId}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard a proposal: the store stays as it is
+         * @description Pictures made for it stay in the workspace's files.
+         */
+        post: operations["store_discardProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The catalog's settings
+         * @description The store's one currency (null until chosen), its low-stock number, whether a product is written in every language of the store, and how many products it has.
+         */
+        get: operations["catalog_get"];
+        /**
+         * Change the catalog's settings
+         * @description A field left out stays. The currency is fixed once a product has a price. Writes an audit event.
+         */
+        put: operations["catalog_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's categories
+         * @description In the merchant's order, each with how many products it has.
+         */
+        get: operations["catalog_listCategories"];
+        put?: never;
+        /**
+         * Add a category
+         * @description Last in the list, on an address made from its name unless one is given.
+         */
+        post: operations["catalog_createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the categories in a new order
+         * @description Every category of the store, once.
+         */
+        put: operations["catalog_orderCategories"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/categories/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a category
+         * @description Its products stay, in their other categories or in none.
+         */
+        delete: operations["catalog_deleteCategory"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a category or change its address
+         * @description A language left out of the name keeps its text.
+         */
+        patch: operations["catalog_updateCategory"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/specs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's specs
+         * @description In the merchant's order: each a text, a number or a choice from a list.
+         */
+        get: operations["catalog_listSpecs"];
+        put?: never;
+        /**
+         * Add a spec
+         * @description Last in the list. Its type is chosen once.
+         */
+        post: operations["catalog_createSpec"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/specs/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put the specs in a new order
+         * @description Every spec of the store, once.
+         */
+        put: operations["catalog_orderSpecs"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/specs/{specId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a spec
+         * @description No product is deleted: those that stated it no longer do.
+         */
+        delete: operations["catalog_deleteSpec"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a spec's name, choices or whether shoppers can narrow by it
+         * @description A choice sent with its id keeps it, so products keep their value through a rename; one left out is removed.
+         */
+        patch: operations["catalog_updateSpec"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's products
+         * @description Newest first, 30 a page. Narrowed by state or the archive, a category, low stock, or part of a title or SKU.
+         */
+        get: operations["catalog_listProducts"];
+        put?: never;
+        /**
+         * Add a product
+         * @description A draft with its one variant, no price and no stock number yet. With `fromBriefProductId` the brief product's name and description are copied once.
+         */
+        post: operations["catalog_createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One product
+         * @description With its options, its variants (price, sale price, cost, what is kept per unit, stock), pictures and categories, its state and what is missing.
+         */
+        get: operations["catalog_getProduct"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a product
+         * @description For good, with its variants and their stock record. Writes an audit event.
+         */
+        delete: operations["catalog_deleteProduct"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a product's texts, address, pictures or categories
+         * @description A field left out stays; `pictures` and `categoryIds` are the whole list each time.
+         */
+        patch: operations["catalog_updateProduct"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a product on the store
+         * @description Only a product with nothing missing. Writes an audit event. Publishing one that is already on the store changes nothing.
+         */
+        post: operations["catalog_publishProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a product off the store
+         * @description Nothing is deleted. Writes an audit event.
+         */
+        post: operations["catalog_unpublishProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a product
+         * @description Off the store and out of the lists, with everything kept. Writes an audit event.
+         */
+        post: operations["catalog_archiveProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring an archived product back
+         * @description As it was, off the store. Writes an audit event.
+         */
+        post: operations["catalog_restoreProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a product
+         * @description A draft with the same texts, options, variants, prices, pictures and categories, on its own address, with no SKU and no stock number.
+         */
+        post: operations["catalog_duplicateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a product's options
+         * @description All of its options and their values, in order. A new option gives every variant its first value, and their stock stays. A value left out takes its variants with it. A new name or order changes no variant. With `allCombinations`, every combination that does not exist is made.
+         */
+        put: operations["catalog_saveOptions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a combination
+         * @description One value of each option. It starts from the first variant's prices, with no stock number (none to sell on a product already on the store).
+         */
+        post: operations["catalog_addVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/variants/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a combination
+         * @description One the store no longer keeps. Refused while it has stock, and for a product's last one.
+         */
+        delete: operations["catalog_removeVariant"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a variant's price, cost, stock, SKU or picture
+         * @description A field left out stays. `stock` is the number counted now, recorded as a movement. A change of price, sale price or cost writes an audit event.
+         */
+        patch: operations["catalog_updateVariant"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/specs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save what a product states for the store's specs
+         * @description Each spec once, with the value its type takes. A spec left out, or sent empty, is not stated.
+         */
+        put: operations["catalog_saveSpecValues"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/buyer-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save what a product asks the shopper
+         * @description Up to 5 short questions asked when the product is added to the cart (an engraving, a note), in order.
+         */
+        put: operations["catalog_saveBuyerFields"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/products/{productId}/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a product's formatted sections
+         * @description Up to 10, in the order the product's page shows them, each with a title and a formatted document per language. A document is a checked tree, never HTML: paragraphs, headings, lists, tables and pictures, with bold, italic and links; what the format does not name is refused or dropped, and a link is `https`, `mailto`, `tel` or a path of the store. A language left out keeps its document; null clears it.
+         */
+        put: operations["catalog_saveSections"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -4272,6 +5068,126 @@ export interface paths {
          * @description Public: active packages in order at their current version (names, limits, every region's prices), and each region's VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.
          */
         get: operations["packages_listPublic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/stores/by-slug/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a slug leads to
+         * @description The sites app only, with the internal key. The slug is the first label of the host a visitor asked for. The answer says whether to show the store, the "unavailable" page, or to send the visitor to the store's new address. A text that is not a slug, a slug no store has, a draft's and a suspended store's are `store_not_found`.
+         */
+        get: operations["storefront_findStoreBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/stores/by-preview-token/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store behind a preview link
+         * @description The sites app only, with the internal key. Any store that is set up, published or not. A text that is not a token, or a token no store has (a reset one too), is `store_not_found`. Limited per visitor.
+         */
+        get: operations["storefront_findStoreByPreviewToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The request's store
+         * @description The sites app only, with the internal key and the store's id. Answers that store and no other: the id never comes from the path, the query or a body.
+         */
+        get: operations["storefront_currentStore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/store/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report the request's store
+         * @description The sites app only, for a visitor. Goes to staff and never to the store. Limited per visitor and store (5 an hour). The answer says nothing about what happens next.
+         */
+        post: operations["storefront_reportStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/store/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The request's store's site
+         * @description The sites app only. The store's template, that template's settings (saved ones, or its defaults), the store's facts read from the brief and the brand kit, and the pictures its pages may show. Published or not: the sites app decides who sees it.
+         */
+        get: operations["storefront_storeSite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/store/pictures/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One picture of the request's store
+         * @description The sites app only. The bytes of a picture the store's pages show: one of the ids in the site's `pictures`. Any other file of the workspace answers `not_found`. Until object storage serves public pictures (plan 10, stage 10), the sites app keeps what it reads here.
+         */
+        get: operations["storefront_storePicture"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4920,7 +5836,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -7105,7 +8021,7 @@ export interface components {
             tasks: number;
         };
         /** @enum {string} */
-        RoleId: "strategist" | "copywriter" | "social" | "designer" | "product";
+        RoleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
         /**
          * @description The team the role belongs to.
          * @enum {string}
@@ -7150,6 +8066,11 @@ export interface components {
              * @example 100
              */
             taskCredits: number;
+            /**
+             * @description Of them, drafting a store's site: the Web designer's draft and the Designer's pictures for it.
+             * @example 0
+             */
+            siteCredits: number;
         };
         /**
          * @description Why it failed, or why it is paused in the queue.
@@ -7777,6 +8698,137 @@ export interface components {
         StaffAlertListDto: {
             /** @description Alerts not dismissed yet, newest first; at most 50. */
             alerts: components["schemas"]["StaffAlertDto"][];
+        };
+        StoreWebsiteDto: {
+            /** @description The owner switched this workspace's website on: it uses one of the account's website places. */
+            on: boolean;
+            /** @description Staff gave this workspace a website; it uses no place. */
+            given: boolean;
+        };
+        /** @enum {string} */
+        StoreState: "draft" | "published" | "unavailable" | "suspended";
+        WorkspaceWebsiteRowDto: {
+            /** Format: uuid */
+            workspaceId: string;
+            workspaceName: string;
+            locked: boolean;
+            website: components["schemas"]["StoreWebsiteDto"];
+            /** @description The workspace's store may be public. */
+            has: boolean;
+            /** @description Null until the store is set up. */
+            slug: string | null;
+            state: components["schemas"]["StoreState"];
+        };
+        AccountWebsitesDto: {
+            /** @description Every workspace of the account, oldest first. */
+            workspaces: components["schemas"]["WorkspaceWebsiteRowDto"][];
+        };
+        GiveWebsiteDto: {
+            /** @description True gives the workspace a website; false takes a given one back. */
+            given: boolean;
+            /** @description Why, for the audit record. */
+            reason: string;
+        };
+        AdminStoreDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example test-store-1 */
+            slug: string;
+            /** @description The store's public address, when the API is told where stores are served. */
+            url: string | null;
+            /** Format: uuid */
+            accountId: string;
+            /** Format: uuid */
+            workspaceId: string;
+            workspaceName: string;
+            /** @description The account owner's address, or empty when the account has none. */
+            ownerEmail: string;
+            state: components["schemas"]["StoreState"];
+            /** Format: date-time */
+            setUpAt: string;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: date-time */
+            suspendedAt: string | null;
+            /** @description Reports about it that staff have not closed. */
+            openReports: number;
+        };
+        AdminStoresPageDto: {
+            items: components["schemas"]["AdminStoreDto"][];
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        StoreListFilter: "all" | "published" | "suspended" | "reported";
+        StoreNumbersDto: {
+            /** @description Stores that have an address. */
+            setUp: number;
+            /** @description Published and not suspended. Some may be unavailable: that depends on each workspace's plan and is not counted here. */
+            published: number;
+            suspended: number;
+            /** @description Set up in the last 7 days. */
+            setUpLast7Days: number;
+            /** @description Published in the last 7 days and still published. */
+            publishedLast7Days: number;
+            /** @description Reports staff have not closed. */
+            openReports: number;
+            /** @description Addresses staff took back. */
+            blockedAddresses: number;
+            /** @description Runs of the fill action in the last 30 days that wrote a store's texts. */
+            fillsUsed: number;
+            /** @description Runs of the fill action in the last 30 days that wrote nothing: refused for credits or a plan, or nothing usable came back. */
+            fillsFailed: number;
+            /** @description Runs waiting or working now. One that stays is ended after 10 minutes. */
+            fillsRunning: number;
+        };
+        SuspendStoreDto: {
+            /** @description True to suspend, false to lift the suspension. */
+            suspended: boolean;
+            /** @description Why; kept in the audit trail and never shown to the merchant. */
+            reason: string;
+        };
+        TakeBackAddressDto: {
+            /** @description Why; kept in the audit trail. */
+            reason: string;
+        };
+        /** @enum {string} */
+        StoreReportReason: "scam" | "illegal_products" | "counterfeit" | "offensive" | "other";
+        StoreReportDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            storeId: string;
+            /** @description Null for a store whose address was taken back since. */
+            storeSlug: string | null;
+            /** @description Whether the store is suspended now. */
+            storeSuspended: boolean;
+            reason: components["schemas"]["StoreReportReason"];
+            note: string;
+            contactEmail: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        StoreReportsPageDto: {
+            items: components["schemas"]["StoreReportDto"][];
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        StoreReportStatus: "open" | "closed";
+        CatalogNumbersDto: {
+            /** @description Stores with at least one product that is not archived. */
+            storesWithProducts: number;
+            /** @description Products that are not archived. */
+            products: number;
+            /** @description Of them, on a store. */
+            published: number;
+            archived: number;
+            /** @description Variants of products that are not archived. */
+            variants: number;
+            /** @description Variants of products on a store with none left to sell. */
+            outOfStock: number;
+            /** @description Products added in the last 7 days. */
+            addedLast7Days: number;
         };
         RegisterDto: {
             /**
@@ -9336,7 +10388,7 @@ export interface components {
          * @description What the role can do; the apps offer only that. `lead_chat`: it is the voice of every campaign's chat, so a talk with it about a campaign is that chat. `plan_tasks`: a plan may give it tasks. `direct_work`: it is asked for work from its own page. `talk`: it can be talked to alone.
          * @enum {string}
          */
-        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "talk";
+        RoleAbility: "lead_chat" | "plan_tasks" | "direct_work" | "talk" | "draft_site";
         RoleTasksDto: {
             /**
              * @description Drafts waiting for a person to approve them or ask for changes.
@@ -10663,10 +11715,15 @@ export interface components {
             id: string;
             kind: components["schemas"]["WorkspaceFileKind"];
             /**
-             * @description The name it was uploaded with, for people to recognise it. Null for files the team made.
+             * @description What people call it: the name it was uploaded with until someone changes it (`files_update`). Null for files the team made that nobody named.
              * @example classic-tote.jpg
              */
             name: string | null;
+            /**
+             * @description What it shows, in a person's words. Null: not said.
+             * @example The tote on a white table, seen from the front.
+             */
+            description: string | null;
             /** @example image/jpeg */
             mimeType: string;
             /**
@@ -10745,8 +11802,22 @@ export interface components {
         /** @enum {string} */
         FileVariant: "thumbnail";
         UpdateFileDto: {
+            /**
+             * @description What people call it. Any listed file. Empty is null.
+             * @example Classic tote, front
+             */
+            name?: string | null;
+            /**
+             * @description What it shows, in the person's words. Any listed file. Empty is null.
+             * @example The tote on a white table, seen from the front.
+             */
+            description?: string | null;
+            /** @description A photo only: what it shows. */
             label?: components["schemas"]["PhotoLabel"] | null;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description A photo only: the product of the brief it shows.
+             */
             productId?: string | null;
         };
         /** @enum {string} */
@@ -10867,6 +11938,709 @@ export interface components {
              */
             agents: boolean;
         };
+        /** @enum {string} */
+        StoreLanguage: "en" | "ar";
+        /**
+         * @description The first thing in the way, or null.
+         * @enum {string}
+         */
+        PublishRefusal: "store_suspended" | "store_not_set_up" | "publishing_closed" | "workspace_locked" | "publish_needs_plan" | "plan_required" | "website_not_paid" | "policies_missing";
+        StorePublishDto: {
+            /** @description Nothing stands between this store and being public. */
+            allowed: boolean;
+            /** @description The first thing in the way, or null. */
+            refusal: components["schemas"]["PublishRefusal"] | null;
+        };
+        StoreSuggestionDto: {
+            /** @description A slug made from the workspace's name, when one can be made and is free. */
+            slug: string | null;
+            /**
+             * @description The account's billing country.
+             * @example EG
+             */
+            country: string;
+        };
+        StoreDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Its address, country and languages have been saved once. */
+            setUp: boolean;
+            slug: string | null;
+            /**
+             * @description `<slug>.<stores domain>`; null until set up, or when the API is not told the stores domain.
+             * @example test-store-1.stores.example.com
+             */
+            host: string | null;
+            /**
+             * @description The store's public address, to link to; null until set up, or when the API is not told the stores domain and the preview's address.
+             * @example https://test-store-1.stores.example.com
+             */
+            url: string | null;
+            /**
+             * @description What every store's host ends with, to show beside the address while it is typed; null when the API is not told it.
+             * @example stores.example.com
+             */
+            domain: string | null;
+            /**
+             * @description How many days an address the store gives up stays held for its account.
+             * @example 90
+             */
+            slugHoldDays: number;
+            /** @example EG */
+            country: string | null;
+            languages: components["schemas"]["StoreLanguage"][];
+            defaultLanguage: components["schemas"]["StoreLanguage"] | null;
+            /** @description Computed from the store, its workspace and the plan; never stored. */
+            state: components["schemas"]["StoreState"];
+            publish: components["schemas"]["StorePublishDto"];
+            website: components["schemas"]["StoreWebsiteDto"];
+            /** @description What to offer in the set-up form; null once set up. */
+            suggested: components["schemas"]["StoreSuggestionDto"] | null;
+            /** @description The caller may change the store's facts: the account's owner and admins. */
+            canEdit: boolean;
+        };
+        SaveStoreDto: {
+            /**
+             * @description Lowercase letters, digits and single hyphens between them; 3 to 40 characters; not a reserved name.
+             * @example test-store-1
+             */
+            slug: string;
+            /**
+             * @description Where the store sells from: ISO 3166-1 alpha-2.
+             * @example EG
+             */
+            country: string;
+            /** @description One or both. */
+            languages: components["schemas"]["StoreLanguage"][];
+            /** @description One of `languages`. */
+            defaultLanguage: components["schemas"]["StoreLanguage"];
+        };
+        /** @enum {string} */
+        SlugCheckProblem: "invalid" | "too_short" | "too_long" | "reserved" | "taken";
+        SlugCheckDto: {
+            slug: string;
+            available: boolean;
+            problem: components["schemas"]["SlugCheckProblem"] | null;
+        };
+        PreviewLinkDto: {
+            /**
+             * @description The store's preview: whoever has this address can look at the draft, and can do nothing through it. It has no time limit; resetting it replaces it.
+             * @example https://preview.stores.example.com/3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+             */
+            url: string;
+        };
+        StorePictureCopiesDto: {
+            /**
+             * @description Part of each copy's address: another version is another address, so a copy may be kept for good.
+             * @example v1
+             */
+            version: string;
+            /**
+             * @description The copies that exist: `{width}.webp` at each width made, and for the store's main logo `icon-{size}.png` and `share.jpg`.
+             * @example [
+             *       "320.webp",
+             *       "640.webp",
+             *       "icon-180.png",
+             *       "share.jpg"
+             *     ]
+             */
+            names: string[];
+        };
+        StorePictureDto: {
+            width: number | null;
+            height: number | null;
+            /** @description The picture's public copies, when the store is public and they are made: the sites app serves them from the storage's public folder at `stores/{storeId}/{fileId}/{version}/{name}`, with no call here. Null or absent: the picture is asked for through `storefront_picture`. */
+            copies?: components["schemas"]["StorePictureCopiesDto"] | null;
+        };
+        StoreLogoDto: {
+            /** Format: uuid */
+            main: string | null;
+            /**
+             * Format: uuid
+             * @description For dark backgrounds.
+             */
+            dark: string | null;
+        };
+        StoreColorsDto: {
+            /** @example #0A7F5B */
+            main: string | null;
+            accent: string | null;
+            background: string | null;
+            text: string | null;
+        };
+        StoreFontsDto: {
+            heading: string | null;
+            body: string | null;
+        };
+        StoreChannelDto: {
+            /** @example instagram */
+            channel: string;
+            handle: string;
+        };
+        StoreFactsDto: {
+            /** @description The brand's name as the brief says it, or the workspace's name. */
+            name: string;
+            /** @description What the business sells, in the brief's words. */
+            offer: string | null;
+            /** @description The brand kit's logo files. */
+            logo: components["schemas"]["StoreLogoDto"];
+            /** @description The brand kit's first colour of each role. */
+            colors: components["schemas"]["StoreColorsDto"];
+            fonts: components["schemas"]["StoreFontsDto"];
+            /** @description Where the business is found, from the brief. */
+            channels: components["schemas"]["StoreChannelDto"][];
+            /** @example EG */
+            country: string;
+            languages: components["schemas"]["StoreLanguage"][];
+            defaultLanguage: components["schemas"]["StoreLanguage"];
+        };
+        StoreSiteEditorDto: {
+            /**
+             * @description The template's key in `@orvia/templates`.
+             * @example essential
+             */
+            template: string;
+            /** @description The version of the template's schema `settings` are in: always its current one. */
+            version: number;
+            /** @description The template's own settings, whole and checked: saved ones brought forward, or its defaults. Their shape belongs to the template. */
+            settings: {
+                [key: string]: unknown;
+            };
+            facts: components["schemas"]["StoreFactsDto"];
+            /** @description The pictures this store's pages may show, by file id: its logos and the pictures its settings name, where the file still exists. Only these can be asked for. */
+            pictures: {
+                [key: string]: components["schemas"]["StorePictureDto"];
+            };
+            /**
+             * Format: date-time
+             * @description When the store or its site's settings last changed: what its sitemap says of every page.
+             */
+            updatedAt: string;
+            /** @description Whether the caller may change the site: the account's owner and admins. */
+            canEdit: boolean;
+            /** @description The fonts on offer for a font setting, as in the brand kit. */
+            fontChoices: string[];
+        };
+        SaveStoreSiteDto: {
+            /**
+             * @description The template the editor is showing. Refused with `site_out_of_date` when it is not the store's.
+             * @example essential
+             */
+            template: string;
+            /** @description The version of the template's schema the editor is showing. Refused with `site_out_of_date` when it is not the current one. */
+            version: number;
+            /**
+             * @description The settings that changed, by the path of the template's field (`home.hero.title`), each with its whole new value: a text's two languages together, a link whole, a list whole. Settings not named stay as they are.
+             * @example {
+             *       "home.hero.title": {
+             *         "en": "Bags that last",
+             *         "ar": ""
+             *       }
+             *     }
+             */
+            changes: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description `queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written.
+         * @enum {string}
+         */
+        SiteFillStatus: "queued" | "working" | "done" | "failed";
+        /**
+         * @description Why the Web designer wrote nothing, as a key; null otherwise. On a run that is `done`: only pictures were made.
+         * @enum {string}
+         */
+        SiteFillError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "brief_incomplete" | "workspace_locked" | "site_out_of_date" | "nothing_usable" | "failed";
+        /**
+         * @description Why fewer pictures were made than asked for, as a key; null otherwise.
+         * @enum {string}
+         */
+        SiteFillPictureError: "credits_exhausted" | "plan_required" | "ai_unavailable" | "brief_incomplete" | "workspace_locked" | "site_out_of_date" | "nothing_usable" | "failed" | "ai_media_closed";
+        /**
+         * @description Null: the run wrote the site itself (the store was a draft). Otherwise the store was public and nothing was written: `open` waits for `store_approveProposal` or `store_discardProposal`; `applied` and `discarded` say which it was.
+         * @enum {string}
+         */
+        SiteProposalState: "open" | "applied" | "discarded";
+        SiteFillDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description `queued` and `working`: it is running, and the site is not to be edited meanwhile. `done`: the site's settings hold what it wrote. `failed`: nothing was written. */
+            status: components["schemas"]["SiteFillStatus"];
+            /** @description The one group of settings it writes; null: every group. */
+            group: string | null;
+            /** @description Why the Web designer wrote nothing, as a key; null otherwise. On a run that is `done`: only pictures were made. */
+            error: components["schemas"]["SiteFillError"] | null;
+            /** @description How many settings the Web designer wrote: texts, and its choices of sections and layout. */
+            filled: number;
+            /** @description How many places the Designer was asked for a picture. */
+            picturesAsked: number;
+            /** @description How many pictures were made and put in their place. */
+            pictures: number;
+            /** @description Why fewer pictures were made than asked for, as a key; null otherwise. */
+            pictureError: components["schemas"]["SiteFillPictureError"] | null;
+            /** @description The credits it took: known once it has ended. */
+            credits: number;
+            /** @description Null: the run wrote the site itself (the store was a draft). Otherwise the store was public and nothing was written: `open` waits for `store_approveProposal` or `store_discardProposal`; `applied` and `discarded` say which it was. */
+            proposal: components["schemas"]["SiteProposalState"] | null;
+            /**
+             * @description An open proposal's changes: each setting's path with the value it would get, in the shape `store_saveSite` takes. The pictures it names are in `store_site`'s `pictures`. Null otherwise.
+             * @example {
+             *       "home.hero.title": {
+             *         "en": "Bags that last",
+             *         "ar": ""
+             *       }
+             *     }
+             */
+            proposed: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        SiteFillStateDto: {
+            /** @description The store's last run, or null when it never had one. */
+            latest: components["schemas"]["SiteFillDto"] | null;
+        };
+        StartSiteFillDto: {
+            /**
+             * @description The template the editor is showing. Refused with `site_out_of_date` when it is not the store's.
+             * @example essential
+             */
+            template: string;
+            /** @description The version of the template's schema the editor is showing. Refused with `site_out_of_date` when it is not the current one. */
+            version: number;
+            /**
+             * @description One group of the template's settings to write again. Left out: every group.
+             * @example hero
+             */
+            group?: string;
+            /** @description What the person asks for in their own words (shorter, warmer, about the new collection). Never logged. */
+            note?: string;
+            /**
+             * @description Also ask the Designer for pictures. For the whole site: only where a picture setting is empty. With `group`: that group's pictures, replacing what is there. Each picture uses credits of its own.
+             * @default false
+             */
+            pictures: boolean;
+        };
+        CatalogDto: {
+            /**
+             * @description The one currency the store's prices are in (ISO 4217). Null until chosen.
+             * @example EGP
+             */
+            currency: string | null;
+            /** @description How many digits follow the point in this currency; 2 while none is chosen. */
+            minorUnits: number;
+            /**
+             * @description The currency to offer first, from the store's country.
+             * @example EGP
+             */
+            suggestedCurrency: string;
+            /** @description Whether the currency can still be changed: not once a product has a price. */
+            currencyOpen: boolean;
+            /** @description At or under this many, a variant's stock is low. Null: nothing is. */
+            lowStock: number | null;
+            /** @description In a store with two languages: a product needs its title in both before it is ready. False: in one. */
+            textInAll: boolean;
+            /** @description The store's languages, its default first. */
+            languages: ("en" | "ar")[];
+            /** @description Whether the caller may change these settings (the owner and admins). */
+            canManage: boolean;
+            /** @description Products that are not archived. */
+            products: number;
+        };
+        SaveCatalogDto: {
+            /**
+             * @description ISO 4217. Refused (`currency: fixed`) once a product has a price.
+             * @example EGP
+             */
+            currency?: string;
+            lowStock?: number | null;
+            textInAll?: boolean;
+        };
+        LocalTextDto: {
+            /** @description Empty where not written. */
+            en: string;
+            /** @description Empty where not written. */
+            ar: string;
+        };
+        CategoryDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: components["schemas"]["LocalTextDto"];
+            /** @description Products in it that are not archived. */
+            products: number;
+        };
+        CategoryNameInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        SaveCategoryDto: {
+            /** @description In at least one language. */
+            name: components["schemas"]["CategoryNameInputDto"];
+            slug?: string;
+        };
+        OrderCategoriesDto: {
+            /** @description Every category of the store, in the order wanted. */
+            ids: string[];
+        };
+        /** @enum {string} */
+        SpecType: "text" | "number" | "choice";
+        SpecChoiceDto: {
+            /** Format: uuid */
+            id: string;
+            label: components["schemas"]["LocalTextDto"];
+        };
+        SpecDto: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["LocalTextDto"];
+            type: components["schemas"]["SpecType"];
+            /** @description For a choice, in order. Empty otherwise. */
+            choices: components["schemas"]["SpecChoiceDto"][];
+            /** @description A choice shoppers can narrow the store's products by. */
+            filterable: boolean;
+        };
+        SpecNameInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        ValueLabelInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        SpecChoiceInputDto: {
+            /**
+             * Format: uuid
+             * @description A choice the spec has. Left out: a new one.
+             */
+            id?: string;
+            label: components["schemas"]["ValueLabelInputDto"];
+        };
+        SaveSpecDto: {
+            /** @description In at least one language. */
+            name: components["schemas"]["SpecNameInputDto"];
+            /** @description Needed for a new spec; a spec keeps its type for good. */
+            type?: components["schemas"]["SpecType"];
+            /** @description For a choice: all of them, in order. One left out is removed, and products that had it no longer state the spec. */
+            choices?: components["schemas"]["SpecChoiceInputDto"][];
+            /** @description Only a choice can be (`filterable: only_a_choice`). */
+            filterable?: boolean;
+        };
+        OrderSpecsDto: {
+            /** @description Every spec of the store, in the order wanted. */
+            ids: string[];
+        };
+        /** @enum {string} */
+        ProductState: "draft" | "ready" | "published";
+        /** @enum {string} */
+        ProductMissing: "currency" | "title" | "price" | "stock";
+        ProductSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            title: components["schemas"]["LocalTextDto"];
+            state: components["schemas"]["ProductState"];
+            missing: components["schemas"]["ProductMissing"][];
+            archived: boolean;
+            featured: boolean;
+            /**
+             * Format: uuid
+             * @description Its first picture.
+             */
+            coverFileId: string | null;
+            /** @description The lowest price it sells at among its variants. Null: none has a price. */
+            priceFrom: number | null;
+            /** @description The highest. */
+            priceTo: number | null;
+            /** @description How many combinations it has. */
+            variants: number;
+            /** @description Its variants' stock together. Null while one is not counted. */
+            stock: number | null;
+            /** @description One of its variants is at or under the store's low-stock number. */
+            low: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProductsPageDto: {
+            items: components["schemas"]["ProductSummaryDto"][];
+            /** @description Pass as `cursor` for the next page. Null: this is the last. */
+            nextCursor: string | null;
+        };
+        /** @enum {string} */
+        ProductType: "physical";
+        ProductOptionValueDto: {
+            /** Format: uuid */
+            id: string;
+            label: components["schemas"]["LocalTextDto"];
+        };
+        ProductOptionDto: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["LocalTextDto"];
+            values: components["schemas"]["ProductOptionValueDto"][];
+        };
+        VariantValueDto: {
+            /** Format: uuid */
+            optionId: string;
+            /** Format: uuid */
+            valueId: string;
+        };
+        ProductVariantDto: {
+            /**
+             * Format: uuid
+             * @description The variant for good: a new name, order or language of its values changes neither it nor its stock.
+             */
+            id: string;
+            /** @description Its value for each of the product's options. Empty on a product with no options. */
+            values: components["schemas"]["VariantValueDto"][];
+            sku: string | null;
+            /** @description In the store's currency, whole minor units (10000 is 100.00 where the currency has two digits). */
+            price: number | null;
+            /** @description A lower price it sells at now; `price` is then shown crossed out. */
+            salePrice: number | null;
+            /** @description What making it costs. The merchant's own: never on the store. */
+            cost: number | null;
+            /** @description What is kept from one unit: the price it sells at minus the cost. Null where no cost or no price was given. */
+            keeps: number | null;
+            /** @description Null: not counted yet. */
+            stock: number | null;
+            /** @description Its stock is at or under the store's low-stock number. */
+            low: boolean;
+            /**
+             * Format: uuid
+             * @description A picture of its own, one of the product's.
+             */
+            pictureFileId: string | null;
+        };
+        ProductPictureDto: {
+            /**
+             * Format: uuid
+             * @description A file of the workspace.
+             */
+            fileId: string;
+            alt: components["schemas"]["LocalTextDto"];
+        };
+        SpecValueDto: {
+            /** Format: uuid */
+            specId: string;
+            /** @description For a text spec. */
+            text: components["schemas"]["LocalTextDto"] | null;
+            /** @description For a number spec. */
+            number: number | null;
+            /**
+             * Format: uuid
+             * @description For a choice.
+             */
+            choiceId: string | null;
+        };
+        BuyerFieldDto: {
+            /** Format: uuid */
+            id: string;
+            label: components["schemas"]["LocalTextDto"];
+            required: boolean;
+            /** @description The longest answer taken. */
+            maxLength: number;
+        };
+        SectionContentDto: {
+            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. */
+            en: {
+                [key: string]: unknown;
+            } | null;
+            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. */
+            ar: {
+                [key: string]: unknown;
+            } | null;
+        };
+        ProductSectionDto: {
+            /** Format: uuid */
+            id: string;
+            title: components["schemas"]["LocalTextDto"];
+            content: components["schemas"]["SectionContentDto"];
+        };
+        ProductDto: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["ProductType"];
+            /** @description Its part of its address in the store. */
+            slug: string;
+            title: components["schemas"]["LocalTextDto"];
+            description: components["schemas"]["LocalTextDto"];
+            featured: boolean;
+            /** @description `draft`: something is missing. `ready`: nothing is, and it is not on the store. `published`: on the store. */
+            state: components["schemas"]["ProductState"];
+            /** @description What stands between it and `ready`. */
+            missing: components["schemas"]["ProductMissing"][];
+            /** @description Out of the store and the lists, kept for the orders that name it. */
+            archived: boolean;
+            options: components["schemas"]["ProductOptionDto"][];
+            /** @description The combinations that exist, in order. One with no values on a product with no options. */
+            variants: components["schemas"]["ProductVariantDto"][];
+            /** @description In order: the first is the cover. */
+            pictures: components["schemas"]["ProductPictureDto"][];
+            categoryIds: string[];
+            /** @description What it states for the store's specs, in their order. A spec it does not state is not here. */
+            specs: components["schemas"]["SpecValueDto"][];
+            /** @description What a shopper is asked when adding it to the cart. */
+            buyerFields: components["schemas"]["BuyerFieldDto"][];
+            /** @description Its formatted sections, in the order its page shows them. */
+            sections: components["schemas"]["ProductSectionDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TitleInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        CreateProductDto: {
+            /** @description In at least one language. */
+            title: components["schemas"]["TitleInputDto"];
+            /**
+             * Format: uuid
+             * @description A product of the brief to start from: its name and description are copied once, and each is edited on its own after.
+             */
+            fromBriefProductId?: string;
+        };
+        DescriptionInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        AltInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        PictureInputDto: {
+            /**
+             * Format: uuid
+             * @description A ready picture of the workspace.
+             */
+            fileId: string;
+            alt?: components["schemas"]["AltInputDto"];
+        };
+        UpdateProductDto: {
+            title?: components["schemas"]["TitleInputDto"];
+            description?: components["schemas"]["DescriptionInputDto"];
+            /** @description Lowercase letters, digits and single hyphens. Refused (`slug: taken`) when another product of the store has it. */
+            slug?: string;
+            featured?: boolean;
+            /** @description All of its pictures, in order: the first is the cover. A picture left out is taken off the product (the file stays). */
+            pictures?: components["schemas"]["PictureInputDto"][];
+            /** @description All of its categories. */
+            categoryIds?: string[];
+        };
+        OptionNameInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        OptionValueInputDto: {
+            /**
+             * Format: uuid
+             * @description A value the option has. Left out: a new one.
+             */
+            id?: string;
+            label: components["schemas"]["ValueLabelInputDto"];
+        };
+        OptionInputDto: {
+            /**
+             * Format: uuid
+             * @description An option the product has. Left out: a new one.
+             */
+            id?: string;
+            name: components["schemas"]["OptionNameInputDto"];
+            values: components["schemas"]["OptionValueInputDto"][];
+        };
+        SaveOptionsDto: {
+            /** @description All of the product's options, in order. One left out is removed. */
+            options: components["schemas"]["OptionInputDto"][];
+            /** @description Also make every combination that does not exist yet, with the first variant's prices and no stock number. */
+            allCombinations?: boolean;
+        };
+        AddVariantDto: {
+            /** @description One value of each of the product's options. */
+            valueIds: string[];
+        };
+        UpdateVariantDto: {
+            /** @description Unique in the store (`sku: taken`). Null clears it. */
+            sku?: string | null;
+            price?: number | null;
+            /** @description Under the price (`salePrice: under_price`). */
+            salePrice?: number | null;
+            cost?: number | null;
+            /** @description The number counted now. Recorded as a movement. */
+            stock?: number;
+            /**
+             * Format: uuid
+             * @description One of the product's pictures (`pictureFileId: not_a_picture`).
+             */
+            pictureFileId?: string | null;
+        };
+        SpecTextInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        SpecValueInputDto: {
+            /** Format: uuid */
+            specId: string;
+            text?: components["schemas"]["SpecTextInputDto"] | null;
+            number?: number | null;
+            /** Format: uuid */
+            choiceId?: string | null;
+        };
+        SaveSpecValuesDto: {
+            /** @description Everything the product states, each spec once. A spec left out, or sent empty, is not stated. */
+            specs: components["schemas"]["SpecValueInputDto"][];
+        };
+        BuyerLabelInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        BuyerFieldInputDto: {
+            /**
+             * Format: uuid
+             * @description A field the product has. Left out: a new one.
+             */
+            id?: string;
+            /** @description What the shopper is asked, in at least one language. */
+            label: components["schemas"]["BuyerLabelInputDto"];
+            required?: boolean;
+            /** @default 120 */
+            maxLength: number;
+        };
+        SaveBuyerFieldsDto: {
+            /** @description All of the product's buyer fields, in order. One left out is removed. */
+            fields: components["schemas"]["BuyerFieldInputDto"][];
+        };
+        SectionTitleInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        SectionContentInputDto: {
+            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had. */
+            en?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description A formatted document (`readRichText` of `@orvia/templates`): `{ type: "doc", content: [...] }` of paragraphs, headings (levels 2 and 3), lists, tables and pictures, with bold, italic and links. Never HTML. Null where not written. Left out: this language keeps what it had. */
+            ar?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        SectionInputDto: {
+            /**
+             * Format: uuid
+             * @description A section the product has. Left out: a new one.
+             */
+            id?: string;
+            title: components["schemas"]["SectionTitleInputDto"];
+            content: components["schemas"]["SectionContentInputDto"];
+        };
+        SaveSectionsDto: {
+            /** @description All of the product's sections, in the order its page shows them. One left out is removed. */
+            sections: components["schemas"]["SectionInputDto"][];
+        };
         LivenessDto: {
             /**
              * @example ok
@@ -10966,6 +12740,69 @@ export interface components {
             /** @description The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md). */
             trial: components["schemas"]["PublicTrialDto"] | null;
             vatNotes: components["schemas"]["VatNotesDto"];
+        };
+        /**
+         * @description `store`: public now. `unavailable`: published, and not to be shown now (its workspace lost its website or is locked, or every store is switched off). `moved`: the address was given up by a store that is public at `movedTo`.
+         * @enum {string}
+         */
+        StoreLookupKind: "store" | "unavailable" | "moved";
+        StoreLookupDto: {
+            /** @description `store`: public now. `unavailable`: published, and not to be shown now (its workspace lost its website or is locked, or every store is switched off). `moved`: the address was given up by a store that is public at `movedTo`. */
+            kind: components["schemas"]["StoreLookupKind"];
+            /**
+             * Format: uuid
+             * @description The store, for `store` and `unavailable`.
+             */
+            id: string | null;
+            /** @description The slug to send the visitor to, for `moved`. */
+            movedTo: string | null;
+            /** @description The store's default language, for `store`. */
+            language: components["schemas"]["StoreLanguage"] | null;
+            /** @description Every language the store's pages exist in, for `store`; empty otherwise. */
+            languages: components["schemas"]["StoreLanguage"][];
+        };
+        StoreRefDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description The first label of the store's host on the stores domain.
+             * @example test-store-1
+             */
+            slug: string;
+            /** @description The language a visitor gets first: the platform's own text on the store's pages is in it. */
+            language: components["schemas"]["StoreLanguage"];
+            /** @description Every language its pages exist in. `language` is at the root of its address; another is under its code (`/ar`, `/en`). */
+            languages: components["schemas"]["StoreLanguage"][];
+        };
+        CreateStoreReportDto: {
+            reason: components["schemas"]["StoreReportReason"];
+            /** @description The visitor's own words. */
+            note?: string;
+            /** @description Where staff may write back. Cleared 90 days after the report is closed. */
+            contactEmail?: string;
+        };
+        StoreSiteDto: {
+            /**
+             * @description The template's key in `@orvia/templates`.
+             * @example essential
+             */
+            template: string;
+            /** @description The version of the template's schema `settings` are in: always its current one. */
+            version: number;
+            /** @description The template's own settings, whole and checked: saved ones brought forward, or its defaults. Their shape belongs to the template. */
+            settings: {
+                [key: string]: unknown;
+            };
+            facts: components["schemas"]["StoreFactsDto"];
+            /** @description The pictures this store's pages may show, by file id: its logos and the pictures its settings name, where the file still exists. Only these can be asked for. */
+            pictures: {
+                [key: string]: components["schemas"]["StorePictureDto"];
+            };
+            /**
+             * Format: date-time
+             * @description When the store or its site's settings last changed: what its sitemap says of every page.
+             */
+            updatedAt: string;
         };
     };
     responses: never;
@@ -16278,6 +18115,491 @@ export interface operations {
             };
         };
     };
+    customerAccounts_listWebsites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountWebsitesDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    customerAccounts_giveWebsite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveWebsiteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AccountWebsitesDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`given`, `reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_list: {
+        parameters: {
+            query?: {
+                /** @description `published`: published and not suspended, whatever its workspace's plan. `reported`: with an open report. Default `all`. */
+                filter?: components["schemas"]["StoreListFilter"];
+                /** @description Part of the store's slug. */
+                q?: string;
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStoresPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`filter`, `q`, `cursor`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_numbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_suspend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendStoreDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStoreDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`suspended`, `reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stores_takeBackAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeBackAddressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStoreDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`reason`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeReports_list: {
+        parameters: {
+            query?: {
+                /** @description Default `open`. */
+                status?: components["schemas"]["StoreReportStatus"];
+                /** @description nextCursor from the previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreReportsPageDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`status`, `cursor`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storeReports_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreReportDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_numbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     auth_register: {
         parameters: {
             query?: never;
@@ -21569,7 +23891,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -21630,7 +23952,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -21706,7 +24028,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                roleId: "strategist" | "copywriter" | "social" | "designer" | "product";
+                roleId: "strategist" | "copywriter" | "social" | "designer" | "product" | "web";
                 /** @description A workspace the caller can open. */
                 workspaceId: unknown;
             };
@@ -24165,7 +26487,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: not a photo (`only_for_photos`), or a `productId` that is not a product of this workspace (`not_found`). */
+            /** @description `validation_failed`: a name or description too long, a name with nothing left once cleaned (`isNotEmpty`), a `label` or `productId` on a file that is not a photo (`only_for_photos`), or a `productId` that is not a product of this workspace (`not_found`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24622,6 +26944,2966 @@ export interface operations {
             };
         };
     };
+    store_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStoreDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `slug` (`invalid`, `too_short`, `too_long`, `reserved`), `country`, `languages` or `defaultLanguage` (`one_of_languages`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins change the store's facts), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `slug_taken`: another store has the address, or it is held for another account. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_checkSlug: {
+        parameters: {
+            query: {
+                slug: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlugCheckDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins change the store's facts), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_previewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PreviewLinkDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `preview_unavailable`: the API is not told where previews are served. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_resetPreviewLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reset. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed`, `forbidden` (a member), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `store_suspended`, `publishing_closed` (flag `storefront` off), `workspace_locked`, `publish_needs_plan` (on the trial), `plan_required`, `website_not_paid`; `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins publish), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_unpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `workspace_locked`; `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins publish), or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_site: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreSiteEditorDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_saveSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStoreSiteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreSiteEditorDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name the setting's path with `unknown_setting`, `too_long`, `too_many`, `invalid`, or `not_a_picture` (a picture setting must name a ready picture of this workspace). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `forbidden` (a member: only the owner and admins change the site), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`, or `site_out_of_date`: the editor shows another template or an older version of it than the store's; it reads the site again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_siteFill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteFillStateDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_fillSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSiteFillDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteFillDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: `group` with `nothing_to_fill` (no such group, or none of its settings is a text written from the brief), or `note` too long. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed`, `forbidden` (a member: only the owner and admins), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`; `site_proposal_open` (a proposal waits to be approved or discarded); `site_out_of_date` (the editor shows another template or version); `brief_incomplete`; `site_fill_running` (one run at a time per store). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_approveProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fillId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteFillDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed`, `forbidden` (a member), `workspace_locked`, or the workspace refusals, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no open proposal with this id in this workspace (already approved or discarded).
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `site_out_of_date`: the store's template changed since the proposal was made. It stays open: discard it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    store_discardProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fillId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteFillDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed`, `forbidden` (a member), `workspace_locked`, or the workspace refusals, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no open proposal with this id in this workspace.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCatalogDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `currency` (`unknown`, or `fixed` once a product has a price), `lowStock` or `textInAll`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_listCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CategoryDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CategoryDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `name` (`required`: in at least one language; `too_many`: the store has 100) or `slug` (`invalid`, `taken`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_orderCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCategoriesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CategoryDto"][];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `ids` (`every_category_once`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such category in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CategoryDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `name` (`required`: in at least one language; `too_many`: the store has 100) or `slug` (`invalid`, `taken`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such category in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_listSpecs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SpecDto"][];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_createSpec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSpecDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SpecDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `name` (`required`: in at least one language; `too_many`: the store has 30), `type` (`required` for a new spec; `fixed`: a spec keeps its type), `choices` (`empty`, `repeated`, `only_a_choice`), `choices.<n>` (`unknown`), `choices.<n>.label` (`required`) or `filterable` (`only_a_choice`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_orderSpecs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSpecsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SpecDto"][];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `ids` (`every_spec_once`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_deleteSpec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                specId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such spec in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_updateSpec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                specId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSpecDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SpecDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `name` (`required`: in at least one language; `too_many`: the store has 30), `type` (`required` for a new spec; `fixed`: a spec keeps its type), `choices` (`empty`, `repeated`, `only_a_choice`), `choices.<n>` (`unknown`), `choices.<n>.label` (`required`) or `filterable` (`only_a_choice`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such spec in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_listProducts: {
+        parameters: {
+            query?: {
+                /** @description Left out: every product that is not archived. */
+                filter?: "draft" | "ready" | "published" | "archived";
+                categoryId?: string;
+                /** @description `true`: only products with a variant low on stock. */
+                low?: string;
+                /** @description Part of a title in either language, or of a SKU. */
+                q?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductsPageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `title` (`required`: in at least one language) or `fromBriefProductId` (`unknown`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_deleteProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `slug` (`invalid`, `taken`), `pictures` (`repeated`), `pictures.<n>` (`not_a_picture`) or `categoryIds` (`unknown`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`: restore it first. `product_published`: the title cannot be emptied while the product is on the store. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_publishProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_not_ready`: details name what is missing (`currency`, `title`, `price`, `stock`). `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_unpublishProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_archiveProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_restoreProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_duplicateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such product in this workspace's store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_saveOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOptionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `options` (`too_many`: more than 3; `in_stock`: a variant that would go has stock; `would_collide`: two variants would be the same without the option; `too_many_variants`: more than 100; `unknown`), `options.<n>.name` or `options.<n>.values.<m>.label` (`required`), `options.<n>.values` (`empty`, `too_many`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_addVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddVariantDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `valueIds` (`one_of_each_option`, `exists`, `too_many_variants`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_removeVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                variantId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `variant` (`in_stock`, `last`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_updateVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                variantId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVariantDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `sku` (`taken`), `salePrice` (`under_price`), `pictureFileId` (`not_a_picture`: not one of the product's), or a number out of bounds. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_published`: the price cannot be cleared while the product is on the store. `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_saveSpecValues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSpecValuesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `specs.<n>` (`unknown`, `repeated`, `too_long`, `not_a_number`, `not_a_choice`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_saveBuyerFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBuyerFieldsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `fields` (`repeated`, or more than 5), `fields.<n>` (`unknown`) or `fields.<n>.label` (`required`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_saveSections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSectionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `sections` (`repeated`, or more than 10), `sections.<n>` (`unknown`), `sections.<n>.content` (`not_a_picture`: a picture that is no ready picture of the workspace) or `sections.<n>.content.<language>` (`not_a_document`, `unknown_node`, `unknown_mark`, `bad_link`, `bad_picture`, `bad_table`, `too_deep`, `too_long`, `too_many_nodes`, `too_many_pictures`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_archived`: restore it first. `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_live: {
         parameters: {
             query?: never;
@@ -24735,6 +30017,294 @@ export interface operations {
             };
             /** @description `rate_limited` */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_findStoreBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreLookupDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_findStoreByPreviewToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreRefDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_currentStore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvia-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreRefDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found`: no store has this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_reportStore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvia-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStoreReportDto"];
+            };
+        };
+        responses: {
+            /** @description Taken. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` (`reason`, `note`, `contactEmail`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found`: no store has this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_storeSite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvia-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StoreSiteDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_found`: no store has this id, or it has no address yet. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_storePicture: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvia-store-id": string;
+            };
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the store's pages show no such picture. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `storage_unavailable` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

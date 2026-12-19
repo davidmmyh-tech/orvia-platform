@@ -12,7 +12,8 @@ export const agents = [
   { id: "strategist", name: "Strategist", color: "#2F5BFF" },
   { id: "copywriter", name: "Copywriter", color: "#A87300" },
   { id: "designer", name: "Designer", color: "#0E8A75" },
-  { id: "web-builder", name: "Web builder", color: "#C7366B" },
+  // The design's "Web builder": the Web designer of the team (decided 2026-12-19), under the role's id.
+  { id: "web", name: "Web designer", color: "#C7366B" },
   { id: "social", name: "Social manager", color: "#2563C9" },
   { id: "analyst", name: "Analyst", color: "#7A4FD6" },
   { id: "product", name: "Product designer", color: "#7A4FD6" },
@@ -21,6 +22,12 @@ export const agents = [
 export type AgentId = (typeof agents)[number]["id"];
 
 const RING_PATH = "M19.05 9.43A7.5 7.5 0 1 1 14.57 4.95";
+
+/**
+ * The mark's own geometry on its 24-unit box, for where it is drawn without React (a page
+ * written as text, such as the stores app's notices). `LogoMark` draws from the same values.
+ */
+export const logoShape = { viewBox: "0 0 24 24", ring: RING_PATH, dot: { cx: 17.3, cy: 6.7 } } as const;
 
 /**
  * The Orvia mark: a ring (your team) with a yellow dot (the conductor).
@@ -45,7 +52,7 @@ export function LogoMark({
 }) {
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox={logoShape.viewBox}
       fill="none"
       stroke={ring}
       strokeWidth={2.6}
@@ -55,8 +62,8 @@ export function LogoMark({
       {...props}
     >
       {/* pathLength 1: a dash pattern can draw the ring in and out whatever its size. */}
-      <path d={RING_PATH} pathLength={1} className={ringClassName} />
-      <circle cx={17.3} cy={6.7} r={dotRadius} fill={dot} stroke="none" className={dotClassName} />
+      <path d={logoShape.ring} pathLength={1} className={ringClassName} />
+      <circle cx={logoShape.dot.cx} cy={logoShape.dot.cy} r={dotRadius} fill={dot} stroke="none" className={dotClassName} />
     </svg>
   );
 }

@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { essential } from "../essential/index.ts";
+import { withValue } from "./changes.ts";
+import { fillTargets, pictureSlots, readFill } from "./fill.ts";
+import { defaultSettings } from "./template.ts";
+
+const defaults = defaultSettings(essential);
+const targets = fillTargets(essential);
+const paths = targets.map((target) => target.path);
+
+describe("what the fill action writes", () => {
+  it("is the texts a note says come from the brief, and lists made of such texts", () => {
+    expect(paths).toContain("home.hero.title");
+    expect(paths).toContain("about.text");
+    expect(targets.find((target) => target.path === "home.highlights.items")).toMatchObject({ kind: "list", items: [{ key: "title", kind: "text" }, { key: "text" }] });
+    // An item's own fields are not targets: they are written with their list.
+    expect(paths.some((path) => path.includes("[]"))).toBe(false);
+  });
+
+  it("is never a switch, a link, a colour, a picture, or what is the merchant's to say", () => {
+    for (const path of ["home.hero.button.to", "theme.colors.main", "home.hero.picture", "site.announcement.text", "site.social", "site.policies.returns", "site.policies.terms"]) expect(paths, path).not.toContain(path);
+    for (const target of targets) expect(["brief", "designer"], target.path).toContain(essential.notes[target.path]?.source);
+  });
+
+  it("is also the layout choices a note leaves to the Web designer: which sections show and how one is laid out", () => {
+    expect(targets.find((target) => target.path === "home.story.show")).toMatchObject({ kind: "toggle", group: "story" });
+    expect(targets.find((target) => target.path === "home.hero.layout")).toMatchObject({ kind: "choice", options: ["split", "centered"] });
+    // The look is the brand kit's, and what only the merchant knows stays theirs.
+    for (const path of ["theme.corners", "header.showName"]) expect(paths).not.toContain(path);
+    const answer = { "home.story.show": false, "home.closing.show": "no", "home.hero.layout": "centered", "theme.corners": "round" };
+    expect(readFill(essential, targets, answer, defaults, ["en"])).toEqual({ "home.story.show": false, "home.hero.layout": "centered" });
+    expect(readFill(essential, targets, { "home.hero.layout": "sideways" }, defaults, ["en"])).toEqual({});
+  });
+
+  it("says where a picture may be made, in the shape the template draws it", () => {
+    expect(pictureSlots(essential).map((slot) => slot.path)).toEqual(["home.hero.picture", "home.story.picture", "about.picture"]);
+    expect(pictureSlots(essential, "story")).toEqual([{ path: "home.story.picture", group: "story", note: essential.notes["home.story.picture"], ratio: [4, 3] }]);
+    expect(pictureSlots(essential, "look")).toEqual([]);
+  });
+
+  it("can be one group's alone", () => {
+    const hero = fillTargets(essential, "hero").map((target) => target.path);
+    expect(hero).toContain("home.hero.title");
+    expect(hero.every((path) => path.startsWith("home.hero."))).toBe(true);
+    expect(fillTargets(essential, "look")).toEqual([]);
+    expect(fillTargets(essential, "policies")).toEqual([]);
+    expect(fillTargets(essential, "no-such-group")).toEqual([]);
+  });
+});
+
+describe("a model's answer", () => {
+  it("becomes changes for the store's languages, and keeps the other language as it was", () => {
+    const settings = withValue(defaults, "home.hero.title", { en: "Old title", ar: "عنوان قديم" }) as typeof defaults;
+    const answer = { "home.hero.title": { en: "  Bags that last ", ar: "حقائب تدوم" }, "about.text": { en: "We make bags by hand." } };
+    expect(readFill(essential, targets, answer, settings, ["en"])).toEqual({
+      "home.hero.title": { en: "Bags that last", ar: "عنوان قديم" },
+      "about.text": { en: "We make bags by hand.", ar: "" },
+    });
+    expect(readFill(essential, targets, answer, settings, ["en", "ar"])["home.hero.title"]).toEqual({ en: "Bags that last", ar: "حقائب تدوم" });
+  });
+
+  it("writes a list whole, with no more items than it may have and none that says nothing", () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({ title: { en: `Reason ${String(index + 1)}` }, text: { en: "Because." } }));
+    const list = targets.find((target) => target.path === "home.highlights.items")!;
+    const changes = readFill(essential, targets, { "home.highlights.items": [{ title: { en: "" } }, "nothing", ...many] }, defaults, ["en"]);
+    const items = changes["home.highlights.items"] as Array<{ title: { en: string; ar: string }; text: object }>;
+    expect(list.max).toBeLessThan(12);
+    expect(items).toHaveLength(list.max!);
+    expect(items[0]).toEqual({ title: { en: "Reason 1", ar: "" }, text: { en: "Because.", ar: "" } });
+  });
+
+  it("is never trusted: a value that does not fit is left as it was, and nothing else is read", () => {
+    const answer = {
+      "home.hero.title": { en: "x".repeat(500) },
+      "home.hero.text": "not an object",
+      "home.story.title": { en: "" },
+      "home.closing.title": { en: "Come by" },
+      "home.highlights.items": { title: "not a list" },
+      "theme.colors.main": "#000000",
+      "site.policies.returns": { en: "Thirty days, no questions." },
+      "home.hero.button.to": { kind: "url", url: "https://example.test" },
+      "no.such.setting": { en: "Anything" },
+    };
+    expect(readFill(essential, targets, answer, defaults, ["en", "ar"])).toEqual({ "home.closing.title": { en: "Come by", ar: defaults.home.closing.title.ar } });
+    for (const nothing of [null, "text", [], 4]) expect(readFill(essential, targets, nothing, defaults, ["en"])).toEqual({});
+  });
+
+  it("reads only the targets it is given", () => {
+    const answer = { "home.hero.title": { en: "Bags that last" }, "about.title": { en: "Who we are" } };
+    expect(Object.keys(readFill(essential, fillTargets(essential, "hero"), answer, defaults, ["en"]))).toEqual(["home.hero.title"]);
+  });
+});
