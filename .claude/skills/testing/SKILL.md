@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Testing rules for the Orvia monorepo: unit, integration and e2e tests for apps/api (NestJS), the React apps (dashboard, admin) and the shared packages (ui, api-client). The landing app is excluded. Use when writing, reviewing or running tests, choosing which test type to write, handling third-party services in tests, or creating test data.
+description: Testing rules for the Orvia monorepo: unit, integration and e2e tests for apps/api (NestJS), the React apps (dashboard, admin), the sites app (every store's pages) and the shared packages (ui, api-client). The landing app is excluded. Use when writing, reviewing or running tests, choosing which test type to write, handling third-party services in tests, or creating test data.
 ---
 
 # Testing
@@ -11,6 +11,7 @@ description: Testing rules for the Orvia monorepo: unit, integration and e2e tes
 | --- | --- | --- | --- |
 | `apps/api` (NestJS) | Jest + `@nestjs/testing` | Jest + `@nestjs/testing` + supertest, real database | Jest + supertest against the full app |
 | `apps/dashboard`, `apps/admin` (React) | Vitest + Testing Library | Vitest with mocked API responses | Playwright against the running app with the API |
+| `apps/sites` (Next, every store's pages) | Vitest, the pure rules in `lib/` | — | Playwright against its production build with the API |
 | `packages/ui`, `packages/api-client` | Vitest (+ Testing Library for components) | — | covered by the apps' e2e |
 
 Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
@@ -36,7 +37,7 @@ Keep one runner per app. Do not mix Jest and Vitest inside `apps/api`.
 11. **Shared helpers live in `@orvia/testing`** (`packages/testing`): factories, fakes for third-party adapters, and test-app builders. Never copy a factory or fake between apps.
 12. **The API code is the contract.** The API's controllers and DTOs produce the OpenAPI spec, and `@orvia/api-client` types are generated from it. Never write API types by hand, and never import `apps/api` into a frontend.
     - Dashboard and admin unit and component tests mock the API with responses typed from `@orvia/api-client`, so an API change breaks the mock at compile time.
-    - E2E tests use the real API, with no mocks, on their own stores: never the dev database or dev Redis. Admin e2e starts its own API (:4100) and admin (:5175) on `orvia_e2e` and Redis db 2; dashboard e2e its own API (:4110), worker and dashboard (:5176) on `orvia_dashboard_e2e` and Redis db 3, so both can run at once. Each is emptied at the start of its run (`e2e/global-setup.ts`, through `@orvia/testing/e2e`).
+    - E2E tests use the real API, with no mocks, on their own stores: never the dev database or dev Redis. Sites e2e starts its own API (:4120) and sites server (:3101) on `orvia_sites_e2e` and Redis db 15, reaches stores at `<slug>.localhost:3101`, and sends any other host in the `Host` header. Admin e2e starts its own API (:4100) and admin (:5175) on `orvia_e2e` and Redis db 2; dashboard e2e its own API (:4110), worker and dashboard (:5176) on `orvia_dashboard_e2e` and Redis db 3, so both can run at once. Each is emptied at the start of its run (`e2e/global-setup.ts`, through `@orvia/testing/e2e`).
     - Dashboard e2e reads emails from the worker's simulated outbox (`test-results/outbox`, `e2e/outbox.ts`), gives each test its own addresses and its own visitor IP (`e2e/test.ts`, so per-IP limits never mix tests), and imports `test` from `./test`, not `@playwright/test`.
     - After changing a controller or DTO, regenerate the spec and client (`pnpm api:generate`) and commit both.
 13. **Frontend behaviour that users rely on is tested where it lives.**
@@ -109,7 +110,8 @@ Mistakes that have cost a run before. Add one when a test fails for a reason tha
 - **Clock jumps end sessions.** After `t.clock.advance` past a session's life (days, months), sign the user in again (`browser.signInCustomer(email)`) before the next call, or it answers 401.
 - **The FakeClock moves.** Fixtures advance it, so compare dates to each other (`endsAt - startsAt`, or values from the response), not to a date written in the test.
 - **The database enforces rules too.** A package needs its first version in the same nested `create`; a user owns one account. Insert test data the way the code does, not row by row.
-- **New tables go in `reset`'s TRUNCATE list** (`test/integration/helpers.ts`), or data leaks between tests. **New flags go in the flags list** in `flags-and-audit.int-spec.ts`.
+- **`reset` empties every table of the schema** (`test/integration/helpers.ts`): a new table needs nothing. **New flags go in the flags list** in `flags-and-audit.int-spec.ts`.
+- **Integration files run side by side, four at a time,** each Jest worker on its own database (`orvia_test`, `orvia_test_2`…) and Redis db (`test/worker-stores.ts`; the setup makes and migrates them). A test never names a database or a Redis db itself, and never relies on another file having run.
 - **Simulators keep state across tests:** call their `reset()` in `beforeEach`.
 - **Landing refreshes merge while one is queued**, so a second save does not add a deploy row. Check the cleared cache (the public list) instead.
 - **An `async` helper returns a Promise**, so `helper().expect(200)` fails. Pass the expected status into the helper.
@@ -120,6 +122,7 @@ Mistakes that have cost a run before. Add one when a test fails for a reason tha
 
 **E2E (Playwright)**
 - **E2E builds what it runs, apart from dev:** each suite compiles the API into `apps/api/dist-e2e-<suite>` and serves its app's production build from `dist-e2e`, fresh each run. Never point e2e at `apps/api/dist`: `nest build` empties it under your running `pnpm dev`.
+- **An e2e database is migrated before it is emptied,** so it still holds the last run's rows when a new migration runs. A migration that adds a check must deal with the rows that exist (seen with stage 1's stand-in stores), which is also what a real database needs.
 - **Run both suites with `pnpm test:e2e --continue`**, so one failure does not stop the other. Workers are fixed (dashboard 3, admin 2): more browsers than that on an 8-core machine beside the dev stack stalled single steps past their waits.
 - **The simulated email outbox is written atomically** (temp file, then rename). Keep it so: the tests poll that folder and once read half a file.
 - **An optimistic UI change is not the save.** Before checking an effect elsewhere (another session, a reload), wait for the API response (`page.waitForResponse`).

@@ -1,0 +1,196 @@
+# The site's editor
+
+**Status:** built 2026-12-19 (plan 10, stage 5, parts 5b and 5c).
+**Apps:** api, dashboard, sites (`@orvia/templates`)
+**Flag:** `sites` (existing). Off: the editor's page is closed and the API refuses both calls (`sites_closed`).
+
+## What it is
+
+Where the owner and admins change their store's site: the template's settings in groups, beside the store's own page. A change shows in that page as it is made and is saved behind it. There is no draft and no save button.
+
+## Flow
+
+```mermaid
+sequenceDiagram
+  participant O as Owner (dashboard editor)
+  participant F as The preview, in a frame (sites)
+  participant A as API
+  participant S as A visitor's page (sites)
+  O->>A: GET store/site, GET store/preview
+  A-->>O: template, version, settings, facts, pictures; the preview's address
+  O->>F: loads the preview's address in a frame
+  F-->>O: "ready" (a page has loaded)
+  O->>F: the settings as they are in the editor
+  O->>O: types in a field
+  O->>F: the settings again, at once (postMessage, to the preview's origin only)
+  F->>F: reads them with the template's schema, redraws in place
+  O->>A: PATCH store/site: only the settings that differ (after a pause; a choice at once)
+  A->>A: the store's row locked, the changes laid on what is saved, the whole checked by the schema
+  A->>A: public store: its kept pages cleared
+  A-->>O: the site as saved
+  S->>A: next visit reads the new settings
+```
+
+## Rules
+
+**Every edit is live at once** (owner, 2026-12-19).
+
+- No draft, no publish step for content, no save button. A published store shows a change within seconds of it being made. What holds a store back from the public is its state ([publishing.md](publishing.md)), not its content.
+- Saving says nothing unless it fails. A failure is said above the settings with Try again, and what was typed stays; a value the API refuses is marked under its field and is not sent again until it is edited.
+- A value the template's schema does not take (too long, not an address) is marked as it is typed, is not shown in the preview and is not saved. The preview keeps the last value that was fine.
+- **A list is saved when its open item is done with.** The preview shows the item as it is typed; Done saves the list, Cancel puts it back. An item half written never reaches the store.
+- Leaving the editor sends what is still waiting.
+
+**The save changes the settings named and no others.**
+
+- The body is a map from a setting's path to its new value. A path is one of the template's fields; a list is replaced whole. Anything else is `validation_failed` with `unknown_setting` under that path.
+- The API lays the changes on what is saved, inside a transaction that locks the store's row, and checks the whole result with the template's schema. Two people changing different settings at the same moment both keep their change; on the same setting the later one stays.
+- Nothing is saved when any change is refused. Each refusal names its path and one rule: `invalid`, `too_long`, `too_many`, `unknown_setting`, `not_a_picture`.
+- **A picture must be a ready picture of that workspace** when it is saved (`not_a_picture`): another workspace's file is refused here, and would not be served either ([templates.md](templates.md)).
+- The body names the template and the version the editor shows. When the store's are different (the template was changed, or the API is newer than the page), the answer is `site_out_of_date` (409) and the editor stops sending and asks for a reload.
+- Saved settings that cannot be read start again from the defaults on the next save.
+- The log line (`store.site_saved`) holds the paths that changed, never a value: the content is the merchant's.
+
+**The preview beside the form** (owner, 2026-12-19: no loading, no blinking).
+
+- The frame is the store's real preview ([preview.md](preview.md)): the same markup a visitor gets, drawn by the stores app. The editor never draws a store's page itself and the dashboard does not load a template's markup.
+- The editor sends the settings to the frame with `postMessage`, to the preview's origin and to no other. The preview's page listens only to the origins in `EDITOR_ORIGINS`, reads what arrives with the template's schema (what it cannot read is ignored), and redraws in place: no request, no reload, the scroll position kept.
+- A message can change what one open page draws and nothing else: nothing is saved from the frame, and a picture it names must be one the store's site already lists.
+- A picture is shown in the preview once its save is answered, since the stores app serves only pictures the saved site names.
+- Opening a group that belongs to a page takes the preview to that page. A page that loads in the frame says so, and is sent the settings as they are in the editor, so following a link there never shows older content.
+- A preview may be framed only by `EDITOR_ORIGINS` (`frame-ancestors`); with none set, by nobody. A store's public pages are not framed by the editor.
+
+**The editor is generic.**
+
+- It draws inputs from the template's fields and groups by their kind (text, long text, picture, colour, font, choice, switch, link, address, list) and knows nothing about any template. A new template, or a new setting, needs no change in the dashboard.
+- Each text holds both languages; in a store with two, the editor edits one at a time, the store's default first. The preview shows the language being edited, and the editor follows the preview when its own language link is used.
+- **A text not written in the second language is marked, never refused**: counted on its group, said under the field, with the default language's text (what shoppers read meanwhile) in the empty input. Nothing is "missing" in the default language.
+- **A template's warning is not a refusal**: a colour that is hard to read is said under its setting and saved like any other ([templates.md](templates.md), "The look can always be read").
+- A list may offer items made from the store's facts (social links from the brief). An offer is added only when chosen.
+- A list is summary rows with one item open at a time. One group of settings is open at a time.
+
+**The fill action** ([fill.md](fill.md)) has the Web designer draft the site from the brief and the Designer make its pictures. On a public store what they made is a proposal: the preview is sent the settings with it laid over them, the form takes nothing until it is approved or discarded, and nothing of it is saved from the editor. While one of its runs goes the form takes nothing, and a run that wrote something makes the editor read the site again.
+
+**Who.**
+
+- Anyone who can open the workspace reads the site and sees the preview. The account's owner and admins save; a member sees the preview with no settings.
+- A store with no address has nothing to edit (`store_not_set_up`): the page says to choose one.
+- Building is free: the editor works on the trial and with no plan. A locked workspace is read only (`workspace_locked`).
+
+## Routes
+
+### Pages
+
+| App | Path | Who | Otherwise |
+| --- | --- | --- | --- |
+| dashboard | `/w/$workspaceId/website/editor` | anyone who can open the workspace; settings: owner and admins | flag off: closed. No address yet: a line saying so, and the way back |
+
+### API
+
+| Endpoint | operationId | Who |
+| --- | --- | --- |
+| `GET /v1/workspaces/{workspaceId}/store/site` | `store_site` | a member of the workspace |
+| `PATCH /v1/workspaces/{workspaceId}/store/site` | `store_saveSite` | the account's owner and admins |
+
+## Actions
+
+| Action | Where | Calls | While waiting | Result and errors |
+| --- | --- | --- | --- | --- |
+| Change a setting | the editor | `store_saveSite`, after a pause in typing or at once for a choice | nothing shows: the preview already has the change | nothing on success. A refusal under its field; a failure above the settings with Try again; `site_out_of_date` asks for a reload |
+| Add, edit, move or remove a list's item | the same | `store_saveSite` on Done, on a move and on a removal | the same | the same |
+| Choose a picture | the same, from the workspace's files or an upload there | `store_saveSite` | the tile shows the picture at once | the preview shows it once saved |
+
+## Settings
+
+| Where | Setting | For |
+| --- | --- | --- |
+| sites | `EDITOR_ORIGINS` | the dashboard's origins, separated by commas: who may frame a preview and whose messages its page reads. Unset: nobody, and the editor's preview stays as saved |
+
+## Later
+
+- Undo and a history of changes: not built. A change is live when made; the one way back is to change it again.
+- Two people editing the same store do not see each other's changes until they reload.
+
+## Tests
+
+- `@orvia/templates`: `kit/changes.test.ts` (paths, laying changes on settings, each refusal, what differs between two settings), the messages' shapes in `templates.test.ts`.
+- API integration (`store-site.int-spec.ts`, "in the dashboard's editor"): who reads and who saves, another account, only the named settings change and the store's pages show them, each refusal with nothing saved, another workspace's picture, another template or version, no address, the flag, two saves at once, unreadable settings; `locked-workspace.int-spec.ts`.
+- Dashboard: `editor.schema.test.ts`; `editor.page.test.tsx` (loading, failed, no address, a member, the preview's link failing, a newer template, the preview drawn before the API answers, only what changed is sent, the frame's "ready" and whose it is, a refused value, a failed save and Try again, out of date, a list's item, leaving, Arabic, the language shown and followed, what is not translated, a colour's warning, offered social links); e2e in `website.spec.ts`.
+- Sites: `preview-rules.test.ts` (framing), `settings-rules.test.ts` (`EDITOR_ORIGINS`); e2e `live-preview.spec.ts` (redrawn in place with no reload, messages it ignores, going to another page or language, who may frame it).
+
+## Code map
+
+<!-- code-map
+start: apps/dashboard/src/modules/site/features/editor/editor.page.tsx
+files:
+  apps/dashboard/src/modules/site/features/editor/**
+  apps/api/src/modules/core/sites/domain/site-editor.dto.ts
+  apps/api/src/modules/customer/site/features/site-editor/**
+  packages/templates/src/kit/changes.ts
+  packages/templates/src/kit/changes.test.ts
+  packages/templates/src/kit/preview-messages.ts
+  apps/sites/components/live-preview.tsx
+  apps/sites/components/store-root.tsx
+  apps/sites/e2e/live-preview.spec.ts
+uses:
+  core/accounts: who is a member of the workspace, and with which role
+  core/auth: who the acting person is, for the log
+-->
+_Generated by `docs/scripts/code-map.mjs` from each file's header comment. Change the comment, then run `pnpm docs:code-map`._
+
+**Start here:** `apps/dashboard/src/modules/site/features/editor/editor.page.tsx`. The site's editor (sites/editor.md): the template's settings, one group open at a time, beside the store's own page in a frame. A change shows there as it is made and is saved behind it; there is no save button.
+
+**`apps/api/src/modules/core/sites/domain/`**
+
+| File | What it is for |
+| --- | --- |
+| `site-editor.dto.ts` | A store's site as the dashboard's editor reads and changes it (docs/features/sites/editor.md). |
+
+**`apps/api/src/modules/customer/site/features/`**
+
+| File | What it is for |
+| --- | --- |
+| `site-editor/site-editor.controller.ts` | A store's site in the dashboard's editor (docs/features/sites/editor.md): anyone who can open the workspace reads it; the account's owner and admins change it, a setting at a time. |
+
+**`apps/dashboard/src/modules/site/features/`**
+
+| File | What it is for |
+| --- | --- |
+| `editor/editor.page.tsx` | The site's editor (sites/editor.md): the template's settings, one group open at a time, beside the store's own page in a frame. A change shows there as it is made and is saved behind it; there is no save button. |
+| `editor/editor.schema.ts` | The fields of one item of a list, each with the key it has inside the item. |
+| `editor/fill.dialog.tsx` | Asks the Web designer to draft the store's site from its brief (sites/fill.md): what it does, that it uses credits, whether the Designer makes pictures too, and room for a note. |
+| `editor/fill.schema.ts` | The fill action's rules in the editor (sites/fill.md). Pure. |
+| `editor/list-input.tsx` | A list setting (sites/editor.md): a summary row per item, and one item open at a time with Done and Cancel. |
+| `editor/setting-input.tsx` | One setting's input, by its kind (sites/editor.md): the editor knows these kinds and nothing about any template. Controlled: the value comes in and each change goes out whole. |
+| `editor/use-site-editor.ts` | The editor's data and logic (sites/editor.md). No markup. |
+| `editor/use-site-fill.ts` | The fill action in the editor (sites/fill.md): asking for a run, watching it, and telling how it ended. No markup. |
+
+**`apps/sites/components/`**
+
+| File | What it is for |
+| --- | --- |
+| `live-preview.tsx` | A preview's page, drawn again in the browser (docs/features/sites/editor.md): it starts as the server drew it, and when the dashboard's editor sends changed settings it draws them in place. |
+| `store-root.tsx` | What wraps every page of a store inside its document (docs/features/sites/templates.md): the store's look as variables the template's styles read, and the way past the header for a keyboard. |
+
+**`packages/templates/src/kit/`**
+
+| File | What it is for |
+| --- | --- |
+| `changes.ts` | The settings with the changes applied, or what is wrong with them. Nothing is applied when any change is refused. |
+| `preview-messages.ts` | A message from the editor, or null for anything else a window may be sent. |
+
+**Uses**
+
+| Module | Why | What |
+| --- | --- | --- |
+| `core/accounts` | who is a member of the workspace, and with which role | `CurrentMember`, `Membership`, `WorkspaceAccess`, `manages` |
+| `core/auth` | who the acting person is, for the log | `AuthenticatedUser`, `CurrentUser` |
+
+**Tests**
+
+- `apps/dashboard/src/modules/site/features/editor/editor.page.test.tsx`
+- `apps/dashboard/src/modules/site/features/editor/editor.schema.test.ts`
+- `apps/dashboard/src/modules/site/features/editor/fill.test.tsx`
+- `apps/sites/e2e/live-preview.spec.ts`
+- `packages/templates/src/kit/changes.test.ts`
+<!-- /code-map -->

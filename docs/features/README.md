@@ -9,6 +9,8 @@ How each Orvia feature works: its purpose, flow and rules. One file per feature,
 | Landing CMS | api, admin, landing | [landing-cms.md](landing-cms.md) |
 | Server monitoring | api, admin | [server-monitoring.md](server-monitoring.md) |
 | Health checks | api, landing | [health-checks.md](health-checks.md) |
+| Websites and stores | sites, api | [sites/README.md](sites/README.md) |
+| A store's catalog: products, variants, stock, prices, categories | api | [commerce/catalog.md](commerce/catalog.md) |
 | Feature flags and audit events | api, admin | [feature-flags-and-audit.md](feature-flags-and-audit.md) |
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
 | Billing: packages, subscriptions and payments, trial and limits, add-ons and AI credits (parts A to D built) | api, admin, dashboard, landing | [billing/](billing/README.md) |

@@ -164,24 +164,25 @@ The dashboard and admin are static and go to Cloudflare Pages. The landing and t
 
 On the VPS, everything runs with Docker Compose (`deploy/compose.prod.yml`):
 
-- `proxy`: Caddy, the only service with open ports. Routes `api.<domain>` to the API and `<domain>` to the landing.
+- `tunnel`: a Cloudflare Tunnel, the only way in; no service has an open port. Its routes (`deploy/tunnel/render.sh`) send `api.<domain>` to the API, `<domain>` to the landing and `*.<stores domain>` to the stores.
 - `api` and `worker`: the same image, two commands (step 0.7).
 - `landing`: the Next server (`apps/landing/Dockerfile`).
+- `sites`: every store's pages, a second Next server (`apps/sites/Dockerfile`).
 - `postgres`, `redis` and `redis-cache`: private network only, never exposed to the internet.
 
 Server rules:
 
-1. **Cloudflare in front.** DNS proxied (orange cloud), SSL mode **Full (strict)** with a Cloudflare origin certificate on Caddy. The VPS firewall allows ports 80 and 443 from Cloudflare IP ranges only, and SSH from your IP only.
+1. **Cloudflare in front, through a tunnel** (decided 2026-12-19, replacing Caddy). DNS proxied (orange cloud) to the tunnel, which connects out from the VPS: no origin certificate, and the firewall allows SSH from your IP only, with no web port open.
 2. **SSH.** Key login only, no root login, no passwords. fail2ban on. Automatic security updates on.
 3. **Cloudflare features.** WAF managed rules on, rate limiting rules on login and sign-up (on top of step 0.8), Turnstile on public forms, Cloudflare Access on `admin.<domain>`.
 4. **Secrets.** No cloud secrets manager on a VPS. Keep production secrets in env files on the server, readable by root only, outside the repo. Keep an encrypted copy (SOPS with age) in a private place for recovery. This replaces the secrets manager in step 0.8 for now.
-5. **Real client IP.** The API trusts `CF-Connecting-IP` only from Caddy, so rate limits and logs see the real user, not Cloudflare.
+5. **Real client IP.** Cloudflare writes the visitor's address last in `X-Forwarded-For`, and the tunnel is the only thing that reaches the apps, so they trust one hop (`TRUST_PROXY=1`): rate limits and logs see the real user, and an entry the visitor sent is never read.
 6. **Backups.** Nightly `pg_dump` from a cron container, encrypted, uploaded to Cloudflare R2 (off the server), kept 30 days. Hostinger snapshots weekly on top. Restore one backup into staging every month to prove it works.
 7. **Staging.** A second Compose project on the same VPS (`deploy/compose.staging.yml`) with its own database, Redis and secrets, and lower memory limits. Move it to its own server if it competes with production.
 8. **Resource limits.** Every container has a memory limit, so one service cannot take down the others. Watch memory first: Postgres, Redis, API, worker and staging share one machine.
-9. **Deploy.** CI builds the API and landing images once per commit and pushes them to a registry. Deploy means: SSH into the VPS, pull the images, run migrations (`prisma migrate deploy`), restart `api`, `worker` and `landing`. Keep the previous image tag so a rollback is one command.
+9. **Deploy.** CI builds the API, landing and sites images once per commit and pushes them to a registry. Deploy means: SSH into the VPS, pull the images, run migrations (`prisma migrate deploy`), restart `api`, `worker`, `landing` and `sites`. Keep the previous image tag so a rollback is one command.
 
-Files to add with the scaffold: `deploy/compose.prod.yml`, `deploy/compose.staging.yml`, `deploy/Caddyfile`, `deploy/backup/`, `deploy/README.md` (the server checklist above, as steps).
+Files to add with the scaffold: `deploy/compose.prod.yml`, `deploy/compose.staging.yml`, `deploy/tunnel/`, `deploy/backup/`, `deploy/README.md` (the server checklist above, as steps).
 
 ### 0.11 Cleanup before the first commit
 
@@ -271,7 +272,7 @@ Check the `--selectProjects` flag against the installed Jest version when you fi
 
 ## 6. Test database (partly set up)
 
-For now, the local Postgres (`compose.yml`) also holds an `orvia_test` database, which the API integration tests use. The admin and dashboard e2e tests each have their own stores (`orvia_e2e` and Redis db 2; `orvia_dashboard_e2e` and Redis db 3; emptied at the start of each run) and their own servers, so they never touch dev data or each other. Still pending: Docker or testcontainers for isolated test databases (see section 9). When that is decided, add:
+For now, the local Postgres (`compose.yml`) also holds an `orvia_test` database, which the API integration tests use; they run four files at a time, each Jest worker on its own copy (`orvia_test_2`… and its own Redis db, made by the tests' setup: `apps/api/test/worker-stores.ts`). The admin, dashboard and sites e2e tests each have their own stores (`orvia_e2e` and Redis db 2; `orvia_dashboard_e2e` and Redis db 3; `orvia_sites_e2e` and Redis db 15; emptied at the start of each run) and their own servers, so they never touch dev data or each other. Still pending: Docker or testcontainers for isolated test databases (see section 9). When that is decided, add:
 
 - the database service to a `docker-compose.test.yml` (or a testcontainers helper);
 - a `pnpm --filter @orvia/api test:db` command that starts it;

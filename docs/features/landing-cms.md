@@ -64,7 +64,7 @@ sequenceDiagram
 | `GET /v1/admin/content/refreshes` | `content_listRefreshes` | staff |
 | `POST /v1/admin/content/refreshes/{refreshId}/retry` | `content_retryRefresh` | staff |
 | `GET /v1/content/published` | `content_published` | anyone (cached 60 s, 30 a minute per IP) |
-| landing `POST /api/revalidate` | — | the worker, with `x-revalidate-secret`; Caddy answers 404 from outside |
+| landing `POST /api/revalidate` | — | the worker, with `x-revalidate-secret`; the tunnel answers 404 from outside (`deploy/tunnel/render.sh`) |
 
 ## Actions
 

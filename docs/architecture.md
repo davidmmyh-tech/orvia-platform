@@ -36,21 +36,23 @@ Three layers under `apps/api/src/`. A layer imports only from the layers above i
 | --- | --- | --- |
 | `config/`, `common/`, `infra/` | Env schema; error and response shapes, security helpers; database, Redis, queue, cache, logger, telemetry, outside services (ports and adapters) | Shapes and guards only |
 | `modules/core/` | Business rules and data access, jobs, retention rules | No controllers |
-| `modules/admin/`, `modules/customer/`, `modules/public/` | Controllers and feature services, one group per kind of caller | Yes |
+| `modules/admin/`, `modules/customer/`, `modules/public/`, `modules/storefront/` | Controllers and feature services, one group per kind of caller | Yes |
 
 ### Core and the caller groups
 
 A business area is split in two when more than one group uses it, or when the worker runs it:
 
 - `modules/core/<module>/` holds its `domain/`, its `jobs/` and its retention rules. No controllers.
-- `modules/<group>/<module>/` holds the `features/` that one kind of caller reaches: staff (`admin`), the dashboard (`customer`), or anyone (`public`).
+- `modules/<group>/<module>/` holds the `features/` that one kind of caller reaches: staff (`admin`), the dashboard (`customer`), anyone (`public`), or a store's visitors through the sites app (`storefront`).
+
+`storefront` is not `public`: its routes live under `/v1/storefront`, are reached only by `apps/sites` with the internal key on the internal network, and are refused on the public API host. Each group has its guard, chosen by path (`common/security/route-groups.ts`): staff sessions for `/v1/admin`, the key and a store for `/v1/storefront`, a customer session for the rest. Together they deny by default ([features/sites/request-path.md](features/sites/request-path.md)).
 
 An area that only one group uses, and that has no jobs, stays whole in that group with its own `domain/`.
 
 Rules (lint-enforced):
 
-1. `core` never imports from `admin`, `customer` or `public`.
-2. `admin`, `customer` and `public` never import from each other. What two of them need moves to `core`.
+1. `core` never imports from `admin`, `customer`, `public` or `storefront`.
+2. `admin`, `customer`, `public` and `storefront` never import from each other. What two of them need moves to `core`.
 3. A module is reached from outside only through `<module>.module.ts` or `<module>.jobs.module.ts`.
 4. A feature never imports from another feature.
 5. The worker's modules are `core` only, so it runs no controllers and no guards. (The retention registry in `bootstrap/` still reads every module's rule list, the admin-only ones included.)
@@ -100,7 +102,7 @@ Not started. Each is recorded in [later-decisions.md](later-decisions.md) with w
 
 1. CI: lint, typecheck, tests and image builds on every push.
 2. Point-in-time database backups, and a scheduled restore test.
-3. Two API copies behind Caddy, which also makes a deploy cause no downtime.
+3. Two API copies behind the tunnel, which also makes a deploy cause no downtime.
 4. AI replies that survive a restart (drain on shutdown first).
 5. A worker per kind of queue, so slow jobs never delay emails or billing.
 6. Landing pages cached at Cloudflare and purged on publish.

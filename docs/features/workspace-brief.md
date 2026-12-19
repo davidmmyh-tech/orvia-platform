@@ -46,7 +46,7 @@ sequenceDiagram
 
 - Labels are in Arabic when the content is Arabic only, otherwise in English.
 - At most 8 products are listed, key products first; the rest are counted. Key products carry what makes them different and their price range. Product links are never sent.
-- **Where to send people** (decided 2026-12-15): the business section has one optional line, `sendTo`, for where a campaign sends people to buy (a store link, a shop address, a marketplace page). It is asked once here so the team does not ask in every campaign, and it is the one link the team reads. Left empty, the team asks when a campaign needs it.
+- **Where to send people** (decided 2026-12-15): the business section has one optional line, `sendTo`, for where a campaign sends people to buy (a store link, a shop address, a marketplace page). It is asked once here so the team does not ask in every campaign, and it is the one link the team reads. Left empty, the team asks when a campaign needs it. Publishing the workspace's store sets it to the store's address, whatever was there, and it follows the store after that ([sites/seo.md](sites/seo.md)).
 - A usual brief is 300 to 600 tokens. A brief filled to every cap stays under 2,500; the caps are what keep it there, so raising one raises the cost of every call.
 
 `Briefs.compiled(workspaceId)` gives the block, or refuses with `brief_incomplete`.
