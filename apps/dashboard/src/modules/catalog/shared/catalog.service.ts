@@ -27,6 +27,8 @@ export type SpecValue = Schemas["SpecValueDto"];
 export type SpecValueInput = Schemas["SpecValueInputDto"];
 export type BuyerField = Schemas["BuyerFieldDto"];
 export type BuyerFieldInput = Schemas["BuyerFieldInputDto"];
+export type ProductSection = Schemas["ProductSectionDto"];
+export type SectionInput = Schemas["SectionInputDto"];
 export type StoreLanguage = Catalog["languages"][number];
 
 export interface ProductsFilter {
@@ -110,6 +112,10 @@ export async function saveSpecValues(workspaceId: string, productId: string, spe
 
 export async function saveBuyerFields(workspaceId: string, productId: string, fields: BuyerFieldInput[]): Promise<Product> {
   return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog/products/{productId}/buyer-fields", { ...product(workspaceId, productId), body: { fields } }));
+}
+
+export async function saveSections(workspaceId: string, productId: string, sections: SectionInput[]): Promise<Product> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog/products/{productId}/sections", { ...product(workspaceId, productId), body: { sections } }));
 }
 
 export async function listCategories(workspaceId: string, signal?: AbortSignal): Promise<Category[]> {

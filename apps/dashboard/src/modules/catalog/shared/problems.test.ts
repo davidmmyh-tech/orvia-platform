@@ -10,6 +10,9 @@ describe("why the API refused a catalog change", () => {
     expect(problemKey(refused({ field: "options.1.values", rule: "too_many" }))).toBe("catalog.problem.values.too_many");
     expect(problemKey(refused({ field: "pictures.0", rule: "not_a_picture" }))).toBe("catalog.problem.pictures.not_a_picture");
     expect(problemKey(refused({ field: "sku", rule: "taken" }))).toBe("catalog.problem.sku.taken");
+    // A section's document is named by its language.
+    expect(problemKey(refused({ field: "sections.0.content.ar", rule: "bad_link" }))).toBe("catalog.problem.document.bad_link");
+    expect(problemKey(refused({ field: "sections.2.content", rule: "not_a_picture" }))).toBe("catalog.problem.content.not_a_picture");
   });
 
   it("skips a detail it has no text for, and falls back to the error's own text", () => {

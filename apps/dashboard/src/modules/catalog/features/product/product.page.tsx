@@ -14,6 +14,7 @@ import { DetailsCard } from "./details.card";
 import { OptionsCard } from "./options.card";
 import { ChangeError } from "../../shared/parts";
 import { PicturesCard } from "./pictures.card";
+import { SectionsCard } from "./sections.card";
 import { SpecsCard } from "./specs.card";
 import { useProduct, useProductActions } from "./use-product";
 import { VariantsCard } from "./variants.card";
@@ -78,6 +79,7 @@ export function ProductPage({
       <VariantsCard workspaceId={workspaceId} product={data} catalog={catalog.data} locked={locked} settingsLink={settingsLink} />
       <CategoriesCard workspaceId={workspaceId} product={data} categories={categories.data ?? []} locked={locked} settingsLink={settingsLink} />
       <SpecsCard workspaceId={workspaceId} product={data} specs={specs.data ?? []} languages={languages} locked={locked} settingsLink={settingsLink} {...part("specs")} />
+      <SectionsCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} leftBytes={leftBytes} />
       <BuyerFieldsCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} />
     </div>
   );

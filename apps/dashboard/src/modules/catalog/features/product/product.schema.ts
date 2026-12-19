@@ -3,9 +3,10 @@
  * the API's bounds in `core/commerce/domain/catalog-rules.ts` (named beside each); the API checks
  * again and alone knows what is taken, in stock or on the store. Pure.
  */
+import { isEmptyRichText, readRichText, type RichText, type RichTextRule, richTextOf } from "@orvia/templates";
 import { z } from "zod";
-import { bothTexts, fromMinor, isWritten, toMinor } from "../../shared/catalog-rules";
-import type { BuyerField, BuyerFieldInput, LocalText, OptionsBody, Product, ProductBody, ProductOption, ProductVariant, Spec, SpecValue, SpecValueInput, VariantBody } from "../../shared/catalog.service";
+import { bothTexts, fromMinor, isWritten, moved, toMinor } from "../../shared/catalog-rules";
+import type { BuyerField, BuyerFieldInput, LocalText, OptionsBody, Product, ProductBody, ProductOption, ProductSection, ProductVariant, SectionInput, Spec, SpecValue, SpecValueInput, VariantBody } from "../../shared/catalog.service";
 
 const text = (max: number) => z.string().trim().max(max, { error: "validation.tooLong" });
 const texts = (max: number) => z.object({ en: text(max), ar: text(max) });
@@ -159,3 +160,64 @@ export function toSpecValues(specs: readonly Spec[], values: SpecFormValues): Sp
     return value.choiceId ? [{ specId: spec.id, choiceId: value.choiceId }] : [];
   });
 }
+
+// ---- Formatted sections: MAX_SECTIONS 10, SECTION_TITLE_MAX 80; a document is what `readRichText` takes ----
+
+export const MAX_SECTIONS = 10;
+
+/** A section as its form holds it: a title and a document per language (null where nothing is written). */
+export interface SectionValues {
+  title: LocalText;
+  content: { en: RichText | null; ar: RichText | null };
+}
+
+export const sectionTitleSchema = texts(80);
+
+/** A stored document as the editor takes it: read by the one reader, so an old or broken one opens empty. */
+const documentOf = (stored: unknown): RichText | null => richTextOf(stored);
+
+export const sectionValues = (section?: ProductSection): SectionValues => (section ? { title: bothTexts(section.title), content: { en: documentOf(section.content.en), ar: documentOf(section.content.ar) } } : { title: bothTexts(), content: { en: null, ar: null } });
+
+/** Why a section cannot be sent as it is: nothing written in any language, or a document the format refuses. Null when it can. */
+export function sectionProblem(values: SectionValues): "empty" | RichTextRule | null {
+  let written = false;
+  for (const language of ["en", "ar"] as const) {
+    const doc = values.content[language];
+    if (!doc) continue;
+    const read = readRichText(doc);
+    if ("rule" in read) return read.rule;
+    if (!isEmptyRichText(read.doc)) written = true;
+  }
+  return written ? null : "empty";
+}
+
+/** The document without the empty lines at its end: the editor keeps one there to type into, and a page would draw them as a gap. */
+function withoutTrailingGaps(doc: RichText): RichText {
+  const content = [...doc.content];
+  while (content.length > 0) {
+    const last = content.at(-1)!;
+    if (last.type !== "paragraph" || (last.content ?? []).length > 0) break;
+    content.pop();
+  }
+  return { type: "doc", content };
+}
+
+/** A document as it is sent: null where nothing a shopper would see is written. */
+const sent = (doc: RichText | null): SectionInput["content"]["en"] => {
+  if (!doc) return null;
+  const read = readRichText(doc);
+  return "doc" in read && !isEmptyRichText(read.doc) ? (withoutTrailingGaps(read.doc) as unknown as Record<string, never>) : null;
+};
+
+/** A section that is not being changed: its id and title, and no document, so each language keeps what it has. */
+const keptSection = (section: ProductSection): SectionInput => ({ id: section.id, title: section.title, content: {} });
+
+/** The product's whole list of sections with one changed, added (`at` past the end) or removed (`edited` null). */
+export function toSections(sections: readonly ProductSection[], at: number, edited: SectionValues | null): SectionInput[] {
+  const current = sections.map(keptSection);
+  const one: SectionInput | null = edited && { ...(sections[at] ? { id: sections[at].id } : {}), title: { en: edited.title.en.trim(), ar: edited.title.ar.trim() }, content: { en: sent(edited.content.en), ar: sent(edited.content.ar) } };
+  return one ? (at < current.length ? current.map((section, index) => (index === at ? one : section)) : [...current, one]) : current.filter((_, index) => index !== at);
+}
+
+/** The whole list in a new order, each section kept as it is. */
+export const toMovedSections = (sections: readonly ProductSection[], at: number, by: -1 | 1): SectionInput[] => moved(sections, at, by).map(keptSection);

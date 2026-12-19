@@ -18,6 +18,7 @@ import {
   removeVariant,
   saveBuyerFields,
   saveOptions,
+  saveSections,
   saveSpecValues,
   type Spec,
   updateProduct,
@@ -35,11 +36,14 @@ import {
   optionSchema,
   type OptionValues,
   optionValues,
+  type SectionValues,
   specFormValues,
   type SpecFormValues,
   specProblems,
   toBuyerFields,
   toDetailsBody,
+  toMovedSections,
+  toSections,
   toOptionsBody,
   toSpecValues,
   toVariantBody,
@@ -161,6 +165,14 @@ export function useBuyerFields(workspaceId: string, product: Product) {
   const [open, setOpen] = useState<number | null>(null);
   const save = useChange(workspaceId, ({ at, edited }: { at: number; edited: BuyerFieldValues | null }) => saveBuyerFields(workspaceId, product.id, toBuyerFields(product.buyerFields, at, edited)), () => setOpen(null));
   return { open, setOpen, save };
+}
+
+/** The product's formatted sections, one open at a time; saving or moving one sends the whole list. */
+export function useSections(workspaceId: string, product: Product) {
+  const [open, setOpen] = useState<number | null>(null);
+  const save = useChange(workspaceId, ({ at, edited }: { at: number; edited: SectionValues | null }) => saveSections(workspaceId, product.id, toSections(product.sections, at, edited)), () => setOpen(null));
+  const move = useChange(workspaceId, ({ at, by }: { at: number; by: -1 | 1 }) => saveSections(workspaceId, product.id, toMovedSections(product.sections, at, by)));
+  return { open, setOpen, save, move };
 }
 
 export function useBuyerFieldForm(field: BuyerField | undefined) {
