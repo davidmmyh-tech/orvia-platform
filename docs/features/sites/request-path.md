@@ -158,6 +158,7 @@ files:
   !apps/api/src/modules/storefront/store/features/find-by-preview/**
   apps/api/src/modules/core/sites/domain/store-scope.ts
   apps/api/src/modules/storefront/**
+  !apps/api/src/modules/storefront/catalog/**
   apps/api/src/common/security/internal-key.ts
   apps/api/test/integration/storefront-access.int-spec.ts
 uses:

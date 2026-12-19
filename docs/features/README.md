@@ -11,6 +11,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | Health checks | api, landing | [health-checks.md](health-checks.md) |
 | Websites and stores | sites, api | [sites/README.md](sites/README.md) |
 | A store's catalog: products, variants, stock, prices, categories | api | [commerce/catalog.md](commerce/catalog.md) |
+| The catalog on a store's pages: lists, search, filters and one product, for the sites app | api | [commerce/storefront-catalog.md](commerce/storefront-catalog.md) |
 | The Store manager: a product drafted from a person's words and pictures, approved before anything changes | api, dashboard, admin | [commerce/store-manager.md](commerce/store-manager.md) |
 | Feature flags and audit events | api, admin | [feature-flags-and-audit.md](feature-flags-and-audit.md) |
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |

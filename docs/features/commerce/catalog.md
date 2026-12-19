@@ -128,11 +128,10 @@ Staff admins read counts across every store at `GET /v1/admin/catalog/numbers` (
 ## Later
 
 - Starting a product from the brief has its API and no button yet.
-- The store's page does not draw products or their sections yet (stage 13).
+- The store's page does not draw products or their sections yet; the API it will read is built ([storefront-catalog.md](storefront-catalog.md)).
 - A buyer field is a short text today; a choice or a file as an answer is not built.
 - Entries in [later-decisions.md](../../later-decisions.md): barcodes, changing many prices or stock numbers at once, an email at low stock, a most-per-order number, importing and exporting products.
 - With orders (stage 14): a product or variant an order names is archived where it is deleted today, and each order line keeps its own copy of the price and the cost.
-- Clearing a store's cached pages after a product changes comes with the product page (stage 13).
 
 ## Tests
 
@@ -156,6 +155,8 @@ files:
   !apps/api/src/modules/core/commerce/commerce.jobs.module.ts
   apps/api/src/modules/customer/catalog/**
   !apps/api/src/modules/customer/catalog/features/drafts/**
+  !apps/api/src/modules/customer/catalog/shared/catalog-changed.interceptor.ts
+  !apps/api/src/modules/core/commerce/domain/store-catalog*
   apps/api/test/integration/catalog.int-spec.ts
   apps/api/test/integration/catalog-details.int-spec.ts
   apps/api/src/modules/admin/catalog/**
