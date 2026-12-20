@@ -22,8 +22,6 @@ type SiteHeaderProps = {
   locale: Locale;
   /** Sign-in and sign-up in the dashboard; null when it has no address (see dashboardLinks). */
   dashboard: DashboardLinks | null;
-  /** Whether to offer the other language: by the visitor's country (lib/region.ts). */
-  languageSwitch: boolean;
 };
 
 const THEME_KEY = "orvistra-theme";
@@ -42,7 +40,7 @@ function readTheme() {
   return localStorage.getItem(THEME_KEY) === "dark";
 }
 
-export function SiteHeader({ copy, locale, dashboard, languageSwitch }: SiteHeaderProps) {
+export function SiteHeader({ copy, locale, dashboard }: SiteHeaderProps) {
   const other: Locale = locale === "en" ? "ar" : "en";
   const pathname = usePathname();
   // Same page in the other language: strip the /ar prefix to get the slug.
@@ -61,7 +59,7 @@ export function SiteHeader({ copy, locale, dashboard, languageSwitch }: SiteHead
     window.dispatchEvent(new Event(THEME_EVENT));
   }
 
-  /** Remember the choice, so the next visit opens in this language. */
+  /** Remember the choice: it wins over the browser's language from then on (proxy.ts). */
   function rememberLocale() {
     const oneYear = 60 * 60 * 24 * 365;
     document.cookie = `${LOCALE_COOKIE}=${other}; path=/; max-age=${oneYear}; SameSite=Lax`;
@@ -93,13 +91,12 @@ export function SiteHeader({ copy, locale, dashboard, languageSwitch }: SiteHead
         </nav>
 
         <div className="flex items-center gap-2">
-          {languageSwitch && (
-            <Button asChild variant="outline" className="px-3.5">
-              <Link href={alternateHref} hrefLang={other} lang={other} onClick={rememberLocale}>
-                {copy.languageSwitch}
-              </Link>
-            </Button>
-          )}
+          <Button asChild variant="outline" className="px-3.5">
+            {/* Not prefetched: the choice is saved on click, and the proxy reads it then. */}
+            <Link href={alternateHref} hrefLang={other} lang={other} prefetch={false} onClick={rememberLocale}>
+              {copy.languageSwitch}
+            </Link>
+          </Button>
           <Button
             variant="outline"
             size="icon"

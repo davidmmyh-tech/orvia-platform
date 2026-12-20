@@ -1,16 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { LOCALE_COOKIE, pathFor } from "@orvistra/content";
-import { COUNTRY_HEADER, firstLocale, inEgypt } from "./lib/region";
+import { firstLocale } from "./lib/first-locale";
 
 /**
- * Which language an English page opens in (lib/region.ts). A visitor in Egypt is sent to the
- * Arabic page, unless they chose English with the header's switch (the locale cookie). Anyone else
- * stays on the English page: there is no switch to Arabic for them, so an old choice is ignored.
- * Arabic addresses are never changed. Runs on the English pages only (config.matcher).
+ * Which language an English page opens in (lib/first-locale.ts): the header's switch, remembered in
+ * the locale cookie, else the browser's language. Arabic sends the visitor to the page's Arabic
+ * twin. Arabic addresses are never changed (a shared link opens as sent, with the switch back to
+ * English). Runs on the English pages only (config.matcher).
  */
 export function proxy(request: NextRequest): NextResponse {
-  if (firstLocale(inEgypt(request.headers.get(COUNTRY_HEADER))) === "en") return NextResponse.next();
-  if (request.cookies.get(LOCALE_COOKIE)?.value === "en") return NextResponse.next();
+  const locale = firstLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get("accept-language"));
+  // The page itself is the same for everyone; only whether it redirects depends on the visitor.
+  if (locale === "en") return NextResponse.next({ headers: { vary: "Accept-Language, Cookie" } });
 
   const slug = request.nextUrl.pathname.replace(/^\/+|\/+$/g, "");
   const to = new URL(pathFor("ar", slug) + request.nextUrl.search, request.url);

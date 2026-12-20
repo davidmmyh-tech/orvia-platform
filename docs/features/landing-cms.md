@@ -14,19 +14,15 @@ Orvistra staff edit what changes without a release, in English and Arabic: the c
 - **The product pictures on it are drawn in code** (a workspace, a store, an orders list): made-up names, no prices and no real business.
 - The old `landing` entry's rows stay stored and are no longer listed or read.
 
-## Who sees what
+## Which language opens
 
-Decided 2026-12-20 (the owner), in `apps/landing/lib/region.ts`, from the visitor's country (Cloudflare's `CF-IPCountry` header, the one also used for prices):
+Decided 2026-12-20 (the owner, plan 14), in `apps/landing/lib/first-locale.ts` and `proxy.ts`. Everyone sees the same site: the visitor's country decides nothing here, and prices are in EGP for all.
 
-| Visitor | Language | Switch | Prices |
-| --- | --- | --- | --- |
-| In Egypt | Arabic first: an English page sends them to its Arabic twin (`proxy.ts`), unless they chose English | to English, remembered in the `orvistra-locale` cookie | EGP only |
-| Anywhere else | English; an old choice of Arabic is ignored | none on English pages | USD only |
-
-- **An Arabic address still opens for anyone who has it** (a shared link, a search engine, which mostly crawls from outside Egypt), and an Arabic page always offers the way back to English.
-- The redirect is a 307 marked `private, no-store`: where it leads depends on the visitor.
-- Locally there is no Cloudflare: `LANDING_DEV_COUNTRY=EG` stands in for the header (ignored in production).
-- The country is display only: it never sets what anyone pays, and it is never stored or logged.
+- **The first page follows the browser:** an English page sends the visitor to its Arabic twin when the browser ranks Arabic above English (`Accept-Language`, by its weights). No header, or neither language in it (most crawlers): English.
+- **Every page has the switch** to the other language. Using it saves the choice in the `orvistra-locale` cookie for a year, and the choice wins over the browser's from then on.
+- **An Arabic address opens as sent** (a shared link, a search engine); it is never redirected.
+- The redirect is a 307 marked `private, no-store`, and an English page that stays says `Vary: Accept-Language, Cookie`: where it leads depends on the visitor.
+- The switch's link is not prefetched, so the choice is saved before the next page is asked for.
 
 ## Main flow
 
