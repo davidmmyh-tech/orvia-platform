@@ -1,6 +1,7 @@
 import type { StorefrontKey, Translator } from "@orvistra/i18n";
 import { catalogPath, type CatalogRoute, formatMoney, type Language, languagePrefix, LIST_SORTS, type ListSort, type Localized, type PictureFacts, PRODUCTS_PATH, richTextOf, SEARCH_PATH, textIn, VARIANT_PARAM } from "@orvistra/templates";
 import type { CatalogLinkView, CatalogListView, CatalogView, ProductCardView, ProductView, ShownPicture } from "@orvistra/templates/view";
+import { ANSWER_PREFIX } from "./cart-rules";
 import { shownPicture } from "./picture-addresses";
 import type { Site } from "./site";
 
@@ -58,6 +59,7 @@ export interface ProductData {
   specs: Array<{ id: string; name: Localized; text: Localized | null; number: number | null }>;
   sections: Array<{ id: string; title: Localized; content: Record<Language, unknown> }>;
   others: CardData[];
+  buyerFields: Array<{ id: string; label: Localized; required: boolean; maxLength: number }>;
   updatedAt: string;
   pictureFacts: Record<string, PictureFacts>;
 }
@@ -143,7 +145,14 @@ export interface CatalogContext {
   catalog: CatalogData;
   /** Whether a picture's public copies may be named (a public page on a server that has their folder). */
   copies: boolean;
+  /** The shopper's cart page, where this page may add to it: a public store's page. Null in a preview: nothing is bought from one. */
+  cart: string | null;
 }
+
+/** Where a product's form posts: the store's own host (`app/[store]/api/cart`). */
+export const CART_ACTION = "/api/cart";
+/** The most of one line a form offers: the API's own bound (`CHECKOUT_BOUNDS.quantity`). */
+const MAX_QUANTITY = 99;
 
 const start = ({ base, site }: Pick<CatalogContext, "base" | "site">): string => `${base}${languagePrefix(site.language, site.facts.defaultLanguage)}`;
 /** A catalog page's address as this visitor asks for it. */
@@ -175,7 +184,7 @@ function tools(context: CatalogContext, pictures: Record<string, PictureFacts>) 
 /** What every page of the store is handed: whether the store shows products, and the first of them for its home page. */
 export function shopView(context: CatalogContext, featured: ProductsData | null, shown: number): CatalogView {
   const { card } = tools(context, pictureFactsOf(featured?.pictureFacts ?? {}, context.copies));
-  return { open: context.catalog.products > 0, productsHref: catalogAddress(context, { page: "products" }), featured: (featured?.items ?? []).slice(0, shown).map(card), list: null, product: null };
+  return { open: context.catalog.products > 0, productsHref: catalogAddress(context, { page: "products" }), cartHref: context.cart, featured: (featured?.items ?? []).slice(0, shown).map(card), list: null, product: null };
 }
 
 export type ListRoute = Extract<CatalogRoute, { page: "products" | "category" | "search" }>;
@@ -267,6 +276,16 @@ export function productView(context: CatalogContext, product: ProductData, asked
     compareAt: money(chosen?.compareAt ?? null),
     available: chosen?.available ?? false,
     variantId: chosen?.id ?? null,
+    buy:
+      context.cart && chosen?.available
+        ? {
+            action: CART_ACTION,
+            next: context.cart,
+            variantId: chosen.id,
+            maxQuantity: MAX_QUANTITY,
+            questions: product.buyerFields.map((field) => ({ name: `${ANSWER_PREFIX}${field.id}`, label: say(field.label), required: field.required, maxLength: field.maxLength })),
+          }
+        : null,
     specs: product.specs.flatMap((spec) => {
       const value = spec.text ? say(spec.text) : spec.number !== null ? new Intl.NumberFormat(site.language).format(spec.number) : "";
       return value ? [{ name: say(spec.name), value }] : [];

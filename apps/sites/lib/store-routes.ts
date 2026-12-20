@@ -4,6 +4,11 @@ import { catalogRouteOf, pageOfPath } from "@orvistra/templates";
 export const MEDIA_PREFIX = "/media/";
 /** Where a visitor reports the store. Not in a preview: nothing is sent from one. */
 export const REPORT_PATH = "/report";
+/** A shopper's cart, the checkout and a placed order (docs/features/commerce/checkout.md): the platform's pages, on a public store only. */
+export const CART_PATH = "/cart";
+export const CHECKOUT_PATH = "/checkout";
+export const ORDER_PATH = "/order";
+const ORDER_PAGES = new Set([CART_PATH, CHECKOUT_PATH, ORDER_PATH]);
 /**
  * The one address inside the app that every path no route answers is sent to, so a store's "not
  * found" page is rendered and kept once, not once for each address somebody makes up.
@@ -16,7 +21,7 @@ export const MISSING_PATH = "/-/missing";
  */
 export const CATALOG_PREFIX = "/-/catalog";
 /** The calls a store's page makes to its own host (`app/[store]/api`). A new route is added here. */
-const API_PATHS = new Set(["/api/reports", "/api/store"]);
+const API_PATHS = new Set(["/api/reports", "/api/store", "/api/cart", "/api/orders"]);
 /** What a search engine asks a store's host for (docs/features/sites/seo.md): one of each per host, whatever the language. */
 export const SITEMAP_PATH = "/sitemap.xml";
 export const ROBOTS_PATH = "/robots.txt";
@@ -37,5 +42,5 @@ export function routeOf(pathname: string, where: "public" | "preview"): "page" |
   if (catalogRouteOf(pathname) !== null) return "catalog";
   if (pathname.startsWith(MEDIA_PREFIX)) return "plain";
   if (where !== "public") return null;
-  return pathname === REPORT_PATH ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) ? "plain" : null;
+  return pathname === REPORT_PATH || ORDER_PAGES.has(pathname) ? "page" : API_PATHS.has(pathname) || CRAWLER_PATHS.has(pathname) ? "plain" : null;
 }

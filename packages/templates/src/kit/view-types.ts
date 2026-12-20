@@ -64,6 +64,9 @@ export const STORE_TEXT_KEYS = [
   "product.share.copy",
   "product.trail.label",
   "product.pictures.label",
+  "product.quantity",
+  "product.optional",
+  "nav.cart",
 ] as const;
 export type StoreTextKey = (typeof STORE_TEXT_KEYS)[number];
 

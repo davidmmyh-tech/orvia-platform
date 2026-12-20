@@ -115,6 +115,24 @@ export interface ProductOptionView {
   values: Array<{ label: string; href: string | null; chosen: boolean; available: boolean }>;
 }
 
+/** A question the product asks when it is added to the cart: an input named `name`, up to `maxLength`. */
+export interface BuyerQuestionView {
+  name: string;
+  label: string;
+  required: boolean;
+  maxLength: number;
+}
+
+export interface ProductBuyView {
+  action: string;
+  /** Where the shopper is sent after adding: the cart, in the page's language. */
+  next: string;
+  variantId: string;
+  /** The most one line takes. */
+  maxQuantity: number;
+  questions: BuyerQuestionView[];
+}
+
 export interface ProductView {
   title: string;
   description: string;
@@ -127,8 +145,14 @@ export interface ProductView {
   price: string | null;
   compareAt: string | null;
   available: boolean;
-  /** The chosen variant, for the cart (stage 15). */
+  /** The chosen variant. */
   variantId: string | null;
+  /**
+   * The form that adds the chosen variant to the cart, posted as it is (the page has no script):
+   * `variantId` and `quantity`, and each question's answer under its `name`. Null where nothing is
+   * bought from this page: the variant cannot be, or the store takes no orders here (a preview).
+   */
+  buy: ProductBuyView | null;
   specs: Array<{ name: string; value: string }>;
   sections: Array<{ title: string; content: RichText }>;
   others: ProductCardView[];
@@ -140,6 +164,8 @@ export interface CatalogView {
   /** The store shows at least one product: its menu leads to them. */
   open: boolean;
   productsHref: string;
+  /** The shopper's cart, where the store takes orders; null elsewhere (a preview, a store not taking orders). */
+  cartHref: string | null;
   /** For the home page: the first of the store's list. */
   featured: ProductCardView[];
   list: CatalogListView | null;

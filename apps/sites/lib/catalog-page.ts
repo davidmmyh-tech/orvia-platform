@@ -10,7 +10,7 @@ import { catalogAddress, type CatalogContext, chosenVariant, isNarrowed, listHre
 import { readCatalog, readProduct, readProducts, readSite } from "./page-data";
 import { breadcrumbData, productData, storeOrigin } from "./seo";
 import { settings } from "./settings";
-import { catalogMeta, inLanguage, type PageMeta, type Site } from "./site";
+import { cartAddress, catalogMeta, inLanguage, type PageMeta, type Site } from "./site";
 import { storefrontText } from "./storefront-text";
 
 /** A search runs from this many letters: the API's own rule (`store-catalog-rules.ts`), said to the visitor before any call. */
@@ -26,7 +26,8 @@ export type CatalogPageAnswer =
 
 async function contextOf(storeId: string, how: "kept" | "now", lang: string, base: string): Promise<CatalogContext> {
   const site = inLanguage(await readSite(storeId, how), lang);
-  return { site, base, t: storefrontText(site.language).t, catalog: await readCatalog(storeId, how), copies: how === "kept" && settings().publicFilesDir !== null };
+  const kept = how === "kept";
+  return { site, base, t: storefrontText(site.language).t, catalog: await readCatalog(storeId, how), copies: kept && settings().publicFilesDir !== null, cart: kept && base === "" ? cartAddress(site) : null };
 }
 
 /** What every page of the store is handed about its catalog; its home page also gets the first of its products. */

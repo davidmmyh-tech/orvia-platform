@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { cartCookie, cartProblemOf, cartToken, chatLink, nextOf, orderMessage, readCartForm, withProblem } from "./cart-rules";
+
+const VARIANT = "00000000-0000-4000-8000-0000000000a1";
+const FIELD = "00000000-0000-4000-8000-0000000000b1";
+const form = (entries: Array<[string, string]>) => {
+  const data = new FormData();
+  for (const [name, value] of entries) data.append(name, value);
+  return data;
+};
+
+describe("a shopper's cart on the store's host", () => {
+  it("keeps the cart in a cookie of this host only, readable by no script, and forgets it", () => {
+    expect(cartCookie("t".repeat(43), true)).toBe(`orvistra_cart=${"t".repeat(43)}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure`);
+    expect(cartCookie(null, false)).toBe("orvistra_cart=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
+    expect(cartToken("t".repeat(43))).toBe("t".repeat(43));
+    expect(cartToken("not a token")).toBeNull();
+    expect(cartToken(undefined)).toBeNull();
+  });
+
+  it("reads a product's form with its answers, and a cart line's change", () => {
+    expect(readCartForm(form([["variantId", VARIANT], ["quantity", "2"], ["next", "/ar/cart"], [`answer.${FIELD}`, "Test A"], ["answer.nope", "x"], [`answer.${VARIANT}`, " "]]), "/cart")).toEqual({
+      kind: "add",
+      next: "/ar/cart",
+      body: { variantId: VARIANT, quantity: 2, answers: { [FIELD]: "Test A" } },
+    });
+    expect(readCartForm(form([["lineId", VARIANT], ["quantity", "0"]]), "/cart")).toEqual({ kind: "change", next: "/cart", lineId: VARIANT, quantity: 0 });
+    expect(readCartForm(form([["variantId", VARIANT], ["quantity", "0"]]), "/cart")).toBeNull();
+    expect(readCartForm(form([["variantId", "x"], ["quantity", "1"]]), "/cart")).toBeNull();
+  });
+
+  it("sends the shopper only to an address on this host", () => {
+    expect(nextOf("/ar/cart", "/cart")).toBe("/ar/cart");
+    for (const outside of ["//evil.test/cart", "https://evil.test", "/\\evil.test", null]) expect(nextOf(outside, "/cart")).toBe("/cart");
+    expect(withProblem("/cart", "not_enough_stock")).toBe("/cart?problem=not_enough_stock");
+    expect(cartProblemOf("not_enough_stock")).toBe("not_enough_stock");
+    expect(cartProblemOf("validation_failed")).toBe("failed");
+  });
+
+  it("writes an order as a chat message to the store's number", () => {
+    const message = orderMessage("Order ABCD2345 at Test store:", [{ quantity: 2, title: "Test mug", options: "Red" }, { quantity: 1, title: "Test bag", options: "" }], "Total: EGP 200.00");
+    expect(message).toBe("Order ABCD2345 at Test store:\n2 × Test mug (Red)\n1 × Test bag\nTotal: EGP 200.00");
+    expect(chatLink("+201000000001", "a b")).toBe("https://wa.me/201000000001?text=a%20b");
+  });
+});

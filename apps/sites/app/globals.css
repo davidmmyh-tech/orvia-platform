@@ -6,10 +6,10 @@
 @source "../../../packages/templates/src";
 
 /*
- * The platform's own pages inside a store (the report page): plain controls in the store's
+ * The platform's own pages inside a store (the report page, the cart, the checkout, an order): plain controls in the store's
  * colours. Templates style their own markup with the tokens above.
  */
-.platform-page :where(input[type="email"], textarea) {
+.platform-page :where(input[type="email"], input[type="text"], input[type="tel"], input[type="number"], input:not([type]), select, textarea) {
   width: 100%;
   margin-block: 0.375rem;
   padding: 0.625rem 0.75rem;

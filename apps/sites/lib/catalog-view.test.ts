@@ -28,7 +28,7 @@ const catalog: CatalogData = {
   ],
   filters: [{ id: A, name: { en: "Material", ar: "" }, choices: [{ id: B, label: { en: "Canvas", ar: "" } }] }],
 };
-const context = (change: Partial<CatalogContext> = {}): CatalogContext => ({ site: { language: "en", facts }, base: "", t: createTranslator(storefrontMessages, "en"), catalog, copies: false, ...change });
+const context = (change: Partial<CatalogContext> = {}): CatalogContext => ({ site: { language: "en", facts }, base: "", cart: null, t: createTranslator(storefrontMessages, "en"), catalog, copies: false, ...change });
 const arabic = (): CatalogContext => context({ site: { language: "ar", facts }, t: createTranslator(storefrontMessages, "ar") });
 const card = (change: Partial<CardData> = {}): CardData => ({ id: A, key: "0a1b2c3d", slug: "test-bag", title: { en: "Test bag", ar: "حقيبة اختبار" }, coverFileId: PHOTO, coverAlt: { en: "", ar: "" }, price: 4950, compareAt: 6000, from: false, available: true, ...change });
 const page = (items: CardData[], pages = 1) => ({ items, total: items.length, page: 1, pages, pictureFacts: { [PHOTO]: { width: 800, height: 800, copies: { version: "v1", names: ["640.webp"] } } } });
@@ -157,6 +157,7 @@ describe("a product's page", () => {
       { id: B, title: { en: "Unreadable", ar: "" }, content: { en: { type: "doc", content: [{ type: "script" }] }, ar: null } },
     ],
     others: [card({ key: "0a1b2c3e", slug: "other" })],
+    buyerFields: [{ id: S, label: { en: "Engraving", ar: "النقش" }, required: true, maxLength: 20 }],
     updatedAt: "2027-01-19T10:00:00.000Z",
     pictureFacts: { [PHOTO]: { width: 800, height: 800 } },
   };
@@ -211,5 +212,15 @@ describe("a product's page", () => {
     expect(decodeURIComponent(view.share.whatsapp)).toContain(`Test bag at Test Business 1 ${ORIGIN}/ar/products/test-bag-0a1b2c3d`);
     // Arabic has no text of its own here: the store's default language is shown.
     expect(view.sections).toHaveLength(1);
+  });
+
+  it("offers to add the chosen variant on a public page only, asking the product's questions", () => {
+    const shop = context({ cart: "/cart" });
+    expect(shopView(shop, null, 0).cartHref).toBe("/cart");
+    expect(productView(shop, product, null, ORIGIN).buy).toEqual({ action: "/api/cart", next: "/cart", variantId: B, maxQuantity: 99, questions: [{ name: `answer.${S}`, label: "Engraving", required: true, maxLength: 20 }] });
+    // A variant that cannot be bought, and a preview, offer nothing.
+    expect(productView(shop, product, A, ORIGIN).buy).toBeNull();
+    expect(productView(context(), product, null, ORIGIN).buy).toBeNull();
+    expect(shopView(context(), null, 0).cartHref).toBeNull();
   });
 });

@@ -1,0 +1,119 @@
+import { formatMoney, textIn } from "@orvistra/templates";
+import { notFound } from "next/navigation";
+import { readOrder } from "@/lib/cart";
+import { chatLink, orderMessage } from "@/lib/cart-rules";
+import { catalogAddress } from "@/lib/catalog-view";
+import { readSite, readStore } from "@/lib/page-data";
+import { inLanguage } from "@/lib/site";
+import { storefrontText } from "@/lib/storefront-text";
+
+/** One shopper's: drawn for each visit, never kept. */
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ store: string; lang: string }>; searchParams: Promise<{ ref?: string | string[]; token?: string | string[] }> };
+const one = (value: string | string[] | undefined): string => [value ?? []].flat()[0] ?? "";
+
+/**
+ * A placed order, to whoever holds its link (docs/features/commerce/checkout.md): what was
+ * ordered, the total and the order's state. Where the store takes orders by chat, a link sends
+ * the order to its number, written in the page's language; the order exists whether or not it is sent.
+ */
+export default async function OrderPage({ params, searchParams }: Props) {
+  const { store: slug, lang } = await params;
+  const store = await readStore(slug);
+  if (!store) notFound();
+  const site = inLanguage(await readSite(store.id, "kept"), lang);
+  const { t } = storefrontText(site.language);
+  const say = (text: { en: string; ar: string }) => textIn(text, site.language, site.facts.defaultLanguage);
+  const asked = await searchParams;
+  const order = await readOrder(store.id, one(asked.ref), one(asked.token));
+  const shell = (children: React.ReactNode) => <main id="main" className="platform-page mx-auto w-full max-w-2xl flex-1 px-5 py-14 sm:px-8">{children}</main>;
+  if (order === null || order === "failed")
+    return shell(
+      <p role="alert">{t(order === null ? "storefront.order.missing" : "storefront.cart.loadFailed")}</p>,
+    );
+
+  const money = (amount: number) => formatMoney(amount, order.currency, order.minorUnits, site.language, site.facts.country);
+  const options = (list: Array<{ name: { en: string; ar: string }; value: { en: string; ar: string } }>) => list.map((option) => `${say(option.name)}: ${say(option.value)}`).join(" · ");
+  const message = order.chatPhone
+    ? chatLink(
+        order.chatPhone,
+        orderMessage(
+          t("storefront.order.chat.message", { reference: order.reference, store: site.facts.name }),
+          order.lines.map((line) => ({ quantity: line.quantity, title: say(line.title), options: options(line.options) })),
+          t("storefront.order.chat.total", { total: money(order.total) }),
+        ),
+      )
+    : null;
+  return shell(
+    <>
+      <h1 className="font-s-heading text-3xl font-semibold tracking-tight">{t("storefront.order.title")}</h1>
+      <p className="mt-3 text-s-muted">{t("storefront.order.intro")}</p>
+      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+        <dt className="text-s-muted">{t("storefront.order.reference")}</dt>
+        <dd dir="ltr" className="text-start font-semibold tracking-wider">
+          {order.reference}
+        </dd>
+        <dt className="text-s-muted">{t("storefront.order.status")}</dt>
+        <dd>{t(`storefront.order.status.${order.status as "received"}`)}</dd>
+      </dl>
+
+      {message && (
+        <section aria-labelledby="order-chat" className="mt-8 rounded-s border border-s-line p-5">
+          <h2 id="order-chat" className="font-semibold">
+            {t("storefront.order.chat.title")}
+          </h2>
+          <p className="mt-2 text-sm text-s-muted">{t("storefront.order.chat.text")}</p>
+          <p className="mt-4">
+            <a href={message} rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center rounded-s bg-s-main px-7 font-semibold text-s-on-main">
+              {t("storefront.order.chat.button")}
+            </a>
+          </p>
+        </section>
+      )}
+
+      <ul className="mt-8 divide-y divide-s-line border-y border-s-line">
+        {order.lines.map((line, at) => (
+          <li key={at} className="flex justify-between gap-4 py-4">
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold">
+                {line.quantity} × {say(line.title)}
+              </p>
+              {line.options.length > 0 && <p className="text-sm text-s-muted">{options(line.options)}</p>}
+              {line.answers.map((answer) => (
+                <p key={say(answer.label)} className="text-sm text-s-muted">
+                  {say(answer.label)}: {answer.answer}
+                </p>
+              ))}
+            </div>
+            <p className="tabular-nums">{money(line.lineTotal)}</p>
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-4 space-y-2 tabular-nums">
+        <div className="flex justify-between gap-4">
+          <dt>{t("storefront.cart.subtotal")}</dt>
+          <dd>{money(order.subtotal)}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt>
+            {t("storefront.checkout.shipping")} · {say(order.way.name)}
+          </dt>
+          <dd>{order.shipping === 0 ? t("storefront.checkout.free") : money(order.shipping)}</dd>
+        </div>
+        <div className="flex justify-between gap-4 text-lg font-semibold">
+          <dt>{t("storefront.checkout.total")}</dt>
+          <dd>{money(order.total)}</dd>
+        </div>
+      </dl>
+      {order.way.kind === "pickup" && order.way.pickupAddress && <p className="mt-4">{t("storefront.checkout.way.pickupAt", { address: say(order.way.pickupAddress) })}</p>}
+      <p className="mt-4 text-sm text-s-muted">{t("storefront.checkout.cash")}</p>
+      <p className="mt-6 text-sm text-s-muted">{t("storefront.order.keep")}</p>
+      <p className="mt-6">
+        <a href={catalogAddress({ base: "", site }, { page: "products" })} className="underline underline-offset-4">
+          {t("storefront.cart.continue")}
+        </a>
+      </p>
+    </>,
+  );
+}

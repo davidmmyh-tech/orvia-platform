@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+import { CATALOG, STORE_1, storeUrl } from "./env";
+
+/**
+ * A shopper's cart and a cash order on a store's pages (docs/features/commerce/checkout.md).
+ * Store 1 has a courier (EGP 50, everywhere), a free pick-up and a number for orders through chat
+ * (e2e/global-setup.ts). Each test is a new browser, so a new cart.
+ */
+test.describe("cart and checkout", () => {
+  test("adds a product, places a cash order delivered to Cairo, and shows the order with its chat message", async ({ page }) => {
+    await page.goto(storeUrl(STORE_1.slug, CATALOG.tote.path));
+    await page.getByLabel("Quantity").fill("2");
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await expect(page).toHaveURL(storeUrl(STORE_1.slug, "/cart"));
+    await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Test tote" })).toBeVisible();
+    await expect(page.locator("main")).toContainText(/EGP\s900/);
+
+    await page.getByRole("link", { name: "Go to checkout" }).click();
+    await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
+    // Nothing typed: each field says what is missing, and nothing is placed.
+    await page.getByRole("button", { name: "Place order" }).click();
+    await expect(page.getByText("Fill this in.").first()).toBeVisible();
+
+    await page.getByLabel("Full name").fill("Test Shopper");
+    await page.getByLabel("Mobile number").fill("010 1234 5678");
+    await page.getByLabel("Email").fill("shopper-e2e-1@example.test");
+    await page.getByLabel(/Courier/).check();
+    await page.getByLabel("Governorate").selectOption("CAI");
+    await page.getByLabel("Area").selectOption({ index: 1 });
+    await page.getByLabel("Street, building and floor").fill("5 Test Street, floor 2");
+    await expect(page.locator("section").filter({ hasText: "Your order" })).toContainText(/EGP\s950/);
+    await page.getByRole("button", { name: "Place order" }).click();
+
+    await expect(page.getByRole("heading", { name: "Thank you. Your order is placed." })).toBeVisible();
+    await expect(page).toHaveURL(/\/order\?ref=[A-Z0-9]{8}&token=/);
+    const reference = new URL(page.url()).searchParams.get("ref")!;
+    await expect(page.locator("main")).toContainText(reference);
+    await expect(page.locator("main")).toContainText("Received");
+    await expect(page.locator("main")).toContainText(/EGP\s950/);
+    await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toHaveAttribute("href", new RegExp(`^https://wa\\.me/201000000001\\?text=.*${reference}`));
+    // The shopper's phone and email are not on the page.
+    expect(await page.content()).not.toMatch(/shopper-e2e-1@example\.test|201012345678/);
+    // The cart is empty after the order.
+    await page.goto(storeUrl(STORE_1.slug, "/cart"));
+    await expect(page.getByText("Your cart is empty.")).toBeVisible();
+  });
+
+  test("changes and removes a line on the cart page with no script", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(storeUrl(STORE_1.slug, CATALOG.tote.path));
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
+    await page.getByLabel("Quantity of Test tote").fill("9");
+    await page.getByRole("button", { name: "Update" }).click();
+    // More than are left: the cart says so and keeps what it had.
+    await expect(page.getByRole("alert")).toHaveText("There are not that many left.");
+    await page.getByRole("button", { name: "Remove Test tote" }).click();
+    await expect(page.getByText("Your cart is empty.")).toBeVisible();
+    await context.close();
+  });
+
+  test("is in Arabic under the language's code", async ({ page }) => {
+    await page.goto(storeUrl(STORE_1.slug, `/ar${CATALOG.tote.path}`));
+    await page.getByRole("button", { name: "أضف إلى السلة" }).click();
+    await expect(page).toHaveURL(storeUrl(STORE_1.slug, "/ar/cart"));
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.getByRole("heading", { name: "سلتك" })).toBeVisible();
+    await page.getByRole("link", { name: "إتمام الطلب" }).click();
+    await expect(page.getByRole("heading", { name: "إتمام الطلب" })).toBeVisible();
+    await expect(page.getByLabel("المحافظة")).toContainText("القاهرة");
+    // The cheapest way is chosen first: the pick-up, which needs no address.
+    await expect(page.getByLabel(/استلام/)).toBeChecked();
+  });
+});

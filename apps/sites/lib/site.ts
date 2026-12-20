@@ -26,7 +26,7 @@ import {
 import type { CatalogView, StoreTextKey, ViewProps } from "@orvistra/templates/view";
 import type { Metadata } from "next";
 import { type LogoPictures, logoPictures, shownPicture } from "./picture-addresses";
-import { REPORT_PATH } from "./store-routes";
+import { CART_PATH, CHECKOUT_PATH, ORDER_PATH, REPORT_PATH } from "./store-routes";
 
 /** What the API answers for a store's site (`StoreSiteDto`). The facts' shape is the templates package's own. */
 export interface SiteData {
@@ -185,6 +185,12 @@ export function pageMeta(site: Site, page: PageKey | "notFound", base: string): 
 
 /** Where a visitor reports the store, in the language of the page they are on. */
 export const reportAddress = (site: Pick<Site, "language" | "facts">): string => `${languagePrefix(site.language, site.facts.defaultLanguage)}${REPORT_PATH}`;
+
+/** The shopper's cart, the checkout and a placed order, in the language of the page they are on (docs/features/commerce/checkout.md). */
+export const cartAddress = (site: Pick<Site, "language" | "facts">): string => `${languagePrefix(site.language, site.facts.defaultLanguage)}${CART_PATH}`;
+export const checkoutAddress = (site: Pick<Site, "language" | "facts">): string => `${languagePrefix(site.language, site.facts.defaultLanguage)}${CHECKOUT_PATH}`;
+export const orderAddress = (site: Pick<Site, "language" | "facts">, reference: string, token: string): string =>
+  `${languagePrefix(site.language, site.facts.defaultLanguage)}${ORDER_PATH}?${new URLSearchParams({ ref: reference, token }).toString()}`;
 
 /**
  * A page's metadata as the framework takes it. `origin` is the store's public address, or null

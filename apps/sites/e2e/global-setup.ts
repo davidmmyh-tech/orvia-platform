@@ -84,6 +84,11 @@ INSERT INTO product_variants (id, product_id, store_id, combination, price, sale
 INSERT INTO product_variant_values (variant_id, option_id, value_id) VALUES
   ('${CATALOG.tote.small}', '00000000-0000-4000-8000-000000000311', '00000000-0000-4000-8000-000000000321'),
   ('${CATALOG.tote.large}', '00000000-0000-4000-8000-000000000311', '00000000-0000-4000-8000-000000000322');
+-- Its ways to ship and its number for orders through chat (docs/features/commerce/checkout.md).
+INSERT INTO shipping_ways (id, store_id, kind, position, name, price, free_over, zones, delivery_time, pickup_address, created_at, updated_at) VALUES
+  ('00000000-0000-4000-8000-000000000341', '${STORE_1.id}', 'delivery', 0, '{"en":"Courier","ar":"مندوب"}', 5000, NULL, ARRAY[]::text[], '{"en":"2 to 4 days","ar":"من يومين إلى ٤ أيام"}', NULL, now(), now()),
+  ('00000000-0000-4000-8000-000000000342', '${STORE_1.id}', 'pickup', 1, '{"en":"Pick up","ar":"استلام"}', 0, NULL, ARRAY[]::text[], '{"en":"","ar":""}', '{"en":"Test shop, 1 Test Street","ar":"متجر الاختبار"}', now(), now());
+UPDATE stores SET order_chat_phone = '+201000000001' WHERE id = '${STORE_1.id}';
 INSERT INTO product_sections (id, product_id, position, title, content) VALUES
   ('00000000-0000-4000-8000-000000000331', '${CATALOG.tote.id}', 0, '{"en":"Care","ar":"العناية"}',
    '{"en":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Wash cold. See our "},{"type":"text","text":"returns","marks":[{"type":"link","attrs":{"href":"/policies/returns"}}]}]}]},"ar":null}');

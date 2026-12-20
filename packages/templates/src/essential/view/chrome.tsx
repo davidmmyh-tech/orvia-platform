@@ -62,6 +62,18 @@ export function Header(props: Props) {
                 </a>
               </li>
             )}
+            {/* The shopper's cart, where the store takes orders. */}
+            {catalog?.cartHref && (
+              <li>
+                <a
+                  href={catalog.cartHref}
+                  rel="nofollow"
+                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-s-muted transition hover:text-s-ink"
+                >
+                  {text("nav.cart")}
+                </a>
+              </li>
+            )}
             {/* The same page in the store's other language. A real link: each language has its own address. */}
             {alternates.map((other) => (
               <li key={other.language}>

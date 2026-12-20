@@ -6,7 +6,7 @@ import type { TemplateKey } from "./index.ts";
  * Every template's markup, by its key. Only the stores app loads this: the API and the dashboard
  * work with a template's settings and never its pages.
  */
-export type { CatalogLinkView, CatalogListView, CatalogView, ProductCardView, ProductOptionView, ProductView } from "./kit/catalog.ts";
+export type { BuyerQuestionView, CatalogLinkView, CatalogListView, CatalogView, ProductBuyView, ProductCardView, ProductOptionView, ProductView } from "./kit/catalog.ts";
 export { RichTextView } from "./kit/rich-text-view.tsx";
 export { STORE_TEXT_KEYS, type ShownPicture, type StoreTextKey, type TemplateView, type ViewProps } from "./kit/view-types.ts";
 

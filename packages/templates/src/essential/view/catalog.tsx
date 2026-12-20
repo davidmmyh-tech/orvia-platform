@@ -1,4 +1,4 @@
-import type { CatalogListView, ProductCardView, ProductView } from "../../kit/catalog.ts";
+import type { CatalogListView, ProductBuyView, ProductCardView, ProductView } from "../../kit/catalog.ts";
 import { RichTextView } from "../../kit/rich-text-view.tsx";
 import type { ViewProps } from "../../kit/view-types.ts";
 import type { EssentialSettings } from "../schema.ts";
@@ -234,15 +234,19 @@ export function ProductPage({ catalog, facts, text, picture, address }: Props) {
           <h1 className={titleClass}>{product.title}</h1>
           <Price price={product.price} compareAt={product.compareAt} from={false} text={text} large />
           {product.options.length > 0 && <Options product={product} />}
-          <div className="space-y-2">
-            {/* Nothing can be bought here yet (the cart comes with its own stage): the button says so and takes no press. */}
-            <button type="button" disabled aria-describedby="buy-note" data-variant={product.variantId ?? undefined} className="inline-flex min-h-12 w-full items-center justify-center rounded-s bg-s-main px-7 py-3 font-semibold text-s-on-main opacity-60 sm:w-auto">
-              {product.available ? text("product.addToCart") : text("product.outOfStock")}
-            </button>
-            <p id="buy-note" className="text-sm text-s-muted">
-              {product.available ? text("product.addToCart.soon") : text("product.unavailable")}
-            </p>
-          </div>
+          {product.buy ? (
+            <BuyForm buy={product.buy} text={text} />
+          ) : (
+            <div className="space-y-2">
+              {/* Nothing is bought from this page: the button says so and takes no press. */}
+              <button type="button" disabled aria-describedby="buy-note" className="inline-flex min-h-12 w-full items-center justify-center rounded-s bg-s-main px-7 py-3 font-semibold text-s-on-main opacity-60 sm:w-auto">
+                {product.available ? text("product.addToCart") : text("product.outOfStock")}
+              </button>
+              <p id="buy-note" className="text-sm text-s-muted">
+                {product.available ? text("product.addToCart.soon") : text("product.unavailable")}
+              </p>
+            </div>
+          )}
           {product.description && <Paragraphs text={product.description} className="text-s-muted" />}
           <div className="space-y-2 border-t border-s-line pt-5">
             <p className="text-sm font-semibold">{text("product.share.label")}</p>
@@ -295,5 +299,36 @@ export function ProductPage({ catalog, facts, text, picture, address }: Props) {
         </section>
       )}
     </Container>
+  );
+}
+
+/** The chosen variant to the cart: a plain form the store's host takes, then shows the cart. The browser checks what is required and how long. */
+function BuyForm({ buy, text }: { buy: ProductBuyView; text: Text }) {
+  const field = "min-h-11 w-full rounded-s border border-s-line bg-s-bg px-3 py-2 text-s-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-main";
+  return (
+    <form method="post" action={buy.action} className="space-y-4">
+      <input type="hidden" name="variantId" value={buy.variantId} />
+      <input type="hidden" name="next" value={buy.next} />
+      {buy.questions.map((question) => (
+        <div key={question.name} className="space-y-1.5">
+          <label htmlFor={`buy-${question.name}`} className="block text-sm font-medium">
+            {question.label}
+            {!question.required && <span className="font-normal text-s-muted"> ({text("product.optional")})</span>}
+          </label>
+          <input id={`buy-${question.name}`} name={question.name} required={question.required} maxLength={question.maxLength} autoComplete="off" className={field} />
+        </div>
+      ))}
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5">
+          <label htmlFor="buy-quantity" className="block text-sm font-medium">
+            {text("product.quantity")}
+          </label>
+          <input id="buy-quantity" name="quantity" type="number" inputMode="numeric" min={1} max={buy.maxQuantity} defaultValue={1} required className={`${field} w-24`} />
+        </div>
+        <button type="submit" className="inline-flex min-h-12 w-full items-center justify-center rounded-s bg-s-main px-7 py-3 font-semibold text-s-on-main transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-s-main sm:w-auto">
+          {text("product.addToCart")}
+        </button>
+      </div>
+    </form>
   );
 }

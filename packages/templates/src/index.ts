@@ -14,6 +14,8 @@ export { clipText, type PageSeo, seoOf } from "./kit/seo.ts";
 export { isEmptyRichText, isRichLink, picturesInRichText, readRichText, RICH_TEXT_BOUNDS, RICH_TEXT_RULES, type RichBlock, type RichInline, type RichMark, type RichText, type RichTextRule, richTextOf } from "./kit/rich-text.ts";
 export { missingPolicies, readSiteContent, SEO_PAGES, type SeoPage, SITE_BOUNDS, SITE_KEY, type SiteContent, siteSchema, type SocialLink, SOCIAL_NAMES, SOCIAL_NETWORKS, type SocialNetwork, socialOffers, type WithSite } from "./kit/site-content.ts";
 export { catalogPath, type CatalogPage, CATALOG_PAGES, type CatalogRoute, catalogRouteOf, formatMoney, isCatalogPage, LIST_PARAMS, LIST_SORTS, type ListSort, PRODUCTS_PATH, SEARCH_PATH, VARIANT_PARAM } from "./kit/catalog.ts";
+export { type AddressInput, type AddressProblem, CHECKOUT_BOUNDS, OTHER_AREA, phoneOf, type PlacedAddress, placesOf, readAddress, type Shopper, type ShopperInput, shopperSchema } from "./kit/checkout.ts";
+export { EGYPT_GOVERNORATES, type Governorate, type Place } from "./kit/places-eg.ts";
 export { isPolicy, type Link, LINK_URL_MAX, linkSchema, PAGE_KEYS, type PageKey, pageOfPath, pagePath, POLICY_KEYS, type PolicyKey, toPage } from "./kit/pages.ts";
 export { defaultSettings, readSettings, settingPaths, type TemplateDefinition } from "./kit/template.ts";
 export { applyChanges, CHANGE_RULES, type ChangeProblem, type ChangeRule, changeableFields, changesBetween, type SettingChanges, valueAt, withValue } from "./kit/changes.ts";

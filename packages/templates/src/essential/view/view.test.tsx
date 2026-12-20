@@ -141,7 +141,7 @@ describe("Essential", () => {
 
   describe("the catalog", () => {
     const card = { href: "/products/test-bag-0a1b2c3d", title: "Test bag", picture: null, alt: "", price: "$49.50", compareAt: "$60", from: true, available: false };
-    const shop: CatalogView = { open: true, productsHref: "/products", featured: [card], list: null, product: null };
+    const shop: CatalogView = { open: true, productsHref: "/products", cartHref: null, featured: [card], list: null, product: null };
     const list: NonNullable<CatalogView["list"]> = {
       kind: "category",
       title: "Bags",
@@ -178,6 +178,7 @@ describe("Essential", () => {
       compareAt: null,
       available: true,
       variantId: "v1",
+      buy: null,
       specs: [{ name: "Material", value: "Canvas" }],
       sections: [
         {
@@ -242,12 +243,13 @@ describe("Essential", () => {
       expect(render("search", { catalog: { ...shop, list: { ...emptyList, kind: "search", notice: "limited" } } })).toContain(`role="alert"`);
     });
 
-    it("draws a product: its choices as links, a button that cannot be pressed yet, and what it states", () => {
+    it("draws a product: its choices as links, a button that takes no press where nothing is bought (a preview), and what it states", () => {
       const html = render("product", { catalog: { ...shop, product }, files: [PHOTO] });
       expect(html).toContain(`href="/products/test-bag-0a1b2c3d?variant=v1"`);
       // A choice no variant has is said, and is no link.
       expect(html).toContain(`<span aria-disabled="true"`);
-      expect(html).toMatch(/<button type="button" disabled=""[^>]*data-variant="v1"/);
+      expect(html).toMatch(/<button type="button" disabled=""/);
+      expect(html).not.toContain("/api/cart");
       expect(html).toContain("[product.addToCart]");
       expect(html).toContain("[product.addToCart.soon]");
       expect(html).toContain("<dt");
@@ -255,6 +257,21 @@ describe("Essential", () => {
       expect(html).toContain(`data-copy="https://test-store.example/products/test-bag-0a1b2c3d"`);
       expect(html).toContain("[product.others]");
       expect(render("product", { catalog: { ...shop, product: { ...product, available: false } } })).toContain("[product.unavailable]");
+    });
+
+    it("draws the form that adds the chosen variant to the cart, asking the product's questions, and links to the cart", () => {
+      const buy = { action: "/api/cart", next: "/cart", variantId: "v1", maxQuantity: 99, questions: [{ name: "answer.f1", label: "Engraving", required: true, maxLength: 20 }, { name: "answer.f2", label: "Gift note", required: false, maxLength: 200 }] };
+      const html = render("product", { catalog: { ...shop, cartHref: "/cart", product: { ...product, buy } } });
+      expect(html).toMatch(/<form [^>]*action="\/api\/cart" method="post"/);
+      expect(html).toContain(`name="variantId" value="v1"`);
+      expect(html).toContain(`name="next" value="/cart"`);
+      expect(html).toMatch(/<input id="buy-answer.f1" required="" maxLength="20"[^>]*name="answer.f1"/);
+      expect(html).toMatch(/<input id="buy-answer.f2" maxLength="200"[^>]*name="answer.f2"/);
+      expect(html).toMatch(/type="number"[^>]*min="1" max="99"[^>]*name="quantity"/);
+      expect(html).toContain("[product.optional]");
+      expect(html).toMatch(/<button type="submit"[^>]*>\[product.addToCart\]/);
+      expect(html).toContain(`href="/cart"`);
+      expect(render("product", { catalog: { ...shop, product } })).not.toContain("[nav.cart]");
     });
 
     it("draws a formatted section from its tree: structure only, and a picture that is gone is left out", () => {

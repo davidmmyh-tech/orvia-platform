@@ -21,8 +21,8 @@ test.describe("a product's page", () => {
     const size = page.getByRole("group", { name: "Size" });
     await expect(size.getByRole("link", { name: "Small" })).toHaveAttribute("aria-current", "true");
     await expect(page.locator("main")).toContainText(/EGP\s450/);
-    // Nothing can be bought yet: the button is there and cannot be pressed.
-    await expect(page.getByRole("button", { name: "Add to cart" })).toBeDisabled();
+    // The chosen variant can be added to the cart.
+    await expect(page.getByRole("button", { name: "Add to cart" })).toBeEnabled();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${ORIGIN_1}${CATALOG.tote.path}`);
     await expect(page.locator('link[rel="alternate"][hreflang="ar"]')).toHaveAttribute("href", `${ORIGIN_1}/ar${CATALOG.tote.path}`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
@@ -62,7 +62,7 @@ test.describe("a product's page", () => {
     await expect(page.locator("h1")).toHaveText("حقيبة قماشية");
     await expect(page.getByRole("group", { name: "المقاس" }).getByRole("link", { name: "صغير" })).toHaveAttribute("href", `/ar${CATALOG.tote.path}?variant=${CATALOG.tote.small}`);
     await expect(page.locator("main")).toContainText("٤٥٠");
-    await expect(page.getByRole("button", { name: "أضف إلى السلة" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "أضف إلى السلة" })).toBeEnabled();
     // The section has no Arabic text of its own: the store's default language is shown, never an empty place.
     await expect(page.getByRole("heading", { name: "العناية" })).toBeVisible();
   });
