@@ -20,7 +20,7 @@ const goTo = (location: string, cookie?: string): Response =>
 
 /**
  * A cart form posted by a store's page, which has no script: add the product a product page
- * shows, or change or remove a line on the cart page. Then the shopper is sent to the cart (or
+ * shows, change or remove a line on the cart page, or put a discount code in or take it out. Then the shopper is sent to the cart (or
  * where the form says), with what went wrong said there. The first add makes the cart and its cookie.
  */
 export async function POST(request: Request, { params }: Params): Promise<Response> {
@@ -43,7 +43,11 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
     res =
       form.kind === "add"
         ? await callApi("/cart/lines", { ...call, method: "POST", body: JSON.stringify(form.body) })
-        : await callApi(`/cart/lines/${form.lineId}`, { ...call, method: "PATCH", body: JSON.stringify({ quantity: form.quantity }) });
+        : form.kind === "change"
+          ? await callApi(`/cart/lines/${form.lineId}`, { ...call, method: "PATCH", body: JSON.stringify({ quantity: form.quantity }) })
+          : form.kind === "code"
+            ? await callApi("/cart/code", { ...call, method: "PUT", body: JSON.stringify({ code: form.code }) })
+            : await callApi("/cart/code", { ...call, method: "DELETE" });
   } catch {
     return goTo(withProblem(form.next, "failed"));
   }

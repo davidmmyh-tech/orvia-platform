@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartCookie, cartProblemOf, cartToken, chatLink, nextOf, orderMessage, readCartForm, withProblem } from "./cart-rules";
+import { cartCookie, cartProblemOf, cartToken, chatLink, discountLine, nextOf, orderMessage, readCartForm, withProblem } from "./cart-rules";
 
 const VARIANT = "00000000-0000-4000-8000-0000000000a1";
 const FIELD = "00000000-0000-4000-8000-0000000000b1";
@@ -27,6 +27,22 @@ describe("a shopper's cart on the store's host", () => {
     expect(readCartForm(form([["lineId", VARIANT], ["quantity", "0"]]), "/cart")).toEqual({ kind: "change", next: "/cart", lineId: VARIANT, quantity: 0 });
     expect(readCartForm(form([["variantId", VARIANT], ["quantity", "0"]]), "/cart")).toBeNull();
     expect(readCartForm(form([["variantId", "x"], ["quantity", "1"]]), "/cart")).toBeNull();
+  });
+
+  it("reads a discount code typed in, and taking it out; an empty or overlong code is not sent", () => {
+    expect(readCartForm(form([["code", "  save10 "], ["next", "/cart"]]), "/cart")).toEqual({ kind: "code", next: "/cart", code: "save10" });
+    expect(readCartForm(form([["removeCode", "1"]]), "/cart")).toEqual({ kind: "uncode", next: "/cart" });
+    expect(readCartForm(form([["code", "   "]]), "/cart")).toBeNull();
+    expect(readCartForm(form([["code", "A".repeat(65)]]), "/cart")).toBeNull();
+    expect(cartProblemOf("discount_code_unknown")).toBe("discount_code_unknown");
+    expect(cartProblemOf("discount_used_up")).toBe("discount_used_up");
+  });
+
+  it("names a discount by its code, else its name, else the word alone", () => {
+    const say = (text: { en: string; ar: string }) => text.en;
+    expect(discountLine("Discount", { kind: "code", code: "SAVE10", name: { en: "", ar: "" }, amount: 100 }, say)).toBe("Discount · SAVE10");
+    expect(discountLine("Discount", { kind: "automatic", code: null, name: { en: "Summer", ar: "" }, amount: 100 }, say)).toBe("Discount · Summer");
+    expect(discountLine("Discount", { kind: "automatic", code: null, name: { en: " ", ar: "" }, amount: 100 }, say)).toBe("Discount");
   });
 
   it("sends the shopper only to an address on this host", () => {

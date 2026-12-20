@@ -91,6 +91,40 @@ test.describe("cart and checkout", () => {
     await expect(page.locator("dl").first()).toContainText("TRK-E2E-1");
   });
 
+  test("takes a discount code on the cart page with no script, and the order keeps the discount", async ({ browser, page }) => {
+    // A code of the store's (commerce/discounts.md): 10 percent off the order.
+    runSql(
+      { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR },
+      `INSERT INTO discounts (id, store_id, kind, code, name, value_kind, value, target, starts_at, created_at, updated_at) VALUES ('00000000-0000-4000-8000-0000000003d1', '${STORE_1.id}', 'code', 'E2E10', '{"en":"","ar":""}', 'percent', 10, 'order', now() - interval '1 hour', now(), now()) ON CONFLICT (id) DO NOTHING;`,
+    );
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await context.newPage();
+    await plain.goto(storeUrl(STORE_1.slug, CATALOG.tote.path));
+    await plain.getByRole("button", { name: "Add to cart" }).click();
+    await plain.getByLabel("Discount code").fill("nope");
+    await plain.getByRole("button", { name: "Apply" }).click();
+    await expect(plain.getByRole("alert")).toHaveText("This code doesn't work in this store now. Check how it's written.");
+    await plain.getByLabel("Discount code").fill("e2e10");
+    await plain.getByRole("button", { name: "Apply" }).click();
+    await expect(plain.getByText("Code E2E10 applied.")).toBeVisible();
+    await expect(plain.locator("main")).toContainText("Discount · E2E10");
+    await expect(plain.locator("main")).toContainText(/-EGP\s45/);
+    const cookies = await context.cookies();
+    await context.close();
+
+    // The same cart, checked out with the page's script: the discount is in the total.
+    await page.context().addCookies(cookies);
+    await page.goto(storeUrl(STORE_1.slug, "/checkout"));
+    await page.getByLabel("Full name").fill("Test Shopper Four");
+    await page.getByLabel("Mobile number").fill("01112345680");
+    await page.getByLabel("Email").fill("shopper-e2e-4@example.test");
+    await expect(page.getByRole("region", { name: "Your order" })).toContainText(/EGP\s405/);
+    await page.getByRole("button", { name: "Place order" }).click();
+    await expect(page.getByRole("heading", { name: "Thank you. Your order is placed." })).toBeVisible();
+    await expect(page.locator("dl").last()).toContainText("Discount · E2E10");
+    await expect(page.locator("dl").last()).toContainText(/EGP\s405/);
+  });
+
   test("changes and removes a line on the cart page with no script", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();

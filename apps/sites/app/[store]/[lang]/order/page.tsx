@@ -1,7 +1,7 @@
 import { formatMoney, storeTimeZone, textIn } from "@orvistra/templates";
 import { notFound } from "next/navigation";
 import { readOrder } from "@/lib/cart";
-import { chatLink, orderMessage } from "@/lib/cart-rules";
+import { chatLink, discountLine, orderMessage } from "@/lib/cart-rules";
 import { catalogAddress } from "@/lib/catalog-view";
 import { readSite, readStore } from "@/lib/page-data";
 import { inLanguage } from "@/lib/site";
@@ -129,6 +129,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
           <dt>{t("storefront.cart.subtotal")}</dt>
           <dd>{money(order.subtotal)}</dd>
         </div>
+        {order.discount && (
+          <div className="flex justify-between gap-4">
+            <dt>{discountLine(t("storefront.cart.discount"), order.discount, say)}</dt>
+            <dd>{money(-order.discount.amount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between gap-4">
           <dt>
             {t("storefront.checkout.shipping")} · {say(order.way.name)}

@@ -26,7 +26,12 @@ export function cartCookie(token: string | null, secure: boolean): string {
 
 export type CartForm =
   | { kind: "add"; next: string; body: { variantId: string; quantity: number; answers: Record<string, string> } }
-  | { kind: "change"; next: string; lineId: string; quantity: number };
+  | { kind: "change"; next: string; lineId: string; quantity: number }
+  | { kind: "code"; next: string; code: string }
+  | { kind: "uncode"; next: string };
+
+/** The longest code a shopper can type: the API's own bound is shorter and says the rest. */
+const CODE_MAX = 64;
 
 /** Where a form sends the shopper after: an address on this host only, never another site. */
 export function nextOf(value: FormDataEntryValue | null, fallback: string): string {
@@ -42,6 +47,12 @@ const count = (value: FormDataEntryValue | null): number | null => {
 /** A posted cart form, or null when it does not read (the API is then not asked). */
 export function readCartForm(form: FormData, fallback: string): CartForm | null {
   const next = nextOf(form.get("next"), fallback);
+  if (form.has("removeCode")) return { kind: "uncode", next };
+  const code = form.get("code");
+  if (code !== null) {
+    const typed = typeof code === "string" ? code.trim() : "";
+    return typed && typed.length <= CODE_MAX ? { kind: "code", next, code: typed } : null;
+  }
   const lineId = form.get("lineId");
   if (typeof lineId === "string") {
     const quantity = count(form.get("quantity"));
@@ -59,7 +70,7 @@ export function readCartForm(form: FormData, fallback: string): CartForm | null 
 }
 
 /** The refusals the cart page explains; anything else is a general failure. */
-export const CART_PROBLEMS = ["product_unavailable", "not_enough_stock", "store_not_open", "rate_limited", "failed"] as const;
+export const CART_PROBLEMS = ["product_unavailable", "not_enough_stock", "discount_code_unknown", "discount_used_up", "store_not_open", "rate_limited", "failed"] as const;
 export type CartProblem = (typeof CART_PROBLEMS)[number];
 export const cartProblemOf = (errorCode: string | null | undefined): CartProblem => (CART_PROBLEMS as readonly string[]).find((known) => known === errorCode) as CartProblem | undefined ?? "failed";
 
@@ -105,6 +116,13 @@ export interface CartWayData {
   deliveryTime: Localized;
   pickupAddress: Localized | null;
 }
+/** The one discount applied, and what it takes off. */
+export interface DiscountData {
+  kind: "code" | "automatic";
+  code: string | null;
+  name: Localized;
+  amount: number;
+}
 export interface CartData {
   token: string | null;
   currency: string | null;
@@ -112,6 +130,9 @@ export interface CartData {
   lines: CartLineData[];
   count: number;
   subtotal: number;
+  discount: DiscountData | null;
+  /** The code the shopper added, and whether it is the one applied. */
+  code: { code: string; state: "applied" | "beaten" | "minimum" | "no_products" | "used_up" | "unavailable"; minimumSubtotal: number | null } | null;
   ways: CartWayData[];
   way: string | null;
   shipping: number;
@@ -134,9 +155,16 @@ export interface OrderData {
   minorUnits: number;
   lines: Array<{ title: Localized; options: Array<{ name: Localized; value: Localized }>; answers: Array<{ label: Localized; answer: string }>; quantity: number; unitPrice: number; lineTotal: number }>;
   subtotal: number;
+  discount: DiscountData | null;
   shipping: number;
   total: number;
   way: CartWayData;
   shopperName: string;
   chatPhone: string | null;
+}
+
+/** A discount's line: "Discount · SAVE10", or its name for one with no code, or the word alone. */
+export function discountLine(word: string, discount: DiscountData, say: (text: Localized) => string): string {
+  const label = discount.code ?? say(discount.name).trim();
+  return label ? `${word} · ${label}` : word;
 }

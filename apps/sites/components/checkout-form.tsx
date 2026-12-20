@@ -3,7 +3,7 @@
 import { formatMoney, type Governorate, type Language, OTHER_AREA, readAddress, shopperSchema, textIn } from "@orvistra/templates";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import type { CartData, CartWayData } from "@/lib/cart-rules";
+import { type CartData, type CartWayData, discountLine } from "@/lib/cart-rules";
 
 /** The texts the form shows, in the page's language: the page reads the catalog and hands them over. */
 export type CheckoutText = Record<
@@ -28,6 +28,7 @@ export type CheckoutText = Record<
   | "note"
   | "summary"
   | "subtotal"
+  | "discount"
   | "shipping"
   | "total"
   | "free"
@@ -42,13 +43,15 @@ export type CheckoutText = Record<
   | "wayRequired"
   | "totalChanged"
   | "wayGone"
+  | "discountGone"
+  | "discountUsed"
   | "failed"
   | "tooMany",
   string
 >;
 
 type Field = "name" | "phone" | "email" | "note" | "governorate" | "area" | "areaText" | "city" | "line" | "way";
-type Notice = "totalChanged" | "wayGone" | "failed" | "tooMany" | null;
+type Notice = "totalChanged" | "wayGone" | "discountGone" | "discountUsed" | "failed" | "tooMany" | null;
 
 interface Props {
   /** The cart as the page read it, priced with no address yet. */
@@ -166,9 +169,13 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
         setProblems(named);
         return;
       }
-      if (code === "order_total_changed" || code === "shipping_way_unavailable") {
+      if (code === "order_total_changed" || code === "shipping_way_unavailable" || code === "discount_used_up") {
         await price(values.governorate, values.way);
-        setNotice(code === "order_total_changed" ? "totalChanged" : "wayGone");
+        setNotice(code === "order_total_changed" ? "totalChanged" : code === "discount_used_up" ? "discountGone" : "wayGone");
+        return;
+      }
+      if (code === "discount_already_used") {
+        setNotice("discountUsed");
         return;
       }
       setNotice(res.status === 429 ? "tooMany" : "failed");
@@ -299,6 +306,12 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
             <dt>{text.subtotal}</dt>
             <dd>{money(cart.subtotal)}</dd>
           </div>
+          {cart.discount && (
+            <div className="flex justify-between gap-4">
+              <dt>{discountLine(text.discount, cart.discount, say)}</dt>
+              <dd>{money(-cart.discount.amount)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-4">
             <dt>{text.shipping}</dt>
             <dd>{way ? (cart.shipping === 0 ? text.free : money(cart.shipping)) : "—"}</dd>

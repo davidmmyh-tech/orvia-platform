@@ -1,7 +1,7 @@
 import { formatMoney, textIn } from "@orvistra/templates";
 import { notFound } from "next/navigation";
 import { readCart } from "@/lib/cart";
-import { CART_PROBLEMS, type CartProblem } from "@/lib/cart-rules";
+import { CART_PROBLEMS, type CartProblem, discountLine } from "@/lib/cart-rules";
 import { CART_ACTION, catalogAddress, pictureFactsOf } from "@/lib/catalog-view";
 import { readSite, readStore } from "@/lib/page-data";
 import { shownPicture } from "@/lib/picture-addresses";
@@ -17,7 +17,8 @@ type Props = { params: Promise<{ store: string; lang: string }>; searchParams: P
 /**
  * The shopper's cart (docs/features/commerce/checkout.md): the platform's page, in the store's
  * language and look. Every line priced now; one that can no longer be bought is shown and left
- * out. Changing a quantity or removing a line is a plain form: the page has no script.
+ * out. Changing a quantity or removing a line, and a discount code, are plain forms: the page has
+ * no script. The discount shown is the one the API applies.
  */
 export default async function CartPage({ params, searchParams }: Props) {
   const { store: slug, lang } = await params;
@@ -120,6 +121,37 @@ export default async function CartPage({ params, searchParams }: Props) {
           <div className="mt-6 flex items-baseline justify-between gap-4">
             <span>{t("storefront.cart.subtotal")}</span>
             <span className="text-lg font-semibold tabular-nums">{money(cart.subtotal)}</span>
+          </div>
+          {cart.discount && (
+            <div className="mt-2 flex items-baseline justify-between gap-4">
+              <span>{discountLine(t("storefront.cart.discount"), cart.discount, say)}</span>
+              <span className="font-semibold tabular-nums">{money(-cart.discount.amount)}</span>
+            </div>
+          )}
+          {/* A code: typed in, or the one in the cart with what it does and a way to take it out. */}
+          <div className="mt-6 border-t border-s-line pt-4">
+            {cart.code ? (
+              <form method="post" action={CART_ACTION} className="flex flex-wrap items-baseline justify-between gap-3">
+                <p className="text-sm">{t(`storefront.cart.code.${cart.code.state}`, { code: cart.code.code, amount: cart.code.minimumSubtotal === null ? "" : money(cart.code.minimumSubtotal) })}</p>
+                <input type="hidden" name="removeCode" value="1" />
+                <input type="hidden" name="next" value={here} />
+                <button type="submit" className="!bg-transparent !px-3 !text-s-ink underline underline-offset-4">
+                  {t("storefront.cart.code.remove")}
+                </button>
+              </form>
+            ) : (
+              <form method="post" action={CART_ACTION} className="flex flex-wrap items-end gap-2">
+                <p className="!my-0">
+                  <label htmlFor="cart-code">{t("storefront.cart.code.label")}</label>
+                  <br />
+                  <input id="cart-code" name="code" required maxLength={32} autoComplete="off" autoCapitalize="characters" dir="ltr" className="!my-0 !w-48" />
+                </p>
+                <input type="hidden" name="next" value={here} />
+                <button type="submit" className="!bg-transparent !px-3 !text-s-ink underline underline-offset-4">
+                  {t("storefront.cart.code.apply")}
+                </button>
+              </form>
+            )}
           </div>
           {cart.blocked === "no_way" ? (
             <p className="mt-6">{t("storefront.cart.noWay")}</p>

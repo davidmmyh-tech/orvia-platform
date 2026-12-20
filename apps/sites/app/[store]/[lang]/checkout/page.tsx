@@ -48,6 +48,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ store
     note: t("storefront.checkout.note"),
     summary: t("storefront.checkout.summary"),
     subtotal: t("storefront.cart.subtotal"),
+    discount: t("storefront.cart.discount"),
     shipping: t("storefront.checkout.shipping"),
     total: t("storefront.checkout.total"),
     free: t("storefront.checkout.free"),
@@ -62,6 +63,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ store
     wayRequired: t("storefront.checkout.problem.way"),
     totalChanged: t("storefront.checkout.totalChanged"),
     wayGone: t("storefront.checkout.wayGone"),
+    discountGone: t("storefront.checkout.discountGone"),
+    discountUsed: t("storefront.checkout.discountUsed"),
     failed: t("storefront.checkout.failed"),
     tooMany: t("storefront.checkout.tooMany"),
   };
