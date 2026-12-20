@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
@@ -70,6 +71,7 @@ const toDto = ({ createdBy, createdById, conversation, plan, tasks, ...row }: Ca
 @Injectable()
 export class Campaigns {
   constructor(
+    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly runner: AiRunner,
     private readonly briefs: Briefs,
@@ -125,6 +127,7 @@ export class Campaigns {
 
   /** A new campaign with its empty chat. Refused with `ai_chat_closed`, or `brief_incomplete` until the workspace is prepared. */
   async start(caller: Membership, userId: string, goal: string): Promise<CampaignDto> {
+    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     if (!(await this.flags.isEnabled("ai_chat"))) throw closed();
     // Throws `brief_incomplete`: a campaign nobody can chat in is not started.

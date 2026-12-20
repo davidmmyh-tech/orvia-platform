@@ -9,7 +9,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
 import type { AccountGiftDto, AccountLimitsDto, CreditsDto, LimitValueDto, StorageUsageDto, UsageDto } from "./entitlements.dto";
 import { EntitlementsEvent } from "./entitlements.events";
-import { accountNotFound, limitReached, planRequired, storageFull, websiteNotPaid } from "./errors";
+import { accountNotFound, featureNotInPlan, limitReached, planRequired, storageFull, websiteNotPaid } from "./errors";
 import { allows, asBoughtAddOn, BYTES_PER_MB, type CountedFeature, DEFAULT_BASE_STORAGE_MB, STORAGE_SETTING_ID, type ExtraFeature, LIMIT_FEATURES, type Limits, PAYING_STATUSES, parseLimit, parseLimits, type PlanSource, planSource, storageAllows, storageLimitBytes, trialRunning, usedMb, withAddOns, withOverrides, withoutPlan } from "./limit-rules";
 
 type Db = Prisma.TransactionClient | PrismaService;
@@ -152,6 +152,32 @@ export class Entitlements {
     ]);
     const replaced = override ? parseLimit(override.limit) : null;
     return withAddOns(withOverrides(parseLimits(limits), replaced ? { workspaces: replaced } : {}), { workspaces: given._sum.quantity ?? 0 }).workspaces;
+  }
+
+  /**
+   * The one answer to "may this account use the marketing team": the AI team (campaigns, chat,
+   * plans, roles) and social posting (plans/12-package-kinds.md). Refused with `plan_required`
+   * when nothing pays or runs, and `feature_not_in_plan` when the plan leaves marketing out.
+   * Only what a person starts is asked: what the account already has is never touched.
+   */
+  async requireMarketing(accountId: string, db: Db = this.prisma): Promise<void> {
+    const plan = await this.plan(accountId, db);
+    if (plan.source === "none") {
+      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "marketing", reason: "plan_required" }, "Refused: marketing needs a plan");
+      await this.counters.add("plan_required_refused");
+      throw planRequired();
+    }
+    if (!plan.includesMarketing) {
+      this.logger.info({ event: EntitlementsEvent.refused, accountId, feature: "marketing", reason: "feature_not_in_plan" }, "Refused: the plan has no marketing");
+      throw featureNotInPlan("marketing");
+    }
+  }
+
+  /** The same for a workspace, by its account. A workspace that is gone is not found. */
+  async requireMarketingFor(workspaceId: string, db: Db = this.prisma): Promise<void> {
+    const workspace = await db.workspace.findUnique({ where: { id: workspaceId }, select: { accountId: true } });
+    if (!workspace) throw accountNotFound();
+    await this.requireMarketing(workspace.accountId, db);
   }
 
   /**

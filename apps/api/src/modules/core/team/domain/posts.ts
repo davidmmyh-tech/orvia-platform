@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
@@ -31,6 +32,7 @@ type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 @Injectable()
 export class Posts {
   constructor(
+    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly publisher: PostPublisher,
     private readonly clock: Clock,
@@ -108,6 +110,7 @@ export class Posts {
    * missed one moved to a time still to come is scheduled again, as a new send.
    */
   async save(workspaceId: string, postId: string, userId: string, input: SavePostDto): Promise<PostDto> {
+    await this.entitlements.requireMarketingFor(workspaceId);
     const now = this.clock.now();
     const change = { channel: input.channel, caption: input.caption, callToAction: input.callToAction, hashtags: input.hashtags, scheduledAt: input.scheduledAt, updatedAt: now };
     const ahead = input.scheduledAt.getTime() > now.getTime();

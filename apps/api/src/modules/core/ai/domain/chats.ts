@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import type { Redis } from "ioredis";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
@@ -89,6 +90,7 @@ export interface StartedReply {
 @Injectable()
 export class Chats {
   constructor(
+    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly runner: AiRunner,
     private readonly feedback: OutputFeedbacks,
@@ -131,6 +133,7 @@ export class Chats {
    * `chat_nothing_to_answer` before anything streams. `run` streams it, then saves it.
    */
   async reply(caller: Membership, conversationId: string): Promise<StartedReply> {
+    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     await this.assertCanWrite();
     const { campaign } = await this.find(workspaceId, conversationId);

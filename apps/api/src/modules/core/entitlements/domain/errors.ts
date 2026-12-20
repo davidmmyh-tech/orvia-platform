@@ -33,6 +33,9 @@ export const planRequired = () => new AppException(ErrorCode.plan_required, Http
 /** Every website the plan covers or a paid slot pays for is in use: one more needs a slot (billing/renewing-lines.md). */
 export const websiteNotPaid = () => new AppException(ErrorCode.website_not_paid, HttpStatus.FORBIDDEN, "No website slot is free");
 
+/** The plan does not include a feature: today only the marketing team (the AI team and social posting). `details`: the feature. Nothing already made is touched. */
+export const featureNotInPlan = (feature: "marketing") => new AppException(ErrorCode.feature_not_in_plan, HttpStatus.FORBIDDEN, `The plan does not include ${feature}`, [{ field: "feature", rule: feature }]);
+
 /** Both credit balances are at 0 (or too low for the action): new AI work waits for a reset or a pack. */
 export const creditsExhausted = () => new AppException(ErrorCode.credits_exhausted, HttpStatus.FORBIDDEN, "No AI credits left");
 

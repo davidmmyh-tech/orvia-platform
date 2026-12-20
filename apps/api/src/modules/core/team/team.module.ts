@@ -1,5 +1,6 @@
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
+import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
@@ -42,7 +43,7 @@ export { teamRules } from "./retention";
  * and the tasks it becomes, and so is working with one role alone (its conversation, its work, and what the Product designer is asked directly). The API only queues them; the worker runs them (team.jobs.module.ts).
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule],
+  imports: [BullModule.registerQueue({ name: RUN_TASKS_QUEUE }), FlagsModule, AiModule, BriefModule, FilesModule, SocialModule, EntitlementsModule],
   providers: [Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
   exports: [Team, Plans, Posts, Tasks, TaskRunner, RoleChats, ProductWork],
 })

@@ -80,6 +80,7 @@ export const ErrorCode = {
   add_on_unavailable: "add_on_unavailable",
   line_unavailable: "line_unavailable",
   website_not_paid: "website_not_paid",
+  feature_not_in_plan: "feature_not_in_plan",
   policies_missing: "policies_missing",
   workspace_locked: "workspace_locked",
   // AI and chat (docs/features/ai-and-chat.md)

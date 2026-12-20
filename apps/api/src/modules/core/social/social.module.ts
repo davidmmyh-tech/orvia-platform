@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { FilesModule } from "@/modules/core/files/files.module";
+import { EntitlementsModule } from "@/modules/core/entitlements/entitlements.module";
 import { FlagsModule } from "@/modules/core/flags/flags.module";
 import { AnalyticsRequests } from "./domain/analytics-requests";
 import { AnalyticsWatch } from "./domain/analytics-watch";
@@ -52,7 +53,7 @@ export { socialRules } from "./retention";
  * keeps its numbers.
  */
 @Module({
-  imports: [FlagsModule, FilesModule],
+  imports: [FlagsModule, FilesModule, EntitlementsModule],
   providers: [SocialAccounts, PostPublisher, ChannelNumbers, ChannelAudienceReader, SocialAnalytics, AnalyticsRequests, AnalyticsWatch],
   exports: [SocialAccounts, PostPublisher, SocialAnalytics, AnalyticsRequests, AnalyticsWatch],
 })

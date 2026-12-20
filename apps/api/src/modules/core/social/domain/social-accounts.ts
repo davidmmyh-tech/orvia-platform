@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import type { Redis } from "ioredis";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
@@ -40,6 +41,7 @@ type AccountRow = Prisma.SocialAccountGetPayload<{ select: typeof accountSelect 
 @Injectable()
 export class SocialAccounts {
   constructor(
+    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     @Inject(SOCIAL_PROVIDER) private readonly provider: SocialSlot,
     @Inject(REDIS) private readonly redis: Redis,
@@ -71,6 +73,7 @@ export class SocialAccounts {
 
   /** Starts connecting the channel's account: answers the channel's sign-in address. Connecting again replaces the account. */
   async connect(workspaceId: string, channel: SocialChannel, userId: string): Promise<{ signInUrl: string }> {
+    await this.entitlements.requireMarketingFor(workspaceId);
     const provider = await this.open();
     const returnUrl = `${this.config.get("DASHBOARD_URL")}/w/${workspaceId}/channels?connecting=${channel}`;
     const connection = await this.ask(async () => {

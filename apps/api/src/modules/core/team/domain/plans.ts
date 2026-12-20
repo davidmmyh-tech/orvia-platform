@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import type { Redis } from "ioredis";
 import { PinoLogger } from "nestjs-pino";
@@ -44,6 +45,7 @@ const planSelect = {
 @Injectable()
 export class Plans {
   constructor(
+    private readonly entitlements: Entitlements,
     private readonly prisma: PrismaService,
     private readonly tasks: Tasks,
     private readonly campaigns: Campaigns,
@@ -68,6 +70,7 @@ export class Plans {
    * `plan_required`, `credits_exhausted`. `plan_failed` when no valid plan came back.
    */
   async draft(caller: Membership, userId: string, campaignId: string, signal: AbortSignal): Promise<PlanDto> {
+    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     const context = await this.campaigns.forPlanning(workspaceId, campaignId);
     if ((await this.prisma.campaignPlan.findUnique({ where: { campaignId }, select: { status: true } }))?.status === "approved") throw alreadyApproved();
@@ -137,6 +140,7 @@ export class Plans {
    * Approving an approved plan changes nothing.
    */
   async approve(caller: Membership, userId: string, campaignId: string): Promise<PlanDto> {
+    await this.entitlements.requireMarketing(caller.accountId);
     const workspaceId = caller.workspaceId!;
     await this.campaigns.assertIn(workspaceId, campaignId);
     const approved = await this.prisma.$transaction(async (tx) => {
