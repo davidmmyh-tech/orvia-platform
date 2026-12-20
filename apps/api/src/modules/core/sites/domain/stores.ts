@@ -98,6 +98,12 @@ export class Stores {
     return storeState({ setUp: true, published: true, suspended: store.suspendedAt !== null }, website, open);
   }
 
+  /** Whether its visitors meet the store itself now (`bySlug` answers `store`): only then may a shopper change a cart or place an order. */
+  async isPublic(scope: StoreScope): Promise<boolean> {
+    const store = await this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { workspaceId: true, suspendedAt: true, publishedAt: true, slug: true } });
+    return store?.publishedAt != null && store.slug !== null && (await this.publicState(store)) === "published";
+  }
+
   /** The scope of a store that exists, or null: the only way a request gets one. */
   async scope(storeId: string | undefined): Promise<StoreScope | null> {
     if (!storeId || !isUUID(storeId)) return null;

@@ -258,6 +258,21 @@ export class StoreProductCategoryDto {
   name!: LocalTextDto;
 }
 
+/** What the product asks the shopper when it is added to the cart (an engraving, a note). */
+export class StoreBuyerFieldDto {
+  @ApiProperty({ format: "uuid", description: "The answer's key in `answers` when adding to the cart." })
+  id!: string;
+
+  @ApiProperty({ type: LocalTextDto })
+  label!: LocalTextDto;
+
+  @ApiProperty()
+  required!: boolean;
+
+  @ApiProperty({ description: "The longest answer it takes." })
+  maxLength!: number;
+}
+
 @ApiExtraModels(StorePictureDto)
 export class StoreProductDto {
   @ApiProperty({ format: "uuid" })
@@ -292,6 +307,9 @@ export class StoreProductDto {
 
   @ApiProperty({ type: [StoreProductSectionDto], description: "Its formatted sections, in order; one written in neither language is left out." })
   sections!: StoreProductSectionDto[];
+
+  @ApiProperty({ type: [StoreBuyerFieldDto], description: "What it asks the shopper when it is added to the cart, in order." })
+  buyerFields!: StoreBuyerFieldDto[];
 
   @ApiProperty({ type: [StoreProductCardDto], description: "Other products from its categories, newest first." })
   others!: StoreProductCardDto[];

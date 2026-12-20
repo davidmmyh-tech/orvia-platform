@@ -28,21 +28,21 @@ enum TaskStatus {
 /// campaign. While it is a draft its lines are JSON the person edits (checked by
 /// modules/core/team/domain/plan-rules.ts); approving it creates the tasks. Never logged.
 model CampaignPlan {
-  id           String     @id @default(uuid()) @db.Uuid
-  campaignId   String     @unique @map("campaign_id") @db.Uuid
-  workspaceId  String     @map("workspace_id") @db.Uuid
-  status       PlanStatus @default(draft)
+  id            String     @id @default(uuid()) @db.Uuid
+  campaignId    String     @unique @map("campaign_id") @db.Uuid
+  workspaceId   String     @map("workspace_id") @db.Uuid
+  status        PlanStatus @default(draft)
   /// The plan's lines while it is a draft; empty once approved (the tasks carry them).
-  lines        Json
+  lines         Json
   /// The AI credits writing it used, every attempt counted.
-  credits      Int        @default(0)
-  createdAt    DateTime   @map("created_at")
+  credits       Int        @default(0)
+  createdAt     DateTime   @map("created_at")
   /// Null once the person is deleted.
-  createdById  String?    @map("created_by_id") @db.Uuid
-  approvedAt   DateTime?  @map("approved_at")
-  approvedById String?    @map("approved_by_id") @db.Uuid
+  createdById   String?    @map("created_by_id") @db.Uuid
+  approvedAt    DateTime?  @map("approved_at")
+  approvedById  String?    @map("approved_by_id") @db.Uuid
   /// When the campaign's posts were stored (docs/features/posts-and-calendar.md): once. Null: not yet.
-  postsStoredAt DateTime? @map("posts_stored_at")
+  postsStoredAt DateTime?  @map("posts_stored_at")
 
   campaign   Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -68,46 +68,46 @@ enum TaskMake {
 /// is approved, or asked of the Product designer by a person, outside any campaign
 /// (docs/features/team-roles.md, The Product designer). It ends as a draft the person reviews.
 model CampaignTask {
-  id          String     @id @default(uuid()) @db.Uuid
+  id            String     @id @default(uuid()) @db.Uuid
   /// Null for a task a person asked for directly: it belongs to no plan and no campaign.
-  planId      String?    @map("plan_id") @db.Uuid
-  campaignId  String?    @map("campaign_id") @db.Uuid
-  workspaceId String     @map("workspace_id") @db.Uuid
+  planId        String?    @map("plan_id") @db.Uuid
+  campaignId    String?    @map("campaign_id") @db.Uuid
+  workspaceId   String     @map("workspace_id") @db.Uuid
   /// Asked of the Product designer: what to make. Null for a plan's task.
-  make        TaskMake?
+  make          TaskMake?
   /// Asked of the Product designer: the photos of the product, the main one first. Not foreign keys: a file may be deleted later. Empty for a plan's task, and for a 3D model asked for in words until its picture is drawn.
-  sourceFileIds String[] @default([]) @map("source_file_ids") @db.Uuid
+  sourceFileIds String[]   @default([]) @map("source_file_ids") @db.Uuid
   /// A 3D model: the product alone on a plain ground, drawn once from each photo (or from the words) and what the model is made from. Emptied when another preview is asked for with a note, so they are drawn again. Not foreign keys.
-  cleanFileIds  String[] @default([]) @map("clean_file_ids") @db.Uuid
+  cleanFileIds  String[]   @default([]) @map("clean_file_ids") @db.Uuid
   /// A 3D model: the number its preview and its full model are both asked with, so a model that takes one makes the same shape twice.
-  seed        Int?
+  seed          Int?
   /// A 3D model: the person approved its preview, so the full model is made (or was).
-  full        Boolean    @default(false)
+  full          Boolean    @default(false)
   /// Who asked for it directly. Null for a plan's task, and once the person is deleted.
-  askedById   String?    @map("asked_by_id") @db.Uuid
+  askedById     String?    @map("asked_by_id") @db.Uuid
   /// A role id from the registry (modules/core/team/domain/roles.ts).
-  role        String
+  role          String
   /// What to make, as the plan said and the person left it.
-  what        String
+  what          String
   /// The brief products it is about. Not foreign keys: a product may be removed from the brief later.
-  productIds  String[]   @map("product_ids") @db.Uuid
+  productIds    String[]   @map("product_ids") @db.Uuid
   /// The task whose approved draft this one starts from. Null: it waits for nothing.
-  waitsForId  String?    @map("waits_for_id") @db.Uuid
+  waitsForId    String?    @map("waits_for_id") @db.Uuid
   /// Its place in the plan.
-  position    Int
-  status      TaskStatus
+  position      Int
+  status        TaskStatus
   /// Why it failed, or why it is still queued (a key such as `credits_exhausted`). Null when nothing is wrong.
-  error       String?
+  error         String?
   /// The AI credits its drafts used.
-  credits     Int        @default(0)
+  credits       Int        @default(0)
   /// The changes a person asked for on its draft, until the next draft is made from them.
-  changeNote  String?    @map("change_note")
+  changeNote    String?    @map("change_note")
   /// The one picture of the set the note is about, from 1. Null: the whole draft.
-  changePicture Int?     @map("change_picture")
+  changePicture Int?       @map("change_picture")
   /// When it last started working: a task working too long is stuck.
-  startedAt   DateTime?  @map("started_at")
-  createdAt   DateTime   @map("created_at")
-  updatedAt   DateTime   @map("updated_at")
+  startedAt     DateTime?  @map("started_at")
+  createdAt     DateTime   @map("created_at")
+  updatedAt     DateTime   @map("updated_at")
 
   plan      CampaignPlan?  @relation(fields: [planId], references: [id], onDelete: Cascade)
   campaign  Campaign?      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
@@ -142,9 +142,9 @@ model TaskDraft {
   preview     Boolean  @default(false)
   createdAt   DateTime @map("created_at")
 
-  task      CampaignTask   @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  file      WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  task      CampaignTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  file      WorkspaceFile?     @relation(fields: [fileId], references: [id], onDelete: SetNull)
   pictures  TaskDraftPicture[]
 
   @@unique([taskId, version])
@@ -211,49 +211,49 @@ enum PostPublishState {
 }
 
 model Post {
-  id          String    @id @default(uuid()) @db.Uuid
-  workspaceId String    @map("workspace_id") @db.Uuid
-  campaignId  String    @map("campaign_id") @db.Uuid
+  id               String           @id @default(uuid()) @db.Uuid
+  workspaceId      String           @map("workspace_id") @db.Uuid
+  campaignId       String           @map("campaign_id") @db.Uuid
   /// The Social manager's task whose approved draft it came from.
-  taskId      String?   @map("task_id") @db.Uuid
+  taskId           String?          @map("task_id") @db.Uuid
   /// Its place in that draft, from 0: with the task, what makes storing twice add nothing.
-  position    Int
+  position         Int
   /// Where it is published. Null when the draft did not say.
-  channel     PostChannel?
+  channel          PostChannel?
   /// The post in its parts, each used on its own when it is published.
-  caption       String
-  callToAction  String?  @map("call_to_action")
+  caption          String
+  callToAction     String?          @map("call_to_action")
   /// Without their #.
-  hashtags      String[] @default([])
+  hashtags         String[]         @default([])
   /// Its picture: the linked Designer task's. Null for none, and once the file is gone.
-  fileId      String?   @map("file_id") @db.Uuid
+  fileId           String?          @map("file_id") @db.Uuid
   /// When it is planned to go out: set from the Social manager's schedule when stored, then the person's to move.
-  scheduledAt DateTime  @map("scheduled_at")
-  createdAt   DateTime  @map("created_at")
-  updatedAt   DateTime  @map("updated_at")
+  scheduledAt      DateTime         @map("scheduled_at")
+  createdAt        DateTime         @map("created_at")
+  updatedAt        DateTime         @map("updated_at")
   /// Where it stands on its way out (docs/features/social-publishing.md, States).
   publishState     PostPublishState @default(scheduled) @map("publish_state")
   /// Why it failed or was missed (PUBLISH_REASONS). Null when nothing is wrong.
-  publishReason    String?   @map("publish_reason")
-  publishedAt      DateTime? @map("published_at")
+  publishReason    String?          @map("publish_reason")
+  publishedAt      DateTime?        @map("published_at")
   /// Its address on the channel, when the channel gave one.
-  publishUrl       String?   @map("publish_url")
+  publishUrl       String?          @map("publish_url")
   /// The provider's id for it, once the provider took it.
-  providerPostRef  String?   @map("provider_post_ref")
+  providerPostRef  String?          @map("provider_post_ref")
   /// Sends asked for: 0 at first, one more each time a person sends it again or moves it. With the
   /// post's id it is the key that keeps one send from posting twice.
-  publishRound     Int       @default(0) @map("publish_round")
+  publishRound     Int              @default(0) @map("publish_round")
   /// Tries of the current send.
-  publishAttempts  Int       @default(0) @map("publish_attempts")
+  publishAttempts  Int              @default(0) @map("publish_attempts")
   /// When the current try started: a post publishing too long is asked about.
-  publishStartedAt DateTime? @map("publish_started_at")
+  publishStartedAt DateTime?        @map("publish_started_at")
   /// Not before this: set between tries, and when a person sends it again (which also lifts the late rule).
-  publishRetryAt   DateTime? @map("publish_retry_at")
+  publishRetryAt   DateTime?        @map("publish_retry_at")
 
-  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  campaign  Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  task      CampaignTask?  @relation(fields: [taskId], references: [id], onDelete: SetNull)
-  file      WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign    Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  task        CampaignTask?  @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  file        WorkspaceFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
   /// How it stands on its channel, once it went out (docs/features/social-analytics.md).
   channelPost ChannelPost?
 

@@ -75,17 +75,17 @@ model WorkspaceFile {
   /// A made file that is a step on the way to a result (a 3D model's preview, the product cut out of a photo): never listed among the workspace's files and never saved; it goes on its date.
   working      Boolean             @default(false)
 
-  workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  parent     WorkspaceFile?  @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)
-  variants   WorkspaceFile[] @relation("FileVariants")
-  uploadedBy User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
-  product    BriefProduct?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  workspace     Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent        WorkspaceFile?     @relation("FileVariants", fields: [parentId], references: [id], onDelete: Cascade)
+  variants      WorkspaceFile[]    @relation("FileVariants")
+  uploadedBy    User?              @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  product       BriefProduct?      @relation(fields: [productId], references: [id], onDelete: SetNull)
   /// The chat messages it was sent with.
-  chatMessages ChatMessageFile[]
-  taskDrafts   TaskDraft[]
+  chatMessages  ChatMessageFile[]
+  taskDrafts    TaskDraft[]
   draftPictures TaskDraftPicture[]
-  posts        Post[]
-  channelPosts ChannelPost[]
+  posts         Post[]
+  channelPosts  ChannelPost[]
 
   @@index([workspaceId, createdAt])
   @@index([parentId])

@@ -13,6 +13,10 @@ import { ProductVariants } from "./domain/product-variants";
 import { Products } from "./domain/products";
 import { Specs } from "./domain/specs";
 import { StoreCatalog } from "./domain/store-catalog";
+import { Carts } from "./domain/carts";
+import { OrderLimits } from "./domain/order-limits";
+import { Orders } from "./domain/orders";
+import { Shipping } from "./domain/shipping";
 
 /** Public surface for other modules (they import only this file). */
 export { Catalogs } from "./domain/catalogs";
@@ -49,14 +53,32 @@ export { StoreCatalog } from "./domain/store-catalog";
 export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductDto, StoreProductsDto } from "./domain/store-catalog.dto";
 export { searchWords, SEARCHES_PER_MINUTE } from "./domain/store-catalog-rules";
 export { commerceRules } from "./retention";
+export { Carts } from "./domain/carts";
+export { Orders } from "./domain/orders";
+export { Shipping } from "./domain/shipping";
+export { CART_CHANGES_PER_MINUTE, ORDERS_PER_IP_HOUR } from "./domain/checkout-rules";
+export {
+  AddToCartDto,
+  CartDto,
+  CartQueryDto,
+  ChangeCartLineDto,
+  CheckoutNumbersDto,
+  CheckoutSettingsDto,
+  OrderSummaryDto,
+  OrderTokenQueryDto,
+  PlacedOrderDto,
+  PlaceOrderDto,
+  SaveOrderChatDto,
+  SaveShippingDto,
+} from "./domain/checkout.dto";
 
 /**
  * A store's catalog (docs/features/commerce/catalog.md): products, their options and variants,
- * stock and categories. No controllers: the dashboard's routes are in `modules/customer/catalog`.
+ * stock and categories; and its shipping, carts and orders (commerce/checkout.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog],
-  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits],
+  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders],
 })
 export class CommerceModule {}

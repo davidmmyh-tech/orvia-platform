@@ -25,7 +25,7 @@ export class LocalTextDto {
 }
 
 /** A text as a person sends it: a language left out keeps what it had. Each use bounds its own length. */
-const textInput = (max: number) => {
+export const textInput = (max: number) => {
   class TextInput {
     @ApiPropertyOptional({ maxLength: max })
     @IsOptional()

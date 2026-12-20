@@ -1,4 +1,4 @@
-/** Log event names for the catalog (backend-logging skill). Ids only: never a title, a price or a SKU. */
+/** Log event names for the catalog and checkout (backend-logging skill). Ids only: never a title, a price, a SKU, or a shopper's name, phone or email. */
 export const CommerceEvent = {
   catalogSaved: "catalog.saved",
   productCreated: "product.created",
@@ -25,4 +25,11 @@ export const CommerceEvent = {
   draftLost: "product_draft.lost",
   draftApproved: "product_draft.approved",
   draftDiscarded: "product_draft.discarded",
+  shippingSaved: "shipping.saved",
+  orderChatSaved: "store.order_chat_saved",
+  cartCreated: "cart.created",
+  orderPlaced: "order.placed",
+  orderRepeated: "order.placing_repeated",
+  orderTotalChanged: "order.total_changed",
+  orderLimited: "order.limited",
 } as const;

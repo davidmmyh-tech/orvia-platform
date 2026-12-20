@@ -2062,6 +2062,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/catalog/checkout/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carts and orders across every store
+         * @description Stores with a shipping way, carts with something in them, and orders placed in the last 7 days (and through chat). Counts only: no order is read here.
+         */
+        get: operations["catalog_checkoutNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -5183,6 +5203,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/catalog/shipping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's shipping and its number for orders through chat
+         * @description The ways in the merchant's order, the store's country and currency, and the number. With no way, the store takes no orders.
+         */
+        get: operations["catalog_getShipping"];
+        /**
+         * Save the store's shipping ways
+         * @description The whole list, in order: a way left out is removed (orders keep their own copy). Writes an audit event.
+         */
+        put: operations["catalog_saveShipping"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/catalog/shipping/order-chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the number shoppers reach about an order
+         * @description A phone the store's country takes, kept as `+` and digits; null takes "Order on WhatsApp" away. Writes an audit event.
+         */
+        put: operations["catalog_saveOrderChat"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -5469,6 +5533,106 @@ export interface paths {
          * @description The sites app only. The key is the 8 letters that end the product's address (the start of its id), so the address keeps working after a rename: the answer's `slug` is the one it has now, and the sites app sends an address with another on to it. Every variant with what it sells at and whether it can be bought; never a cost, a SKU or a stock number. Only products that are published and not archived. Published store or not: the sites app decides who sees it.
          */
         get: operations["storefront_product"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shopper's cart, priced now
+         * @description The sites app only. Every line with what it counts for now, the ways that reach `zone` priced for this cart, the chosen one and the total. Nothing is made: no cart is the empty cart.
+         */
+        get: operations["storefront_cart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/cart/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a variant to the shopper's cart
+         * @description The sites app only. Makes the cart on the first add and answers its `token` once. The same variant with the same answers adds to its line. Up to the variant's stock; reserves nothing.
+         */
+        post: operations["storefront_addToCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/cart/lines/{lineId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change how many of a line, or remove it
+         * @description The sites app only. 0 removes the line. A larger number only as far as the stock goes.
+         */
+        patch: operations["storefront_changeCartLine"];
+        trace?: never;
+    };
+    "/v1/storefront/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place the shopper's cart as an order
+         * @description The sites app only. Prices the cart again: a total that is not `expectedTotal` places nothing. Lines that cannot be bought are left out; fewer left counts what is left. Reserves nothing; the order starts as `received` and the cart is emptied. The same `key` within a day answers the same order. Limited per shopper and store (10 an hour), and per phone and per email in the store (5 a day).
+         */
+        post: operations["storefront_placeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/orders/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An order, to whoever holds its link
+         * @description The sites app only, for the confirmation page. The secret from the order's link opens it; without it the order does not exist.
+         */
+        get: operations["storefront_order"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9155,6 +9319,16 @@ export interface components {
             running: number;
             /** @description Drafts waiting for a person's answer now. */
             waiting: number;
+        };
+        CheckoutNumbersDto: {
+            /** @description Stores with at least one shipping way: they can take orders once public. */
+            storesTakingOrders: number;
+            /** @description Carts with something in them. */
+            carts: number;
+            /** @description Orders placed in the last 7 days, every store. */
+            ordersLast7Days: number;
+            /** @description Of those, placed through chat. */
+            chatOrdersLast7Days: number;
         };
         RegisterDto: {
             /**
@@ -13110,6 +13284,75 @@ export interface components {
             /** @description Proposed new specs to leave out, by their `key`. */
             withoutNewSpecs?: string[];
         };
+        /** @enum {string} */
+        ShippingKind: "delivery" | "pickup";
+        ShippingWayDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ShippingKind"];
+            name: components["schemas"]["LocalTextDto"];
+            /** @description In the store's currency, whole minor units. */
+            price: number;
+            /** @description Free when the order's products come to at least this. Null: never. */
+            freeOver: number | null;
+            /** @description Governorate keys it delivers to, in a country with a place list. Empty: everywhere in the store's country. */
+            zones: string[];
+            /** @description When it arrives, as the merchant writes it. */
+            deliveryTime: components["schemas"]["LocalTextDto"];
+            /** @description Where a pick-up is collected. Null for a delivery. */
+            pickupAddress: components["schemas"]["LocalTextDto"] | null;
+        };
+        CheckoutSettingsDto: {
+            /** @description The store's country (ISO 3166-1 alpha-2): its place list, if it has one, gives the zones. */
+            country: string | null;
+            /** @description Every price is in it. Null: not chosen yet, and no way can be saved. */
+            currency: string | null;
+            minorUnits: number;
+            /** @description In the merchant's order. With none, the store takes no orders. */
+            ways: components["schemas"]["ShippingWayDto"][];
+            /** @description `+` and digits. */
+            orderChatPhone: string | null;
+            /** @description Whether this person may change them: the owner and admins. */
+            canManage: boolean;
+        };
+        WayNameInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        DeliveryTimeInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        PickupAddressInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        ShippingWayInputDto: {
+            /**
+             * Format: uuid
+             * @description A way the store has. Left out: a new one.
+             */
+            id?: string;
+            kind: components["schemas"]["ShippingKind"];
+            /** @description In at least one language. */
+            name: components["schemas"]["WayNameInputDto"];
+            /** @description In the store's currency, whole minor units. */
+            price: number;
+            freeOver?: number | null;
+            /** @description Governorate keys. Only for a delivery, and only in a country with a place list. */
+            zones?: string[];
+            deliveryTime?: components["schemas"]["DeliveryTimeInputDto"];
+            /** @description Required for a pick-up, in at least one language. */
+            pickupAddress?: components["schemas"]["PickupAddressInputDto"];
+        };
+        SaveShippingDto: {
+            /** @description All of the store's ways, in order. One left out is removed; orders keep their own copy. */
+            ways: components["schemas"]["ShippingWayInputDto"][];
+        };
+        SaveOrderChatDto: {
+            /** @description A phone the store's country takes (`phoneOf` of `@orvistra/templates`). Null: "Order on WhatsApp" is not offered. */
+            phone: string | null;
+        };
         LivenessDto: {
             /**
              * @example ok
@@ -13431,6 +13674,17 @@ export interface components {
             title: components["schemas"]["LocalTextDto"];
             content: components["schemas"]["StoreSectionContentDto"];
         };
+        StoreBuyerFieldDto: {
+            /**
+             * Format: uuid
+             * @description The answer's key in `answers` when adding to the cart.
+             */
+            id: string;
+            label: components["schemas"]["LocalTextDto"];
+            required: boolean;
+            /** @description The longest answer it takes. */
+            maxLength: number;
+        };
         StoreProductDto: {
             /** Format: uuid */
             id: string;
@@ -13451,6 +13705,8 @@ export interface components {
             specs: components["schemas"]["StoreProductSpecDto"][];
             /** @description Its formatted sections, in order; one written in neither language is left out. */
             sections: components["schemas"]["StoreProductSectionDto"][];
+            /** @description What it asks the shopper when it is added to the cart, in order. */
+            buyerFields: components["schemas"]["StoreBuyerFieldDto"][];
             /** @description Other products from its categories, newest first. */
             others: components["schemas"]["StoreProductCardDto"][];
             /** Format: date-time */
@@ -13459,6 +13715,189 @@ export interface components {
             pictureFacts: {
                 [key: string]: components["schemas"]["StorePictureDto"];
             };
+        };
+        CartOptionDto: {
+            name: components["schemas"]["LocalTextDto"];
+            value: components["schemas"]["LocalTextDto"];
+        };
+        CartAnswerDto: {
+            /** @description The question, as the product asks it now. */
+            label: components["schemas"]["LocalTextDto"];
+            answer: string;
+        };
+        /**
+         * @description `fewer_left`: counted at `counted`, what is left. `unavailable`: shown and not counted (taken off the store, or none left).
+         * @enum {string}
+         */
+        CartLineState: "available" | "fewer_left" | "unavailable";
+        CartLineDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Its product's key: `/products/{slug}-{key}`.
+             * @example 0a1b2c3d
+             */
+            productKey: string;
+            productSlug: string;
+            /** Format: uuid */
+            variantId: string;
+            title: components["schemas"]["LocalTextDto"];
+            options: components["schemas"]["CartOptionDto"][];
+            answers: components["schemas"]["CartAnswerDto"][];
+            /**
+             * Format: uuid
+             * @description Its variant's picture, or its product's first; one of `pictureFacts`.
+             */
+            picture: string | null;
+            /** @description How many the shopper asked for. */
+            quantity: number;
+            /** @description `fewer_left`: counted at `counted`, what is left. `unavailable`: shown and not counted (taken off the store, or none left). */
+            state: components["schemas"]["CartLineState"];
+            /** @description How many count in the total. */
+            counted: number;
+            /** @description In the store's currency, whole minor units. */
+            unitPrice: number | null;
+            /** @description `unitPrice` × `counted`. */
+            lineTotal: number;
+        };
+        CartWayDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ShippingKind"];
+            name: components["schemas"]["LocalTextDto"];
+            /** @description For this cart: 0 when free over its amount. */
+            cost: number;
+            /** @description In the store's currency, whole minor units. */
+            freeOver: number | null;
+            deliveryTime: components["schemas"]["LocalTextDto"];
+            pickupAddress: components["schemas"]["LocalTextDto"] | null;
+        };
+        CartDto: {
+            /** @description Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash. */
+            token: string | null;
+            /** @example EGP */
+            currency: string | null;
+            minorUnits: number;
+            /** @description Oldest first. */
+            lines: components["schemas"]["CartLineDto"][];
+            /** @description How many pieces count, for the cart's link. */
+            count: number;
+            /** @description In the store's currency, whole minor units. */
+            subtotal: number;
+            /** @description The ways that reach `zone`, in the merchant's order, priced for this cart. Without a zone, the ways that reach everyone. */
+            ways: components["schemas"]["CartWayDto"][];
+            /**
+             * Format: uuid
+             * @description The way the total uses: the one asked for when it fits, else the cheapest.
+             */
+            way: string | null;
+            /** @description In the store's currency, whole minor units. */
+            shipping: number;
+            /** @description In the store's currency, whole minor units. */
+            total: number;
+            /**
+             * @description Why it cannot be ordered now. Null: it can.
+             * @enum {string|null}
+             */
+            blocked: "empty" | "nothing_available" | "no_way" | null;
+            /** @description Whether "Order on WhatsApp" is offered: the store has a number for it. */
+            chatOffered: boolean;
+            /** @description The pictures the lines name, by file id. */
+            pictureFacts: {
+                [key: string]: components["schemas"]["StorePictureDto"];
+            };
+        };
+        AddToCartDto: {
+            /** Format: uuid */
+            variantId: string;
+            quantity: number;
+            /** @description The answers to the product's questions, by buyer field id. */
+            answers?: {
+                [key: string]: string;
+            };
+        };
+        ChangeCartLineDto: {
+            /** @description 0 removes the line. */
+            quantity: number;
+        };
+        PlacedOrderDto: {
+            /** @example K7M2Q9XA */
+            reference: string;
+            /** @description The secret in the link to the order's page. Answered every time the same key is sent; kept only as a hash. */
+            token: string;
+            /** @description For an order placed through chat: the number to open WhatsApp with, `+` and digits. */
+            chatPhone: string | null;
+        };
+        ShopperInputDto: {
+            name: string;
+            /** @description A phone the store's country takes. */
+            phone: string;
+            email: string;
+            note?: string;
+        };
+        AddressInputDto: {
+            /** @description A governorate key, in a country with a place list. */
+            governorate?: string;
+            /** @description An area key of that governorate, or `other` with `areaText`. */
+            area?: string;
+            areaText?: string;
+            /** @description In a country with no place list. */
+            city?: string;
+            line?: string;
+        };
+        /** @enum {string} */
+        OrderChannel: "website" | "chat";
+        PlaceOrderDto: {
+            /** @description Made by the shopper's page once per checkout: the same key again answers the same order. */
+            key: string;
+            /** Format: uuid */
+            way: string;
+            /** @description The total the shopper was shown. Another total now: `order_total_changed`, and nothing is placed. */
+            expectedTotal: number;
+            shopper: components["schemas"]["ShopperInputDto"];
+            /** @description Required for a delivery; left out for a pick-up. */
+            address?: components["schemas"]["AddressInputDto"];
+            channel: components["schemas"]["OrderChannel"];
+            /**
+             * @description The language of the page it was placed from.
+             * @enum {string}
+             */
+            language: "en" | "ar";
+        };
+        /** @enum {string} */
+        OrderStatus: "received" | "approved" | "shipped" | "delivered" | "cancelled" | "declined" | "refused_at_delivery" | "returned";
+        OrderLineSummaryDto: {
+            title: components["schemas"]["LocalTextDto"];
+            options: components["schemas"]["CartOptionDto"][];
+            answers: components["schemas"]["CartAnswerDto"][];
+            quantity: number;
+            /** @description In the store's currency, whole minor units. */
+            unitPrice: number;
+            /** @description In the store's currency, whole minor units. */
+            lineTotal: number;
+        };
+        OrderSummaryDto: {
+            reference: string;
+            status: components["schemas"]["OrderStatus"];
+            channel: components["schemas"]["OrderChannel"];
+            /** Format: date-time */
+            placedAt: string;
+            /** @example EGP */
+            currency: string;
+            minorUnits: number;
+            lines: components["schemas"]["OrderLineSummaryDto"][];
+            /** @description In the store's currency, whole minor units. */
+            subtotal: number;
+            /** @description In the store's currency, whole minor units. */
+            shipping: number;
+            /** @description In the store's currency, whole minor units. */
+            total: number;
+            /** @description The way it was sent with, as it was then. */
+            way: components["schemas"]["CartWayDto"];
+            /** @description The shopper's name, as given. */
+            shopperName: string;
+            /** @description For an order placed through chat: the store's number, to open WhatsApp again. */
+            chatPhone: string | null;
         };
     };
     responses: never;
@@ -19421,6 +19860,45 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["DraftNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_checkoutNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CheckoutNumbersDto"];
                     };
                 };
             };
@@ -31197,6 +31675,224 @@ export interface operations {
             };
         };
     };
+    catalog_getShipping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CheckoutSettingsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_saveShipping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveShippingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CheckoutSettingsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `ways` (`no_currency`: the store has no currency yet), or `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_saveOrderChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOrderChatDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CheckoutSettingsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `phone` (`invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_live: {
         parameters: {
             query?: never;
@@ -31844,6 +32540,298 @@ export interface operations {
                 };
             };
             /** @description `not_found`: the store shows no product with this key. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_cart: {
+        parameters: {
+            query?: {
+                /** @description A governorate key, in a country with a place list: the ways are those that reach it. */
+                zone?: string;
+                /** @description The way the shopper chose. */
+                way?: string;
+            };
+            header: {
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                "x-orvistra-cart"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_addToCart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                "x-orvistra-cart"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddToCartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `answers.{fieldId}` (`required`, `too_long`), `quantity` (`too_many`) or `lines` (`too_many`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_unavailable` (not on the store, or none can be bought), `not_enough_stock`, `store_not_open`: the store is not public now (a draft, unavailable, suspended, or publishing closed). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_changeCartLine: {
+        parameters: {
+            query?: {
+                /** @description A governorate key, in a country with a place list: the ways are those that reach it. */
+                zone?: string;
+                /** @description The way the shopper chose. */
+                way?: string;
+            };
+            header: {
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                "x-orvistra-cart"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path: {
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCartLineDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such line in the shopper's cart. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `product_unavailable`, `not_enough_stock`, `store_not_open`: the store is not public now (a draft, unavailable, suspended, or publishing closed). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_placeOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+                /** @description The token in the shopper's cart cookie. */
+                "x-orvistra-cart": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlacedOrderDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `shopper.name` (`required`), `shopper.phone` or `shopper.email` (`invalid`), `address.{field}` (`required`, `unknown`, `too_long`), or `channel` (`not_offered`: the store has no number for chat). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `store_not_open`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_order: {
+        parameters: {
+            query: {
+                /** @description The secret from the order's link. */
+                token: string;
+            };
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderSummaryDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
             404: {
                 headers: {
                     [name: string]: unknown;

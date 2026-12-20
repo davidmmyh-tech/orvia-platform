@@ -9,6 +9,8 @@ import { isIP } from "node:net";
 export const INTERNAL_KEY_HEADER = "x-orvistra-internal-key";
 export const STORE_ID_HEADER = "x-orvistra-store-id";
 export const SHOPPER_IP_HEADER = "x-orvistra-shopper-ip";
+/** The token in a shopper's cart cookie, forwarded by the sites app (docs/features/commerce/checkout.md). */
+export const CART_TOKEN_HEADER = "x-orvistra-cart";
 /** The key's security scheme in the OpenAPI document. */
 export const INTERNAL_KEY_SCHEME = "storefront_internal_key";
 

@@ -1,0 +1,204 @@
+// ---- Cart, shipping and orders (docs/features/commerce/checkout.md) ----
+
+/// How an order reaches the shopper.
+enum ShippingKind {
+  /// Brought to the shopper's address.
+  delivery
+  /// Collected by the shopper where the merchant says.
+  pickup
+
+  @@map("shipping_kind")
+}
+
+/// One way a store's orders reach shoppers, typed by the merchant: a price, free over an amount,
+/// for some zones or everywhere. No carrier is behind it.
+model ShippingWay {
+  id            String       @id @default(uuid()) @db.Uuid
+  storeId       String       @map("store_id") @db.Uuid
+  kind          ShippingKind
+  position      Int
+  /// `{ en, ar }`
+  name          Json
+  /// In the store's currency, whole minor units. 0: free.
+  price         Int
+  /// Free when the order's products come to at least this. Null: never.
+  freeOver      Int?         @map("free_over")
+  /// The zones it delivers to: governorate keys in a country with a place list. Empty: everywhere in the store's country. Always empty for a pick-up.
+  zones         String[]
+  /// `{ en, ar }`: when it arrives ("2 to 4 days"). Empty where not written.
+  deliveryTime  Json         @map("delivery_time")
+  /// `{ en, ar }`: where a pick-up is collected. Null for a delivery.
+  pickupAddress Json?        @map("pickup_address")
+  createdAt     DateTime     @map("created_at")
+  updatedAt     DateTime     @map("updated_at")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, position])
+  @@map("shipping_ways")
+}
+
+/// A shopper's cart in one store, found by the hash of the token in their cookie on the store's
+/// host. Made on the first "add to cart", never on a page view. Reserves nothing.
+model Cart {
+  id        String   @id @default(uuid()) @db.Uuid
+  storeId   String   @map("store_id") @db.Uuid
+  /// SHA-256 of the cookie's token; the token itself is never kept.
+  tokenHash String   @unique @map("token_hash")
+  createdAt DateTime @map("created_at")
+  /// Moved by every change to it; an untouched cart goes after `CART_KEEP_DAYS`.
+  touchedAt DateTime @map("touched_at")
+
+  store Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  lines CartLine[]
+
+  @@index([touchedAt])
+  @@map("carts")
+}
+
+/// One variant in a cart, with the shopper's answers to its product's questions. The same
+/// variant with other answers is another line.
+model CartLine {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @map("cart_id") @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  quantity  Int
+  /// The answers by buyer field id.
+  answers   Json     @default("{}")
+  createdAt DateTime @map("created_at")
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([cartId, createdAt])
+  @@map("cart_lines")
+}
+
+/// Where an order stands. One status per order; its lines keep their own fulfilment for part
+/// shipments later. Only `received` is reached before stage 16.
+enum OrderStatus {
+  received
+  approved
+  shipped
+  delivered
+  cancelled
+  declined
+  refused_at_delivery
+  returned
+
+  @@map("order_status")
+}
+
+enum OrderPaymentStatus {
+  unpaid
+  paid
+  refunded
+
+  @@map("order_payment_status")
+}
+
+/// Where an order was placed from.
+enum OrderChannel {
+  /// The store's checkout.
+  website
+  /// The store's checkout, then a chat with the merchant on WhatsApp.
+  chat
+
+  @@map("order_channel")
+}
+
+enum PaymentMethod {
+  /// Cash to the courier, or at pick-up.
+  cash
+
+  @@map("payment_method")
+}
+
+/// An order placed in a store. It keeps its own copy of every price, name and address it was
+/// placed with, so nothing changed later in the catalog or the shipping rewrites it.
+model Order {
+  id                String             @id @default(uuid()) @db.Uuid
+  storeId           String             @map("store_id") @db.Uuid
+  /// What the shopper and the merchant call it: per store, not guessable from another.
+  reference         String
+  status            OrderStatus        @default(received)
+  paymentStatus     OrderPaymentStatus @default(unpaid) @map("payment_status")
+  paymentMethod     PaymentMethod      @default(cash) @map("payment_method")
+  channel           OrderChannel
+  /// The language the shopper placed it in: their emails and pages follow it.
+  language          String
+  /// The store's currency when it was placed (ISO 4217).
+  currency          String             @db.Char(3)
+  /// Minor units: the lines, the shipping, and the total the shopper agreed to.
+  subtotal          Int
+  shipping          Int
+  total             Int
+  shopperName       String             @map("shopper_name")
+  /// `+` and digits.
+  shopperPhone      String             @map("shopper_phone")
+  shopperEmail      String             @map("shopper_email")
+  note              String             @default("")
+  /// The way it was sent with, copied: `{ id, kind, name, deliveryTime, pickupAddress }`.
+  shippingWay       Json               @map("shipping_way")
+  /// `PlacedAddress` of `@orvistra/templates`. Null for a pick-up.
+  address           Json?
+  /// SHA-256 of the token in the link to its page; the token is in the shopper's links only.
+  trackingTokenHash String             @unique @map("tracking_token_hash")
+  placedAt          DateTime           @map("placed_at")
+  updatedAt         DateTime           @map("updated_at")
+
+  store Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  lines OrderLine[]
+
+  @@unique([storeId, reference])
+  @@index([storeId, placedAt])
+  @@index([storeId, shopperPhone, placedAt])
+  @@map("orders")
+}
+
+/// One variant ordered, with its own copy of what it was sold as.
+model OrderLine {
+  id                String  @id @default(uuid()) @db.Uuid
+  orderId           String  @map("order_id") @db.Uuid
+  /// A variant that orders name is archived, never deleted.
+  variantId         String  @map("variant_id") @db.Uuid
+  productId         String  @map("product_id") @db.Uuid
+  position          Int
+  /// `{ en, ar }`, copied.
+  title             Json
+  /// `[{ name: { en, ar }, value: { en, ar } }]`, copied.
+  options           Json
+  sku               String?
+  /// What one sold for, in minor units, and what making one cost the merchant (theirs alone).
+  unitPrice         Int     @map("unit_price")
+  unitCost          Int?    @map("unit_cost")
+  quantity          Int
+  lineTotal         Int     @map("line_total")
+  /// `[{ label: { en, ar }, answer }]`: the shopper's answers, copied with their questions.
+  answers           Json    @default("[]")
+  /// How many of it have been sent; part shipments come later.
+  fulfilledQuantity Int     @default(0) @map("fulfilled_quantity")
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, position])
+  @@index([variantId])
+  @@map("order_lines")
+}
+
+/// The key a shopper's browser sent with placing an order, kept a day so pressing twice makes one
+/// order and answers the same link: the only place the link's secret is kept, and only that day.
+model OrderPlacing {
+  id        String   @id @default(uuid()) @db.Uuid
+  storeId   String   @map("store_id") @db.Uuid
+  key       String
+  orderId   String   @map("order_id") @db.Uuid
+  /// The secret in the order's link, to answer a repeat with it.
+  token     String
+  createdAt DateTime @map("created_at")
+
+  @@unique([storeId, key])
+  @@index([createdAt])
+  @@map("order_placings")
+}

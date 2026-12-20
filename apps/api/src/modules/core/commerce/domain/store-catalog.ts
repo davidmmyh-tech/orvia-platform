@@ -34,6 +34,7 @@ const productSelect = {
   variants: { where: live, orderBy: { position: "asc" }, select: { id: true, price: true, salePrice: true, stock: true, pictureFileId: true, values: { select: { optionId: true, valueId: true } } } },
   categories: { orderBy: { category: { position: "asc" } }, select: { category: { select: { id: true, slug: true, name: true } } } },
   sections: { orderBy: { position: "asc" }, select: { id: true, title: true, content: true } },
+  buyerFields: { orderBy: { position: "asc" }, select: { id: true, label: true, required: true, maxLength: true } },
 } satisfies Prisma.ProductSelect;
 
 /** `ready`: the files that are still pictures of the workspace. A cover that is gone gives way to the next picture. */
@@ -170,6 +171,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
         return { id: spec.id, name: spec.name, text: value.text ?? spec.choices.find((choice) => choice.id === value.choiceId)?.label ?? null, number: value.number };
       }),
       sections: sections as unknown as StoreProductDto["sections"],
+      buyerFields: row.buyerFields.map((field) => ({ id: field.id, label: textOf(field.label), required: field.required, maxLength: field.maxLength })),
       others: others.map((other) => toCard(other, ready)),
       updatedAt: row.updatedAt.toISOString(),
       pictureFacts,

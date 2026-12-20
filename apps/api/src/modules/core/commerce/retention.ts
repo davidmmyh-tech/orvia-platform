@@ -1,6 +1,7 @@
-import { age, moduleRules, withParent } from "@/infra/retention/retention-rule";
+import { age, keep, moduleRules, withParent } from "@/infra/retention/retention-rule";
+import { CART_KEEP_DAYS } from "./domain/checkout-rules";
 
-/** How long the catalog's data is kept (docs/features/commerce/catalog.md, docs/features/data-retention.md). */
+/** How long the catalog's and checkout's data is kept (docs/features/commerce/catalog.md, commerce/checkout.md, docs/features/data-retention.md). */
 export const commerceRules = moduleRules("commerce", [
   withParent({ id: "commerce.products", model: "Product", parent: "Store", personalData: false, description: "A product (its texts, state and address) is deleted when a person deletes it, and with its store. The person who made it is cleared from it when they are deleted." }),
   withParent({ id: "commerce.product_options", model: "ProductOption", parent: "Product", personalData: false, description: "A product's options are deleted with it." }),
@@ -14,5 +15,11 @@ export const commerceRules = moduleRules("commerce", [
   age({ id: "commerce.product_drafts", model: "ProductDraft", personalData: true, field: "createdAt", days: 90, description: "A piece of the Store manager's work (who asked, what they said about the product, how it ended and the credits it took; the draft itself only while it waits for its answer) is deleted 90 days after it, and with its store or its product. The person is cleared from it when they are deleted." }),
   withParent({ id: "commerce.categories", model: "Category", parent: "Store", personalData: false, description: "A store's categories are deleted when a person deletes them, and with the store." }),
   withParent({ id: "commerce.product_categories", model: "ProductCategory", parent: "Product", personalData: false, description: "Which categories a product is in is deleted with the product or the category." }),
+  withParent({ id: "commerce.shipping_ways", model: "ShippingWay", parent: "Store", personalData: false, description: "A store's shipping ways are deleted when the merchant removes them, and with the store. Orders keep their own copy." }),
+  age({ id: "commerce.carts", model: "Cart", personalData: false, field: "touchedAt", days: CART_KEEP_DAYS, description: "A shopper's cart (what is in it and their answers to a product's questions) is deleted 30 days after it was last changed, when its order is placed, and with its store." }),
+  withParent({ id: "commerce.cart_lines", model: "CartLine", parent: "Cart", personalData: false, description: "A cart's lines are deleted with it, or with their variant." }),
+  keep({ id: "commerce.orders", model: "Order", personalData: true, description: "An order: the shopper's name, phone, email, address and note, with its own copy of what was sold. Deleted with its store.", reason: "The merchant's sales record. How long orders and shopper details may be kept, and what a shopper may ask to delete, waits for legal question 7.3; until then they are kept while the store exists.", reviewBy: "2027-03-01", legalBasis: "The merchant's duty to keep records of its sales; its length is legal question 7.3." }),
+  withParent({ id: "commerce.order_lines", model: "OrderLine", parent: "Order", personalData: false, description: "An order's lines are deleted with it." }),
+  age({ id: "commerce.order_placings", model: "OrderPlacing", personalData: false, field: "createdAt", days: 1, description: "The key a shopper's page sent with placing an order, and the secret of the order's link with it, are deleted a day after." }),
   withParent({ id: "commerce.product_pictures", model: "ProductPicture", parent: "Product", personalData: false, description: "Which of the workspace's files a product shows is deleted with the product. The files themselves follow the files' own rules." }),
 ]);

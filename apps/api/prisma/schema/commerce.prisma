@@ -42,15 +42,15 @@ model Product {
   /// Null once the person is deleted.
   createdById String?     @map("created_by_id") @db.Uuid
 
-  store      Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  createdBy  User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  options    ProductOption[]
-  variants   ProductVariant[]
-  pictures   ProductPicture[]
-  categories ProductCategory[]
+  store       Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdBy   User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  options     ProductOption[]
+  variants    ProductVariant[]
+  pictures    ProductPicture[]
+  categories  ProductCategory[]
   buyerFields ProductBuyerField[]
-  sections   ProductSection[]
-  drafts     ProductDraft[]
+  sections    ProductSection[]
+  drafts      ProductDraft[]
 
   @@unique([storeId, slug])
   @@index([storeId, archivedAt, createdAt, id])
@@ -65,7 +65,7 @@ model ProductOption {
   /// `{ en, ar }`
   name      Json
 
-  product Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
   values  ProductOptionValue[]
   chosen  ProductVariantValue[]
 
@@ -114,9 +114,11 @@ model ProductVariant {
   createdAt     DateTime  @map("created_at")
   updatedAt     DateTime  @map("updated_at")
 
-  product   Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
-  values    ProductVariantValue[]
-  movements StockMovement[]
+  product    Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values     ProductVariantValue[]
+  movements  StockMovement[]
+  cartLines  CartLine[]
+  orderLines OrderLine[]
 
   @@unique([productId, combination])
   @@unique([storeId, sku])
@@ -279,34 +281,34 @@ model ProductSection {
 /// drafted from what a person said and the pictures they gave. Nothing in the catalog changes
 /// until the person approves it; the draft is kept here meanwhile.
 model ProductDraft {
-  id        String  @id @default(uuid()) @db.Uuid
-  storeId   String  @map("store_id") @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
+  storeId       String    @map("store_id") @db.Uuid
   /// The product it prepares; null for a new one until it is approved.
-  productId String? @map("product_id") @db.Uuid
+  productId     String?   @map("product_id") @db.Uuid
   /// What the person said about the product, in their own words.
-  words     String
+  words         String
   /// The pictures given, in the order given.
-  fileIds   String[] @map("file_ids") @db.Uuid
+  fileIds       String[]  @map("file_ids") @db.Uuid
   /// The one part asked for again, and what the person wants changed; null: the whole draft.
-  groupKey  String? @map("group_key")
-  note      String?
+  groupKey      String?   @map("group_key")
+  note          String?
   /// queued, working, done or failed.
-  status    String
+  status        String
   /// Why the last run failed: a key. Null otherwise.
-  error     String?
+  error         String?
   /// The draft as it stands (ProductProposal). Cleared when it is decided.
-  proposal  Json?
+  proposal      Json?
   /// `open` once there is a draft to decide on, then `applied` or `discarded`.
-  decision  String?
+  decision      String?
   /// Every run's credits, added up.
-  credits   Int     @default(0)
+  credits       Int       @default(0)
   /// Null once the person is deleted.
-  requestedById String? @map("requested_by_id") @db.Uuid
-  createdAt  DateTime  @map("created_at")
+  requestedById String?   @map("requested_by_id") @db.Uuid
+  createdAt     DateTime  @map("created_at")
   /// When the run now waiting or working was asked for.
-  queuedAt   DateTime  @map("queued_at")
-  finishedAt DateTime? @map("finished_at")
-  decidedAt  DateTime? @map("decided_at")
+  queuedAt      DateTime  @map("queued_at")
+  finishedAt    DateTime? @map("finished_at")
+  decidedAt     DateTime? @map("decided_at")
 
   store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   product     Product? @relation(fields: [productId], references: [id], onDelete: Cascade)

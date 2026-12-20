@@ -9001,6 +9001,63 @@
         ]
       }
     },
+    "/v1/admin/catalog/checkout/numbers": {
+      "get": {
+        "description": "Stores with a shipping way, carts with something in them, and orders placed in the last 7 days (and through chat). Counts only: no order is read here.",
+        "operationId": "catalog_checkoutNumbers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CheckoutNumbersDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Carts and orders across every store",
+        "tags": [
+          "catalog",
+          "admin"
+        ]
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "description": "Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
@@ -25634,6 +25691,302 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/catalog/shipping": {
+      "get": {
+        "description": "The ways in the merchant's order, the store's country and currency, and the number. With no way, the store takes no orders.",
+        "operationId": "catalog_getShipping",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CheckoutSettingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's shipping and its number for orders through chat",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "put": {
+        "description": "The whole list, in order: a way left out is removed (orders keep their own copy). Writes an audit event.",
+        "operationId": "catalog_saveShipping",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveShippingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CheckoutSettingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `ways` (`no_currency`: the store has no currency yet), or `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Save the store's shipping ways",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/catalog/shipping/order-chat": {
+      "put": {
+        "description": "A phone the store's country takes, kept as `+` and digits; null takes \"Order on WhatsApp\" away. Writes an audit event.",
+        "operationId": "catalog_saveOrderChat",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveOrderChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CheckoutSettingsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `phone` (`invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Set the number shoppers reach about an order",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -26723,6 +27076,515 @@
           }
         ],
         "summary": "One product, by the key in its address",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/cart": {
+      "get": {
+        "description": "The sites app only. Every line with what it counts for now, the ways that reach `zone` priced for this cart, the chosen one and the total. Nothing is made: no cart is the empty cart.",
+        "operationId": "storefront_cart",
+        "parameters": [
+          {
+            "name": "x-orvistra-cart",
+            "in": "header",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zone",
+            "required": false,
+            "in": "query",
+            "description": "A governorate key, in a country with a place list: the ways are those that reach it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "way",
+            "required": false,
+            "in": "query",
+            "description": "The way the shopper chose.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CartDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "The shopper's cart, priced now",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/cart/lines": {
+      "post": {
+        "description": "The sites app only. Makes the cart on the first add and answers its `token` once. The same variant with the same answers adds to its line. Up to the variant's stock; reserves nothing.",
+        "operationId": "storefront_addToCart",
+        "parameters": [
+          {
+            "name": "x-orvistra-cart",
+            "in": "header",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddToCartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CartDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `answers.{fieldId}` (`required`, `too_long`), `quantity` (`too_many`) or `lines` (`too_many`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`product_unavailable` (not on the store, or none can be bought), `not_enough_stock`, `store_not_open`: the store is not public now (a draft, unavailable, suspended, or publishing closed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Add a variant to the shopper's cart",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/cart/lines/{lineId}": {
+      "patch": {
+        "description": "The sites app only. 0 removes the line. A larger number only as far as the stock goes.",
+        "operationId": "storefront_changeCartLine",
+        "parameters": [
+          {
+            "name": "x-orvistra-cart",
+            "in": "header",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zone",
+            "required": false,
+            "in": "query",
+            "description": "A governorate key, in a country with a place list: the ways are those that reach it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "way",
+            "required": false,
+            "in": "query",
+            "description": "The way the shopper chose.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCartLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CartDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such line in the shopper's cart.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`product_unavailable`, `not_enough_stock`, `store_not_open`: the store is not public now (a draft, unavailable, suspended, or publishing closed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Change how many of a line, or remove it",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/orders": {
+      "post": {
+        "description": "The sites app only. Prices the cart again: a total that is not `expectedTotal` places nothing. Lines that cannot be bought are left out; fewer left counts what is left. Reserves nothing; the order starts as `received` and the cart is emptied. The same `key` within a day answers the same order. Limited per shopper and store (10 an hour), and per phone and per email in the store (5 a day).",
+        "operationId": "storefront_placeOrder",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-cart",
+            "in": "header",
+            "description": "The token in the shopper's cart cookie.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlacedOrderDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `shopper.name` (`required`), `shopper.phone` or `shopper.email` (`invalid`), `address.{field}` (`required`, `unknown`, `too_long`), or `channel` (`not_offered`: the store has no number for chat).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `store_not_open`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Place the shopper's cart as an order",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/orders/{reference}": {
+      "get": {
+        "description": "The sites app only, for the confirmation page. The secret from the order's link opens it; without it the order does not exist.",
+        "operationId": "storefront_order",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "description": "The secret from the order's link.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderSummaryDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "An order, to whoever holds its link",
         "tags": [
           "storefront"
         ]
@@ -35566,6 +36428,33 @@
           "failed",
           "running",
           "waiting"
+        ]
+      },
+      "CheckoutNumbersDto": {
+        "type": "object",
+        "properties": {
+          "storesTakingOrders": {
+            "type": "number",
+            "description": "Stores with at least one shipping way: they can take orders once public."
+          },
+          "carts": {
+            "type": "number",
+            "description": "Carts with something in them."
+          },
+          "ordersLast7Days": {
+            "type": "number",
+            "description": "Orders placed in the last 7 days, every store."
+          },
+          "chatOrdersLast7Days": {
+            "type": "number",
+            "description": "Of those, placed through chat."
+          }
+        },
+        "required": [
+          "storesTakingOrders",
+          "carts",
+          "ordersLast7Days",
+          "chatOrdersLast7Days"
         ]
       },
       "RegisterDto": {
@@ -45025,6 +45914,247 @@
           }
         }
       },
+      "ShippingKind": {
+        "type": "string",
+        "enum": [
+          "delivery",
+          "pickup"
+        ]
+      },
+      "ShippingWayDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShippingKind"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "price": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "freeOver": {
+            "type": "number",
+            "nullable": true,
+            "description": "Free when the order's products come to at least this. Null: never."
+          },
+          "zones": {
+            "description": "Governorate keys it delivers to, in a country with a place list. Empty: everywhere in the store's country.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deliveryTime": {
+            "description": "When it arrives, as the merchant writes it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          },
+          "pickupAddress": {
+            "nullable": true,
+            "description": "Where a pick-up is collected. Null for a delivery.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "price",
+          "freeOver",
+          "zones",
+          "deliveryTime",
+          "pickupAddress"
+        ]
+      },
+      "CheckoutSettingsDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's country (ISO 3166-1 alpha-2): its place list, if it has one, gives the zones."
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "Every price is in it. Null: not chosen yet, and no way can be saved."
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "ways": {
+            "description": "In the merchant's order. With none, the store takes no orders.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingWayDto"
+            }
+          },
+          "orderChatPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "`+` and digits."
+          },
+          "canManage": {
+            "type": "boolean",
+            "description": "Whether this person may change them: the owner and admins."
+          }
+        },
+        "required": [
+          "country",
+          "currency",
+          "minorUnits",
+          "ways",
+          "orderChatPhone",
+          "canManage"
+        ]
+      },
+      "WayNameInputDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "ar": {
+            "type": "string",
+            "maxLength": 60
+          }
+        }
+      },
+      "DeliveryTimeInputDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "ar": {
+            "type": "string",
+            "maxLength": 60
+          }
+        }
+      },
+      "PickupAddressInputDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "ar": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "ShippingWayInputDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A way the store has. Left out: a new one."
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShippingKind"
+              }
+            ]
+          },
+          "name": {
+            "description": "In at least one language.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WayNameInputDto"
+              }
+            ]
+          },
+          "price": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units.",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "freeOver": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "zones": {
+            "description": "Governorate keys. Only for a delivery, and only in a country with a place list.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deliveryTime": {
+            "$ref": "#/components/schemas/DeliveryTimeInputDto"
+          },
+          "pickupAddress": {
+            "description": "Required for a pick-up, in at least one language.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PickupAddressInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "price"
+        ]
+      },
+      "SaveShippingDto": {
+        "type": "object",
+        "properties": {
+          "ways": {
+            "maxItems": 20,
+            "description": "All of the store's ways, in order. One left out is removed; orders keep their own copy.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingWayInputDto"
+            }
+          }
+        },
+        "required": [
+          "ways"
+        ]
+      },
+      "SaveOrderChatDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 24,
+            "description": "A phone the store's country takes (`phoneOf` of `@orvistra/templates`). Null: \"Order on WhatsApp\" is not offered."
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
       "LivenessDto": {
         "type": "object",
         "properties": {
@@ -45913,6 +47043,32 @@
           "content"
         ]
       },
+      "StoreBuyerFieldDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The answer's key in `answers` when adding to the cart."
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "maxLength": {
+            "type": "number",
+            "description": "The longest answer it takes."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "required",
+          "maxLength"
+        ]
+      },
       "StoreProductDto": {
         "type": "object",
         "properties": {
@@ -45975,6 +47131,13 @@
               "$ref": "#/components/schemas/StoreProductSectionDto"
             }
           },
+          "buyerFields": {
+            "description": "What it asks the shopper when it is added to the cart, in order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreBuyerFieldDto"
+            }
+          },
           "others": {
             "description": "Other products from its categories, newest first.",
             "type": "array",
@@ -46006,9 +47169,587 @@
           "pictures",
           "specs",
           "sections",
+          "buyerFields",
           "others",
           "updatedAt",
           "pictureFacts"
+        ]
+      },
+      "CartOptionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "value": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      },
+      "CartAnswerDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "description": "The question, as the product asks it now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          },
+          "answer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "answer"
+        ]
+      },
+      "CartLineState": {
+        "type": "string",
+        "enum": [
+          "available",
+          "fewer_left",
+          "unavailable"
+        ],
+        "description": "`fewer_left`: counted at `counted`, what is left. `unavailable`: shown and not counted (taken off the store, or none left)."
+      },
+      "CartLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productKey": {
+            "type": "string",
+            "example": "0a1b2c3d",
+            "description": "Its product's key: `/products/{slug}-{key}`."
+          },
+          "productSlug": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartOptionDto"
+            }
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartAnswerDto"
+            }
+          },
+          "picture": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Its variant's picture, or its product's first; one of `pictureFacts`."
+          },
+          "quantity": {
+            "type": "number",
+            "description": "How many the shopper asked for."
+          },
+          "state": {
+            "description": "`fewer_left`: counted at `counted`, what is left. `unavailable`: shown and not counted (taken off the store, or none left).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CartLineState"
+              }
+            ]
+          },
+          "counted": {
+            "type": "number",
+            "description": "How many count in the total."
+          },
+          "unitPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units."
+          },
+          "lineTotal": {
+            "type": "number",
+            "description": "`unitPrice` × `counted`."
+          }
+        },
+        "required": [
+          "id",
+          "productKey",
+          "productSlug",
+          "variantId",
+          "title",
+          "options",
+          "answers",
+          "picture",
+          "quantity",
+          "state",
+          "counted",
+          "unitPrice",
+          "lineTotal"
+        ]
+      },
+      "CartWayDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShippingKind"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "cost": {
+            "type": "number",
+            "description": "For this cart: 0 when free over its amount."
+          },
+          "freeOver": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units."
+          },
+          "deliveryTime": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "pickupAddress": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "cost",
+          "freeOver",
+          "deliveryTime",
+          "pickupAddress"
+        ]
+      },
+      "CartDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "nullable": true,
+            "description": "Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash."
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "EGP"
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "lines": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLineDto"
+            }
+          },
+          "count": {
+            "type": "number",
+            "description": "How many pieces count, for the cart's link."
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "ways": {
+            "description": "The ways that reach `zone`, in the merchant's order, priced for this cart. Without a zone, the ways that reach everyone.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartWayDto"
+            }
+          },
+          "way": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "The way the total uses: the one asked for when it fits, else the cheapest."
+          },
+          "shipping": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "total": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "blocked": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "empty",
+              "nothing_available",
+              "no_way"
+            ],
+            "description": "Why it cannot be ordered now. Null: it can."
+          },
+          "chatOffered": {
+            "type": "boolean",
+            "description": "Whether \"Order on WhatsApp\" is offered: the store has a number for it."
+          },
+          "pictureFacts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StorePictureDto"
+            },
+            "description": "The pictures the lines name, by file id."
+          }
+        },
+        "required": [
+          "token",
+          "currency",
+          "minorUnits",
+          "lines",
+          "count",
+          "subtotal",
+          "ways",
+          "way",
+          "shipping",
+          "total",
+          "blocked",
+          "chatOffered",
+          "pictureFacts"
+        ]
+      },
+      "AddToCartDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The answers to the product's questions, by buyer field id."
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "ChangeCartLineDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 99,
+            "description": "0 removes the line."
+          }
+        },
+        "required": [
+          "quantity"
+        ]
+      },
+      "PlacedOrderDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "K7M2Q9XA",
+            "minLength": 8,
+            "maxLength": 8
+          },
+          "token": {
+            "type": "string",
+            "description": "The secret in the link to the order's page. Answered every time the same key is sent; kept only as a hash."
+          },
+          "chatPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "For an order placed through chat: the number to open WhatsApp with, `+` and digits."
+          }
+        },
+        "required": [
+          "reference",
+          "token",
+          "chatPhone"
+        ]
+      },
+      "ShopperInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "A phone the store's country takes."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "email"
+        ]
+      },
+      "AddressInputDto": {
+        "type": "object",
+        "properties": {
+          "governorate": {
+            "type": "string",
+            "description": "A governorate key, in a country with a place list."
+          },
+          "area": {
+            "type": "string",
+            "description": "An area key of that governorate, or `other` with `areaText`."
+          },
+          "areaText": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "In a country with no place list."
+          },
+          "line": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "OrderChannel": {
+        "type": "string",
+        "enum": [
+          "website",
+          "chat"
+        ]
+      },
+      "PlaceOrderDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 64,
+            "description": "Made by the shopper's page once per checkout: the same key again answers the same order."
+          },
+          "way": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedTotal": {
+            "type": "number",
+            "description": "The total the shopper was shown. Another total now: `order_total_changed`, and nothing is placed."
+          },
+          "shopper": {
+            "$ref": "#/components/schemas/ShopperInputDto"
+          },
+          "address": {
+            "description": "Required for a delivery; left out for a pick-up.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInputDto"
+              }
+            ]
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderChannel"
+              }
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "description": "The language of the page it was placed from."
+          }
+        },
+        "required": [
+          "key",
+          "way",
+          "expectedTotal",
+          "shopper",
+          "channel",
+          "language"
+        ]
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "received",
+          "approved",
+          "shipped",
+          "delivered",
+          "cancelled",
+          "declined",
+          "refused_at_delivery",
+          "returned"
+        ]
+      },
+      "OrderLineSummaryDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartOptionDto"
+            }
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartAnswerDto"
+            }
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "lineTotal": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          }
+        },
+        "required": [
+          "title",
+          "options",
+          "answers",
+          "quantity",
+          "unitPrice",
+          "lineTotal"
+        ]
+      },
+      "OrderSummaryDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderChannel"
+              }
+            ]
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string",
+            "example": "EGP"
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineSummaryDto"
+            }
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "shipping": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "total": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "way": {
+            "description": "The way it was sent with, as it was then.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CartWayDto"
+              }
+            ]
+          },
+          "shopperName": {
+            "type": "string",
+            "description": "The shopper's name, as given."
+          },
+          "chatPhone": {
+            "type": "string",
+            "nullable": true,
+            "description": "For an order placed through chat: the store's number, to open WhatsApp again."
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "channel",
+          "placedAt",
+          "currency",
+          "minorUnits",
+          "lines",
+          "subtotal",
+          "shipping",
+          "total",
+          "way",
+          "shopperName",
+          "chatPhone"
         ]
       }
     }

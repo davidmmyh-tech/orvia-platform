@@ -72,6 +72,9 @@ export const AuditAction = {
   storeReportClosed: "store.report_closed",
   /** A store's currency, low-stock number or language rule for products changed (commerce/catalog.md). */
   catalogSettingsChanged: "catalog.settings_changed",
+  /** A store's shipping ways were saved, or its number for orders through chat (commerce/checkout.md). */
+  shippingSaved: "shipping.saved",
+  orderChatChanged: "store.order_chat_changed",
   /** A product went on the store or came off it, was archived, restored or deleted (commerce/catalog.md). */
   productPublished: "product.published",
   productUnpublished: "product.unpublished",

@@ -122,6 +122,13 @@ export const ErrorCode = {
   publish_needs_plan: "publish_needs_plan",
   publishing_closed: "publishing_closed",
   store_suspended: "store_suspended",
+  // Cart and checkout (docs/features/commerce/checkout.md)
+  store_not_open: "store_not_open",
+  product_unavailable: "product_unavailable",
+  not_enough_stock: "not_enough_stock",
+  checkout_blocked: "checkout_blocked",
+  shipping_way_unavailable: "shipping_way_unavailable",
+  order_total_changed: "order_total_changed",
   // Social publishing (docs/features/social-publishing.md)
   social_closed: "social_closed",
   social_unavailable: "social_unavailable",

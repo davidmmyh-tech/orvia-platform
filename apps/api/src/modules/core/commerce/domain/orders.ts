@@ -1,0 +1,210 @@
+import { randomBytes } from "node:crypto";
+import { HttpStatus, Injectable } from "@nestjs/common";
+import { type PlacedAddress, readAddress, shopperSchema } from "@orvistra/templates";
+import { PinoLogger } from "nestjs-pino";
+import { AppException } from "@/common/errors/app-exception";
+import { ErrorCode } from "@/common/errors/error-codes";
+import { Prisma } from "@/generated/prisma/client";
+import { Clock } from "@/infra/clock/clock";
+import { PrismaService } from "@/infra/database/prisma.service";
+import { type StoreScope, Stores } from "@/modules/core/sites/sites.module";
+import { LINE_SELECT, priceLine } from "./carts";
+import { minorUnits, textOf } from "./catalog-rules";
+import type { CartWayDto, CheckoutNumbersDto, OrderSummaryDto, PlacedOrderDto, PlaceOrderDto } from "./checkout.dto";
+import { PLACING_KEY_HOURS, referenceOf, waysFor } from "./checkout-rules";
+import { CommerceEvent } from "./commerce.events";
+import { refused } from "./errors";
+import { OrderLimits } from "./order-limits";
+import { hashSecret, isSecret, newSecret } from "./secrets";
+import { toWay } from "./shipping";
+
+const HOUR_MS = 60 * 60 * 1000;
+const notOpen = () => new AppException(ErrorCode.store_not_open, HttpStatus.CONFLICT, "The store takes no orders now");
+const blocked = (reason: string) => new AppException(ErrorCode.checkout_blocked, HttpStatus.CONFLICT, "The cart cannot be ordered now", [{ field: "cart", rule: reason }]);
+const orderNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Order not found");
+
+type WayCopy = CartWayDto;
+const wayOf = (value: unknown): WayCopy => value as WayCopy;
+
+/**
+ * Placing an order in a store (docs/features/commerce/checkout.md). The API prices the cart again
+ * and refuses a total that is not the one the shopper saw; the order keeps its own copy of every
+ * line, price, way and address; it reserves nothing and starts as `received`. The same key from
+ * the shopper's page within a day answers the same order.
+ */
+@Injectable()
+export class Orders {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly stores: Stores,
+    private readonly limits: OrderLimits,
+    private readonly clock: Clock,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(Orders.name);
+  }
+
+  async place(scope: StoreScope, cartToken: string | null | undefined, input: PlaceOrderDto): Promise<PlacedOrderDto> {
+    const repeat = await this.repeated(scope, input.key);
+    if (repeat) return repeat;
+    // A key from before its day is free again: the row the retention run has not removed yet is cleared first.
+    await this.prisma.orderPlacing.deleteMany({ where: { storeId: scope.storeId, key: input.key, createdAt: { lte: new Date(this.clock.now().getTime() - PLACING_KEY_HOURS * HOUR_MS) } } });
+    if (!(await this.stores.isPublic(scope))) throw notOpen();
+
+    const store = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { country: true, currency: true, orderChatPhone: true } });
+    const country = store.country ?? "";
+    const problems: { field: string; rule: string }[] = [];
+    const shopper = shopperSchema(country).safeParse(input.shopper);
+    if (!shopper.success) for (const issue of shopper.error.issues) problems.push({ field: `shopper.${String(issue.path[0])}`, rule: issue.path[0] === "phone" ? "invalid" : issue.code === "too_small" ? "required" : "invalid" });
+    if (input.channel === "chat" && !store.orderChatPhone) problems.push({ field: "channel", rule: "not_offered" });
+
+    const way = await this.prisma.shippingWay.findFirst({ where: { id: input.way, storeId: scope.storeId }, select: { id: true, kind: true, name: true, price: true, freeOver: true, zones: true, deliveryTime: true, pickupAddress: true } });
+    if (!way) throw new AppException(ErrorCode.shipping_way_unavailable, HttpStatus.CONFLICT, "The shipping way is not offered");
+    let address: PlacedAddress | null = null;
+    if (way.kind === "delivery") {
+      const read = readAddress(country, input.address ?? {});
+      if ("problems" in read) for (const problem of read.problems) problems.push({ field: `address.${problem.field}`, rule: problem.problem });
+      else address = read.address;
+    }
+    if (problems.length > 0 || !shopper.success) throw refused(problems);
+    const { phone, email } = shopper.data;
+    if (await this.limits.reached(scope.storeId, phone, email)) {
+      this.logger.warn({ event: CommerceEvent.orderLimited, storeId: scope.storeId }, "Orders from one phone or email reached the day's limit");
+      throw new AppException(ErrorCode.rate_limited, HttpStatus.TOO_MANY_REQUESTS, "Too many orders from this phone or email today");
+    }
+
+    const now = this.clock.now();
+    const token = newSecret();
+    let placed: { id: string; reference: string; total: number };
+    try {
+      placed = await this.prisma.$transaction(async (tx) => {
+        const cart = isSecret(cartToken) ? await tx.cart.findFirst({ where: { tokenHash: hashSecret(cartToken), storeId: scope.storeId }, select: { id: true } }) : null;
+        if (!cart) throw blocked("empty");
+        await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cart.id}::uuid FOR UPDATE`;
+        const lines = (await tx.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT })).map((row) => ({ row, line: priceLine(row) }));
+        const counted = lines.filter(({ line }) => line.counted > 0 && line.unitPrice !== null);
+        if (lines.length === 0) throw blocked("empty");
+        if (counted.length === 0 || !store.currency) throw blocked("nothing_available");
+        const subtotal = counted.reduce((sum, { line }) => sum + line.lineTotal, 0);
+        const { chosen } = waysFor([way], address?.governorate?.key ?? null, subtotal, way.id);
+        if (!chosen) throw new AppException(ErrorCode.shipping_way_unavailable, HttpStatus.CONFLICT, "The shipping way does not reach this address");
+        const total = subtotal + chosen.cost;
+        if (total !== input.expectedTotal) {
+          this.logger.info({ event: CommerceEvent.orderTotalChanged, storeId: scope.storeId }, "The total changed before the order was placed");
+          throw new AppException(ErrorCode.order_total_changed, HttpStatus.CONFLICT, "The total is not the one the shopper saw", [{ field: "expectedTotal", rule: "changed" }]);
+        }
+        const shown = toWay(way);
+        const wayCopy: WayCopy = { id: way.id, kind: way.kind, name: shown.name, cost: chosen.cost, freeOver: way.freeOver, deliveryTime: shown.deliveryTime, pickupAddress: shown.pickupAddress };
+        const order = await tx.order.create({
+          data: {
+            storeId: scope.storeId,
+            reference: await this.freeReference(tx, scope.storeId),
+            channel: input.channel,
+            language: input.language,
+            currency: store.currency,
+            subtotal,
+            shipping: chosen.cost,
+            total,
+            shopperName: shopper.data.name,
+            shopperPhone: phone,
+            shopperEmail: email,
+            note: shopper.data.note,
+            shippingWay: wayCopy as unknown as Prisma.InputJsonObject,
+            address: address ? (address as unknown as Prisma.InputJsonObject) : Prisma.DbNull,
+            trackingTokenHash: hashSecret(token),
+            placedAt: now,
+            updatedAt: now,
+            lines: {
+              create: counted.map(({ row, line }, position) => ({
+                variantId: row.variant.id,
+                productId: row.variant.product.id,
+                position,
+                title: line.title as unknown as Prisma.InputJsonObject,
+                options: line.options as unknown as Prisma.InputJsonArray,
+                sku: row.variant.sku,
+                unitPrice: line.unitPrice!,
+                unitCost: row.variant.cost,
+                quantity: line.counted,
+                lineTotal: line.lineTotal,
+                answers: line.answers as unknown as Prisma.InputJsonArray,
+              })),
+            },
+          },
+          select: { id: true, reference: true, total: true },
+        });
+        // The key is written last: a second press waits here for the first and then finds its order.
+        await tx.orderPlacing.create({ data: { storeId: scope.storeId, key: input.key, orderId: order.id, token, createdAt: now } });
+        await tx.cart.delete({ where: { id: cart.id } });
+        return order;
+      });
+    } catch (error) {
+      // A second press waits for the first: its cart is then gone, or its key taken. Either way the first one's order is the answer.
+      const again = await this.repeated(scope, input.key);
+      if (again) return again;
+      throw error;
+    }
+    await this.limits.count(scope.storeId, phone, email);
+    this.logger.info({ event: CommerceEvent.orderPlaced, storeId: scope.storeId, orderId: placed.id, channel: input.channel}, "Order placed");
+    return { reference: placed.reference, token, chatPhone: input.channel === "chat" ? store.orderChatPhone : null };
+  }
+
+  /** What the order's page shows, to whoever holds its link. */
+  async summary(scope: StoreScope, reference: string, token: string): Promise<OrderSummaryDto> {
+    if (!isSecret(token)) throw orderNotFound();
+    const order = await this.prisma.order.findFirst({
+      where: { storeId: scope.storeId, reference, trackingTokenHash: hashSecret(token) },
+      select: {
+        reference: true, status: true, channel: true, placedAt: true, currency: true, subtotal: true, shipping: true, total: true, shippingWay: true, shopperName: true,
+        lines: { orderBy: { position: "asc" }, select: { title: true, options: true, answers: true, quantity: true, unitPrice: true, lineTotal: true } },
+        store: { select: { orderChatPhone: true } },
+      },
+    });
+    if (!order) throw orderNotFound();
+    return {
+      reference: order.reference,
+      status: order.status,
+      channel: order.channel,
+      placedAt: order.placedAt.toISOString(),
+      currency: order.currency,
+      minorUnits: minorUnits(order.currency),
+      lines: order.lines.map((line) => ({ title: textOf(line.title), options: line.options as unknown as OrderSummaryDto["lines"][number]["options"], answers: line.answers as unknown as OrderSummaryDto["lines"][number]["answers"], quantity: line.quantity, unitPrice: line.unitPrice, lineTotal: line.lineTotal })),
+      subtotal: order.subtotal,
+      shipping: order.shipping,
+      total: order.total,
+      way: wayOf(order.shippingWay),
+      shopperName: order.shopperName,
+      chatPhone: order.channel === "chat" ? order.store.orderChatPhone : null,
+    };
+  }
+
+  /** For staff: counts only. */
+  async numbers(): Promise<CheckoutNumbersDto> {
+    const since = new Date(this.clock.now().getTime() - 7 * 24 * HOUR_MS);
+    const [storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days] = await Promise.all([
+      this.prisma.store.count({ where: { shippingWays: { some: {} } } }),
+      this.prisma.cart.count({ where: { lines: { some: {} } } }),
+      this.prisma.order.count({ where: { placedAt: { gte: since } } }),
+      this.prisma.order.count({ where: { placedAt: { gte: since }, channel: "chat" } }),
+    ]);
+    return { storesTakingOrders, carts, ordersLast7Days, chatOrdersLast7Days };
+  }
+
+  /** The order a key already placed in this store within its day, answered as the first time. */
+  private async repeated(scope: StoreScope, key: string): Promise<PlacedOrderDto | null> {
+    const since = new Date(this.clock.now().getTime() - PLACING_KEY_HOURS * HOUR_MS);
+    const placing = await this.prisma.orderPlacing.findFirst({ where: { storeId: scope.storeId, key, createdAt: { gt: since } }, select: { orderId: true, token: true } });
+    if (!placing) return null;
+    const order = await this.prisma.order.findUnique({ where: { id: placing.orderId }, select: { reference: true, channel: true, store: { select: { orderChatPhone: true } } } });
+    if (!order) return null;
+    this.logger.info({ event: CommerceEvent.orderRepeated, storeId: scope.storeId, orderId: placing.orderId }, "The same order was asked for again");
+    return { reference: order.reference, token: placing.token, chatPhone: order.channel === "chat" ? order.store.orderChatPhone : null };
+  }
+
+  /** A reference no order of this store has. Drawn at random; two the same in one store is a one-in-a-trillion draw, tried again. */
+  private async freeReference(tx: Prisma.TransactionClient, storeId: string): Promise<string> {
+    for (;;) {
+      const reference = referenceOf(randomBytes(8));
+      if (!(await tx.order.findFirst({ where: { storeId, reference }, select: { id: true } }))) return reference;
+    }
+  }
+}

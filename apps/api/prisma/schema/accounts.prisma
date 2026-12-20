@@ -38,27 +38,27 @@ model User {
   createdAt    DateTime  @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  memberships    AccountMember[]
-  giftViews      AccountGiftView[]
-  tokens         UserToken[]
-  refundRequests RefundRequest[]
-  chatMessages   ChatMessage[]      @relation("ChatAuthor")
-  chatsStarted   ChatConversation[] @relation("ChatStartedBy")
-  campaignsStarted Campaign[]       @relation("CampaignStartedBy")
-  outputFeedback OutputFeedback[]
-  briefsUpdated  WorkspaceBrief[]
-  socialAccounts SocialAccount[]
-  plansAsked     CampaignPlan[]     @relation("PlanAskedBy")
-  tasksAsked     CampaignTask[]     @relation("TaskAskedBy")
-  plansApproved  CampaignPlan[]     @relation("PlanApprovedBy")
-  filesUploaded  WorkspaceFile[]
-  brandsUpdated  WorkspaceBrand[]
+  memberships          AccountMember[]
+  giftViews            AccountGiftView[]
+  tokens               UserToken[]
+  refundRequests       RefundRequest[]
+  chatMessages         ChatMessage[]           @relation("ChatAuthor")
+  chatsStarted         ChatConversation[]      @relation("ChatStartedBy")
+  campaignsStarted     Campaign[]              @relation("CampaignStartedBy")
+  outputFeedback       OutputFeedback[]
+  briefsUpdated        WorkspaceBrief[]
+  socialAccounts       SocialAccount[]
+  plansAsked           CampaignPlan[]          @relation("PlanAskedBy")
+  tasksAsked           CampaignTask[]          @relation("TaskAskedBy")
+  plansApproved        CampaignPlan[]          @relation("PlanApprovedBy")
+  filesUploaded        WorkspaceFile[]
+  brandsUpdated        WorkspaceBrand[]
   storeSettingsUpdated StoreTemplateSettings[]
   storeSiteFills       StoreSiteFill[]
   productsCreated      Product[]
   productDrafts        ProductDraft[]
   stockMovements       StockMovement[]
-  exportsAsked   AccountExport[]
+  exportsAsked         AccountExport[]
 
   @@map("users")
 }
@@ -115,12 +115,12 @@ model AccountMember {
 }
 
 model Workspace {
-  id           String   @id @default(uuid()) @db.Uuid
-  accountId    String   @map("account_id") @db.Uuid
-  name         String
-  createdAt    DateTime @map("created_at")
+  id                   String    @id @default(uuid()) @db.Uuid
+  accountId            String    @map("account_id") @db.Uuid
+  name                 String
+  createdAt            DateTime  @map("created_at")
   /// What its files take in storage, variants and uploads in progress included: a running total, changed with the file rows.
-  storageBytes BigInt   @default(0) @map("storage_bytes")
+  storageBytes         BigInt    @default(0) @map("storage_bytes")
   /// Locked (billing/renewing-lines.md): beyond what the account's plan and paid slots cover.
   /// Read-only until a slot covers it again. Nothing is deleted.
   lockedAt             DateTime? @map("locked_at")

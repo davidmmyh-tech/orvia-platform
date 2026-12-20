@@ -212,8 +212,8 @@ model ChatMessage {
   model          String?
   createdAt      DateTime          @map("created_at")
 
-  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  author       User?            @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  conversation ChatConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User?             @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   files        ChatMessageFile[]
 
   @@index([conversationId, createdAt])

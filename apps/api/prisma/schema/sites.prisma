@@ -1,50 +1,55 @@
 /// A workspace's store (docs/features/sites/README.md). Every workspace has one; it has no
 /// address until it is set up (slug, country, languages), and keeps that address while it exists.
 model Store {
-  id          String   @id @default(uuid()) @db.Uuid
-  workspaceId String   @unique @map("workspace_id") @db.Uuid
+  id               String    @id @default(uuid()) @db.Uuid
+  workspaceId      String    @unique @map("workspace_id") @db.Uuid
   /// The first label of its host on the stores domain: lowercase letters, digits and single
   /// hyphens. Null until the store is set up.
-  slug        String?  @unique
+  slug             String?   @unique
   /// Where it sells from (ISO 3166-1 alpha-2). Null until set up.
-  country     String?  @db.Char(2)
+  country          String?   @db.Char(2)
   /// The languages its pages exist in: `en`, `ar` or both. Empty until set up.
-  languages   String[]
+  languages        String[]
   /// The language a visitor gets first; one of `languages`. Null until set up.
-  defaultLanguage String? @map("default_language")
+  defaultLanguage  String?   @map("default_language")
   /// When its address, country and languages were first saved.
-  setUpAt     DateTime? @map("set_up_at")
+  setUpAt          DateTime? @map("set_up_at")
   /// Set by publishing, cleared by unpublishing. What a visitor sees also depends on the
   /// workspace and its website (the store's state is computed, never stored).
-  publishedAt DateTime? @map("published_at")
+  publishedAt      DateTime? @map("published_at")
   /// Set by staff, with the reason in the audit trail.
-  suspendedAt DateTime? @map("suspended_at")
+  suspendedAt      DateTime? @map("suspended_at")
   /// The token in the store's preview link (docs/features/sites/preview.md). Whoever holds it can look at the draft; null until the link is first asked for, replaced when it is reset.
-  previewToken String?  @unique @map("preview_token")
+  previewToken     String?   @unique @map("preview_token")
   /// What its site has whatever its template: the announcement line, social links and policies
   /// (`siteSchema` of `@orvistra/templates`). Null until something is written.
-  siteContent Json?    @map("site_content")
+  siteContent      Json?     @map("site_content")
   /// The template its pages are drawn with: a key of `@orvistra/templates`.
-  templateKey String   @default("essential") @map("template_key")
+  templateKey      String    @default("essential") @map("template_key")
   /// The one currency its prices are in (ISO 4217). Null until chosen; fixed once a product has a price.
-  currency    String?  @db.Char(3)
+  currency         String?   @db.Char(3)
   /// At or under this many, a variant's stock is "low" in the dashboard. Null: nothing is.
-  lowStock    Int?     @map("low_stock")
+  lowStock         Int?      @map("low_stock")
   /// In a store with two languages: whether a product needs its title in both before it is ready, or in one.
-  productTextInAll Boolean @default(false) @map("product_text_in_all")
-  createdAt   DateTime @map("created_at")
-  updatedAt   DateTime @map("updated_at")
+  productTextInAll Boolean   @default(false) @map("product_text_in_all")
+  /// The number shoppers reach the merchant on for an order (WhatsApp), `+` and digits. Null: "Order on WhatsApp" is not offered.
+  orderChatPhone   String?   @map("order_chat_phone")
+  createdAt        DateTime  @map("created_at")
+  updatedAt        DateTime  @map("updated_at")
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  slugHolds StoreSlugHold[]
+  workspace        Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  slugHolds        StoreSlugHold[]
   templateSettings StoreTemplateSettings[]
-  siteFills StoreSiteFill[]
-  publicPictures StorePublicPicture[]
-  products  Product[]
-  categories Category[]
-  specDefinitions SpecDefinition[]
-  productDrafts   ProductDraft[]
-  reports   StoreReport[]
+  siteFills        StoreSiteFill[]
+  publicPictures   StorePublicPicture[]
+  products         Product[]
+  categories       Category[]
+  specDefinitions  SpecDefinition[]
+  productDrafts    ProductDraft[]
+  reports          StoreReport[]
+  shippingWays     ShippingWay[]
+  carts            Cart[]
+  orders           Order[]
 
   @@map("stores")
 }
@@ -75,38 +80,38 @@ model StoreTemplateSettings {
 /// ended and what it took. What it wrote is in the site's settings, never here. At most one per
 /// store is `queued` or `working` (a partial unique index in its migration).
 model StoreSiteFill {
-  id          String    @id @default(uuid()) @db.Uuid
-  storeId     String    @map("store_id") @db.Uuid
-  templateKey String    @map("template_key")
-  version     Int
+  id            String    @id @default(uuid()) @db.Uuid
+  storeId       String    @map("store_id") @db.Uuid
+  templateKey   String    @map("template_key")
+  version       Int
   /// The one group of settings it writes; null: every group.
-  groupKey    String?   @map("group_key")
+  groupKey      String?   @map("group_key")
   /// What the person asked for in their own words, if anything.
-  note        String?
+  note          String?
   /// queued, working, done or failed.
-  status      String
+  status        String
   /// Why it failed: a key (`credits_exhausted`, `failed`…). Null otherwise.
-  error       String?
+  error         String?
   /// How many settings it wrote.
-  filled      Int       @default(0)
-  credits     Int       @default(0)
+  filled        Int       @default(0)
+  credits       Int       @default(0)
   /// Whether the Designer was asked for pictures too.
-  withPictures  Boolean @default(false) @map("with_pictures")
+  withPictures  Boolean   @default(false) @map("with_pictures")
   /// The places a picture was asked for, and how many were made.
-  picturesAsked Int     @default(0) @map("pictures_asked")
-  pictures      Int     @default(0)
+  picturesAsked Int       @default(0) @map("pictures_asked")
+  pictures      Int       @default(0)
   /// Why fewer pictures were made than asked for: a key. Null otherwise.
-  pictureError  String? @map("picture_error")
+  pictureError  String?   @map("picture_error")
   /// On a public store: `open` until the person decides, then `applied` or `discarded`. Null: the run wrote the site itself.
   proposal      String?
   /// An open proposal's changes, by setting. Cleared when it is decided.
   changes       Json?
   decidedAt     DateTime? @map("decided_at")
   /// Null once the person is deleted.
-  requestedById String? @map("requested_by_id") @db.Uuid
-  createdAt   DateTime  @map("created_at")
-  startedAt   DateTime? @map("started_at")
-  finishedAt  DateTime? @map("finished_at")
+  requestedById String?   @map("requested_by_id") @db.Uuid
+  createdAt     DateTime  @map("created_at")
+  startedAt     DateTime? @map("started_at")
+  finishedAt    DateTime? @map("finished_at")
 
   store       Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
   requestedBy User? @relation(fields: [requestedById], references: [id], onDelete: SetNull)
