@@ -1,7 +1,8 @@
-/** The admin's stores pages: every store, and visitors' reports (sites/abuse-controls.md). Admins only. */
+/** The admin's stores pages: every store, visitors' reports (sites/abuse-controls.md) and shoppers' requests about their data (commerce/shopper-accounts.md). Admins only. */
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { signedInRoute } from "@/root-route";
 import { ModerateStoreDialog } from "./features/moderate-store/moderate-store.dialog";
+import { ShopperRequestDialog } from "./features/shopper-request/shopper-request.dialog";
 import { StoreReportsPage } from "./features/store-reports/store-reports.page";
 import { StoresPage } from "./features/stores/stores.page";
 import type { StoreListFilter, StoreReportStatus } from "./shared/sites.service";
@@ -40,6 +41,7 @@ function StoresRoute() {
         <>
           <ModerateStoreDialog storeId={store.id} slug={store.slug} action={store.suspendedAt ? "restore" : "suspend"} />
           <ModerateStoreDialog storeId={store.id} slug={store.slug} action="take-back" />
+          <ShopperRequestDialog storeId={store.id} slug={store.slug} />
         </>
       )}
     />

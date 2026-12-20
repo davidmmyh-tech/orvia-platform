@@ -70,3 +70,20 @@ export type DraftNumbers = components["schemas"]["DraftNumbersDto"];
 export async function getDraftNumbers(signal?: AbortSignal): Promise<DraftNumbers> {
   return unwrap(await api.GET("/v1/admin/catalog/drafts/numbers", { signal }));
 }
+
+export type StaffShopper = components["schemas"]["StaffShopperDto"];
+
+/** A shopper's account in a store, by email (shopper-accounts.md). A 404 when there is none. */
+export async function findShopper(storeId: string, email: string): Promise<StaffShopper> {
+  return unwrap(await api.GET("/v1/admin/stores/{storeId}/shoppers", { params: { path: { storeId }, query: { email } } }));
+}
+
+/** Everything the store keeps about the shopper, to hand them. Audited. */
+export async function exportShopper(storeId: string, shopperId: string): Promise<unknown> {
+  return unwrap(await api.GET("/v1/admin/stores/{storeId}/shoppers/{shopperId}/export", { params: { path: { storeId, shopperId } } }));
+}
+
+/** Deletes the account; its orders stay. Audited. */
+export async function deleteShopper(storeId: string, shopperId: string): Promise<void> {
+  unwrap(await api.DELETE("/v1/admin/stores/{storeId}/shoppers/{shopperId}", { params: { path: { storeId, shopperId } } }));
+}
