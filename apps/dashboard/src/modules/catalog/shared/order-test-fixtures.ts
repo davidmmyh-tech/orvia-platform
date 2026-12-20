@@ -9,6 +9,7 @@ export const row: OrderRow = {
   reference: "TEST-1001",
   status: "received",
   paymentStatus: "unpaid",
+  paymentMethod: "cash",
   channel: "website",
   placedAt: "2027-03-01T08:00:00.000Z",
   shopperName: "Test Shopper 1",

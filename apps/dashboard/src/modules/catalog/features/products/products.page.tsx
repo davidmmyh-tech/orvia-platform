@@ -31,6 +31,7 @@ export function ProductsPage({
   productLink,
   settingsLink,
   shippingLink,
+  paymentsLink,
   websiteLink,
   team,
   onCreated,
@@ -39,6 +40,8 @@ export function ProductsPage({
   productLink: (productId: string, label: string) => ReactNode;
   settingsLink?: (label: string) => ReactNode;
   shippingLink?: (label: string) => ReactNode;
+  /** Shown to the account's owner and admins, who connect the store's payment account. */
+  paymentsLink?: (label: string) => ReactNode;
   websiteLink?: (label: string) => ReactNode;
   /** The Store manager's card: the way to ask it for products, and what it has ready. */
   team?: ReactNode;
@@ -64,6 +67,7 @@ export function ProductsPage({
         </div>
         <div className="flex flex-wrap gap-2">
           {shippingLink?.(t("catalog.shipping.open"))}
+          {catalog.canManage && paymentsLink?.(t("catalog.payments.open"))}
           {settingsLink?.(t("catalog.settings.open"))}
           <Button size="sm" onClick={() => setAdding(true)}>
             {t("catalog.new.open")}

@@ -1,7 +1,7 @@
 /** The catalog module's reads with their cache keys. */
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { getCatalog, getProduct, getShipping, listCategories, listDrafts, listProducts, listSpecs, type Product, type ProductDraft, type ProductsFilter } from "./catalog.service";
+import { getCatalog, getPayments, getProduct, getShipping, listCategories, listDrafts, listProducts, listSpecs, type Product, type ProductDraft, type ProductsFilter } from "./catalog.service";
 
 export const catalogKey = (workspaceId: string) => ["workspaces", workspaceId, "catalog"] as const;
 
@@ -67,6 +67,15 @@ export const draftsQuery = (workspaceId: string) =>
     queryKey: draftsKey(workspaceId),
     queryFn: ({ signal }) => listDrafts(workspaceId, signal),
     refetchInterval: (query) => (query.state.data?.some(isDraftRunning) ? DRAFT_POLL_MS : false),
+  });
+
+export const paymentsKey = (workspaceId: string) => [...catalogKey(workspaceId), "payments"] as const;
+
+/** The store's gateway and the ones it can connect. */
+export const paymentsQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: paymentsKey(workspaceId),
+    queryFn: ({ signal }) => getPayments(workspaceId, signal),
   });
 
 export const shippingKey = (workspaceId: string) => [...catalogKey(workspaceId), "shipping"] as const;

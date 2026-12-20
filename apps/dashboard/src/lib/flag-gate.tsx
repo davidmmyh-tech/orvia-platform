@@ -19,6 +19,7 @@ const CLOSED = {
   ai_media: "error.ai_media_closed",
   agents: "error.team_closed",
   social_publishing: "error.social_closed",
+  store_payments: "error.store_payments_closed",
 } as const satisfies Record<FlagName, string>;
 
 /**

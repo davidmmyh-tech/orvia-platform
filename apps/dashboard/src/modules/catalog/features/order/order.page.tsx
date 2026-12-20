@@ -175,8 +175,9 @@ export function OrderPage({ workspaceId, orderId, back }: { workspaceId: string;
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <p className="flex items-center gap-2">
-                {t("orders.payment.cash")} <PaymentBadge status={order.paymentStatus} />
+                {t(order.paymentMethod === "online" ? "orders.payment.online" : "orders.payment.cash")} <PaymentBadge status={order.paymentStatus} />
               </p>
+              {order.paymentMethod === "online" && <p className="text-muted-foreground">{t("orders.payment.online.note")}</p>}
               <div className="flex flex-wrap gap-2">
                 {(order.paymentNext as PaymentStatus[]).map((to) => (
                   <Button key={to} variant="outline" size="sm" loading={payment.isPending && payment.variables === to} disabled={payment.isPending} onClick={() => payment.mutate(to)}>

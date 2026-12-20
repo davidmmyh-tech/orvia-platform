@@ -10,7 +10,8 @@ import type { MerchantOrder, MoveBody, OrderStatus } from "../../shared/orders.s
 
 type Move = UseMutationResult<void, Error, MoveBody>;
 /** A status an order can move to: every one but where it starts. */
-type MoveTo = Exclude<OrderStatus, "received">;
+// An order only ever moves on: never back to "received", and never into waiting for its payment, which only the store's checkout starts.
+type MoveTo = Exclude<OrderStatus, "received" | "awaiting_payment">;
 /** What a move asks first: nothing, a confirmation, the courier, or whether stock comes back. */
 const ASKS: Partial<Record<OrderStatus, "confirm" | "ship" | "restock">> = { cancelled: "confirm", declined: "confirm", shipped: "ship", refused_at_delivery: "restock", returned: "restock" };
 const MAIN: ReadonlySet<OrderStatus> = new Set(["approved", "shipped", "delivered"]);
@@ -49,7 +50,7 @@ export function MoveActions({ order, move }: { order: MerchantOrder; move: Move 
               <DialogHeader>
                 <DialogTitle>{t("orders.move.confirm.title", { action: t(`orders.move.${asking}`) })}</DialogTitle>
                 <DialogDescription>
-                  {t(asking === "declined" ? "orders.move.confirm.declined" : "orders.move.confirm.cancelled")} {order.status === "approved" && t("orders.move.confirm.approvedStock")}
+                  {t(asking === "declined" ? "orders.move.confirm.declined" : "orders.move.confirm.cancelled")} {order.status === "approved" && t("orders.move.confirm.approvedStock")} {order.paymentMethod === "online" && order.paymentStatus === "paid" && t("orders.move.confirm.refund")}
                 </DialogDescription>
               </DialogHeader>
               <MoveError move={move} />

@@ -13,6 +13,7 @@ import { ShoppersPage } from "./features/shoppers/shoppers.page";
 import { ProductPage } from "./features/product/product.page";
 import { ProductsPage } from "./features/products/products.page";
 import { CatalogSettingsPage } from "./features/settings/settings.page";
+import { PaymentsPage } from "./features/payments/payments.page";
 import { ShippingPage } from "./features/shipping/shipping.page";
 
 /** A workspace the user cannot open sends them home. */
@@ -37,6 +38,13 @@ const settingsLink = (workspaceId: string) => (label: string) => (
 const shippingLink = (workspaceId: string) => (label: string) => (
   <Button asChild variant="outline" size="sm">
     <Link to="/w/$workspaceId/products/shipping" params={{ workspaceId }}>
+      {label}
+    </Link>
+  </Button>
+);
+const paymentsLink = (workspaceId: string) => (label: string) => (
+  <Button asChild variant="outline" size="sm">
+    <Link to="/w/$workspaceId/products/payments" params={{ workspaceId }}>
       {label}
     </Link>
   </Button>
@@ -72,6 +80,7 @@ const productsRoute = createRoute({
           )}
           settingsLink={settingsLink(workspaceId)}
           shippingLink={shippingLink(workspaceId)}
+          paymentsLink={paymentsLink(workspaceId)}
           websiteLink={websiteLink(workspaceId)}
           team={<DraftsCard workspaceId={workspaceId} leftBytes={workspaceLeftBytes(me, workspaceId)} onApproved={open} />}
           onCreated={open}
@@ -234,4 +243,19 @@ const discountsRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, discountsRoute] as const;
+/** The store's own payment account, for paying online (commerce/online-payment.md): the owner and admins. */
+const paymentsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/products/payments",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function PaymentsRoute() {
+    const { workspaceId } = paymentsRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <PaymentsPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, paymentsRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, discountsRoute] as const;

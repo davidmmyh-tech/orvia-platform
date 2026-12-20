@@ -20,6 +20,9 @@ export type ProductVariant = Schemas["ProductVariantDto"];
 export type OptionsBody = Schemas["SaveOptionsDto"];
 export type VariantBody = Schemas["UpdateVariantDto"];
 export type Category = Schemas["CategoryDto"];
+export type PaymentSettings = Schemas["PaymentSettingsDto"];
+export type OfferedGateway = Schemas["OfferedGatewayDto"];
+export type ConnectedGateway = Schemas["ConnectedGatewayDto"];
 export type Spec = Schemas["SpecDto"];
 export type SpecType = Schemas["SpecType"];
 export type SpecBody = Schemas["SaveSpecDto"];
@@ -200,6 +203,20 @@ export async function getShipping(workspaceId: string, signal?: AbortSignal): Pr
 /** The whole list, in order: a way left out is removed. */
 export async function saveShipping(workspaceId: string, ways: ShippingWayInput[]): Promise<CheckoutSettings> {
   return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog/shipping", { ...at(workspaceId), body: { ways } }));
+}
+
+/** The store's own gateway, for paying online (commerce/online-payment.md). The owner and admins only; no answer ever holds a secret key. */
+export async function getPayments(workspaceId: string, signal?: AbortSignal): Promise<PaymentSettings> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/catalog/payments", { ...at(workspaceId), signal }));
+}
+
+/** Tested with the gateway before it is kept. */
+export async function connectGateway(workspaceId: string, gateway: string, keys: Record<string, string>): Promise<PaymentSettings> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog/payments", { ...at(workspaceId), body: { gateway, keys } }));
+}
+
+export async function disconnectGateway(workspaceId: string): Promise<void> {
+  unwrap(await api.DELETE("/v1/workspaces/{workspaceId}/catalog/payments", at(workspaceId)));
 }
 
 export async function saveOrderChat(workspaceId: string, phone: string | null): Promise<CheckoutSettings> {

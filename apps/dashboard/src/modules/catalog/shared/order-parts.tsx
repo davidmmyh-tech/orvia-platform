@@ -4,6 +4,7 @@ import type { OrderStatus, PaymentStatus } from "./orders.service";
 
 /** What needs the merchant (warn), what is moving (info), what went through (ok), what did not (bad). */
 const STATUS_TONE = {
+  awaiting_payment: "off",
   received: "warn",
   approved: "info",
   shipped: "info",
