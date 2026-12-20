@@ -1,15 +1,12 @@
 import type { z } from "zod";
 import type {
-  agentRefSchema,
   contactPageSchema,
-  landingContentSchema,
   legalDocumentSchema,
   linkSchema,
-  taskToneSchema,
 } from "./schemas.ts";
 
 /**
- * Shape of everything the landing page shows, inferred from the zod schemas
+ * Shapes of the CMS entries the landing shows, inferred from the zod schemas
  * (schemas.ts). The CMS stores content in this shape, so keep it stable.
  */
 
@@ -25,13 +22,6 @@ export const LOCALE_COOKIE = "orvistra-locale";
 export type LocalizedText = Record<Locale, string>;
 
 export type Link = z.infer<typeof linkSchema>;
-
-/** Agent ids match `agents` in @orvistra/brand, which supplies the color. */
-export type AgentRef = z.infer<typeof agentRefSchema>;
-
-export type TaskTone = z.infer<typeof taskToneSchema>;
-
-export type LandingContent = z.infer<typeof landingContentSchema>;
 
 /** A legal page (privacy policy or terms). Drafts until reviewed by counsel. */
 export type LegalDocument = z.infer<typeof legalDocumentSchema>;

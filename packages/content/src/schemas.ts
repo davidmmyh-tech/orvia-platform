@@ -2,7 +2,7 @@ import { z } from "zod";
 import { billingPeriods, MAX_PRICE_MINOR, priceRegions } from "./billing.ts";
 
 /**
- * The shape of every landing entry, as zod schemas. The TypeScript types are inferred
+ * The shape of every CMS entry (the contact and legal pages), as zod schemas. The TypeScript types are inferred
  * from them (types.ts). The API validates every save with them, and the landing build
  * validates what it fetches (docs/features/landing-cms.md).
  *
@@ -21,63 +21,6 @@ export const hrefSchema = z
   .regex(/^$|^#[\w-]*$|^\/[\w\-/]*(#[\w-]*)?$|^https:\/\/\S+$|^mailto:\S+$/);
 
 export const linkSchema = z.strictObject({ label: localizedTextSchema(80), href: hrefSchema });
-
-/** The four roles a workspace hires, and the Analyst: not a role, shown as asking your team in the chat. */
-export const agentRefSchema = z.enum(["strategist", "copywriter", "social", "designer", "analyst"]);
-export const taskToneSchema = z.enum(["done", "working", "queued"]);
-
-const roomTaskSchema = z.strictObject({
-  agent: agentRefSchema,
-  task: localizedTextSchema(120),
-  status: localizedTextSchema(60),
-  tone: taskToneSchema,
-});
-
-const teamRoomSchema = z.strictObject({
-  title: localizedTextSchema(80),
-  live: localizedTextSchema(40),
-  tasks: z.array(roomTaskSchema).max(6),
-  approval: z.strictObject({
-    from: localizedTextSchema(80),
-    draft: localizedTextSchema(300),
-    approve: localizedTextSchema(40),
-    requestChanges: localizedTextSchema(40),
-  }),
-});
-
-const stepSchema = z.strictObject({ title: localizedTextSchema(80), body: localizedTextSchema(400) });
-
-const agentSchema = z.strictObject({
-  id: agentRefSchema,
-  name: localizedTextSchema(60),
-  summary: localizedTextSchema(300),
-});
-
-export const landingContentSchema = z.strictObject({
-  siteName: localizedTextSchema(40),
-  nav: z.array(linkSchema).max(8),
-  cta: localizedTextSchema(40),
-  /** The header's link to the dashboard's sign-in. Defaults for content saved before it existed. */
-  signIn: localizedTextSchema(40).default({ en: "Sign in", ar: "تسجيل الدخول" }),
-  languageSwitch: localizedTextSchema(20),
-  themeSwitch: z.strictObject({ toDark: localizedTextSchema(60), toLight: localizedTextSchema(60) }),
-  hero: z.strictObject({
-    eyebrow: localizedTextSchema(80),
-    headline: localizedTextSchema(120),
-    subheadline: localizedTextSchema(400),
-    primaryCta: linkSchema,
-    secondaryCta: linkSchema,
-    room: teamRoomSchema,
-  }),
-  how: z.strictObject({ title: localizedTextSchema(120), steps: z.array(stepSchema).max(8) }),
-  team: z.strictObject({
-    title: localizedTextSchema(120),
-    subtitle: localizedTextSchema(400),
-    agents: z.array(agentSchema).max(5),
-  }),
-  closing: z.strictObject({ title: localizedTextSchema(120), subtitle: localizedTextSchema(400), cta: linkSchema }),
-  footer: z.strictObject({ copyright: localizedTextSchema(120), links: z.array(linkSchema).max(10) }),
-});
 
 const legalSectionSchema = z.strictObject({
   heading: localizedTextSchema(120),
@@ -102,7 +45,6 @@ export const contactPageSchema = z.strictObject({
 
 /** Every entry the CMS edits, by key. */
 export const contentSchemas = {
-  landing: landingContentSchema,
   contact: contactPageSchema,
   "legal.privacy": legalDocumentSchema,
   "legal.terms": legalDocumentSchema,
@@ -117,8 +59,11 @@ export function isContentKey(value: string): value is ContentKey {
   return Object.hasOwn(contentSchemas, value);
 }
 
-/** What the landing build fetches: the latest published version of every entry. */
-export const publishedContentSchema = z.strictObject(contentSchemas);
+/**
+ * What the landing fetches: the latest published version of every entry. A key it does not know
+ * is dropped, not refused, so an answer cached before an entry was removed still reads.
+ */
+export const publishedContentSchema = z.object(contentSchemas);
 
 /**
  * Paths of the empty strings in a value (`hero.headline.ar`, `plans.0.id`). Publishing

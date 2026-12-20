@@ -215,7 +215,7 @@ export interface paths {
         };
         /**
          * List the CMS entries
-         * @description Any signed-in staff member. In a fixed order: landing, contact, then the legal pages. Entries not seeded yet are left out.
+         * @description Any signed-in staff member. In a fixed order: contact, then the legal pages. Entries not seeded yet are left out.
          */
         get: operations["content_listEntries"];
         put?: never;
@@ -6180,9 +6180,9 @@ export interface components {
             finishedAt: string | null;
         };
         /** @enum {string} */
-        ContentKey: "landing" | "contact" | "legal.privacy" | "legal.terms";
+        ContentKey: "contact" | "legal.privacy" | "legal.terms";
         ContentEntrySummaryDto: {
-            /** @example landing */
+            /** @example contact */
             key: components["schemas"]["ContentKey"];
             /**
              * @description Goes up by one on every save. Send it back as baseVersion on the next save.
@@ -6216,7 +6216,7 @@ export interface components {
             hasUnpublishedChanges: boolean;
         };
         ContentEntryDto: {
-            /** @example landing */
+            /** @example contact */
             key: components["schemas"]["ContentKey"];
             /**
              * @description Goes up by one on every save. Send it back as baseVersion on the next save.
@@ -6248,7 +6248,7 @@ export interface components {
              * @example false
              */
             hasUnpublishedChanges: boolean;
-            /** @description The entry's content in its @orvistra/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text. */
+            /** @description The entry's content in its @orvistra/content shape (ContactPage or LegalDocument), both languages in each text. */
             draft: {
                 [key: string]: unknown;
             };
@@ -14271,10 +14271,6 @@ export interface components {
             services: components["schemas"]["ServiceStatusDto"][];
         };
         PublishedContentDto: {
-            /** @description LandingContent. */
-            landing: {
-                [key: string]: unknown;
-            };
             /** @description ContactPage. */
             contact: {
                 [key: string]: unknown;

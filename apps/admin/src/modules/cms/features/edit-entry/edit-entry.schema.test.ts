@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { contentResolver, describeSchema, emptyFieldErrors, emptyValue, itemTitle, placeContentError, toFormErrors } from "./edit-entry.schema";
 
-/** Every kind of field the editor knows, in one schema (the landing entries use each of them). */
+/** Every kind of field the editor knows, in one schema, whether or not an entry uses it today. */
 const cardSchema = z.strictObject({
   key: z.string().max(40),
   title: localizedTextSchema(120),
@@ -36,16 +36,9 @@ describe("describeSchema", () => {
   });
 
   it("reads enums with their options", () => {
-    const node = describeSchema(contentSchemas.landing);
-    if (node.kind !== "object") throw new Error("landing");
-    const team = Object.fromEntries(node.fields).team;
-    if (team?.kind !== "object") throw new Error("team");
-    const agents = Object.fromEntries(team.fields).agents;
-    if (agents?.kind !== "array" || agents.item.kind !== "object") throw new Error("agents");
-    expect(Object.fromEntries(agents.item.fields).id).toEqual({
-      kind: "enum",
-      options: ["strategist", "copywriter", "social", "designer", "analyst"],
-    });
+    const node = describeSchema(z.strictObject({ tone: z.enum(["done", "working", "queued"]) }));
+    if (node.kind !== "object") throw new Error("object");
+    expect(Object.fromEntries(node.fields).tone).toEqual({ kind: "enum", options: ["done", "working", "queued"] });
   });
 });
 

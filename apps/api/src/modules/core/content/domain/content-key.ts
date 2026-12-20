@@ -14,4 +14,4 @@ export class ContentKeyPipe implements PipeTransform<string, ContentKey> {
 }
 
 export const ApiContentKeyParam = () =>
-  applyDecorators(ApiParam({ name: "key", enum: contentKeys, enumName: "ContentKey", description: "The entry.", example: "landing" }));
+  applyDecorators(ApiParam({ name: "key", enum: contentKeys, enumName: "ContentKey", description: "The entry.", example: "contact" }));

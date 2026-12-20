@@ -1,6 +1,6 @@
 import type { Locale } from "./types.ts";
 
-export type { AgentRef, ContactPage, LandingContent, LegalDocument, Locale, LocalizedText, TaskTone } from "./types.ts";
+export type { ContactPage, LegalDocument, Locale, LocalizedText } from "./types.ts";
 export { defaultLocale, isLocale, LOCALE_COOKIE, localizeHref, locales, pathFor } from "./types.ts";
 export { localContent } from "./local.ts";
 export * from "./schemas.ts";

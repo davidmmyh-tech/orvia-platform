@@ -3,11 +3,11 @@ import { type ContentKey, contentKeys } from "@orvistra/content/schemas";
 import type { Prisma } from "@/generated/prisma/client";
 
 const CONTENT_DESCRIPTION =
-  "The entry's content in its @orvistra/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text.";
+  "The entry's content in its @orvistra/content shape (ContactPage or LegalDocument), both languages in each text.";
 
 /** An entry as the CMS list shows it. */
 export class ContentEntrySummaryDto {
-  @ApiProperty({ enum: contentKeys, enumName: "ContentKey", example: "landing" })
+  @ApiProperty({ enum: contentKeys, enumName: "ContentKey", example: "contact" })
   key: ContentKey;
 
   @ApiProperty({ description: "Goes up by one on every save. Send it back as baseVersion on the next save.", example: 3, minimum: 1 })
@@ -81,9 +81,6 @@ export class ContentVersionDto {
 
 /** The latest published version of every entry, as the landing build reads it. */
 export class PublishedContentDto {
-  @ApiProperty({ description: "LandingContent.", type: "object", additionalProperties: true })
-  landing: Record<string, unknown>;
-
   @ApiProperty({ description: "ContactPage.", type: "object", additionalProperties: true })
   contact: Record<string, unknown>;
 

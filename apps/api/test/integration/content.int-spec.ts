@@ -6,7 +6,7 @@ import { RefreshHookError, RefreshLandingProcessor, type LandingRefreshHook } fr
 import { type RefreshLandingJob, LANDING_REFRESH_QUEUE, SeedContentService } from "@/modules/core/content/content.module";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
-const ENTRY = "/v1/admin/content/entries/landing";
+const ENTRY = "/v1/admin/content/entries/contact";
 
 describe("Landing CMS (integration)", () => {
   let t: TestApp;
@@ -29,18 +29,24 @@ describe("Landing CMS (integration)", () => {
     return { editor, browser };
   }
 
-  const withHeadline = (en: string, ar: string) => ({
-    ...localContent.landing,
-    hero: { ...localContent.landing.hero, headline: { en, ar } },
-  });
+  const withTitle = (en: string, ar: string) => ({ ...localContent.contact, title: { en, ar } });
 
   describe("seed and public read", () => {
     it("seeds every entry as published version 1, once", async () => {
       expect(await t.app.get(SeedContentService).seed()).toEqual([]);
       const { browser } = await signedInEditor();
       const res = await browser.get("/v1/admin/content/entries").expect(200);
-      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["landing", "contact", "legal.privacy", "legal.terms"]);
+      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["contact", "legal.privacy", "legal.terms"]);
       expect(res.body.data[0]).toMatchObject({ draftVersion: 1, publishedVersion: 1, hasUnpublishedChanges: false, draftUpdatedByName: null });
+    });
+
+    it("lists only the entries that still exist", async () => {
+      // The home page's words left the CMS (2026-12-20); a row from before stays stored, unlisted.
+      await t.prisma.contentEntry.create({ data: { key: "landing", draft: {}, draftUpdatedAt: t.clock.now() } });
+      const { browser } = await signedInEditor();
+      const res = await browser.get("/v1/admin/content/entries").expect(200);
+      expect(res.body.data.map((entry: { key: string }) => entry.key)).toEqual(["contact", "legal.privacy", "legal.terms"]);
+      await browser.get("/v1/admin/content/entries/landing").expect(404);
     });
 
     it("serves the published content without signing in", async () => {
@@ -58,18 +64,18 @@ describe("Landing CMS (integration)", () => {
   describe("drafts", () => {
     it("saves a draft without changing what is published", async () => {
       const { browser } = await signedInEditor();
-      const res = await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("New headline", "") }).expect(200);
+      const res = await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("New headline", "") }).expect(200);
       expect(res.body.data).toMatchObject({ draftVersion: 2, publishedVersion: 1, hasUnpublishedChanges: true, draftUpdatedByName: "Test test-editor-1" });
-      expect(res.body.data.draft.hero.headline).toEqual({ en: "New headline", ar: "" });
+      expect(res.body.data.draft.title).toEqual({ en: "New headline", ar: "" });
 
       const published = await t.http().get("/v1/content/published").expect(200);
-      expect(published.body.data.landing.hero.headline).toEqual(localContent.landing.hero.headline);
+      expect(published.body.data.contact.title).toEqual(localContent.contact.title);
     });
 
     it("refuses a save based on an older draft", async () => {
       const { browser } = await signedInEditor();
-      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("First", "أول") }).expect(200);
-      const stale = await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("Second", "ثانٍ") });
+      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("First", "أول") }).expect(200);
+      const stale = await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("Second", "ثانٍ") });
       expect(stale.status).toBe(409);
       expect(stale.body.errorCode).toBe("content_draft_conflict");
     });
@@ -78,15 +84,15 @@ describe("Landing CMS (integration)", () => {
       const { browser } = await signedInEditor();
       const res = await browser.put(`${ENTRY}/draft`, {
         baseVersion: 1,
-        content: { ...withHeadline("x".repeat(121), "ok"), extra: 1, nav: [{ label: { en: "a", ar: "b" }, href: "javascript:alert(1)" }] },
+        content: { ...withTitle("x".repeat(121), "ok"), extra: 1, channels: [{ label: { en: "a", ar: "b" }, value: { en: "x".repeat(201), ar: "ب" } }] },
       });
       expect(res.status).toBe(400);
       expect(res.body.errorCode).toBe("validation_failed");
       expect(res.body.details).toEqual(
         expect.arrayContaining([
-          { field: "hero.headline.en", rule: "tooLong" },
+          { field: "title.en", rule: "tooLong" },
           { field: "extra", rule: "unknownField" },
-          { field: "nav.0.href", rule: "invalid" },
+          { field: "channels.0.value.en", rule: "tooLong" },
         ]),
       );
     });
@@ -101,35 +107,35 @@ describe("Landing CMS (integration)", () => {
   describe("publish", () => {
     it("refuses empty fields, naming them", async () => {
       const { browser } = await signedInEditor();
-      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("New headline", "") }).expect(200);
+      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("New headline", "") }).expect(200);
       const res = await browser.post(`${ENTRY}/publish`, { draftVersion: 2 });
       expect(res.status).toBe(400);
-      expect(res.body.details).toEqual([{ field: "hero.headline.ar", rule: "required" }]);
+      expect(res.body.details).toEqual([{ field: "title.ar", rule: "required" }]);
     });
 
     it("publishes a new version, shows it publicly and queues one landing refresh for publishes close together", async () => {
       const { editor, browser } = await signedInEditor();
-      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("New headline", "عنوان جديد") }).expect(200);
+      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("New headline", "عنوان جديد") }).expect(200);
 
       const res = await browser.post(`${ENTRY}/publish`, { draftVersion: 2 }).expect(201);
       expect(res.body.data.entry).toMatchObject({ publishedVersion: 2, hasUnpublishedChanges: false });
       expect(res.body.data.refresh).toMatchObject({ status: "queued", requestedByName: "Test test-editor-1" });
 
       const published = await t.http().get("/v1/content/published").expect(200);
-      expect(published.body.data.landing.hero.headline).toEqual({ en: "New headline", ar: "عنوان جديد" });
+      expect(published.body.data.contact.title).toEqual({ en: "New headline", ar: "عنوان جديد" });
 
-      const version = await t.prisma.contentVersion.findUniqueOrThrow({ where: { entryKey_version: { entryKey: "landing", version: 2 } } });
+      const version = await t.prisma.contentVersion.findUniqueOrThrow({ where: { entryKey_version: { entryKey: "contact", version: 2 } } });
       expect(version.publishedById).toBe(editor.id);
 
-      const audit = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "content.published", targetId: "landing", actorId: editor.id } });
+      const audit = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "content.published", targetId: "contact", actorId: editor.id } });
       expect(audit).toMatchObject({ actorType: "staff", before: { publishedVersion: 1 }, after: { publishedVersion: 2 }, requestId: res.headers["x-request-id"] });
 
       const job = await queue.getJob(res.body.data.refresh.id);
       expect(job?.data).toEqual({ refreshId: res.body.data.refresh.id, requestId: expect.any(String) });
 
       // A second publish while that refresh is still queued joins it.
-      await browser.put("/v1/admin/content/entries/contact/draft", { baseVersion: 1, content: { ...localContent.contact, note: { en: "A new note.", ar: "ملاحظة جديدة." } } }).expect(200);
-      const second = await browser.post("/v1/admin/content/entries/contact/publish", { draftVersion: 2 }).expect(201);
+      await browser.put("/v1/admin/content/entries/legal.privacy/draft", { baseVersion: 1, content: { ...localContent["legal.privacy"], intro: { en: "A new introduction.", ar: "مقدمة جديدة." } } }).expect(200);
+      const second = await browser.post("/v1/admin/content/entries/legal.privacy/publish", { draftVersion: 2 }).expect(201);
       expect(second.body.data.refresh.id).toBe(res.body.data.refresh.id);
       expect(await t.prisma.landingRefresh.count()).toBe(1);
     });
@@ -140,7 +146,7 @@ describe("Landing CMS (integration)", () => {
       expect(nothing.status).toBe(409);
       expect(nothing.body.errorCode).toBe("content_no_changes");
 
-      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("New", "جديد") }).expect(200);
+      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("New", "جديد") }).expect(200);
       const stale = await browser.post(`${ENTRY}/publish`, { draftVersion: 1 });
       expect(stale.status).toBe(409);
       expect(stale.body.errorCode).toBe("content_draft_conflict");
@@ -150,12 +156,12 @@ describe("Landing CMS (integration)", () => {
   describe("rollback", () => {
     it("publishes a copy of an older version as a new version and resets the draft", async () => {
       const { browser } = await signedInEditor();
-      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("New", "جديد") }).expect(200);
+      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("New", "جديد") }).expect(200);
       await browser.post(`${ENTRY}/publish`, { draftVersion: 2 }).expect(201);
 
       const res = await browser.post(`${ENTRY}/versions/1/rollback`).expect(201);
       expect(res.body.data.entry).toMatchObject({ publishedVersion: 3, draftVersion: 3, hasUnpublishedChanges: false });
-      expect(res.body.data.entry.draft).toEqual(localContent.landing);
+      expect(res.body.data.entry.draft).toEqual(localContent.contact);
 
       const versions = await browser.get(`${ENTRY}/versions`).expect(200);
       expect(versions.body.data.map((v: { version: number; rolledBackFrom: number | null; live: boolean }) => [v.version, v.rolledBackFrom, v.live])).toEqual([
@@ -164,7 +170,7 @@ describe("Landing CMS (integration)", () => {
         [1, null, false],
       ]);
       const published = await t.http().get("/v1/content/published").expect(200);
-      expect(published.body.data.landing).toEqual(localContent.landing);
+      expect(published.body.data.contact).toEqual(localContent.contact);
     });
 
     it("refuses the live version and unknown versions", async () => {
@@ -179,7 +185,7 @@ describe("Landing CMS (integration)", () => {
   describe("refreshes", () => {
     it("lists refreshes and retries only a failed one", async () => {
       const { browser } = await signedInEditor();
-      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("New", "جديد") }).expect(200);
+      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("New", "جديد") }).expect(200);
       const { body } = await browser.post(`${ENTRY}/publish`, { draftVersion: 2 }).expect(201);
       const refreshId = body.data.refresh.id;
 
@@ -217,7 +223,7 @@ describe("Landing CMS (integration)", () => {
       await t.createStaff({ username: "test-admin-1", role: "admin" });
       const browser = await newBrowser(t);
       await browser.signIn("test-admin-1");
-      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withHeadline("By admin", "من المسؤول") }).expect(200);
+      await browser.put(`${ENTRY}/draft`, { baseVersion: 1, content: withTitle("By admin", "من المسؤول") }).expect(200);
     });
   });
 });

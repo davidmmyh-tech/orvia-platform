@@ -40,7 +40,8 @@ export class ContentEntries {
 
   /** Every seeded entry, in the fixed order of the content keys. */
   async list(): Promise<ContentEntrySummaryDto[]> {
-    const entries = await this.prisma.contentEntry.findMany({ include: entryInclude });
+    // Only the entries that still exist: the home page's words left the CMS (2026-12-20); their old rows stay stored.
+    const entries = await this.prisma.contentEntry.findMany({ where: { key: { in: contentKeys } }, include: entryInclude });
     return entries.map(toEntrySummary).sort((a, b) => contentKeys.indexOf(a.key) - contentKeys.indexOf(b.key));
   }
 

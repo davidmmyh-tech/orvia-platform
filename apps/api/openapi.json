@@ -743,7 +743,7 @@
     },
     "/v1/admin/content/entries": {
       "get": {
-        "description": "Any signed-in staff member. In a fixed order: landing, contact, then the legal pages. Entries not seeded yet are left out.",
+        "description": "Any signed-in staff member. In a fixed order: contact, then the legal pages. Entries not seeded yet are left out.",
         "operationId": "content_listEntries",
         "parameters": [],
         "responses": {
@@ -802,7 +802,7 @@
             "in": "path",
             "description": "The entry.",
             "schema": {
-              "example": "landing",
+              "example": "contact",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/ContentKey"
@@ -874,7 +874,7 @@
             "in": "path",
             "description": "The entry.",
             "schema": {
-              "example": "landing",
+              "example": "contact",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/ContentKey"
@@ -986,7 +986,7 @@
             "in": "path",
             "description": "The entry.",
             "schema": {
-              "example": "landing",
+              "example": "contact",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/ContentKey"
@@ -1098,7 +1098,7 @@
             "in": "path",
             "description": "The entry.",
             "schema": {
-              "example": "landing",
+              "example": "contact",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/ContentKey"
@@ -1173,7 +1173,7 @@
             "in": "path",
             "description": "The entry.",
             "schema": {
-              "example": "landing",
+              "example": "contact",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/ContentKey"
@@ -29801,7 +29801,6 @@
       "ContentKey": {
         "type": "string",
         "enum": [
-          "landing",
           "contact",
           "legal.privacy",
           "legal.terms"
@@ -29811,7 +29810,7 @@
         "type": "object",
         "properties": {
           "key": {
-            "example": "landing",
+            "example": "contact",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ContentKey"
@@ -29867,7 +29866,7 @@
         "type": "object",
         "properties": {
           "key": {
-            "example": "landing",
+            "example": "contact",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ContentKey"
@@ -29910,7 +29909,7 @@
           },
           "draft": {
             "type": "object",
-            "description": "The entry's content in its @orvistra/content shape (LandingContent, Pricing, ContactPage or LegalDocument), both languages in each text.",
+            "description": "The entry's content in its @orvistra/content shape (ContactPage or LegalDocument), both languages in each text.",
             "additionalProperties": true
           }
         },
@@ -50059,11 +50058,6 @@
       "PublishedContentDto": {
         "type": "object",
         "properties": {
-          "landing": {
-            "type": "object",
-            "description": "LandingContent.",
-            "additionalProperties": true
-          },
           "contact": {
             "type": "object",
             "description": "ContactPage.",
@@ -50081,7 +50075,6 @@
           }
         },
         "required": [
-          "landing",
           "contact",
           "legal.privacy",
           "legal.terms"
