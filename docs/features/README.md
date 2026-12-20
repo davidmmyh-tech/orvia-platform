@@ -19,6 +19,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | The sales page and a store's visits | api, dashboard, sites | [commerce/sales.md](commerce/sales.md) |
 | Discounts: codes and discounts that apply by themselves, the best one applied | api, dashboard, sites | [commerce/discounts.md](commerce/discounts.md) |
 | Shopper accounts: signing in to a store with a code, its orders and addresses, a shopper's data | api, sites, admin | [commerce/shopper-accounts.md](commerce/shopper-accounts.md) |
+| Paying online on the store's own gateway: connecting it, the 30-minute hold, the gateway's signed messages | api, sites, dashboard, admin | [commerce/online-payment.md](commerce/online-payment.md) |
 | Feature flags and audit events | api, admin | [feature-flags-and-audit.md](feature-flags-and-audit.md) |
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
 | Billing: packages, subscriptions and payments, trial and limits, add-ons and AI credits (parts A to D built) | api, admin, dashboard, landing | [billing/](billing/README.md) |

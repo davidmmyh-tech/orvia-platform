@@ -173,7 +173,10 @@ files:
   !apps/api/src/modules/customer/catalog/features/sales/**
   !apps/api/src/modules/core/commerce/domain/discount*
   !apps/api/src/modules/core/commerce/domain/shopper-*
+  !apps/api/src/modules/core/commerce/domain/online-payment*
+  !apps/api/src/modules/core/commerce/domain/gateway-accounts.ts
   !apps/api/src/modules/customer/catalog/features/discounts/**
+  !apps/api/src/modules/customer/catalog/features/payments/**
   apps/api/test/integration/catalog.int-spec.ts
   apps/api/test/integration/catalog-details.int-spec.ts
   apps/api/src/modules/admin/catalog/**
@@ -186,6 +189,7 @@ files:
   !apps/dashboard/src/modules/catalog/features/shoppers/**
   !apps/dashboard/src/modules/catalog/features/sales/**
   !apps/dashboard/src/modules/catalog/features/discounts/**
+  !apps/dashboard/src/modules/catalog/features/payments/**
   !apps/dashboard/src/modules/catalog/discounts-messages.ts
   !apps/dashboard/src/modules/catalog/shared/discounts.service.ts
   !apps/dashboard/src/modules/catalog/orders-messages.ts
