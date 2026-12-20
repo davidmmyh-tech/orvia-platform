@@ -14,6 +14,7 @@ import type { AdminStore, StoreListFilter, StoreNumbers } from "../../shared/sit
 import { STATE_LABELS, STATE_TONE } from "../../shared/store-labels";
 import { CatalogNumbers } from "./catalog-numbers";
 import { CheckoutNumbers } from "./checkout-numbers";
+import { PaymentNumbers } from "./payment-numbers";
 import { DraftNumbers } from "./draft-numbers";
 
 type Props = {
@@ -69,6 +70,7 @@ export function StoresPage({ filter, q, onFilter, onSearch, onClear, accountLink
       <Numbers numbers={numbers.data} reportsLink={reportsLink} />
       <CatalogNumbers />
       <CheckoutNumbers />
+      <PaymentNumbers />
       <DraftNumbers />
 
       <div className="flex flex-wrap items-end gap-4">

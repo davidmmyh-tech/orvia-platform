@@ -10,6 +10,8 @@ const NUMBERS = "/v1/admin/stores/numbers";
 const CATALOG = "/v1/admin/catalog/numbers";
 const DRAFTS = "/v1/admin/catalog/drafts/numbers";
 const CHECKOUT = "/v1/admin/catalog/checkout/numbers";
+const PAYMENTS = "/v1/admin/catalog/payments/numbers";
+const paymentNumbers = { storesConnected: 4, storesStopped: 1, awaiting: 2, paidLast7Days: 9, endedUnpaidLast7Days: 3, mismatchesLast7Days: 0 };
 const checkoutNumbers = { storesTakingOrders: 3, carts: 11, ordersLast7Days: 14, chatOrdersLast7Days: 5 };
 const draftNumbers = { made: 31, failed: 4, running: 2, waiting: 9 };
 const catalogNumbers = { storesWithProducts: 7, products: 40, published: 22, archived: 3, variants: 95, outOfStock: 8, addedLast7Days: 6 };
@@ -54,6 +56,7 @@ describe("StoresPage", () => {
     mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () =>
@@ -90,6 +93,7 @@ describe("StoresPage", () => {
     const requests = mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: (request) =>
@@ -114,6 +118,7 @@ describe("StoresPage", () => {
   it("says when there is no store yet, and when none matches, with the way back to all", async () => {
     mockApi({ [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
     const first = renderPage();
@@ -132,6 +137,7 @@ describe("StoresPage", () => {
     mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${CHECKOUT}`]: () => (fail ? apiError(403, "forbidden") : ok(checkoutNumbers)),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -147,11 +153,34 @@ describe("StoresPage", () => {
     expect(within(orders.getByRole("group", { name: "Stores taking orders" })).getByText("3")).toBeInTheDocument();
   });
 
+  it("shows online payments across every store, and their own failure with a way to try again", async () => {
+    let fail = true;
+    mockApi({
+      [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => (fail ? apiError(500, "internal_error") : ok(paymentNumbers)),
+      [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${NUMBERS}`]: () => ok(numbers),
+      [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
+    });
+    renderPage();
+    const payments = within(screen.getByRole("region", { name: "Online payment" }));
+    expect(within(payments.getByRole("group", { name: "Waiting for payment" })).getByText("—")).toBeInTheDocument();
+    expect(await payments.findByText(/The payment numbers could not be read./, {}, { timeout: 5000 })).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(payments.getByRole("button", { name: "Try again" }));
+    expect(await within(payments.getByRole("group", { name: "Stores with a gateway" })).findByText("4")).toBeInTheDocument();
+    expect(payments.getByText("1 stopped: keys refused")).toBeInTheDocument();
+    expect(payments.getByText("3 ended unpaid")).toBeInTheDocument();
+    expect(within(payments.getByRole("group", { name: "Messages that did not match" })).getByText("0")).toBeInTheDocument();
+  });
+
   it("shows the catalog's numbers across every store, and their own failure with a way to try again", async () => {
     let fail = true;
     mockApi({
       [`GET ${CATALOG}`]: () => (fail ? apiError(403, "forbidden") : ok(catalogNumbers)),
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -174,6 +203,7 @@ describe("StoresPage", () => {
     mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => (fail ? apiError(403, "forbidden") : ok(draftNumbers)),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -195,6 +225,7 @@ describe("StoresPage", () => {
     mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
       [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
+      [`GET ${PAYMENTS}`]: () => ok(paymentNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => (fail ? apiError(403, "forbidden") : ok(numbers)),
       [`GET ${STORES}`]: () => (fail ? apiError(403, "forbidden") : ok({ items: [store()], nextCursor: null })),
