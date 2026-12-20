@@ -9851,6 +9851,20 @@ export interface components {
             /** @description The store's orders placed with the email. */
             orders: number;
         };
+        ShopperExportDto: {
+            /** @description `email`, `createdAt`, `lastSignedInAt`. */
+            account: {
+                [key: string]: unknown;
+            };
+            /** @description Each `address`, as an order keeps one, and `savedAt`. */
+            addresses: {
+                [key: string]: unknown;
+            }[];
+            /** @description The store's orders placed with the email: who, where, the lines and the amounts, as placed. */
+            orders: {
+                [key: string]: unknown;
+            }[];
+        };
         RegisterDto: {
             /**
              * @description Your name.
@@ -21147,12 +21161,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `{ data: { account, addresses, orders } }`. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperExportDto"];
+                    };
+                };
             };
             /** @description `unauthorized` */
             401: {
@@ -35723,12 +35740,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `{ data: { account, addresses, orders } }`. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperExportDto"];
+                    };
+                };
             };
             /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
             401: {

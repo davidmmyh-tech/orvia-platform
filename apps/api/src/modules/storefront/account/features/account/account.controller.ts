@@ -1,6 +1,6 @@
 /** A shopper's account in a store, for the sites app (docs/features/commerce/shopper-accounts.md). */
 import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiConflictResponse, ApiHeader, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiSecurity, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiConflictResponse, ApiHeader, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiSecurity, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import type { Request } from "express";
 import { Throttle } from "@nestjs/throttler";
 import { AppException } from "@/common/errors/app-exception";
@@ -8,7 +8,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, SHOPPER_SESSION_HEADER, STORE_ID_HEADER } from "@/common/security/internal-key";
-import { AskCodeDto, SaveAddressDto, type Shopper, ShopperAccountDto, ShopperAccounts, SignedInDto, SignInDto } from "@/modules/core/commerce/commerce.module";
+import { AskCodeDto, SaveAddressDto, type Shopper, ShopperAccountDto, ShopperAccounts, ShopperExportDto, SignedInDto, SignInDto } from "@/modules/core/commerce/commerce.module";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
 import { CurrentShopper, CurrentStore } from "@/modules/storefront/access/access.module";
 
@@ -94,8 +94,8 @@ export class AccountController {
   @Get("export")
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ operationId: "storefront_exportAccount", summary: "Everything the store keeps about the signed-in shopper", description: "The sites app only, to hand the shopper as a file: the account, its addresses and the store's orders placed with the email, as placed." })
-  @ApiOkResponse({ description: "`{ data: { account, addresses, orders } }`." })
-  exportOf(@CurrentStore() scope: StoreScope, @CurrentShopper() shopper: Shopper | null): Promise<Record<string, unknown>> {
+  @ApiDataResponse(ShopperExportDto)
+  exportOf(@CurrentStore() scope: StoreScope, @CurrentShopper() shopper: Shopper | null): Promise<ShopperExportDto> {
     return this.accounts.exportOf(scope, signedIn(shopper));
   }
 

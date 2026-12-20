@@ -116,3 +116,15 @@ export class FindShopperDto {
   @MaxLength(EMAIL_MAX)
   email!: string;
 }
+
+/** Everything a store keeps about a shopper, to hand them: the account, its addresses and the orders placed with the email, as placed. */
+export class ShopperExportDto {
+  @ApiProperty({ type: "object", additionalProperties: true, description: "`email`, `createdAt`, `lastSignedInAt`." })
+  account!: Record<string, unknown>;
+
+  @ApiProperty({ type: "array", items: { type: "object", additionalProperties: true }, description: "Each `address`, as an order keeps one, and `savedAt`." })
+  addresses!: Array<Record<string, unknown>>;
+
+  @ApiProperty({ type: "array", items: { type: "object", additionalProperties: true }, description: "The store's orders placed with the email: who, where, the lines and the amounts, as placed." })
+  orders!: Array<Record<string, unknown>>;
+}

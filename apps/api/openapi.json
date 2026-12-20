@@ -9177,7 +9177,22 @@
         ],
         "responses": {
           "200": {
-            "description": "`{ data: { account, addresses, orders } }`."
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperExportDto"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`",
@@ -30133,7 +30148,22 @@
         ],
         "responses": {
           "200": {
-            "description": "`{ data: { account, addresses, orders } }`."
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperExportDto"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
@@ -39093,6 +39123,37 @@
           "email",
           "createdAt",
           "lastSignedInAt",
+          "addresses",
+          "orders"
+        ]
+      },
+      "ShopperExportDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "`email`, `createdAt`, `lastSignedInAt`."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Each `address`, as an order keeps one, and `savedAt`."
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "The store's orders placed with the email: who, where, the lines and the amounts, as placed."
+          }
+        },
+        "required": [
+          "account",
           "addresses",
           "orders"
         ]

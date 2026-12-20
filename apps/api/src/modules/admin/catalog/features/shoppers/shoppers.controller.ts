@@ -1,11 +1,11 @@
 import { Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Query } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiCookieAuth, ApiForbiddenResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { type AuthenticatedStaff, CurrentStaff, StaffOnly } from "@/modules/admin/auth/auth.module";
-import { FindShopperDto, ShopperAccounts, StaffShopperDto } from "@/modules/core/commerce/commerce.module";
+import { FindShopperDto, ShopperAccounts, ShopperExportDto, StaffShopperDto } from "@/modules/core/commerce/commerce.module";
 
 /**
  * A shopper's request about their data, answered by Orvistra's staff (owner, 2026-12-20;
@@ -34,9 +34,9 @@ export class ShoppersController {
 
   @Get(":shopperId/export")
   @ApiOperation({ operationId: "shoppers_export", summary: "Everything a store keeps about a shopper", description: "The account, its addresses and the store's orders placed with the email, as placed. Audited." })
-  @ApiOkResponse({ description: "`{ data: { account, addresses, orders } }`." })
+  @ApiDataResponse(ShopperExportDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
-  exportOf(@CurrentStaff() staff: AuthenticatedStaff, @Param("storeId", ParseUUIDPipe) storeId: string, @Param("shopperId", ParseUUIDPipe) shopperId: string): Promise<Record<string, unknown>> {
+  exportOf(@CurrentStaff() staff: AuthenticatedStaff, @Param("storeId", ParseUUIDPipe) storeId: string, @Param("shopperId", ParseUUIDPipe) shopperId: string): Promise<ShopperExportDto> {
     return this.accounts.exportForStaff(storeId, shopperId, staff.id);
   }
 

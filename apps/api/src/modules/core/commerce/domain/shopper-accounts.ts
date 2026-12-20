@@ -17,7 +17,7 @@ import { Carts } from "./carts";
 import { minorUnits, textOf } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import { refused } from "./errors";
-import type { AskCodeDto, SaveAddressDto, ShopperAccountDto, SignedInDto, SignInDto, StaffShopperDto } from "./shopper-accounts.dto";
+import type { AskCodeDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, SignInDto, StaffShopperDto } from "./shopper-accounts.dto";
 import { ShopperSessionStore } from "./shopper-sessions";
 import { addressInputOf, ADDRESSES_MAX, CODE_MINUTES, CODE_TRIES, CODES_PER_EMAIL_HOUR, CODES_PER_IP_HOUR, CODES_PER_STORE_HOUR, hourOf, isEmail, newCode, normalEmail, typedCode } from "./shopper-rules";
 
@@ -166,7 +166,7 @@ export class ShopperAccounts {
   }
 
   /** Everything the store keeps about this email: the account, its addresses, and the orders placed with it, as they were placed. */
-  async exportOf(scope: StoreScope, shopper: Shopper): Promise<Record<string, unknown>> {
+  async exportOf(scope: StoreScope, shopper: Shopper): Promise<ShopperExportDto> {
     const account = await this.prisma.shopperAccount.findUniqueOrThrow({ where: { id: shopper.id }, select: { email: true, createdAt: true, lastSignedInAt: true, addresses: { orderBy: { createdAt: "asc" }, select: { address: true, createdAt: true } } } });
     const orders = await this.prisma.order.findMany({
       where: { storeId: scope.storeId, shopperEmail: shopper.email },
@@ -196,7 +196,7 @@ export class ShopperAccounts {
     return { id: account.id, email: account.email, createdAt: account.createdAt.toISOString(), lastSignedInAt: account.lastSignedInAt.toISOString(), addresses: account._count.addresses, orders };
   }
 
-  async exportForStaff(storeId: string, shopperId: string, staffId: string): Promise<Record<string, unknown>> {
+  async exportForStaff(storeId: string, shopperId: string, staffId: string): Promise<ShopperExportDto> {
     const account = await this.prisma.shopperAccount.findFirst({ where: { id: shopperId, storeId }, select: { id: true, email: true } });
     if (!account) throw notFound();
     const data = await this.exportOf({ storeId } as StoreScope, account);
