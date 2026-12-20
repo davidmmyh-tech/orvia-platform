@@ -193,6 +193,7 @@ export const publicPackageSchema = z.strictObject({
   rollover: z.strictObject({ enabled: z.boolean(), cap: z.number().int().nullable() }),
   websitesCovered: z.number().int().min(0),
   includesMarketing: z.boolean(),
+  kind: z.enum(["marketing", "website", "bundle", "none"]),
   prices: z.array(priceSchema),
   card: packageCardSchema,
 });

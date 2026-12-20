@@ -24,6 +24,7 @@ import {
   missingForPublish,
   newlyMissing,
   type PackageContent,
+  packageKind,
   pricingTextProblems,
   sortPrices,
   storedLimits,
@@ -382,6 +383,7 @@ export class Packages {
           rollover: content.rollover,
           websitesCovered: content.websitesCovered,
           includesMarketing: content.includesMarketing,
+          kind: packageKind(content),
           prices: priceRows(content),
           card: content.card,
         };
@@ -515,6 +517,7 @@ export class Packages {
         rollover: content.rollover,
         websitesCovered: content.websitesCovered,
         includesMarketing: content.includesMarketing,
+        kind: packageKind(content),
         prices: priceRows(content),
         card: content.card,
         missing: missingForPublish(content),

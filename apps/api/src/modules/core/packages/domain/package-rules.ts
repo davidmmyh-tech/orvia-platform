@@ -96,6 +96,8 @@ export function missingForPublish(content: PackageContent): string[] {
     }
   }
   for (const key of LIMIT_KEYS) if (content.limits[key] === null) missing.push(`limits.${key}`);
+  // A package that includes neither marketing nor a website sells nothing.
+  if (packageKind(content) === "none") missing.push("kind");
   for (const region of priceRegions) {
     if (!content.prices.some((price) => price.region === region)) missing.push(`prices.${region}`);
   }

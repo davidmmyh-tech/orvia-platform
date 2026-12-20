@@ -15,6 +15,7 @@ import { EditPricesDialog } from "../../shared/edit-prices.dialog";
 import { orEmpty, Section, SectionButtons, Summary } from "../../shared/section";
 import {
   LIMIT_LABELS,
+  KIND_LABELS,
   missingLabel,
   STATUS_LABELS,
   STATUS_TONE,
@@ -33,6 +34,8 @@ type Props = {
 
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
+const MARKETING_HINT =
+  "The AI team, its plans and tasks, and connecting and posting to social channels. Off with no websites covered: the package sells nothing and cannot be published. Off with websites covered: a website package.";
 const WEBSITES_HINT =
   "How many workspaces can switch their website on with no website slot. 0: every website is a paid slot.";
 
@@ -189,6 +192,8 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
                   : "Don't roll over",
               ],
               ["Websites covered", data.websitesCovered.toLocaleString("en")],
+              ["Marketing team", data.includesMarketing ? "Included" : "Not included"],
+              ["Kind", KIND_LABELS[data.kind]],
             ]}
           />
         }
@@ -288,6 +293,19 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
               {...limits.form.register("websitesCovered")}
             />
           </Field>
+          <Controller
+            control={limits.form.control}
+            name="includesMarketing"
+            render={({ field }) => (
+              <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                  <Switch id="includes-marketing" checked={field.value} onCheckedChange={field.onChange} aria-describedby="includes-marketing-hint" />
+                  <Label htmlFor="includes-marketing">Includes the marketing team</Label>
+                </div>
+                <p id="includes-marketing-hint" className="text-sm text-muted-foreground">{MARKETING_HINT}</p>
+              </div>
+            )}
+          />
           <SectionButtons pending={limits.pending} onCancel={limits.cancel} />
         </form>
       </Section>

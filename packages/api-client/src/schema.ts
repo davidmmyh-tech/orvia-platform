@@ -7058,6 +7058,12 @@ export interface components {
              * @example true
              */
             includesMarketing: boolean;
+            /**
+             * @description What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.
+             * @example marketing
+             * @enum {string}
+             */
+            kind: "marketing" | "website" | "bundle" | "none";
             /** @description The current version's prices, by region then period. */
             prices: components["schemas"]["PriceDto"][];
             card: components["schemas"]["PackageCardDto"];
@@ -7199,6 +7205,8 @@ export interface components {
                 [key: string]: unknown;
             };
             showOnLanding: boolean;
+            /** @description Whether the trial includes the marketing team. */
+            includesMarketing: boolean;
             /** @example 3 */
             revision: number;
             /** Format: date-time */
@@ -7245,6 +7253,11 @@ export interface components {
             };
             /** @description Show the trial's card in the landing pricing section while the trial is on. */
             showOnLanding: boolean;
+            /**
+             * @description Whether the trial includes the marketing team (the AI team and social posting). Left out: as it was, or yes on the first save.
+             * @example true
+             */
+            includesMarketing?: boolean;
         };
         RegionPricesDto: {
             /**
@@ -14134,6 +14147,12 @@ export interface components {
              * @example true
              */
             includesMarketing: boolean;
+            /**
+             * @description What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.
+             * @example marketing
+             * @enum {string}
+             */
+            kind: "marketing" | "website" | "bundle" | "none";
             prices: components["schemas"]["PublicPriceDto"][];
             card: components["schemas"]["PackageCardDto"];
         };

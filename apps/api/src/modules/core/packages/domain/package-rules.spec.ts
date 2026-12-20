@@ -27,6 +27,11 @@ describe("package rules", () => {
     expect(missingForPublish(ready())).toEqual([]);
   });
 
+  it("will not publish a package that includes neither marketing nor a website", () => {
+    expect(missingForPublish({ ...ready(), includesMarketing: false, websitesCovered: 0 })).toEqual(["kind"]);
+    expect(missingForPublish({ ...ready(), includesMarketing: false, websitesCovered: 1 })).toEqual([]);
+  });
+
   it("lists what publishing still needs", () => {
     const content = { ...ready(), name: { en: "Test", ar: " " }, limits: emptyLimits(), prices: [{ region: "egypt" as const, period: "month_1" as const, amount: 1 }] };
     expect(missingForPublish(content)).toEqual(["name.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices.global"]);

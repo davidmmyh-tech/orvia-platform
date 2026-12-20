@@ -21,6 +21,8 @@ model TrialSetting {
   /// The landing card (@orvistra/content trialCardSchema).
   card          Json
   showOnLanding Boolean  @map("show_on_landing")
+  /// Whether the trial includes the marketing team (plans/12-package-kinds.md).
+  includesMarketing Boolean @default(true) @map("includes_marketing")
   /// Goes up by one on every save; a save must name the one it read.
   revision      Int      @default(1)
   updatedAt     DateTime @map("updated_at")
@@ -36,6 +38,8 @@ model AccountTrial {
   endsAt        DateTime  @map("ends_at")
   days          Int
   limits        Json
+  /// Copied from the setting, like the limits.
+  includesMarketing Boolean @default(true) @map("includes_marketing")
   /// The first confirmed subscription payment: the trial stops counting, and never comes back.
   replacedAt    DateTime? @map("replaced_at")
   /// The end date whose 3-day notice was sent (moving the end sends a new one).

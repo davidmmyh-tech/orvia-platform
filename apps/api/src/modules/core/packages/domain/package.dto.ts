@@ -358,6 +358,9 @@ export class PackageDto {
   @ApiProperty({ description: "Whether the package includes the marketing team: the AI team and social posting.", example: true })
   includesMarketing: boolean;
 
+  @ApiProperty({ enum: ["marketing", "website", "bundle", "none"], description: "What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.", example: "marketing" })
+  kind: "marketing" | "website" | "bundle" | "none";
+
   @ApiProperty({ type: [PriceDto], description: "The current version's prices, by region then period." })
   prices: PriceDto[];
 
@@ -419,6 +422,9 @@ export class PublicPackageDto {
 
   @ApiProperty({ description: "Whether the package includes the marketing team: the AI team and social posting.", example: true })
   includesMarketing: boolean;
+
+  @ApiProperty({ enum: ["marketing", "website", "bundle", "none"], description: "What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.", example: "marketing" })
+  kind: "marketing" | "website" | "bundle" | "none";
 
   @ApiProperty({ type: [PublicPriceDto] })
   prices: PublicPriceDto[];

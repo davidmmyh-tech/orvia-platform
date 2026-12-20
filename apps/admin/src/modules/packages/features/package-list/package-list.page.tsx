@@ -15,7 +15,7 @@ import {
 } from "@orvistra/ui/ui/table";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
-import { REGION_LABELS, STATUS_LABELS, STATUS_TONE } from "../../shared/package-labels";
+import { KIND_LABELS, KIND_TONE, REGION_LABELS, STATUS_LABELS, STATUS_TONE } from "../../shared/package-labels";
 import type { Package } from "../../shared/packages.service";
 import { usePackageList } from "./use-package-list";
 
@@ -68,6 +68,7 @@ export function PackageListPage({ packageLink, actions }: Props) {
           <TableRow>
             <TableHead>Package</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Kind</TableHead>
             <TableHead>{`From, ${REGION_LABELS.egypt}`}</TableHead>
             <TableHead>{`From, ${REGION_LABELS.global}`}</TableHead>
             <TableHead>Version</TableHead>
@@ -77,10 +78,10 @@ export function PackageListPage({ packageLink, actions }: Props) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {packages.isPending && <TableLoadingRows columns={6} />}
+          {packages.isPending && <TableLoadingRows columns={7} />}
           {packages.isSuccess && list.length === 0 && (
             <TableRow>
-              <TableCell colSpan={6} className="text-muted-foreground">
+              <TableCell colSpan={7} className="text-muted-foreground">
                 No packages yet. Create one to start.
               </TableCell>
             </TableRow>
@@ -97,6 +98,9 @@ export function PackageListPage({ packageLink, actions }: Props) {
               </TableRowHeader>
               <TableCell>
                 <Badge variant={STATUS_TONE[pkg.status]}>{STATUS_LABELS[pkg.status]}</Badge>
+              </TableCell>
+              <TableCell>
+                <Badge variant={KIND_TONE[pkg.kind]}>{KIND_LABELS[pkg.kind]}</Badge>
               </TableCell>
               <TableCell>{fromPrice(pkg, "egypt")}</TableCell>
               <TableCell>{fromPrice(pkg, "global")}</TableCell>

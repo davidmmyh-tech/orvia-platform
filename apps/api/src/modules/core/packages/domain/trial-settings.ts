@@ -64,9 +64,10 @@ export class TrialSettings {
     const { before, after } = await this.prisma.$transaction(async (tx) => {
       const current = await tx.trialSetting.findUnique({ where: { id: TRIAL_SETTING_ID } });
       if ((current?.revision ?? 0) !== body.revision) throw new AppException(ErrorCode.conflict, HttpStatus.CONFLICT, "The trial setting changed since it was read");
+      const includesMarketing = body.includesMarketing ?? current?.includesMarketing ?? true;
       const saved = current
-        ? await tx.trialSetting.update({ where: { id: TRIAL_SETTING_ID }, data: { ...data, revision: current.revision + 1 } })
-        : await tx.trialSetting.create({ data: { id: TRIAL_SETTING_ID, ...data } });
+        ? await tx.trialSetting.update({ where: { id: TRIAL_SETTING_ID }, data: { ...data, includesMarketing, revision: current.revision + 1 } })
+        : await tx.trialSetting.create({ data: { id: TRIAL_SETTING_ID, ...data, includesMarketing } });
       const flatBefore = current ? audited(current) : {};
       const flatAfter = audited(saved);
       const changed = Object.keys(flatAfter).filter((key) => flatBefore[key] !== flatAfter[key]);
@@ -90,7 +91,7 @@ export class TrialSettings {
     // Running trials follow the setting: its limits, and its length moved by the change in days.
     if (before) {
       const limitsChanged = JSON.stringify(before.limits) !== JSON.stringify(after.limits);
-      await this.trials.applySetting({ daysDelta: after.days - before.days, limits: limitsChanged ? (after.limits as Prisma.InputJsonValue) : null });
+      await this.trials.applySetting({ daysDelta: after.days - before.days, limits: limitsChanged ? (after.limits as Prisma.InputJsonValue) : null, includesMarketing: after.includesMarketing !== before.includesMarketing ? after.includesMarketing : null });
     }
     if (after.enabled) await this.trials.backfill();
     return this.state();
@@ -105,6 +106,7 @@ export class TrialSettings {
       limits: { users: toLimitValue(limits.users), workspaces: toLimitValue(limits.workspaces), aiCredits: toLimitValue(limits.aiCredits), storageMb: toLimitValue(limits.storageMb) },
       card: row.card as Record<string, unknown>,
       showOnLanding: row.showOnLanding,
+      includesMarketing: row.includesMarketing,
       revision: row.revision,
       updatedAt: row.updatedAt.toISOString(),
       updatedBy: staff?.displayName ?? null,
@@ -113,4 +115,4 @@ export class TrialSettings {
 }
 
 /** The setting as flat audit fields: `days`, `limits.users.max`, `card.name.en`. */
-const audited = (row: TrialSetting) => flatten({ enabled: row.enabled, days: row.days, showOnLanding: row.showOnLanding, limits: row.limits as Record<string, unknown>, card: row.card as Record<string, unknown> });
+const audited = (row: TrialSetting) => flatten({ enabled: row.enabled, days: row.days, showOnLanding: row.showOnLanding, includesMarketing: row.includesMarketing, limits: row.limits as Record<string, unknown>, card: row.card as Record<string, unknown> });

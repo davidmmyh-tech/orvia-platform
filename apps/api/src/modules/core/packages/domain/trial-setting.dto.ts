@@ -1,6 +1,6 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsBoolean, IsDefined, IsInt, IsObject, Max, Min, ValidateNested } from "class-validator";
+import { IsBoolean, IsDefined, IsInt, IsObject, IsOptional, Max, Min, ValidateNested } from "class-validator";
 import { LimitValueDto } from "@/modules/core/entitlements/entitlements.module";
 
 export const MAX_TRIAL_DAYS = 365;
@@ -63,6 +63,11 @@ export class SetTrialSettingDto {
   @ApiProperty({ description: "Show the trial's card in the landing pricing section while the trial is on." })
   @IsBoolean()
   showOnLanding: boolean;
+
+  @ApiPropertyOptional({ description: "Whether the trial includes the marketing team (the AI team and social posting). Left out: as it was, or yes on the first save.", example: true })
+  @IsOptional()
+  @IsBoolean()
+  includesMarketing?: boolean;
 }
 
 export class TrialSettingDto {
@@ -71,6 +76,7 @@ export class TrialSettingDto {
   @ApiProperty({ type: TrialLimitsDto }) limits: TrialLimitsDto;
   @ApiProperty({ type: "object", additionalProperties: true, description: "TrialCard (see SetTrialSettingDto)." }) card: Record<string, unknown>;
   @ApiProperty() showOnLanding: boolean;
+  @ApiProperty({ description: "Whether the trial includes the marketing team." }) includesMarketing: boolean;
   @ApiProperty({ example: 3 }) revision: number;
   @ApiProperty({ type: String, format: "date-time" }) updatedAt: string;
   @ApiProperty({ type: String, nullable: true, description: "Staff display name; null when the account is gone." }) updatedBy: string | null;

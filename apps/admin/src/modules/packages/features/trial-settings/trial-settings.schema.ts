@@ -31,6 +31,7 @@ const text = (max: number, required: boolean) => {
 };
 export const trialSchema = z.object({
   enabled: z.boolean(),
+  includesMarketing: z.boolean(),
   days: z
     .string()
     .trim()
@@ -80,6 +81,7 @@ export const EMPTY_CARD: Card = {
 
 export const toTrialValues = (s: TrialSetting): TrialValues => ({
   enabled: s.enabled,
+  includesMarketing: s.includesMarketing,
   days: String(s.days),
 });
 export const toLimitsValues = (s: TrialSetting): LimitsValues => limitsValuesOf(s.limits);
@@ -94,7 +96,7 @@ export const toCardValues = (s: TrialSetting): CardValues => {
     cta: { ...card.cta },
   };
 };
-export const EMPTY_SETUP: SetupValues = { enabled: false, days: "", limits: EMPTY_LIMITS };
+export const EMPTY_SETUP: SetupValues = { enabled: false, includesMarketing: true, days: "", limits: EMPTY_LIMITS };
 
 /** The whole setting to send: the saved one, with one section's values in place. */
 export function toRequest(
@@ -109,6 +111,7 @@ export function toRequest(
         limits: saved.limits,
         card: saved.card,
         showOnLanding: saved.showOnLanding,
+        includesMarketing: saved.includesMarketing,
       }
     : {
         revision: 0,
@@ -120,7 +123,7 @@ export function toRequest(
       };
   const next = { ...base };
   if (change.trial)
-    Object.assign(next, { enabled: change.trial.enabled, days: Number(change.trial.days) });
+    Object.assign(next, { enabled: change.trial.enabled, includesMarketing: change.trial.includesMarketing, days: Number(change.trial.days) });
   if (change.limits) next.limits = limitsRequest(change.limits);
   if (change.card) {
     const { showOnLanding, ...card } = change.card;

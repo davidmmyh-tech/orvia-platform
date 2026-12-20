@@ -95,7 +95,7 @@ export function useTrialSettings() {
   const setup = useSettingForm<SetupValues>(
     setupSchema,
     EMPTY_SETUP,
-    (v) => toRequest(null, { trial: { enabled: v.enabled, days: v.days }, limits: v.limits }),
+    (v) => toRequest(null, { trial: { enabled: v.enabled, includesMarketing: v.includesMarketing, days: v.days }, limits: v.limits }),
     close,
   );
   const trial = useSettingForm<TrialValues>(

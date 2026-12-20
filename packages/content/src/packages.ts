@@ -41,6 +41,7 @@ export const localPackages: PublicPackages = {
       rollover: { enabled: false, cap: null },
       websitesCovered: 0,
       includesMarketing: true,
+      kind: "marketing",
       prices: [
         { region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" },
         { region: "egypt", period: "month_12", amount: 1_500_000, currency: "EGP" },
@@ -66,6 +67,7 @@ export const localPackages: PublicPackages = {
       rollover: { enabled: true, cap: 1_000 },
       websitesCovered: 0,
       includesMarketing: true,
+      kind: "marketing",
       prices: [
         { region: "egypt", period: "month_1", amount: 450_000, currency: "EGP" },
         { region: "egypt", period: "month_3", amount: 1_215_000, currency: "EGP" },
@@ -93,6 +95,7 @@ export const localPackages: PublicPackages = {
       rollover: { enabled: true, cap: 3_000 },
       websitesCovered: 0,
       includesMarketing: true,
+      kind: "marketing",
       prices: [
         { region: "egypt", period: "month_1", amount: 1_050_000, currency: "EGP" },
         { region: "egypt", period: "month_12", amount: 10_500_000, currency: "EGP" },

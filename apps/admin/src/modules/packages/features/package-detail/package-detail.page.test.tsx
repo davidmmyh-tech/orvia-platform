@@ -45,6 +45,8 @@ describe("PackageDetailPage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Websites covered" }), {
       target: { value: "2" },
     });
+    // A website package: marketing off, websites covered.
+    fireEvent.click(screen.getByRole("switch", { name: "Includes the marketing team" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(requests.some((r) => r.method === "PATCH")).toBe(true));
@@ -58,6 +60,7 @@ describe("PackageDetailPage", () => {
       },
       rollover: { enabled: true, cap: 250 },
       websitesCovered: 2,
+      includesMarketing: false,
     });
   });
 

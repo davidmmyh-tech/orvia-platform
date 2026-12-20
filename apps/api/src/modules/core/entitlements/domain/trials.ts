@@ -72,7 +72,7 @@ export class Trials {
       return false;
     }
     const endsAt = new Date(now.getTime() + setting.days * DAY_MS);
-    await tx.accountTrial.create({ data: { accountId, startsAt: now, endsAt, days: setting.days, limits: setting.limits as Prisma.InputJsonValue } });
+    await tx.accountTrial.create({ data: { accountId, startsAt: now, endsAt, days: setting.days, limits: setting.limits as Prisma.InputJsonValue, includesMarketing: setting.includesMarketing } });
     // The trial's monthly credits, reset on this day of the month (add-ons-and-credits.md).
     await this.credits.startCycle(tx, accountId, now);
     this.logger.info({ event: TrialsEvent.started, accountId, days: setting.days }, "Trial started");
@@ -138,8 +138,8 @@ export class Trials {
    * the trial now). Monthly AI credits move by the change in allowance. One account at a time.
    * Returns how many trials changed.
    */
-  async applySetting(change: { daysDelta: number; limits: Prisma.InputJsonValue | null }): Promise<number> {
-    if (!change.daysDelta && change.limits === null) return 0;
+  async applySetting(change: { daysDelta: number; limits: Prisma.InputJsonValue | null; includesMarketing: boolean | null }): Promise<number> {
+    if (!change.daysDelta && change.limits === null && change.includesMarketing === null) return 0;
     const now = this.clock.now();
     const running = await this.prisma.accountTrial.findMany({ where: { replacedAt: null, endsAt: { gt: now } }, select: { accountId: true } });
     for (const { accountId } of running) {
@@ -151,6 +151,7 @@ export class Trials {
           where: { accountId },
           data: {
             ...(change.limits !== null ? { limits: change.limits } : {}),
+            ...(change.includesMarketing !== null ? { includesMarketing: change.includesMarketing } : {}),
             // A new end gets its own emails: the 3-day notice and the end.
             ...(change.daysDelta ? { days: Math.max(1, trial.days + change.daysDelta), endsAt, noticeSentFor: null, endedEmailAt: null } : {}),
           },

@@ -93,7 +93,7 @@ export class Entitlements {
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
         select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true, includesMarketing: true } }, lines: { where: { endedAt: null }, select: { feature: true } } },
       }),
-      db.accountTrial.findUnique({ where: { accountId }, select: { endsAt: true, replacedAt: true, limits: true } }),
+      db.accountTrial.findUnique({ where: { accountId }, select: { endsAt: true, replacedAt: true, limits: true, includesMarketing: true } }),
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
       // People only: a workspace bought once (before 2026-12-18) is history and no longer counts.
       db.accountAddOn.groupBy({ by: ["feature"], where: { accountId, removedAt: null, feature: "users" }, _sum: { quantity: true } }),
@@ -128,7 +128,7 @@ export class Entitlements {
       addOns,
       slots,
       websitesCovered: source === "subscription" ? (subscription?.periods[0]?.websitesCovered ?? 0) : 0,
-      includesMarketing: source === "subscription" ? (subscription?.periods[0]?.includesMarketing ?? true) : source === "trial",
+      includesMarketing: source === "subscription" ? (subscription?.periods[0]?.includesMarketing ?? true) : source === "trial" ? (trial?.includesMarketing ?? true) : false,
       gifts,
       baseStorageMb,
     };

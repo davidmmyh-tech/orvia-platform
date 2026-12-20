@@ -12,6 +12,7 @@ const startKey = () => `00000000-0000-4000-8000-${String(++keys).padStart(12, "0
 describe("The marketing gate (integration)", () => {
   let t: TestApp;
   const fx = accountsFixtures(() => t);
+  const trialFx = accountsFixtures(() => t, { trial: true });
   let egypt: SimulatedPaymentsProvider;
 
   beforeAll(async () => {
@@ -84,6 +85,15 @@ describe("The marketing gate (integration)", () => {
     const site = await subscribed({ includesMarketing: false, websitesCovered: 1 });
     const refused = await site.browser.post(`/v1/workspaces/${site.workspaceId}/social/accounts/instagram/connect`).expect(403);
     expect(refusal(refused).errorCode).toBe("feature_not_in_plan");
+  });
+
+  it("follows the trial's own switch", async () => {
+    const a = await trialFx.account();
+    const workspaceId = a.workspaces[0]!.id;
+    await prepareWorkspace(t, a.browser, workspaceId);
+    await startCampaign(a.browser, workspaceId, "Sell the winter gift sets");
+    await t.prisma.accountTrial.update({ where: { accountId: a.accountId }, data: { includesMarketing: false } });
+    expect(refusal(await a.browser.post(`/v1/workspaces/${workspaceId}/campaigns`, { goal: "Another goal" }).expect(403)).errorCode).toBe("feature_not_in_plan");
   });
 
   it("asks an account with no plan to choose one", async () => {

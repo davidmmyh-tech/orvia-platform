@@ -23,6 +23,7 @@ const setting = {
   limits,
   card,
   showOnLanding: false,
+  includesMarketing: true,
   revision: 3,
   updatedAt: "2026-01-05T09:00:00.000Z",
   updatedBy: "Test Admin",
@@ -62,6 +63,7 @@ describe("TrialSettingsPage", () => {
       limits,
       card,
       showOnLanding: false,
+      includesMarketing: true,
     });
   });
 

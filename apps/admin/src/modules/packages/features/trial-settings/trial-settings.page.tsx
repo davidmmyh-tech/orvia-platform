@@ -97,6 +97,7 @@ export function TrialSettingsPage({ back }: { back: ReactNode }) {
                     saved.enabled ? "Get a trial at their first sign-in" : "Get no trial",
                   ],
                   ["Length", `${String(saved.days)} days`],
+                  ["Marketing team", saved.includesMarketing ? "Included" : "Not included: social posting and the AI team are closed"],
                 ]}
               />
             }
@@ -220,9 +221,9 @@ function TrialFields({
   register,
   errors,
 }: {
-  control: Control<{ enabled: boolean; days: string }>;
-  register: UseFormRegister<{ enabled: boolean; days: string }>;
-  errors: FieldErrors<{ enabled: boolean; days: string }>;
+  control: Control<{ enabled: boolean; includesMarketing: boolean; days: string }>;
+  register: UseFormRegister<{ enabled: boolean; includesMarketing: boolean; days: string }>;
+  errors: FieldErrors<{ enabled: boolean; includesMarketing: boolean; days: string }>;
 }) {
   return (
     <>
@@ -233,6 +234,16 @@ function TrialFields({
           <div className="flex items-center gap-3">
             <Switch id="trial-enabled" checked={field.value} onCheckedChange={field.onChange} />
             <Label htmlFor="trial-enabled">New accounts get a free trial</Label>
+          </div>
+        )}
+      />
+      <Controller
+        control={control}
+        name="includesMarketing"
+        render={({ field }) => (
+          <div className="flex items-center gap-3">
+            <Switch id="trial-marketing" checked={field.value} onCheckedChange={field.onChange} />
+            <Label htmlFor="trial-marketing">The trial includes the marketing team</Label>
           </div>
         )}
       />
