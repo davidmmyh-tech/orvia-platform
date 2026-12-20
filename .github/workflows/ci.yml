@@ -5,10 +5,14 @@
 # The dashboard and admin are static builds served from containers on the server, like the rest.
 name: CI
 
+# Each check is a job of its own, so one that fails is rerun alone and the others show their result.
+# A change only to docs or markdown starts nothing.
 on:
   pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
 
 # A new push to a pull request replaces its run. On main a run is never cut short (it may be
 # deploying): the next one waits, and of several waiting only the newest is kept.
@@ -25,26 +29,43 @@ env:
   FORCE_COLOR: "0"
 
 jobs:
-  checks:
-    name: Lint, types, unit tests, API spec, tunnel routes
+  lint:
+    name: Lint
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm lint
+  typecheck:
+    name: Types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
       - run: pnpm typecheck
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
       - run: pnpm test
+  contract:
+    name: API spec and tunnel routes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
       - name: The committed API spec and client match the code
         run: |
           pnpm api:generate
           git diff --exit-code -- apps/api/openapi.json packages/api-client/src/schema.ts \
             || { echo "::error::Run pnpm api:generate and commit apps/api/openapi.json and packages/api-client/src/schema.ts"; exit 1; }
       - run: pnpm deploy:check
-
   # Built while the checks run, so a deploy does not wait for them twice. An image of a commit
   # whose checks fail is pushed and never deployed.
   #
@@ -114,7 +135,7 @@ jobs:
   deploy:
     name: Deploy
     if: github.event_name == 'push'
-    needs: [checks, images]
+    needs: [lint, typecheck, unit, contract, images]
     permissions:
       contents: read
       packages: read
