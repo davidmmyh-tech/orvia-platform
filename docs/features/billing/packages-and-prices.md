@@ -63,6 +63,16 @@ stateDiagram-v2
 - **Monthly AI credits** and **rollover** (off, or on with a cap) are set per package. Rollover needs a monthly number: it is refused with unlimited credits.
 - Every value is required to publish; a draft may leave a limit unset. There are no defaults invented here.
 
+### Kind: marketing, a website, or both
+
+Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for a store's website, or both, each priced on its own.
+
+- **Two facts decide it:** `includesMarketing` (the AI team and social posting) and `websitesCovered` (the websites it covers with no slot). The kind is worked out from them by `packageKind` (`marketing`, `website`, `bundle`, or `none`) and never stored; the API answers it and the apps only show it.
+- **Publishing refuses a `none` package** (it sells nothing): `missing` names `kind`.
+- **Every version and paid period carries `includesMarketing`**, copied like the limits. Every package and period before it had marketing.
+- **The landing card lists what the package includes** from these facts (the marketing line, the websites line), in words staff edit under Landing text (`includes`); it is never typed into a card.
+- **The marketing gate** is `Entitlements.requireMarketing`: [trial-and-limits.md](trial-and-limits.md).
+
 ### Landing card
 
 - Each package's card: the list of features (up to 12, edited one line at a time), the button text, and "most popular", which shows the section's badge. Edited in the Landing card section of the package's page (`packages_setCard`). Saved in place, live at once for an active package; the audit record keeps each change.
@@ -187,6 +197,7 @@ Agreed 2026-12-12:
 4. Editing an active package makes a new version, live at once for new subscribers.
 5. The landing picks the first region from Cloudflare's `CF-IPCountry` header, with a switch to the other region and to each billing period, the shortest first.
 6. Every package shows the discount of each longer period against its 1-month price, as a percentage and an amount, computed for display, never stored.
+7. A package says what it includes (marketing, websites): a Website package has no marketing team, and social posting and the AI team need one that does (2026-12-20, plan 12).
 
 ## Open questions
 

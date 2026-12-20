@@ -11,6 +11,7 @@ A workspace connects its Facebook, Instagram, TikTok and LinkedIn accounts, and 
 
 - **Behind a port** (`apps/api/src/infra/providers/social/`): Zernio first (`docs/providers/zernio/README.md`), Outstand planned after it, a simulator for local and tests. Decided 2026-12-15.
 - **Our worker holds every post until its time** and hands it to the vendor to publish at once; the vendor's scheduler is never used. Decided 2026-12-15, after reading both vendors: Outstand refuses a time more than 30 days ahead, a moved or edited post would have to be sent again, and a change of vendor would leave posts queued at the old one.
+- **Connecting a channel needs a plan that includes marketing** (decided 2026-12-20, plan 12): `feature_not_in_plan`, or `plan_required` with no plan. Accounts and posts already there stay and can be read.
 - **The four channels only**, as `POST_CHANNELS` already has them.
 - **Staff numbers for posts come with this feature** (decided 2026-12-15), with the audit trail of who changed one.
 
