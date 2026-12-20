@@ -28,7 +28,7 @@ import {
 } from "../../shared/billing-labels";
 import { BillingCountryDialog } from "./billing-country.dialog";
 
-/** An account's billing on its admin page: subscription, periods, payments, saved cards and the billing country. */
+/** An account's billing on its admin page: subscription, periods, payments and the billing country. */
 export function AccountBillingSection({ accountId }: { accountId: string }) {
   const billing = useQuery(accountBillingQuery(accountId));
   if (billing.isError) {

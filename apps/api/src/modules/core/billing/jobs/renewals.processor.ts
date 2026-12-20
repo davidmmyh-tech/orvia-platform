@@ -3,7 +3,7 @@ import type { OnApplicationBootstrap } from "@nestjs/common";
 import type { Queue } from "bullmq";
 import { Subscriptions } from "../domain/subscriptions";
 
-/** Renews, retries and ends subscriptions, and sends 7-day notices, once a day (subscriptions-and-payments.md, Renewals). */
+/** Starts paid periods, ends unpaid ones and sends the reminders to pay, once a day (subscriptions-and-payments.md, Renewals). */
 export const RENEWALS_QUEUE = "billing.renewals";
 const DAILY_MS = 24 * 60 * 60 * 1000;
 
