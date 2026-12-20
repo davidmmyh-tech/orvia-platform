@@ -9,10 +9,13 @@ here="$(cd "$(dirname "$0")" && pwd)"
 image="cloudflare/cloudflared:2026.12.2"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
+# mktemp makes the folder private to this user; the tunnel image runs as another one (65532) and must read it.
+chmod 755 "$out"
 
 TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN=example.com \
   STORES_DOMAIN=stores.example STAGING_STORES_DOMAIN=stores-test.example \
   sh "$here/render.sh" > "$out/config.yml"
+chmod 644 "$out/config.yml"
 
 # On Windows (Git Bash) Docker needs the folder's Windows path, and the container's paths left alone.
 mount="$out"
@@ -56,6 +59,7 @@ expect https://other.example.org/ "Matched rule #15  $refused"
 
 # With no stores domain yet, there is no stores route at all.
 TUNNEL_ID=00000000-0000-4000-8000-000000000001 ORVISTRA_DOMAIN=example.com sh "$here/render.sh" > "$out/config.yml"
+chmod 644 "$out/config.yml"
 ingress validate | grep -qx "OK" || { echo "Not valid without a stores domain"; failed=1; }
 expect https://test-store-1.stores.example/ "Matched rule #11  $refused"
 
