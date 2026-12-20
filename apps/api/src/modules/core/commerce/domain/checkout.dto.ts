@@ -216,6 +216,11 @@ export class CartWayDto {
 const BLOCKS = ["empty", "nothing_available", "no_way"] as const;
 export type CheckoutBlock = (typeof BLOCKS)[number];
 
+export class CartOnlinePaymentDto {
+  @ApiProperty({ description: "The simulator's: takes no money, and the page says \"test\"." })
+  simulated!: boolean;
+}
+
 export class CartDto {
   @ApiProperty({ type: String, nullable: true, description: "Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash." })
   token!: string | null;
@@ -258,6 +263,9 @@ export class CartDto {
 
   @ApiProperty({ description: "Whether \"Order on WhatsApp\" is offered: the store has a number for it." })
   chatOffered!: boolean;
+
+  @ApiProperty({ type: CartOnlinePaymentDto, nullable: true, description: "Paying online, when the store's own gateway is connected and working. Null: cash only." })
+  onlinePayment!: CartOnlinePaymentDto | null;
 
   @ApiProperty({ type: "object", additionalProperties: { $ref: getSchemaPath(StorePictureDto) }, description: "The pictures the lines name, by file id." })
   pictureFacts!: Record<string, StorePictureDto>;
@@ -393,6 +401,11 @@ export class PlaceOrderDto {
   @ApiProperty({ enum: ["en", "ar"], description: "The language of the page it was placed from." })
   @IsIn(["en", "ar"])
   language!: "en" | "ar";
+
+  @ApiPropertyOptional({ enum: ["cash", "online"], enumName: "PaymentMethod", default: "cash", description: "`online`: on the store's own gateway, offered when the cart says `onlinePayment`. The order then waits for its payment with its stock held, and `payUrl` is where to send the shopper." })
+  @IsOptional()
+  @IsIn(["cash", "online"])
+  payment?: "cash" | "online";
 }
 
 export class PlacedOrderDto {
@@ -404,6 +417,20 @@ export class PlacedOrderDto {
 
   @ApiProperty({ type: String, nullable: true, description: "For an order placed through chat: the number to open WhatsApp with, `+` and digits." })
   chatPhone!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "For an order to be paid online: the gateway's page, where to send the shopper now. It sends them back to the order's page." })
+  payUrl!: string | null;
+}
+
+export class OrderPaymentSummaryDto {
+  @ApiProperty({ enum: ["starting", "pending", "paid", "failed", "expired", "refunded"], enumName: "OrderPaymentState", description: "`failed` or `expired`: not paid, and the order ended." })
+  state!: "starting" | "pending" | "paid" | "failed" | "expired" | "refunded";
+
+  @ApiProperty({ type: String, nullable: true, description: "The gateway's page, while the order waits for its payment." })
+  payUrl!: string | null;
+
+  @ApiProperty({ format: "date-time", description: "Not paid by then, the order ends." })
+  holdUntil!: string;
 }
 
 export class OrderLineSummaryDto {
@@ -430,8 +457,17 @@ export class OrderSummaryDto {
   @ApiProperty()
   reference!: string;
 
-  @ApiProperty({ enum: ["received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"], enumName: "OrderStatus" })
+  @ApiProperty({ enum: ["awaiting_payment", "received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"], enumName: "OrderStatus" })
   status!: string;
+
+  @ApiProperty({ enum: ["cash", "online"], enumName: "PaymentMethod" })
+  paymentMethod!: "cash" | "online";
+
+  @ApiProperty({ enum: ["unpaid", "paid", "refunded"], enumName: "OrderPaymentStatus" })
+  paymentStatus!: "unpaid" | "paid" | "refunded";
+
+  @ApiProperty({ type: OrderPaymentSummaryDto, nullable: true, description: "For an order paid online: where its payment stands." })
+  payment!: OrderPaymentSummaryDto | null;
 
   @ApiProperty({ enum: ["website", "chat", "typed"], enumName: "OrderSource", description: "`typed`: the store typed it in for the shopper." })
   channel!: "website" | "chat" | "typed";
@@ -480,7 +516,7 @@ export class OrderSummaryDto {
 }
 
 export class OrderStepSummaryDto {
-  @ApiProperty({ enum: ["received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"], enumName: "OrderStatus" })
+  @ApiProperty({ enum: ["awaiting_payment", "received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"], enumName: "OrderStatus" })
   status!: string;
 
   @ApiProperty({ format: "date-time" })

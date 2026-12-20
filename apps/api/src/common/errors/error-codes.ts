@@ -143,6 +143,11 @@ export const ErrorCode = {
   // Shopper accounts (docs/features/commerce/shopper-accounts.md)
   shopper_code_invalid: "shopper_code_invalid",
   shopper_signed_out: "shopper_signed_out",
+  // Paying a store online (docs/features/commerce/online-payment.md)
+  store_payments_closed: "store_payments_closed",
+  store_gateway_keys_refused: "store_gateway_keys_refused",
+  store_gateway_unavailable: "store_gateway_unavailable",
+  store_payment_unavailable: "store_payment_unavailable",
   // Social publishing (docs/features/social-publishing.md)
   social_closed: "social_closed",
   social_unavailable: "social_unavailable",

@@ -18,6 +18,7 @@ export class TypedShopperDto extends OmitType(ShopperInputDto, ["email"] as cons
 
 const money = { description: "In the store's currency, whole minor units." } as const;
 const CHANNELS = ["website", "chat", "typed"] as const;
+export const PAYMENT_METHODS = ["cash", "online"] as const;
 const EVENT_KINDS = ["placed", "status", "payment", "edited", "courier"] as const;
 
 /** Bounds of what the merchant types; the dashboard's forms repeat them. */
@@ -60,6 +61,9 @@ export class OrderRowDto {
 
   @ApiProperty({ enum: PAYMENT_STATUSES, enumName: "OrderPaymentStatus" })
   paymentStatus!: Payment;
+
+  @ApiProperty({ enum: PAYMENT_METHODS, enumName: "PaymentMethod", description: "`online`: paid on the store's own gateway, which alone marks it paid or refunded." })
+  paymentMethod!: (typeof PAYMENT_METHODS)[number];
 
   @ApiProperty({ enum: CHANNELS, enumName: "OrderSource" })
   channel!: (typeof CHANNELS)[number];

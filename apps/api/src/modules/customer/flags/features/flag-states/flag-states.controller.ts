@@ -44,6 +44,9 @@ export class FlagStatesDto implements Record<CustomerFlagKey, boolean> {
   @flag("Posts are published to the workspace's social channels. Off: the channels page says it is closed; nothing is sent.")
   social_publishing: boolean;
 
+  @flag("Stores take online payments on their own gateway. Off: the payments page says it is closed; checkout offers cash only.")
+  store_payments: boolean;
+
   @flag("The team's roles can be given work. Off: the team page is hidden.")
   agents: boolean;
 }

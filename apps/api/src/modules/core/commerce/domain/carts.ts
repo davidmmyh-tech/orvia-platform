@@ -14,6 +14,7 @@ import { CommerceEvent } from "./commerce.events";
 import type { DiscountLine } from "./discount-rules";
 import { Discounts } from "./discounts";
 import { refused } from "./errors";
+import { GatewayAccounts } from "./gateway-accounts";
 import { hashSecret, isSecret, newSecret } from "./secrets";
 import { productKey } from "./store-catalog-rules";
 import { toWay } from "./shipping";
@@ -95,6 +96,7 @@ export class Carts {
     private readonly stores: Stores,
     private readonly sites: StoreSites,
     private readonly discounts: Discounts,
+    private readonly gateways: GatewayAccounts,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -154,10 +156,11 @@ export class Carts {
   /** The cart priced now, with the ways that reach `zone` and the total for the chosen one. No cart is the empty cart. */
   async view(scope: StoreScope, token: CartKey, query: CartQueryDto = {}, given: string | null = null): Promise<CartDto> {
     const cart = await this.find(scope, given ?? token);
-    const [store, rows, ways] = await Promise.all([
+    const [store, rows, ways, online] = await Promise.all([
       this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { currency: true, orderChatPhone: true } }),
       cart ? this.prisma.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT }) : Promise.resolve([]),
       this.prisma.shippingWay.findMany({ where: { storeId: scope.storeId }, orderBy: { position: "asc" }, select: { id: true, kind: true, name: true, price: true, freeOver: true, zones: true, deliveryTime: true, pickupAddress: true } }),
+      this.gateways.live(scope.storeId),
     ]);
     const lines = rows.map(priceLine);
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
@@ -187,6 +190,7 @@ export class Carts {
       total: subtotal - discount + shipping,
       blocked,
       chatOffered: store.orderChatPhone !== null,
+      onlinePayment: online ? { simulated: online.simulated } : null,
       pictureFacts: pictures,
     };
   }

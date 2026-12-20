@@ -53,9 +53,9 @@ export class OrderEdits {
     const now = this.clock.now();
     const { mails, crossed } = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
-      const order = await tx.order.findFirst({ where: { id: orderId, storeId: store.id }, select: { status: true, shippingWay: true, address: true, total: true, discountCopy: true, lines: { orderBy: { position: "asc" }, select: { id: true, variantId: true, productId: true, quantity: true, unitPrice: true } } } });
+      const order = await tx.order.findFirst({ where: { id: orderId, storeId: store.id }, select: { status: true, paymentMethod: true, shippingWay: true, address: true, total: true, discountCopy: true, lines: { orderBy: { position: "asc" }, select: { id: true, variantId: true, productId: true, quantity: true, unitPrice: true } } } });
       if (!order) throw orderNotFound();
-      if (!editable(order.status)) throw new AppException(ErrorCode.order_not_editable, HttpStatus.CONFLICT, "An order that shipped or ended cannot change", [{ field: "status", rule: order.status }]);
+      if (!editable(order)) throw new AppException(ErrorCode.order_not_editable, HttpStatus.CONFLICT, "An order that shipped, ended or was paid online cannot change", [{ field: order.paymentMethod === "online" ? "paymentMethod" : "status", rule: order.paymentMethod === "online" ? "online" : order.status }]);
 
       const wanted = new Map((input.lines ?? []).map((line) => [line.id, line.quantity]));
       const known = new Set(order.lines.map((line) => line.id));

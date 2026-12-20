@@ -2082,6 +2082,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/catalog/payments/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Online payments across every store
+         * @description Stores with their own gateway connected and how many are stopped, orders waiting for their payment, the last 7 days' payments by how they ended, and gateway messages that did not match what was asked. Counts only: no key, no order.
+         */
+        get: operations["catalog_paymentNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/stores/{storeId}/shoppers": {
         parameters: {
             query?: never;
@@ -5307,6 +5327,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/catalog/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's gateway and the gateways it can connect
+         * @description Whether connecting is open, the gateways offered with the keys each asks for, and the one connected with the values of its fields that are not secret. Never a secret key.
+         */
+        get: operations["catalog_getPayments"];
+        /**
+         * Connect the store's gateway
+         * @description Tests the keys with the gateway, then keeps them sealed; checkout offers paying online at once. Connecting again replaces the account and starts it working again. Writes an audit event with the gateway's name only.
+         */
+        put: operations["catalog_connectGateway"];
+        post?: never;
+        /**
+         * Disconnect the store's gateway
+         * @description Removes the account and its keys: checkout offers cash only. An order still waiting for its payment ends with its hold. Writes an audit event.
+         */
+        delete: operations["catalog_disconnectGateway"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspaceId}/orders": {
         parameters: {
             query?: never;
@@ -5624,6 +5672,26 @@ export interface paths {
         get: operations["packages_listPublic"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store-payments/{storeId}/{gateway}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A store's gateway's message
+         * @description Public, signed with the store's own keys. A payment paid in time sends its order to the merchant; failed, it ends the order; refunded in the gateway, the order says so. One that does not match the store, order, payment, amount and currency asked for marks nothing. A repeated message changes nothing.
+         */
+        post: operations["storePayments_receiveMessage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5965,9 +6033,29 @@ export interface paths {
         put?: never;
         /**
          * Place the shopper's cart as an order
-         * @description The sites app only. Prices the cart again: a total that is not `expectedTotal` places nothing. Lines that cannot be bought are left out; fewer left counts what is left. Reserves nothing; the order starts as `received` and the cart is emptied. The same `key` within a day answers the same order. Limited per shopper and store (10 an hour), and per phone and per email in the store (5 a day).
+         * @description The sites app only. Prices the cart again: a total that is not `expectedTotal` places nothing. Lines that cannot be bought are left out; fewer left counts what is left. With cash: reserves nothing; the order starts as `received` and the cart is emptied. Paid online (`payment`): the order waits as `awaiting_payment` with its stock held for 30 minutes, the cart stays until it is paid, and `payUrl` is the gateway's page; when the gateway cannot start, the order ends at once and the answer is `store_payment_unavailable`. The same `key` within a day answers the same order. Limited per shopper and store (10 an hour), and per phone and per email in the store (5 a day).
          */
         post: operations["storefront_placeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/orders/{reference}/payment-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the gateway about an order's payment, then read the order
+         * @description The sites app only, when the shopper comes back from the gateway's page. Asks the store's gateway where the payment stands, as its message would say, and answers the order. The shopper's return itself marks nothing.
+         */
+        post: operations["storefront_checkOrderPayment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6792,7 +6880,7 @@ export interface components {
          * @description The admin translates it to a name and description.
          * @enum {string}
          */
-        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
+        FlagKey: "customer_signup" | "customer_invites" | "account_purge_paused" | "account_recovery" | "customer_subscriptions" | "add_ons" | "sites" | "storefront" | "store_payments" | "ai_chat" | "ai_feedback" | "workspace_brief" | "brand_assets" | "ai_media" | "agents" | "social_publishing" | "retention_paused";
         FlagDto: {
             /**
              * @description The admin translates it to a name and description.
@@ -9838,6 +9926,19 @@ export interface components {
             ordersLast7Days: number;
             /** @description Of those, placed through chat. */
             chatOrdersLast7Days: number;
+        };
+        OnlinePaymentNumbersDto: {
+            /** @description Stores with a gateway connected. */
+            storesConnected: number;
+            /** @description Of those, stopped: the gateway refused their keys. */
+            storesStopped: number;
+            /** @description Orders waiting for their payment now. */
+            awaiting: number;
+            /** @description Payments in the last 7 days by how they ended. */
+            paidLast7Days: number;
+            endedUnpaidLast7Days: number;
+            /** @description Gateway messages in the last 7 days that did not match what was asked (store, order, amount or currency), and marked nothing. */
+            mismatchesLast7Days: number;
         };
         StaffShopperDto: {
             /** Format: uuid */
@@ -12961,6 +13062,11 @@ export interface components {
              */
             social_publishing: boolean;
             /**
+             * @description Stores take online payments on their own gateway. Off: the payments page says it is closed; checkout offers cash only.
+             * @example true
+             */
+            store_payments: boolean;
+            /**
              * @description The team's roles can be given work. Off: the team page is hidden.
              * @example true
              */
@@ -13881,10 +13987,74 @@ export interface components {
             /** @description A phone the store's country takes (`phoneOf` of `@orvistra/templates`). Null: "Order on WhatsApp" is not offered. */
             phone: string | null;
         };
+        GatewayKeyFieldDto: {
+            /**
+             * @description The key's name, for the form's field and its text.
+             * @example secretKey
+             */
+            name: string;
+            /** @description Never shown again once saved, even in part. */
+            secret: boolean;
+        };
+        OfferedGatewayDto: {
+            /**
+             * @description STORE_GATEWAY_NAMES.
+             * @example simulated
+             */
+            name: string;
+            /** @description Takes no money: labelled "test". */
+            simulated: boolean;
+            keyFields: components["schemas"]["GatewayKeyFieldDto"][];
+        };
+        /**
+         * @description `stopped`: the gateway refused the keys since; checkout offers cash only until it is connected again.
+         * @enum {string}
+         */
+        StoreGatewayState: "working" | "stopped";
+        ConnectedGatewayDto: {
+            /** @example simulated */
+            gateway: string;
+            simulated: boolean;
+            /** @description The values of the fields that are not secret. Secret ones are never answered. */
+            shown: {
+                [key: string]: string;
+            };
+            /** @description `stopped`: the gateway refused the keys since; checkout offers cash only until it is connected again. */
+            state: components["schemas"]["StoreGatewayState"];
+            /** Format: date-time */
+            connectedAt: string;
+            /**
+             * Format: date-time
+             * @description Its last test call that passed.
+             */
+            checkedAt: string;
+            /** Format: date-time */
+            stoppedAt: string | null;
+        };
+        PaymentSettingsDto: {
+            /** @description Whether a gateway can be connected now: the `store_payments` flag is on, a gateway is offered and keys can be sealed. */
+            open: boolean;
+            /** @description The gateways that can be connected. */
+            gateways: components["schemas"]["OfferedGatewayDto"][];
+            connected: components["schemas"]["ConnectedGatewayDto"] | null;
+        };
+        ConnectGatewayDto: {
+            /** @example simulated */
+            gateway: string;
+            /** @description Each of the gateway's `keyFields`, by name. Tested with the gateway, then sealed; never answered back. */
+            keys: {
+                [key: string]: string;
+            };
+        };
         /** @enum {string} */
-        OrderStatus: "received" | "approved" | "shipped" | "delivered" | "cancelled" | "declined" | "refused_at_delivery" | "returned";
+        OrderStatus: "awaiting_payment" | "received" | "approved" | "shipped" | "delivered" | "cancelled" | "declined" | "refused_at_delivery" | "returned";
         /** @enum {string} */
         OrderPaymentStatus: "unpaid" | "paid" | "refunded";
+        /**
+         * @description `online`: paid on the store's own gateway, which alone marks it paid or refunded.
+         * @enum {string}
+         */
+        PaymentMethod: "cash" | "online";
         /** @enum {string} */
         OrderSource: "website" | "chat" | "typed";
         OrderRowDto: {
@@ -13893,6 +14063,8 @@ export interface components {
             reference: string;
             status: components["schemas"]["OrderStatus"];
             paymentStatus: components["schemas"]["OrderPaymentStatus"];
+            /** @description `online`: paid on the store's own gateway, which alone marks it paid or refunded. */
+            paymentMethod: components["schemas"]["PaymentMethod"];
             channel: components["schemas"]["OrderSource"];
             /** Format: date-time */
             placedAt: string;
@@ -14048,6 +14220,8 @@ export interface components {
             reference: string;
             status: components["schemas"]["OrderStatus"];
             paymentStatus: components["schemas"]["OrderPaymentStatus"];
+            /** @description `online`: paid on the store's own gateway, which alone marks it paid or refunded. */
+            paymentMethod: components["schemas"]["PaymentMethod"];
             channel: components["schemas"]["OrderSource"];
             /** Format: date-time */
             placedAt: string;
@@ -14889,6 +15063,10 @@ export interface components {
             state: components["schemas"]["CartCodeState"];
             minimumSubtotal: number | null;
         };
+        CartOnlinePaymentDto: {
+            /** @description The simulator's: takes no money, and the page says "test". */
+            simulated: boolean;
+        };
         CartDto: {
             /** @description Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash. */
             token: string | null;
@@ -14923,6 +15101,8 @@ export interface components {
             blocked: "empty" | "nothing_available" | "no_way" | null;
             /** @description Whether "Order on WhatsApp" is offered: the store has a number for it. */
             chatOffered: boolean;
+            /** @description Paying online, when the store's own gateway is connected and working. Null: cash only. */
+            onlinePayment: components["schemas"]["CartOnlinePaymentDto"] | null;
             /** @description The pictures the lines name, by file id. */
             pictureFacts: {
                 [key: string]: components["schemas"]["StorePictureDto"];
@@ -14951,6 +15131,8 @@ export interface components {
             token: string;
             /** @description For an order placed through chat: the number to open WhatsApp with, `+` and digits. */
             chatPhone: string | null;
+            /** @description For an order to be paid online: the gateway's page, where to send the shopper now. It sends them back to the order's page. */
+            payUrl: string | null;
         };
         ShopperInputDto: {
             name: string;
@@ -14977,6 +15159,27 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "ar";
+            /**
+             * @description `online`: on the store's own gateway, offered when the cart says `onlinePayment`. The order then waits for its payment with its stock held, and `payUrl` is where to send the shopper.
+             * @default cash
+             */
+            payment: components["schemas"]["PaymentMethod"];
+        };
+        /**
+         * @description `failed` or `expired`: not paid, and the order ended.
+         * @enum {string}
+         */
+        OrderPaymentState: "starting" | "pending" | "paid" | "failed" | "expired" | "refunded";
+        OrderPaymentSummaryDto: {
+            /** @description `failed` or `expired`: not paid, and the order ended. */
+            state: components["schemas"]["OrderPaymentState"];
+            /** @description The gateway's page, while the order waits for its payment. */
+            payUrl: string | null;
+            /**
+             * Format: date-time
+             * @description Not paid by then, the order ends.
+             */
+            holdUntil: string;
         };
         OrderLineSummaryDto: {
             title: components["schemas"]["LocalTextDto"];
@@ -14996,6 +15199,10 @@ export interface components {
         OrderSummaryDto: {
             reference: string;
             status: components["schemas"]["OrderStatus"];
+            paymentMethod: components["schemas"]["PaymentMethod"];
+            paymentStatus: components["schemas"]["OrderPaymentStatus"];
+            /** @description For an order paid online: where its payment stands. */
+            payment: components["schemas"]["OrderPaymentSummaryDto"] | null;
             /** @description `typed`: the store typed it in for the shopper. */
             channel: components["schemas"]["OrderSource"];
             /** Format: date-time */
@@ -21065,6 +21272,45 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CheckoutNumbersDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_paymentNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OnlinePaymentNumbersDto"];
                     };
                 };
             };
@@ -33219,6 +33465,217 @@ export interface operations {
             };
         };
     };
+    catalog_getPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentSettingsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_connectGateway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectGatewayDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentSettingsDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `gateway` (`not_offered`) or `keys` (`invalid`: a field missing, empty or unknown). `store_gateway_keys_refused`: the gateway's test call refused them. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `store_payments_closed` (the flag `store_payments` is off, no gateway is offered, or keys cannot be sealed), `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_gateway_unavailable`: the gateway did not answer the test call. Nothing was saved. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    catalog_disconnectGateway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected, or none was connected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     orders_list: {
         parameters: {
             query?: {
@@ -34422,6 +34879,64 @@ export interface operations {
             };
         };
     };
+    storePayments_receiveMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+                /** @description The gateway's name, as the store connected it. */
+                gateway: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Received (also repeats, mismatches and messages the store does not act on). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `bad_request`: no body, or a store id that is not a uuid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: signature missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the store has no such gateway connected. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     storefront_findStoreBySlug: {
         parameters: {
             query?: never;
@@ -35326,7 +35841,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: details name `shopper.name` (`required`), `shopper.phone` or `shopper.email` (`invalid`), `address.{field}` (`required`, `unknown`, `too_long`), or `channel` (`not_offered`: the store has no number for chat). */
+            /** @description `validation_failed`: details name `shopper.name` (`required`), `shopper.phone` or `shopper.email` (`invalid`), `address.{field}` (`required`, `unknown`, `too_long`), `channel` (`not_offered`: the store has no number for chat), or `payment` (`not_offered`: no working gateway; `not_with_chat`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -35344,8 +35859,73 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `discount_used_up` (the last use went to another order; read the cart again), `discount_already_used` (a code once per shopper this phone used: take it out), `store_not_open`. */
+            /** @description `order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `discount_used_up` (the last use went to another order; read the cart again), `discount_already_used` (a code once per shopper this phone used: take it out), `store_not_open`, `not_enough_stock` (paying online holds the stock now, and there is not enough). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_payment_unavailable`: the gateway could not start the payment; the order ended and the cart is still there to pay another way. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_checkOrderPayment: {
+        parameters: {
+            query: {
+                /** @description The secret from the order's link. */
+                token: string;
+            };
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderSummaryDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

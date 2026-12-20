@@ -28,6 +28,9 @@ import { ShopperAccounts } from "./domain/shopper-accounts";
 import { ShopperSessionStore } from "./domain/shopper-sessions";
 import { StoreVisits } from "./domain/store-visits";
 import { Shipping } from "./domain/shipping";
+import { GatewayAccounts } from "./domain/gateway-accounts";
+import { OnlinePayments } from "./domain/online-payments";
+import { FlagsModule } from "@/modules/core/flags/flags.module";
 
 /** Public surface for other modules (they import only this file). */
 export { Catalogs } from "./domain/catalogs";
@@ -75,6 +78,9 @@ export { ApplyCodeDto, DiscountDto, DiscountInputDto, DiscountsDto } from "./dom
 export { type Shopper, ShopperAccounts } from "./domain/shopper-accounts";
 export { AskCodeDto, FindShopperDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, SignInDto, StaffShopperDto } from "./domain/shopper-accounts.dto";
 export { Sales } from "./domain/sales";
+export { GatewayAccounts } from "./domain/gateway-accounts";
+export { type MessageOutcome, OnlinePayments } from "./domain/online-payments";
+export { ConnectGatewayDto, OnlinePaymentNumbersDto, PaymentSettingsDto } from "./domain/online-payment.dto";
 export { StoreVisits } from "./domain/store-visits";
 export { CountVisitDto, SalesDto, SalesQueryDto } from "./domain/sales.dto";
 export { VISIT_PAGES, type VisitPage } from "./domain/sales-rules";
@@ -111,11 +117,11 @@ export {
 
 /**
  * A store's catalog (docs/features/commerce/catalog.md): products, their options and variants,
- * stock and categories; its shipping, carts and orders (commerce/checkout.md, orders.md); its sales and visits (sales.md); and its shoppers' accounts (shopper-accounts.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
+ * stock and categories; its shipping, carts and orders (commerce/checkout.md, orders.md); its sales and visits (sales.md); its shoppers' accounts (shopper-accounts.md); and its online payments (online-payment.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperSessionStore, ShopperAccounts],
-  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperAccounts],
+  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule, FlagsModule],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperSessionStore, ShopperAccounts, GatewayAccounts, OnlinePayments],
+  exports: [GatewayAccounts, OnlinePayments, Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

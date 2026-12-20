@@ -3,7 +3,7 @@ import { ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiTags, ApiUnauthor
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { StaffOnly } from "@/modules/admin/auth/auth.module";
-import { CatalogNumbersDto, Catalogs, CheckoutNumbersDto, DraftNumbersDto, Orders, ProductDrafts } from "@/modules/core/commerce/commerce.module";
+import { CatalogNumbersDto, Catalogs, CheckoutNumbersDto, DraftNumbersDto, OnlinePaymentNumbersDto, OnlinePayments, Orders, ProductDrafts } from "@/modules/core/commerce/commerce.module";
 
 /** The catalog across every store, for staff (docs/features/commerce/catalog.md). Counts only: no product is read here. Staff admins. */
 @ApiTags("catalog", "admin")
@@ -17,6 +17,7 @@ export class CatalogNumbersController {
     private readonly catalogs: Catalogs,
     private readonly drafts: ProductDrafts,
     private readonly orders: Orders,
+    private readonly payments: OnlinePayments,
   ) {}
 
   @Get("numbers")
@@ -38,5 +39,12 @@ export class CatalogNumbersController {
   @ApiDataResponse(CheckoutNumbersDto)
   checkoutNumbers(): Promise<CheckoutNumbersDto> {
     return this.orders.numbers();
+  }
+
+  @Get("payments/numbers")
+  @ApiOperation({ operationId: "catalog_paymentNumbers", summary: "Online payments across every store", description: "Stores with their own gateway connected and how many are stopped, orders waiting for their payment, the last 7 days' payments by how they ended, and gateway messages that did not match what was asked. Counts only: no key, no order." })
+  @ApiDataResponse(OnlinePaymentNumbersDto)
+  paymentNumbers(): Promise<OnlinePaymentNumbersDto> {
+    return this.payments.numbers();
   }
 }

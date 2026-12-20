@@ -5,12 +5,12 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { Catalogs } from "./catalogs";
 import { minorUnits, textOf } from "./catalog-rules";
 import { refused } from "./errors";
-import { ENDED_BADLY, ORDER_STATUSES } from "./order-rules";
+import { NOT_SOLD, ORDER_STATUSES } from "./order-rules";
 import type { CompareDto, MaybeCompareDto, SalesDto, SalesProductDto, SalesQueryDto } from "./sales.dto";
 import { daysOf, periodOf, shareOf, type Span, storeTimeZone, VISIT_PAGES } from "./sales-rules";
 import { StoreVisits } from "./store-visits";
 
-const BAD = [...ENDED_BADLY] as string[];
+const BAD = [...NOT_SOLD] as string[];
 const TOP = 10;
 
 type Row = Record<string, unknown>;
@@ -95,7 +95,7 @@ export class Sales {
         bySource: bySource.map((row) => ({ source: row.source as "website" | "chat" | "typed", orders: int(row.orders), sales: m(int(row.sales)) })),
         cash: orders,
       },
-      ends: ORDER_STATUSES.map((status) => {
+      ends: ORDER_STATUSES.filter((status) => status !== "awaiting_payment").map((status) => {
         const row = ends.find((item) => item.status === status);
         return { status, orders: int(row?.orders), share: shareOf(int(row?.orders), orders), total: m(int(row?.total)) };
       }),

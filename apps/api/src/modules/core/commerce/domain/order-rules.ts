@@ -1,15 +1,18 @@
-import type { OrderPaymentStatus, OrderStatus } from "@/generated/prisma/enums";
+import type { OrderPaymentStatus, OrderStatus, PaymentMethod } from "@/generated/prisma/enums";
 
 /**
  * How an order moves (docs/features/commerce/orders.md). Pure: no database, no clock. Each arrow
  * of the diagram is one entry here; a move that is not one is refused with `order_move_not_allowed`.
  */
-export const ORDER_STATUSES = ["received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"] as const satisfies readonly OrderStatus[];
+export const ORDER_STATUSES = ["awaiting_payment", "received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"] as const satisfies readonly OrderStatus[];
 export const PAYMENT_STATUSES = ["unpaid", "paid", "refunded"] as const satisfies readonly OrderPaymentStatus[];
 
 /** How an order ended badly: never a sale, whatever was paid. */
 export const ENDED_BADLY = ["cancelled", "declined", "refused_at_delivery", "returned"] as const satisfies readonly OrderStatus[];
 export const endedBadly = (status: OrderStatus): boolean => (ENDED_BADLY as readonly OrderStatus[]).includes(status);
+
+/** Not a sale: ended badly, or still waiting for its online payment (nobody was told of it yet). */
+export const NOT_SOLD = [...ENDED_BADLY, "awaiting_payment"] as const satisfies readonly OrderStatus[];
 
 /** What a move does besides changing the status. */
 export interface MoveEffect {
@@ -50,12 +53,27 @@ export const moveOf = (from: OrderStatus, to: OrderStatus): MoveEffect | null =>
 /** Where an order can go from its status, in the diagram's order. */
 export const nextOf = (status: OrderStatus): OrderStatus[] => ORDER_STATUSES.filter((to) => moveOf(status, to) !== null);
 
-/** The payment changes the merchant may make by hand. Paid can be undone; refunded only from paid. */
+/**
+ * The payment changes the merchant may make by hand. Paid can be undone; refunded only from paid.
+ * An online payment is the gateway's alone to mark (online-payment.md): never by hand.
+ */
 const PAYMENT_MOVES: Record<OrderPaymentStatus, readonly OrderPaymentStatus[]> = { unpaid: ["paid"], paid: ["unpaid", "refunded"], refunded: ["paid"] };
-export const canPay = (from: OrderPaymentStatus, to: OrderPaymentStatus): boolean => PAYMENT_MOVES[from].includes(to);
+export const canPay = (order: { paymentMethod: PaymentMethod; paymentStatus: OrderPaymentStatus }, to: OrderPaymentStatus): boolean => order.paymentMethod === "cash" && PAYMENT_MOVES[order.paymentStatus].includes(to);
 
-/** Until it ships, the merchant can change its lines and address. */
-export const editable = (status: OrderStatus): boolean => status === "received" || status === "approved";
+/** Until it ships, the merchant can change its lines and address; an order paid online never (owner, 2026-12-20), so its total stays what was paid. */
+export const editable = (order: { status: OrderStatus; paymentMethod: PaymentMethod }): boolean => order.paymentMethod === "cash" && (order.status === "received" || order.status === "approved");
+
+/**
+ * What a move does to stock for this order. One held at placing (online-payment.md) already has
+ * its lines out of stock: approving takes nothing more, and declining or cancelling it before
+ * approval gives them back.
+ */
+export function stockOfMove(effect: MoveEffect, to: OrderStatus, heldAtPlacing: boolean): MoveEffect["stock"] {
+  if (!heldAtPlacing) return effect.stock;
+  if (effect.stock === "reserve") return null;
+  if (effect.stock === null && (to === "declined" || to === "cancelled") && effect.stamp === "endedAt") return "release";
+  return effect.stock;
+}
 
 /** Whether the stock is held by the order now: from approval until it is delivered, or ends. */
 export const holdsStock = (status: OrderStatus): boolean => status === "approved" || status === "shipped";

@@ -43,7 +43,7 @@ describe("Cart and checkout (integration)", () => {
     ]);
 
     const placed = (await store.place(token, placing(courier!.id, 20000)).expect(200)).body.data;
-    expect(placed).toEqual({ reference: expect.stringMatching(/^[A-HJ-NP-Z2-9]{8}$/), token: expect.any(String), chatPhone: null });
+    expect(placed).toEqual({ reference: expect.stringMatching(/^[A-HJ-NP-Z2-9]{8}$/), token: expect.any(String), chatPhone: null, payUrl: null });
     const order = await t.prisma.order.findFirstOrThrow({ include: { lines: { orderBy: { position: "asc" } } } });
     expect(order).toMatchObject({ storeId: s.storeId, status: "received", paymentStatus: "unpaid", paymentMethod: "cash", channel: "website", currency: "EGP", subtotal: 15000, shipping: 5000, total: 20000, shopperName: "Test Shopper", shopperPhone: "+201012345678", shopperEmail: "shopper-1@example.test" });
     expect(order.address).toEqual({ governorate: { key: "CAI", name: CAIRO.name }, area: CAIRO.areas[0], city: null, line: "5 Test Street, floor 2" });

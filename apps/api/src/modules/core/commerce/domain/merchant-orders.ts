@@ -9,14 +9,14 @@ import { Catalogs } from "./catalogs";
 import { minorUnits, textOf } from "./catalog-rules";
 import type { CartWayDto } from "./checkout.dto";
 import { orderDiscountOf } from "./discount-rules";
-import { canPay, editable, ENDED_BADLY, nextOf, PAYMENT_STATUSES } from "./order-rules";
+import { canPay, editable, NOT_SOLD, nextOf, PAYMENT_STATUSES } from "./order-rules";
 import type { ListOrdersDto, ListShoppersDto, MerchantOrderDto, OrderCountsDto, OrderRowDto, OrdersPageDto, ShoppersPageDto } from "./orders.dto";
 
 const PAGE = 30;
 export const orderNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Order not found");
 
 const ROW = {
-  id: true, reference: true, status: true, paymentStatus: true, channel: true, placedAt: true, shopperName: true, shopperPhone: true, total: true, currency: true, shippingWay: true,
+  id: true, reference: true, status: true, paymentStatus: true, paymentMethod: true, channel: true, placedAt: true, shopperName: true, shopperPhone: true, total: true, currency: true, shippingWay: true,
   lines: { select: { quantity: true } },
 } as const satisfies Prisma.OrderSelect;
 type Row = Prisma.OrderGetPayload<{ select: typeof ROW }>;
@@ -26,6 +26,7 @@ const toRow = (row: Row): OrderRowDto => ({
   reference: row.reference,
   status: row.status,
   paymentStatus: row.paymentStatus,
+  paymentMethod: row.paymentMethod,
   channel: row.channel,
   placedAt: row.placedAt.toISOString(),
   shopperName: row.shopperName,
@@ -69,7 +70,8 @@ export class MerchantOrders {
   async list(workspaceId: string, query: ListOrdersDto): Promise<OrdersPageDto> {
     const store = await this.catalogs.storeOf(workspaceId);
     const cursor = decodeCursor(query.cursor);
-    const and: Prisma.OrderWhereInput[] = [{ storeId: store.id }];
+    // One still waiting for its online payment is nobody's to act on yet: it shows once paid (online-payment.md).
+    const and: Prisma.OrderWhereInput[] = [{ storeId: store.id, status: { not: "awaiting_payment" } }];
     if (query.status) and.push({ status: query.status });
     const search = searchOf(query.q);
     if (search) and.push(search);
@@ -137,8 +139,8 @@ export class MerchantOrders {
       trackingNumber: order.trackingNumber,
       restocked: order.restocked,
       next: nextOf(order.status),
-      paymentNext: PAYMENT_STATUSES.filter((to) => canPay(order.paymentStatus, to)),
-      editable: editable(order.status),
+      paymentNext: PAYMENT_STATUSES.filter((to) => canPay(order, to)),
+      editable: editable(order),
       events: order.events.map((event) => ({ kind: event.kind, from: event.from, to: event.to, byName: event.by?.name ?? null, at: event.at.toISOString() })),
     };
   }
@@ -159,8 +161,8 @@ export class MerchantOrders {
         SELECT o.shopper_phone AS phone,
           (array_agg(o.shopper_name ORDER BY o.placed_at DESC))[1] AS name,
           (array_agg(o.shopper_email ORDER BY o.placed_at DESC))[1] AS email,
-          count(*) FILTER (WHERE o.status::text <> ALL(${[...ENDED_BADLY]}::text[]))::int AS orders,
-          coalesce(sum(o.total) FILTER (WHERE o.status::text <> ALL(${[...ENDED_BADLY]}::text[])), 0)::int AS total,
+          count(*) FILTER (WHERE o.status::text <> ALL(${[...NOT_SOLD]}::text[]))::int AS orders,
+          coalesce(sum(o.total) FILTER (WHERE o.status::text <> ALL(${[...NOT_SOLD]}::text[])), 0)::int AS total,
           min(o.placed_at) AS first_at, max(o.placed_at) AS last_at
         FROM orders o WHERE o.store_id = ${store.id}::uuid ${search}
         GROUP BY o.shopper_phone

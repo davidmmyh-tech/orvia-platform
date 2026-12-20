@@ -26,6 +26,10 @@ process.env.SOCIAL_PROVIDER = "simulated";
 process.env.SOCIAL_PROVIDER_API_KEY = "";
 // Signs simulated social webhooks. Fake.
 process.env.SOCIAL_PROVIDER_WEBHOOK_SECRET = "whsec_dGVzdC1zb2NpYWwtd2ViaG9vay1zZWNyZXQtbm90LXJlYWw=";
+// Store gateways take no money (forced): the simulator only, with a fake key to seal their keys.
+process.env.STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED = "true";
+process.env.STORE_PAYMENTS_PROVIDERS = "simulated";
+process.env.STORE_SECRETS_KEY = "dGVzdC1zdG9yZS1zZWNyZXRzLWtleS1ub3QtcmVhbCE=";
 // Forced (not ??=): a real provider or key in the shell or a local .env never reaches the tests.
 process.env.AI_PROVIDER_API_KEY = "";
 process.env.EMAIL_PROVIDER_API_KEY = "";

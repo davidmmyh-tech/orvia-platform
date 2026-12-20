@@ -52,6 +52,8 @@ model Store {
   orders           Order[]
   discounts        Discount[]
   shopperAccounts  ShopperAccount[]
+  gateway          StoreGatewayAccount?
+  gatewayMessages  StoreGatewayMessage[]
   visitDays        StoreVisitDay[]
 
   @@map("stores")

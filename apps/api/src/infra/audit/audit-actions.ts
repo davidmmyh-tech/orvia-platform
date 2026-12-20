@@ -85,6 +85,9 @@ export const AuditAction = {
   discountEnded: "discount.ended",
   shopperExported: "shopper.exported",
   shopperDeleted: "shopper.deleted",
+  /** A store's own gateway was connected or disconnected (commerce/online-payment.md). The gateway's name only, never a key. */
+  storeGatewayConnected: "store.gateway_connected",
+  storeGatewayDisconnected: "store.gateway_disconnected",
   orderChatChanged: "store.order_chat_changed",
   /** A product went on the store or came off it, was archived, restored or deleted (commerce/catalog.md). */
   productPublished: "product.published",

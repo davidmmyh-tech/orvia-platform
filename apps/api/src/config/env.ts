@@ -6,6 +6,7 @@ import { MEDIA_ADAPTER_NAMES, MEDIA_DEFAULT_PROVIDER } from "@/infra/providers/m
 import { PAYMENT_ADAPTER_NAMES } from "@/infra/providers/payments/payment-provider.port";
 import { STORAGE_ADAPTER_NAMES } from "@/infra/providers/storage/file-storage.port";
 import { SOCIAL_ADAPTER_NAMES, SOCIAL_DEFAULT_PROVIDER } from "@/infra/providers/social/social.port";
+import { STORE_GATEWAY_NAMES } from "@/infra/providers/store-payments/store-payments.port";
 
 /** An optional value where an empty string (`KEY=` in an env file) means unset. */
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
@@ -138,6 +139,7 @@ export const envSchema = z
     AI_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     STORAGE_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     SOCIAL_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
+    STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED: z.stringbool().default(false),
     /**
      * Who sends email: `simulated` (sends nothing; needs SIMULATIONS_ENABLED) or a real provider
      * (EMAIL_PROVIDER_NAMES). Unset: `simulated` with simulations on, else required. Production requires a real one.
@@ -206,6 +208,19 @@ export const envSchema = z
      * Unset: the default real provider when SOCIAL_PROVIDER_API_KEY is set, else `simulated` with simulations on, else `disabled`.
      */
     SOCIAL_PROVIDER: optional(z.enum(SOCIAL_ADAPTER_NAMES)),
+    /**
+     * The gateways a merchant may connect for their store (docs/features/commerce/online-payment.md),
+     * comma separated: STORE_GATEWAY_NAMES. `simulated` takes no money and needs SIMULATIONS_ENABLED and
+     * STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED. Unset: `simulated` with both switches on, else none (online payment is not offered).
+     */
+    STORE_PAYMENTS_PROVIDERS: optional(csv.pipe(z.array(z.enum(STORE_GATEWAY_NAMES)))),
+    /**
+     * Encrypts each store's gateway keys (AES-256-GCM): 32 random bytes in base64 (`openssl rand -base64 32`).
+     * Lost, every store must connect again; changed, the same. Unset: no gateway can be connected. Never logged.
+     */
+    STORE_SECRETS_KEY: optional(z.string().refine((value) => Buffer.from(value, "base64").length === 32, "must be 32 bytes in base64")),
+    /** The API's address from outside, for gateways to send their messages to (https://api.<domain>). Unset: http://localhost:4000. */
+    API_PUBLIC_URL: optional(z.url()),
     /** The social provider's API key. Required with a real provider. Never logged, never sent to a browser. */
     SOCIAL_PROVIDER_API_KEY: optional(z.string().min(20)),
     /**
@@ -233,6 +248,9 @@ export const envSchema = z
       if (real(env[key]) && !env.AI_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["AI_PROVIDER_API_KEY"], message: `required with ${key}=${env[key]}` });
     }
     if (real(env.SOCIAL_PROVIDER) && !env.SOCIAL_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["SOCIAL_PROVIDER_API_KEY"], message: `required with SOCIAL_PROVIDER=${env.SOCIAL_PROVIDER}` });
+    if (env.STORE_PAYMENTS_PROVIDERS?.includes("simulated") && !(env.SIMULATIONS_ENABLED && env.STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED)) {
+      ctx.addIssue({ code: "custom", path: ["STORE_PAYMENTS_PROVIDERS"], message: "simulated needs SIMULATIONS_ENABLED=true and STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED=true" });
+    }
     for (const [key, own] of SIMULATION_SWITCHES) {
       if (env[key] !== "simulated") continue;
       if (!env.SIMULATIONS_ENABLED) ctx.addIssue({ code: "custom", path: [key], message: "simulated needs SIMULATIONS_ENABLED=true" });
@@ -296,6 +314,8 @@ export const envSchema = z
       STORAGE_PROVIDER: env.STORAGE_PROVIDER ?? ("local" as const),
       SOCIAL_PROVIDER: env.SOCIAL_PROVIDER ?? (env.SOCIAL_PROVIDER_API_KEY ? SOCIAL_DEFAULT_PROVIDER : social),
       STORAGE_LOCAL_DIR: env.STORAGE_LOCAL_DIR ?? ".storage",
+      API_PUBLIC_URL: env.API_PUBLIC_URL ?? "http://localhost:4000",
+      STORE_PAYMENTS_PROVIDERS: env.STORE_PAYMENTS_PROVIDERS ?? (env.SIMULATIONS_ENABLED && env.STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED ? (["simulated"] as const satisfies readonly (typeof STORE_GATEWAY_NAMES)[number][]) : []),
     };
   });
 

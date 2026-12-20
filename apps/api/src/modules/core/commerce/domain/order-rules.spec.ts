@@ -1,4 +1,4 @@
-import { canPay, editable, endedBadly, holdsStock, moveOf, nextOf, ORDER_STATUSES, shippingFor, stockDeltas } from "./order-rules";
+import { canPay, editable, endedBadly, holdsStock, moveOf, nextOf, ORDER_STATUSES, shippingFor, stockDeltas, stockOfMove } from "./order-rules";
 
 describe("how an order moves", () => {
   it("has exactly the diagram's arrows, and nothing else", () => {
@@ -36,17 +36,43 @@ describe("how an order moves", () => {
 
 describe("payment by hand", () => {
   it("can be marked paid, undone, and given back only once paid", () => {
-    expect(canPay("unpaid", "paid")).toBe(true);
-    expect(canPay("paid", "unpaid")).toBe(true);
-    expect(canPay("paid", "refunded")).toBe(true);
-    expect(canPay("unpaid", "refunded")).toBe(false);
-    expect(canPay("paid", "paid")).toBe(false);
+    const cash = (paymentStatus: "unpaid" | "paid" | "refunded") => ({ paymentMethod: "cash" as const, paymentStatus });
+    expect(canPay(cash("unpaid"), "paid")).toBe(true);
+    expect(canPay(cash("paid"), "unpaid")).toBe(true);
+    expect(canPay(cash("paid"), "refunded")).toBe(true);
+    expect(canPay(cash("unpaid"), "refunded")).toBe(false);
+    expect(canPay(cash("paid"), "paid")).toBe(false);
+  });
+
+  it("is never by hand for an online payment: the gateway marks it", () => {
+    expect(canPay({ paymentMethod: "online", paymentStatus: "paid" }, "refunded")).toBe(false);
+    expect(canPay({ paymentMethod: "online", paymentStatus: "unpaid" }, "paid")).toBe(false);
+  });
+});
+
+describe("an order held at placing", () => {
+  it("takes no stock again when approved, and gives it back when declined or cancelled before that", () => {
+    expect(stockOfMove(moveOf("received", "approved")!, "approved", true)).toBeNull();
+    expect(stockOfMove(moveOf("received", "declined")!, "declined", true)).toBe("release");
+    expect(stockOfMove(moveOf("received", "cancelled")!, "cancelled", true)).toBe("release");
+    expect(stockOfMove(moveOf("approved", "cancelled")!, "cancelled", true)).toBe("release");
+    expect(stockOfMove(moveOf("shipped", "delivered")!, "delivered", true)).toBeNull();
+  });
+
+  it("changes nothing for an order that was not", () => {
+    expect(stockOfMove(moveOf("received", "approved")!, "approved", false)).toBe("reserve");
+    expect(stockOfMove(moveOf("received", "declined")!, "declined", false)).toBeNull();
+  });
+
+  it("cannot be moved by the merchant while it waits for its payment", () => {
+    expect(nextOf("awaiting_payment")).toEqual([]);
   });
 });
 
 describe("editing", () => {
   it("is open until it ships, and only an approved or shipped order holds stock", () => {
-    expect(ORDER_STATUSES.filter(editable)).toEqual(["received", "approved"]);
+    expect(ORDER_STATUSES.filter((status) => editable({ status, paymentMethod: "cash" }))).toEqual(["received", "approved"]);
+    expect(ORDER_STATUSES.filter((status) => editable({ status, paymentMethod: "online" }))).toEqual([]);
     expect(ORDER_STATUSES.filter(holdsStock)).toEqual(["approved", "shipped"]);
     expect(endedBadly("returned")).toBe(true);
     expect(endedBadly("delivered")).toBe(false);

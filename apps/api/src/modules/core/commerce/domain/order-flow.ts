@@ -2,7 +2,6 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { AppException } from "@/common/errors/app-exception";
 import { ErrorCode } from "@/common/errors/error-codes";
-import type { OrderPaymentStatus, OrderStatus } from "@/generated/prisma/enums";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
@@ -12,7 +11,7 @@ import { Discounts } from "./discounts";
 import { refused } from "./errors";
 import { orderNotFound } from "./merchant-orders";
 import { OrderEmails } from "./order-emails";
-import { canPay, moveOf } from "./order-rules";
+import { canPay, moveOf, stockOfMove } from "./order-rules";
 import { moveStock, negate, piecesByVariant } from "./order-stock";
 import type { MoveOrderDto, SetCourierDto, SetMerchantNoteDto, SetPaymentDto } from "./orders.dto";
 import { StoreCatalog } from "./store-catalog";
@@ -53,12 +52,13 @@ export class OrderFlow {
         this.logger.info({ event: CommerceEvent.orderMoveRefused, orderId, from: order.status, to: input.to }, "An order move that is not in the diagram was refused");
         throw notAllowed(order.status);
       }
-      if (effect.stock === "choose" && input.restock === undefined) throw refused([{ field: "restock", rule: "required" }]);
+      const stock = stockOfMove(effect, input.to, order.heldAtPlacing);
+      if (stock === "choose" && input.restock === undefined) throw refused([{ field: "restock", rule: "required" }]);
 
       const pieces = piecesByVariant(await tx.orderLine.findMany({ where: { orderId }, select: { variantId: true, quantity: true } }));
       let moved = { crossed: false };
-      if (effect.stock === "reserve") moved = await moveStock(tx, store.id, pieces, now, actorId);
-      if (effect.stock === "release" || (effect.stock === "choose" && input.restock)) moved = await moveStock(tx, store.id, negate(pieces), now, actorId);
+      if (stock === "reserve") moved = await moveStock(tx, store.id, pieces, now, actorId);
+      if (stock === "release" || (stock === "choose" && input.restock)) moved = await moveStock(tx, store.id, negate(pieces), now, actorId);
 
       const pays = effect.paysCash && order.paymentMethod === "cash" && order.paymentStatus === "unpaid";
       await tx.order.update({
@@ -91,7 +91,7 @@ export class OrderFlow {
     const now = this.clock.now();
     await this.prisma.$transaction(async (tx) => {
       const order = await this.lock(tx, store.id, orderId);
-      if (!canPay(order.paymentStatus, input.to)) throw new AppException(ErrorCode.order_payment_not_allowed, HttpStatus.CONFLICT, "The payment cannot change that way", [{ field: "to", rule: order.paymentStatus }]);
+      if (!canPay(order, input.to)) throw new AppException(ErrorCode.order_payment_not_allowed, HttpStatus.CONFLICT, "The payment cannot change that way", [{ field: "to", rule: order.paymentStatus }]);
       const paidAt = input.to === "paid" ? now : input.to === "unpaid" ? null : order.paidAt;
       await tx.order.update({ where: { id: orderId }, data: { paymentStatus: input.to, paidAt, updatedAt: now } });
       await tx.orderEvent.create({ data: { orderId, kind: "payment", from: order.paymentStatus, to: input.to, byId: actorId, at: now } });
@@ -124,8 +124,8 @@ export class OrderFlow {
 
   private async lock(tx: Parameters<Parameters<PrismaService["$transaction"]>[0]>[0], storeId: string, orderId: string) {
     await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
-    const order = await tx.order.findFirst({ where: { id: orderId, storeId }, select: { status: true, paymentStatus: true, paymentMethod: true, paidAt: true, courier: true, trackingNumber: true } });
+    const order = await tx.order.findFirst({ where: { id: orderId, storeId }, select: { status: true, paymentStatus: true, paymentMethod: true, heldAtPlacing: true, paidAt: true, courier: true, trackingNumber: true } });
     if (!order) throw orderNotFound();
-    return order as { status: OrderStatus; paymentStatus: OrderPaymentStatus; paymentMethod: "cash"; paidAt: Date | null; courier: string | null; trackingNumber: string | null };
+    return order;
   }
 }

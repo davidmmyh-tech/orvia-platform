@@ -78,7 +78,10 @@ export type EmailParams = {
   store_order_shipped: StoreOrderMail & { courier: string | null; trackingNumber: string | null };
   store_order_delivered: StoreOrderMail;
   store_order_changed: StoreOrderMail;
-  store_order_ended: StoreOrderMail & { how: "cancelled" | "declined" | "refused_at_delivery" | "returned" };
+  /** `refund`: it was paid online, so the store gives the money back through its gateway (online-payment.md). */
+  store_order_ended: StoreOrderMail & { how: "cancelled" | "declined" | "refused_at_delivery" | "returned"; refund?: boolean };
+  /** To the store's owner: their gateway refused its keys, so the store takes cash only until they connect it again. */
+  store_gateway_stopped: { name: string; store: string; link: string };
   /** To the store's owner. */
   store_order_new: StoreOrderMail & { name: string };
   // Sent for a store to a shopper signing in (docs/features/commerce/shopper-accounts.md). `minutes`: how long the code works.

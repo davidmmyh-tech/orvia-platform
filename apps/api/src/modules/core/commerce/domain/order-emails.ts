@@ -65,7 +65,7 @@ export class OrderEmails implements OnModuleInit {
     const order = await this.prisma.order.findUnique({
       where: { id: row.orderId },
       select: {
-        id: true, reference: true, status: true, language: true, currency: true, total: true, shopperName: true, shopperEmail: true, trackingToken: true, courier: true, trackingNumber: true,
+        id: true, reference: true, status: true, paymentMethod: true, paymentStatus: true, language: true, currency: true, total: true, shopperName: true, shopperEmail: true, trackingToken: true, courier: true, trackingNumber: true,
         lines: { orderBy: { position: "asc" }, select: { title: true, quantity: true, lineTotal: true } },
         store: { select: { slug: true, country: true, defaultLanguage: true, workspaceId: true, workspace: { select: { accountId: true } } } },
       },
@@ -106,7 +106,7 @@ export class OrderEmails implements OnModuleInit {
     this.logger.info({ event: CommerceEvent.orderEmailQueued, orderId: order.id, mail: row.mail }, "Order email queued");
   }
 
-  private shopperMessage(mail: OrderMail, order: { status: string; courier: string | null; trackingNumber: string | null }, params: StoreOrderMail): Pick<EmailMessage, "template" | "params"> | null {
+  private shopperMessage(mail: OrderMail, order: { status: string; paymentMethod: string; paymentStatus: string; courier: string | null; trackingNumber: string | null }, params: StoreOrderMail): Pick<EmailMessage, "template" | "params"> | null {
     switch (mail) {
       case "received":
         return { template: "store_order_received", params };
@@ -119,7 +119,7 @@ export class OrderEmails implements OnModuleInit {
       case "changed":
         return { template: "store_order_changed", params };
       case "ended":
-        if (order.status === "cancelled" || order.status === "declined" || order.status === "refused_at_delivery" || order.status === "returned") return { template: "store_order_ended", params: { ...params, how: order.status } };
+        if (order.status === "cancelled" || order.status === "declined" || order.status === "refused_at_delivery" || order.status === "returned") return { template: "store_order_ended", params: { ...params, how: order.status, refund: order.paymentMethod === "online" && order.paymentStatus === "paid" } };
         return null;
       default:
         return null;

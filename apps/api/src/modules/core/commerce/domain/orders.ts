@@ -17,8 +17,12 @@ import { orderDiscountOf } from "./discount-rules";
 import { alreadyUsed, Discounts, usedUp } from "./discounts";
 import { refused } from "./errors";
 import type { WayCopy } from "./order-edits";
+import { GatewayAccounts } from "./gateway-accounts";
+import { ONLINE_HOLD_MINUTES } from "./online-payment-rules";
+import { OnlinePayments } from "./online-payments";
 import { OrderEmails } from "./order-emails";
 import { OrderLimits } from "./order-limits";
+import { moveStock, piecesByVariant } from "./order-stock";
 import { hashSecret, isSecret, newSecret } from "./secrets";
 import { toWay } from "./shipping";
 
@@ -30,8 +34,9 @@ const orderNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT
 const wayOf = (value: unknown): CartWayDto => value as CartWayDto;
 
 /** The steps an order reached, for the shopper's page: each with when, and how it ended if it did. */
-const stepsOf = (order: { status: string; placedAt: Date; approvedAt: Date | null; shippedAt: Date | null; deliveredAt: Date | null; endedAt: Date | null }) => [
-  { status: "received", at: order.placedAt },
+const stepsOf = (order: { status: string; paymentMethod: string; paidAt: Date | null; placedAt: Date; approvedAt: Date | null; shippedAt: Date | null; deliveredAt: Date | null; endedAt: Date | null }) => [
+  // An order to be paid online reaches the store only once paid.
+  ...(order.paymentMethod === "online" && !order.paidAt ? [] : [{ status: "received", at: order.paidAt && order.paymentMethod === "online" ? order.paidAt : order.placedAt }]),
   ...(order.approvedAt ? [{ status: "approved", at: order.approvedAt }] : []),
   ...(order.shippedAt ? [{ status: "shipped", at: order.shippedAt }] : []),
   ...(order.deliveredAt ? [{ status: "delivered", at: order.deliveredAt }] : []),
@@ -52,6 +57,8 @@ export class Orders {
     private readonly limits: OrderLimits,
     private readonly emails: OrderEmails,
     private readonly discounts: Discounts,
+    private readonly gateways: GatewayAccounts,
+    private readonly payments: OnlinePayments,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -71,6 +78,11 @@ export class Orders {
     const shopper = shopperSchema(country).safeParse(input.shopper);
     if (!shopper.success) for (const issue of shopper.error.issues) problems.push({ field: `shopper.${String(issue.path[0])}`, rule: issue.path[0] === "phone" ? "invalid" : issue.code === "too_small" ? "required" : "invalid" });
     if (input.channel === "chat" && !store.orderChatPhone) problems.push({ field: "channel", rule: "not_offered" });
+    // Paying online: only through the store's own working gateway, and not with an order sent on chat (online-payment.md).
+    const online = input.payment === "online";
+    const gateway = online ? await this.gateways.live(scope.storeId) : null;
+    if (online && !gateway) problems.push({ field: "payment", rule: "not_offered" });
+    if (online && input.channel === "chat") problems.push({ field: "payment", rule: "not_with_chat" });
 
     const way = await this.prisma.shippingWay.findFirst({ where: { id: input.way, storeId: scope.storeId }, select: { id: true, kind: true, name: true, price: true, freeOver: true, zones: true, deliveryTime: true, pickupAddress: true } });
     if (!way) throw new AppException(ErrorCode.shipping_way_unavailable, HttpStatus.CONFLICT, "The shipping way is not offered");
@@ -89,7 +101,7 @@ export class Orders {
 
     const now = this.clock.now();
     const token = newSecret();
-    let placed: { id: string; reference: string; total: number; mails: string[] };
+    let placed: { id: string; reference: string; total: number; mails: string[]; crossed: boolean };
     try {
       placed = await this.prisma.$transaction(async (tx) => {
         const where = typeof cartToken === "object" && cartToken !== null ? { shopperId: cartToken.shopperId } : isSecret(cartToken) ? { tokenHash: hashSecret(cartToken) } : null;
@@ -122,6 +134,7 @@ export class Orders {
             reference: await this.freeReference(tx, scope.storeId),
             channel: input.channel,
             language: input.language,
+            ...(online ? { status: "awaiting_payment" as const, paymentMethod: "online" as const, heldAtPlacing: true } : {}),
             currency: store.currency,
             subtotal,
             discount,
@@ -158,11 +171,17 @@ export class Orders {
         });
         if (pricing.best) await this.discounts.use(tx, pricing.best.rule, order.id, phone, now);
         await tx.orderEvent.create({ data: { orderId: order.id, kind: "placed", at: now } });
-        const mails = await this.emails.write(tx, order.id, ["received", "new"]);
+        // Online: the stock is held while the shopper pays, nobody is told yet, and the cart stays until it is paid.
+        let crossed = false;
+        if (gateway) {
+          crossed = (await moveStock(tx, scope.storeId, piecesByVariant(counted.map(({ row, line }) => ({ variantId: row.variant.id, quantity: line.counted }))), now, null)).crossed;
+          await tx.orderPayment.create({ data: { orderId: order.id, storeId: scope.storeId, gateway: gateway.gateway.name, amount: total, currency: store.currency, holdUntil: new Date(now.getTime() + ONLINE_HOLD_MINUTES * 60 * 1000), createdAt: now, cartId: cart.id } });
+        }
+        const mails = gateway ? [] : await this.emails.write(tx, order.id, ["received", "new"]);
         // The key is written last: a second press waits here for the first and then finds its order.
         await tx.orderPlacing.create({ data: { storeId: scope.storeId, key: input.key, orderId: order.id, token, createdAt: now } });
-        await tx.cart.delete({ where: { id: cart.id } });
-        return { ...order, mails };
+        if (!gateway) await tx.cart.delete({ where: { id: cart.id } });
+        return { ...order, mails, crossed };
       });
     } catch (error) {
       // A second press waits for the first: its cart is then gone, or its key taken. Either way the first one's order is the answer.
@@ -172,8 +191,10 @@ export class Orders {
     }
     await this.limits.count(scope.storeId, phone, email);
     await this.emails.send(placed.mails);
-    this.logger.info({ event: CommerceEvent.orderPlaced, storeId: scope.storeId, orderId: placed.id, channel: input.channel}, "Order placed");
-    return { reference: placed.reference, token, chatPhone: input.channel === "chat" ? store.orderChatPhone : null };
+    this.logger.info({ event: CommerceEvent.orderPlaced, storeId: scope.storeId, orderId: placed.id, channel: input.channel, payment: online ? "online" : "cash" }, "Order placed");
+    if (placed.crossed) await this.payments.storeChanged(scope.storeId);
+    const payUrl = gateway ? await this.payments.start(placed.id) : null;
+    return { reference: placed.reference, token, chatPhone: input.channel === "chat" ? store.orderChatPhone : null, payUrl };
   }
 
   /** What the order's page shows, to whoever holds its link. */
@@ -182,7 +203,7 @@ export class Orders {
     const order = await this.prisma.order.findFirst({
       where: { storeId: scope.storeId, reference, trackingTokenHash: hashSecret(token) },
       select: {
-        reference: true, status: true, channel: true, placedAt: true, approvedAt: true, shippedAt: true, deliveredAt: true, endedAt: true, courier: true, trackingNumber: true, currency: true, subtotal: true, discount: true, discountCopy: true, shipping: true, total: true, shippingWay: true, shopperName: true,
+        reference: true, status: true, paymentMethod: true, paymentStatus: true, paidAt: true, payment: { select: { state: true, payUrl: true, holdUntil: true } }, channel: true, placedAt: true, approvedAt: true, shippedAt: true, deliveredAt: true, endedAt: true, courier: true, trackingNumber: true, currency: true, subtotal: true, discount: true, discountCopy: true, shipping: true, total: true, shippingWay: true, shopperName: true,
         lines: { orderBy: { position: "asc" }, select: { title: true, options: true, answers: true, quantity: true, unitPrice: true, lineTotal: true } },
         store: { select: { orderChatPhone: true } },
       },
@@ -191,6 +212,9 @@ export class Orders {
     return {
       reference: order.reference,
       status: order.status,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      payment: order.payment ? { state: order.payment.state, payUrl: order.status === "awaiting_payment" ? order.payment.payUrl : null, holdUntil: order.payment.holdUntil.toISOString() } : null,
       channel: order.channel,
       placedAt: order.placedAt.toISOString(),
       currency: order.currency,
@@ -226,10 +250,10 @@ export class Orders {
     const since = new Date(this.clock.now().getTime() - PLACING_KEY_HOURS * HOUR_MS);
     const placing = await this.prisma.orderPlacing.findFirst({ where: { storeId: scope.storeId, key, createdAt: { gt: since } }, select: { orderId: true, token: true } });
     if (!placing) return null;
-    const order = await this.prisma.order.findUnique({ where: { id: placing.orderId }, select: { reference: true, channel: true, store: { select: { orderChatPhone: true } } } });
+    const order = await this.prisma.order.findUnique({ where: { id: placing.orderId }, select: { reference: true, channel: true, status: true, payment: { select: { payUrl: true } }, store: { select: { orderChatPhone: true } } } });
     if (!order) return null;
     this.logger.info({ event: CommerceEvent.orderRepeated, storeId: scope.storeId, orderId: placing.orderId }, "The same order was asked for again");
-    return { reference: order.reference, token: placing.token, chatPhone: order.channel === "chat" ? order.store.orderChatPhone : null };
+    return { reference: order.reference, token: placing.token, chatPhone: order.channel === "chat" ? order.store.orderChatPhone : null, payUrl: order.status === "awaiting_payment" ? (order.payment?.payUrl ?? null) : null };
   }
 
   /** A reference no order of this store has. Drawn at random; two the same in one store is a one-in-a-trillion draw, tried again. */

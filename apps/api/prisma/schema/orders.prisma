@@ -80,8 +80,10 @@ model CartLine {
 }
 
 /// Where an order stands. One status per order; its lines keep their own fulfilment for part
-/// shipments later. Only `received` is reached before stage 16.
+/// shipments later. `awaiting_payment`: placed to be paid online, its stock held, and nobody told
+/// yet (docs/features/commerce/online-payment.md); paid, it becomes `received`, and not paid in time, `cancelled`.
 enum OrderStatus {
+  awaiting_payment
   received
   approved
   shipped
@@ -117,6 +119,8 @@ enum OrderChannel {
 enum PaymentMethod {
   /// Cash to the courier, or at pick-up.
   cash
+  /// On the merchant's own gateway's page, before the order reaches them.
+  online
 
   @@map("payment_method")
 }
@@ -175,12 +179,15 @@ model Order {
   restocked         Boolean?
   /// Who typed it in, for an order the merchant entered. Null once the person is deleted.
   createdById       String?            @map("created_by_id") @db.Uuid
+  /// Its lines were taken from stock when it was placed (an online payment's hold), so approving takes nothing more.
+  heldAtPlacing     Boolean            @default(false) @map("held_at_placing")
 
-  store       Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
   lines       OrderLine[]
   events      OrderEvent[]
   discountUse DiscountUse?
+  payment     OrderPayment?
 
   @@unique([storeId, reference])
   @@index([storeId, placedAt])
@@ -420,4 +427,98 @@ model ShopperAddress {
 
   @@index([accountId])
   @@map("shopper_addresses")
+}
+
+enum StoreGatewayState {
+  /// Its test call passed: checkout offers paying online.
+  working
+  /// It refused the keys since: checkout offers cash only until the merchant connects again.
+  stopped
+
+  @@map("store_gateway_state")
+}
+
+/// The gateway account a store's owner connected so shoppers can pay online
+/// (docs/features/commerce/online-payment.md). One per store. The keys are sealed with
+/// STORE_SECRETS_KEY and never leave the API; deleted with the store or when disconnected. Who
+/// connected it is in the audit log.
+model StoreGatewayAccount {
+  id          String            @id @default(uuid()) @db.Uuid
+  storeId     String            @unique @map("store_id") @db.Uuid
+  /// STORE_GATEWAY_NAMES.
+  gateway     String
+  /// `sealSecret` of the keys as JSON: never sent to any app, never logged.
+  keys        String
+  /// The values of the fields that are not secret (a public key, an account id), to show who it is.
+  shown       Json
+  /// The simulator's: no money moves, and the store says "test".
+  simulated   Boolean
+  state       StoreGatewayState @default(working)
+  connectedAt DateTime          @map("connected_at")
+  checkedAt   DateTime          @map("checked_at")
+  stoppedAt   DateTime?         @map("stopped_at")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@map("store_gateways")
+}
+
+enum OrderPaymentState {
+  /// Written with the order; the gateway has not answered yet.
+  starting
+  /// On the gateway's page.
+  pending
+  paid
+  /// The gateway said it failed, or it could not start: the order ended.
+  failed
+  /// Not paid within the hold: the order ended.
+  expired
+  /// Refunded in the gateway by the merchant.
+  refunded
+
+  @@map("order_payment_state")
+}
+
+/// An online order's payment on its store's gateway. Its id is the one the gateway is given, and
+/// every message about it must name the same store, order, amount and currency.
+model OrderPayment {
+  id               String            @id @default(uuid()) @db.Uuid
+  orderId          String            @unique @map("order_id") @db.Uuid
+  storeId          String            @map("store_id") @db.Uuid
+  gateway          String
+  gatewayPaymentId String?           @map("gateway_payment_id")
+  /// The gateway's page, while it waits there.
+  payUrl           String?           @map("pay_url")
+  /// The cart it was placed from: kept until it is paid, so a shopper who gives up can pay another way.
+  cartId           String?           @map("cart_id") @db.Uuid
+  amount           Int
+  currency         String            @db.Char(3)
+  state            OrderPaymentState @default(starting)
+  /// The stock is held until then (ONLINE_HOLD_MINUTES after placing).
+  holdUntil        DateTime          @map("hold_until")
+  createdAt        DateTime          @map("created_at")
+  settledAt        DateTime?         @map("settled_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([state, holdUntil])
+  @@index([storeId, createdAt])
+  @@map("order_payments")
+}
+
+/// A gateway's message a store received: kept so the same message twice changes nothing.
+model StoreGatewayMessage {
+  id         String   @id @default(uuid()) @db.Uuid
+  storeId    String   @map("store_id") @db.Uuid
+  gateway    String
+  messageId  String   @map("message_id")
+  /// What it did: `applied`, `repeat`, `mismatch`, `ignored`, `unknown_payment`.
+  outcome    String
+  receivedAt DateTime @map("received_at")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, gateway, messageId])
+  @@index([receivedAt])
+  @@map("store_gateway_messages")
 }
