@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartCookie, cartProblemOf, cartToken, chatLink, discountLine, nextOf, orderMessage, readCartForm, withProblem } from "./cart-rules";
+import { cartCookie, cartProblemOf, cartToken, chatLink, discountLine, nextOf, orderMessage, orderPaymentNote, readCartForm, withProblem } from "./cart-rules";
 
 const VARIANT = "00000000-0000-4000-8000-0000000000a1";
 const FIELD = "00000000-0000-4000-8000-0000000000b1";
@@ -57,5 +57,29 @@ describe("a shopper's cart on the store's host", () => {
     const message = orderMessage("Order ABCD2345 at Test store:", [{ quantity: 2, title: "Test mug", options: "Red" }, { quantity: 1, title: "Test bag", options: "" }], "Total: EGP 200.00");
     expect(message).toBe("Order ABCD2345 at Test store:\n2 × Test mug (Red)\n1 × Test bag\nTotal: EGP 200.00");
     expect(chatLink("+201000000001", "a b")).toBe("https://wa.me/201000000001?text=a%20b");
+  });
+});
+
+describe("what the order's page says about paying", () => {
+  const order = (more: Partial<Parameters<typeof orderPaymentNote>[0]>) => orderPaymentNote({ status: "received", paymentMethod: "online", paymentStatus: "unpaid", payment: null, ...more });
+  const waiting = { state: "pending" as const, payUrl: "https://gateway.example.test/pay", holdUntil: "2026-12-20T10:30:00.000Z" };
+
+  it("says cash for a cash order", () => {
+    expect(order({ paymentMethod: "cash" })).toBe("cash");
+  });
+
+  it("offers to pay while the order waits for its payment", () => {
+    expect(order({ status: "awaiting_payment", payment: waiting })).toBe("pay");
+  });
+
+  it("says how an unpaid order ended", () => {
+    expect(order({ status: "cancelled", payment: { ...waiting, state: "expired", payUrl: null } })).toBe("ended");
+    expect(order({ status: "cancelled", payment: { ...waiting, state: "failed", payUrl: null } })).toBe("failed");
+  });
+
+  it("says a paid order is paid, to be refunded once it ended, and refunded", () => {
+    expect(order({ paymentStatus: "paid" })).toBe("paid");
+    expect(order({ status: "declined", paymentStatus: "paid" })).toBe("refund");
+    expect(order({ status: "declined", paymentStatus: "refunded" })).toBe("refunded");
   });
 });

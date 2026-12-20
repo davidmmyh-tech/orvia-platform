@@ -23,6 +23,10 @@ export const SERVER_URL = `http://localhost:${String(SITES_PORT)}`;
 export const API_URL = `http://localhost:${String(API_PORT)}`;
 
 /** The two stores every run starts with (e2e/global-setup.ts). */
+/** Seals stores' gateway keys in the e2e API (STORE_SECRETS_KEY). Fake. */
+export const STORE_SECRETS_KEY = "dGVzdC1zdG9yZS1zZWNyZXRzLWtleS1ub3QtcmVhbCE=";
+/** The first store's simulated gateway key: the simulator takes any key that starts with sim_sk_. */
+export const STORE_1_GATEWAY_KEY = "sim_sk_e2e-store-1-not-real";
 export const STORE_1 = { id: "00000000-0000-4000-8000-0000000000c1", slug: "test-store-1", language: "en", languages: ["en", "ar"] };
 /** The first store's preview link: its own, so a test that resets the draft's link never meets it. The token is fake and fixed. */
 export const STORE_1_PREVIEW_TOKEN = "e2e-preview-token-not-real-000000000000000P";

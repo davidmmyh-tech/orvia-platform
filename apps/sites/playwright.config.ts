@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { API_DIR, API_PORT, API_URL, E2E_DATABASE_URL, E2E_REDIS_URL, EDITOR_ORIGIN, INTERNAL_KEY, SITES_PORT, STORES_DOMAIN } from "./e2e/env";
+import { API_DIR, API_PORT, API_URL, E2E_DATABASE_URL, E2E_REDIS_URL, EDITOR_ORIGIN, INTERNAL_KEY, SITES_PORT, STORE_SECRETS_KEY, STORES_DOMAIN } from "./e2e/env";
 
 const API_OUT = "dist-e2e-sites";
 const SITES_OUT = ".next-e2e";
@@ -70,6 +70,9 @@ export default defineConfig({
         AI_PROVIDER_API_KEY: "",
         EMAIL_PROVIDER_API_KEY: "",
         SOCIAL_PROVIDER_API_KEY: "",
+        STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",
+        STORE_PAYMENTS_PROVIDERS: "simulated",
+        STORE_SECRETS_KEY,
         SWAGGER_ENABLED: "false",
         TRUST_PROXY: "0",
       },

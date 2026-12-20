@@ -139,11 +139,17 @@ export interface CartData {
   total: number;
   blocked: "empty" | "nothing_available" | "no_way" | null;
   chatOffered: boolean;
+  /** Paying online on the store's own gateway; null: cash only. */
+  onlinePayment: { simulated: boolean } | null;
   pictureFacts: Record<string, PictureFacts>;
 }
 export interface OrderData {
   reference: string;
   status: string;
+  paymentMethod: "cash" | "online";
+  paymentStatus: "unpaid" | "paid" | "refunded";
+  /** For an order paid online: where its payment stands. */
+  payment: { state: "starting" | "pending" | "paid" | "failed" | "expired" | "refunded"; payUrl: string | null; holdUntil: string } | null;
   channel: "website" | "chat" | "typed";
   placedAt: string;
   /** Each status the order reached, the first first. */
@@ -161,6 +167,20 @@ export interface OrderData {
   way: CartWayData;
   shopperName: string;
   chatPhone: string | null;
+}
+
+/**
+ * What the order's page says about paying (online-payment.md): the box to pay while it waits, how
+ * an unpaid one ended, or how a paid one stands. The API decides; this only picks the words.
+ */
+export type OrderPaymentNote = "cash" | "pay" | "ended" | "failed" | "paid" | "refund" | "refunded";
+const ENDED = new Set(["cancelled", "declined", "refused_at_delivery", "returned"]);
+export function orderPaymentNote(order: Pick<OrderData, "status" | "paymentMethod" | "paymentStatus" | "payment">): OrderPaymentNote {
+  if (order.paymentMethod !== "online") return "cash";
+  if (order.paymentStatus === "refunded") return "refunded";
+  if (order.paymentStatus === "paid") return ENDED.has(order.status) ? "refund" : "paid";
+  if (order.status === "awaiting_payment" && order.payment?.payUrl) return "pay";
+  return order.payment?.state === "failed" ? "failed" : "ended";
 }
 
 /** A discount's line: "Discount · SAVE10", or its name for one with no code, or the word alone. */

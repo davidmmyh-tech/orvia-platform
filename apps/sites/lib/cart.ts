@@ -35,6 +35,20 @@ export async function readOrder(storeId: string, reference: string, token: strin
   }
 }
 
+/**
+ * An order waiting for its online payment, after asking the store's gateway where it stands: the
+ * shopper is back from the gateway's page. "failed": the API could not be reached; the page shows the order as read.
+ */
+export async function checkOrderPayment(storeId: string, reference: string, token: string): Promise<OrderData | null | "failed"> {
+  try {
+    const res = await callApi(`/orders/${reference}/payment-check?${new URLSearchParams({ token }).toString()}`, { storeId, method: "POST" });
+    if (res.status === 404) return null;
+    return res.ok ? ((await res.json()) as { data: OrderData }).data : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
 /** The signed-in shopper's account in this store: null for a guest, a session that ended included. */
 export async function readAccount(storeId: string): Promise<AccountData | null | "failed"> {
   const session = shopperToken((await cookies()).get(SHOPPER_COOKIE)?.value);

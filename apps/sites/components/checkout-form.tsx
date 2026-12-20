@@ -33,6 +33,12 @@ export type CheckoutText = Record<
   | "total"
   | "free"
   | "cash"
+  | "pay"
+  | "payCash"
+  | "payOnline"
+  | "payOnlineNote"
+  | "payTest"
+  | "payUnavailable"
   | "place"
   | "chat"
   | "required"
@@ -61,7 +67,7 @@ export interface CheckoutAccount {
 }
 
 type Field = "name" | "phone" | "email" | "note" | "governorate" | "area" | "areaText" | "city" | "line" | "way";
-type Notice = "totalChanged" | "wayGone" | "discountGone" | "discountUsed" | "failed" | "tooMany" | null;
+type Notice = "totalChanged" | "wayGone" | "discountGone" | "discountUsed" | "failed" | "tooMany" | "payUnavailable" | null;
 
 interface Props {
   /** The cart as the page read it, priced with no address yet. */
@@ -100,6 +106,9 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
   // A saved address chosen, or the one typed to be saved after the order is placed.
   const [savedId, setSavedId] = useState("");
   const [saveIt, setSaveIt] = useState(false);
+  // Cash unless the shopper picks paying online, which the cart offers only while the store's gateway works.
+  const [payment, setPayment] = useState<"cash" | "online">("cash");
+  const online = payment === "online" && cart.onlinePayment !== null;
 
   const say = (value: { en: string; ar: string }) => textIn(value, language, defaultLanguage);
   const money = (amount: number) => (cart.currency ? formatMoney(amount, cart.currency, cart.minorUnits, language, country) : "");
@@ -175,19 +184,32 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
       ...(delivery ? { address: { governorate: values.governorate, area: values.area, areaText: values.areaText, city: values.city, line: values.line } } : {}),
       channel,
       language,
+      payment: channel === "website" && online ? "online" : "cash",
     };
     try {
       const res = await fetch("/api/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const answer = (await res.json().catch(() => null)) as { data?: { reference: string; token: string }; errorCode?: string; details?: Array<{ field: string; rule: string }> } | null;
+      const answer = (await res.json().catch(() => null)) as { data?: { reference: string; token: string; payUrl: string | null }; errorCode?: string; details?: Array<{ field: string; rule: string }> } | null;
       if (res.ok && answer?.data) {
         // The order is placed whatever happens to this: an address not saved is only typed again next time.
         if (account && saveIt && delivery && body.address) await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: body.address }) }).catch(() => null);
+        // Paying online: on to the gateway's own page, which sends the shopper back to the order's.
+        if (answer.data.payUrl) {
+          window.location.assign(answer.data.payUrl);
+          return;
+        }
         router.push(`${orderPath}?${new URLSearchParams({ ref: answer.data.reference, token: answer.data.token }).toString()}`);
         return;
       }
       setSending(null);
       const code = answer?.errorCode;
       if (code === "checkout_blocked" || code === "store_not_open") return router.push(cartPath);
+      // Paying online stopped working: the cart is kept, and the form offers cash.
+      if (code === "store_payment_unavailable" || (code === "validation_failed" && answer?.details?.some((detail) => detail.field === "payment"))) {
+        setPayment("cash");
+        await price(values.governorate, values.way);
+        setNotice("payUnavailable");
+        return;
+      }
       if (code === "validation_failed") {
         const named: Partial<Record<Field, string>> = {};
         for (const detail of answer?.details ?? []) {
@@ -349,6 +371,23 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
         {hint("way")}
       </fieldset>
 
+      {cart.onlinePayment && (
+        <fieldset>
+          <legend>{text.pay}</legend>
+          <p>
+            <label>
+              <input type="radio" name="payment" value="cash" checked={payment === "cash"} onChange={() => setPayment("cash")} /> {text.payCash}
+            </label>
+          </p>
+          <p>
+            <label>
+              <input type="radio" name="payment" value="online" checked={payment === "online"} onChange={() => setPayment("online")} /> {text.payOnline}
+            </label>
+          </p>
+          {cart.onlinePayment.simulated && <p className="text-sm text-s-muted">{text.payTest}</p>}
+        </fieldset>
+      )}
+
       <p>
         <label htmlFor="checkout-note">{text.note}</label>
         <br />
@@ -379,7 +418,7 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
             <dd>{money(cart.total)}</dd>
           </div>
         </dl>
-        <p className="mt-3 text-sm text-s-muted">{text.cash}</p>
+        <p className="mt-3 text-sm text-s-muted">{online ? text.payOnlineNote : text.cash}</p>
       </section>
 
       {/* What went wrong with the whole order, in a place kept above the buttons. */}
@@ -390,8 +429,9 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
         <button type="submit" disabled={sending !== null} aria-busy={sending === "website"}>
           {text.place}
         </button>
+        {/* An order sent on WhatsApp is paid in cash: kept in its place while paying online is chosen. */}
         {cart.chatOffered && (
-          <button type="button" disabled={sending !== null} aria-busy={sending === "chat"} onClick={() => void submit("chat")} className="!border !border-s-line !bg-transparent !text-s-ink">
+          <button type="button" disabled={sending !== null} aria-busy={sending === "chat"} onClick={() => void submit("chat")} className={`!border !border-s-line !bg-transparent !text-s-ink${online ? " invisible" : ""}`}>
             {text.chat}
           </button>
         )}

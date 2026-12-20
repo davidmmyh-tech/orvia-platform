@@ -155,3 +155,29 @@ test.describe("cart and checkout", () => {
     await expect(page.getByLabel("المحافظة")).toContainText("القاهرة");
   });
 });
+
+/** Paying online on the store's own gateway (docs/features/commerce/online-payment.md): store 1's is the simulator, which pays at once and sends the shopper straight back. */
+test.describe("paying online", () => {
+  test("pays by card on the gateway's page, comes back to the order, and the order reaches the store paid", async ({ page }) => {
+    await page.goto(storeUrl(STORE_1.slug, CATALOG.tote.path));
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await page.getByRole("link", { name: "Go to checkout" }).click();
+    await page.getByLabel("Full name").fill("Test Shopper Online");
+    await page.getByLabel("Mobile number").fill("01212345678");
+    await page.getByLabel("Email").fill("shopper-e2e-online@example.test");
+    await expect(page.getByText("Test payments: no money moves.")).toBeVisible();
+    await page.getByLabel("Pay now by card").check();
+    await expect(page.getByText(/Your card details go to it alone/)).toBeVisible();
+    // An order sent on WhatsApp is paid in cash: not offered with paying online.
+    await expect(page.getByRole("button", { name: "Order on WhatsApp" })).toBeHidden();
+    await page.getByRole("button", { name: "Place order" }).click();
+
+    await expect(page).toHaveURL(/\/order\?ref=[A-Z0-9]{8}&token=/);
+    await expect(page.getByRole("heading", { name: "Thank you. Your order is placed." })).toBeVisible();
+    await expect(page.locator("dl").first()).toContainText("Received");
+    await expect(page.getByText("Paid online.")).toBeVisible();
+    // Paid: the cart it came from is emptied.
+    await page.goto(storeUrl(STORE_1.slug, "/cart"));
+    await expect(page.getByText("Your cart is empty.")).toBeVisible();
+  });
+});
