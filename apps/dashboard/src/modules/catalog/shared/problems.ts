@@ -33,6 +33,11 @@ const KNOWN = [
   "document.bad_link",
   "document.bad_table",
   "content.not_a_picture",
+  "ways.no_currency",
+  "zones.unknown",
+  "zones.not_taken",
+  "pickupAddress.required",
+  "phone.invalid",
 ] as const;
 type Known = (typeof KNOWN)[number];
 

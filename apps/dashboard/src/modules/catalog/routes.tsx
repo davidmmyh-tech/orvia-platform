@@ -8,6 +8,7 @@ import { DraftsCard } from "./features/drafts/drafts.card";
 import { ProductPage } from "./features/product/product.page";
 import { ProductsPage } from "./features/products/products.page";
 import { CatalogSettingsPage } from "./features/settings/settings.page";
+import { ShippingPage } from "./features/shipping/shipping.page";
 
 /** A workspace the user cannot open sends them home. */
 const opens = (workspaces: ReadonlyArray<{ id: string }>, workspaceId: string) => {
@@ -24,6 +25,13 @@ const websiteLink = (workspaceId: string) => (label: string) => (
 const settingsLink = (workspaceId: string) => (label: string) => (
   <Button asChild variant="outline" size="sm">
     <Link to="/w/$workspaceId/products/settings" params={{ workspaceId }}>
+      {label}
+    </Link>
+  </Button>
+);
+const shippingLink = (workspaceId: string) => (label: string) => (
+  <Button asChild variant="outline" size="sm">
+    <Link to="/w/$workspaceId/products/shipping" params={{ workspaceId }}>
       {label}
     </Link>
   </Button>
@@ -58,6 +66,7 @@ const productsRoute = createRoute({
             </Link>
           )}
           settingsLink={settingsLink(workspaceId)}
+          shippingLink={shippingLink(workspaceId)}
           websiteLink={websiteLink(workspaceId)}
           team={<DraftsCard workspaceId={workspaceId} leftBytes={workspaceLeftBytes(me, workspaceId)} onApproved={open} />}
           onCreated={open}
@@ -77,6 +86,21 @@ const settingsRoute = createRoute({
     return (
       <FlagClosed flag="sites">
         <CatalogSettingsPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+/** How orders reach shoppers, and the store's number for orders through chat. */
+const shippingRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/products/shipping",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function ShippingRoute() {
+    const { workspaceId } = shippingRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <ShippingPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} settingsLink={settingsLink(workspaceId)} websiteLink={websiteLink(workspaceId)} />
       </FlagClosed>
     );
   },
@@ -111,4 +135,4 @@ const productRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, productRoute] as const;
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, productRoute] as const;

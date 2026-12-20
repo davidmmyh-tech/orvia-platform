@@ -30,6 +30,10 @@ export type BuyerFieldInput = Schemas["BuyerFieldInputDto"];
 export type ProductSection = Schemas["ProductSectionDto"];
 export type SectionInput = Schemas["SectionInputDto"];
 export type StoreLanguage = Catalog["languages"][number];
+export type CheckoutSettings = Schemas["CheckoutSettingsDto"];
+export type ShippingWay = Schemas["ShippingWayDto"];
+export type ShippingWayInput = Schemas["ShippingWayInputDto"];
+export type ShippingKind = Schemas["ShippingKind"];
 
 export interface ProductsFilter {
   filter?: ProductFilter;
@@ -187,4 +191,17 @@ export async function approveDraft(workspaceId: string, draftId: string, body: D
 
 export async function discardDraft(workspaceId: string, draftId: string): Promise<void> {
   unwrap(await api.POST("/v1/workspaces/{workspaceId}/catalog/drafts/{draftId}/discard", draft(workspaceId, draftId)));
+}
+
+export async function getShipping(workspaceId: string, signal?: AbortSignal): Promise<CheckoutSettings> {
+  return unwrap(await api.GET("/v1/workspaces/{workspaceId}/catalog/shipping", { ...at(workspaceId), signal }));
+}
+
+/** The whole list, in order: a way left out is removed. */
+export async function saveShipping(workspaceId: string, ways: ShippingWayInput[]): Promise<CheckoutSettings> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog/shipping", { ...at(workspaceId), body: { ways } }));
+}
+
+export async function saveOrderChat(workspaceId: string, phone: string | null): Promise<CheckoutSettings> {
+  return unwrap(await api.PUT("/v1/workspaces/{workspaceId}/catalog/shipping/order-chat", { ...at(workspaceId), body: { phone } }));
 }

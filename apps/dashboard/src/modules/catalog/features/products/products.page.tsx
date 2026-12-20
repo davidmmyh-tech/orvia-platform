@@ -30,6 +30,7 @@ export function ProductsPage({
   workspaceId,
   productLink,
   settingsLink,
+  shippingLink,
   websiteLink,
   team,
   onCreated,
@@ -37,6 +38,7 @@ export function ProductsPage({
   workspaceId: string;
   productLink: (productId: string, label: string) => ReactNode;
   settingsLink?: (label: string) => ReactNode;
+  shippingLink?: (label: string) => ReactNode;
   websiteLink?: (label: string) => ReactNode;
   /** The Store manager's card: the way to ask it for products, and what it has ready. */
   team?: ReactNode;
@@ -61,6 +63,7 @@ export function ProductsPage({
           <p className="max-w-prose text-muted-foreground">{t("catalog.intro")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {shippingLink?.(t("catalog.shipping.open"))}
           {settingsLink?.(t("catalog.settings.open"))}
           <Button size="sm" onClick={() => setAdding(true)}>
             {t("catalog.new.open")}
