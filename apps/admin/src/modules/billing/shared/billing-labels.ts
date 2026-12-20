@@ -61,6 +61,7 @@ export const END_REASON_LABELS: Record<components["schemas"]["SubscriptionEndRea
   payment_failed: "First payment failed",
   canceled_by_owner: "Canceled by the owner",
   renewal_failed: "Renewal failed after retries",
+  renewal_unpaid: "Next period not paid",
   package_ended: "Package ended",
   refunded: "Refunded",
   chargeback: "Chargeback",

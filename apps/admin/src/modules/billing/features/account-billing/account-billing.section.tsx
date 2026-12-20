@@ -49,10 +49,7 @@ export function AccountBillingSection({ accountId }: { accountId: string }) {
       </div>
       {b && (
         <p className="text-sm text-muted-foreground">
-          {`Billing country ${b.billingCountry}, ${SLOT_LABELS[b.region]} prices. `}
-          {b.savedCards.length > 0
-            ? `Saved cards: ${b.savedCards.map((c) => `${SLOT_LABELS[c.slot]} ${c.brand} ····${c.last4} (${c.country})`).join("; ")}.`
-            : "No saved card."}
+          {`Billing country ${b.billingCountry}, ${SLOT_LABELS[b.region]} prices. No card is kept: the owner pays each period on the provider's page.`}
         </p>
       )}
       {sub && (
@@ -66,7 +63,8 @@ export function AccountBillingSection({ accountId }: { accountId: string }) {
             {sub.cancelAtPeriodEnd && ", ends at period end"}
             {sub.scheduledChange &&
               `, changes to ${sub.scheduledChange.package.key} (${PERIOD_LABELS[sub.scheduledChange.period]}) at renewal`}
-            {sub.nextRetryAt && `, next retry ${when(sub.nextRetryAt)}`}
+            {sub.nextPeriod === "paid" && ", next period paid"}
+            {sub.nextPeriod === "pending" && ", next period's payment pending"}
             {sub.endReason && `: ${END_REASON_LABELS[sub.endReason]}`}
           </span>
         </div>

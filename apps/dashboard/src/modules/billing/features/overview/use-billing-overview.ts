@@ -8,10 +8,11 @@ import {
 import {
   cancelSubscription,
   clearScheduledChange,
+  payNextPeriod,
   resumeSubscription,
 } from "../../shared/billing.service";
 
-/** The account's plan and usage, and the owner's changes to it: cancel, resume, undo a scheduled change. Each waits for the API. No markup. */
+/** The account's plan and usage, and the owner's actions on it: pay the next period, cancel, resume, undo a scheduled change. Each waits for the API. No markup. */
 export function useBillingOverview(accountId: string) {
   const state = useQuery(subscriptionQuery(accountId));
   const usage = useQuery(usageQuery(accountId));
@@ -29,11 +30,22 @@ export function useBillingOverview(accountId: string) {
     mutationFn: () => resumeSubscription(accountId),
     onSuccess: refresh,
   });
+  // Paying opens the provider's page when it has one; the simulator confirms at once.
+  const payNext = useMutation({
+    mutationFn: () => payNextPeriod(accountId),
+    onSuccess: async (subscription) => {
+      if (subscription.checkoutUrl) {
+        window.location.assign(subscription.checkoutUrl);
+        return;
+      }
+      await refresh();
+    },
+  });
   const undoChange = useMutation({
     mutationFn: () => clearScheduledChange(accountId),
     onSuccess: refresh,
   });
   const nameOf = (packageId: string) =>
     packages.data?.packages.find((p) => p.id === packageId)?.name;
-  return { state, usage, cancel, resume, undoChange, nameOf };
+  return { state, usage, payNext, cancel, resume, undoChange, nameOf };
 }

@@ -44,17 +44,38 @@ describe("BillingPage", () => {
     window.localStorage.clear();
   });
 
-  it("shows the plan, its price, renewal date, usage against limits and the test label", async () => {
+  it("shows the plan, its price, until when it is paid, usage against limits and the test label", async () => {
     mockApi({ ...withUsage(), "GET /v1/accounts/a1/subscription": () => ok(state()) });
     await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
     expect(await screen.findByRole("heading", { name: "Test Starter" })).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.getByText("Test")).toBeInTheDocument();
-    expect(screen.getByText("Renews on February 5, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Paid until February 5, 2026")).toBeInTheDocument();
+    // Nothing renews by itself: the owner is told to pay, and can.
+    expect(screen.getByText(/pay for the next period before February 5, 2026/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay for the next period" })).toBeInTheDocument();
     expect(await screen.findByText("2 of 3")).toBeInTheDocument();
     // The AI credits limit, and this month's credits.
     expect(screen.getAllByText("Unlimited")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Change plan" })).toBeInTheDocument();
+  });
+
+  it("pays the next period, then says it is paid and keeps the plan as it is until then", async () => {
+    let paid = false;
+    mockApi({
+      ...withUsage(),
+      "GET /v1/accounts/a1/subscription": () => ok(state({ ...activeSubscription, nextPeriod: paid ? "paid" : null })),
+      "POST /v1/accounts/a1/subscription/next-period": () => {
+        paid = true;
+        return ok({ ...activeSubscription, nextPeriod: "paid" });
+      },
+    });
+    await renderWithRouter(<BillingPage accountId="a1" isOwner />, path);
+    fireEvent.click(await screen.findByRole("button", { name: "Pay for the next period" }));
+    expect(await screen.findByText("Your next period is paid. It starts on February 5, 2026.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pay for the next period" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Change plan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel plan" })).not.toBeInTheDocument();
   });
 
   it("shows a running trial with its end, and its limits", async () => {

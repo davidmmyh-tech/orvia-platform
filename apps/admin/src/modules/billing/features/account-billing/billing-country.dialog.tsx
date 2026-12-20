@@ -43,7 +43,7 @@ export function BillingCountryDialog({
           <DialogTitle>Change the billing country?</DialogTitle>
           <DialogDescription>
             Egypt pays in EGP, every other country in USD. The paid period keeps its price; the next
-            renewal uses the new region, and needs a card saved there.
+            period is paid in the new region.
           </DialogDescription>
         </DialogHeader>
         {done ? (

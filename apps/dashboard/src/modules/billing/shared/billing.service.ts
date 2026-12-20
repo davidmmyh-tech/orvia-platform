@@ -156,6 +156,11 @@ export async function resumeSubscription(accountId: string): Promise<Subscriptio
   return unwrap(await api.POST("/v1/accounts/{accountId}/subscription/resume", account(accountId)));
 }
 
+/** Pays for the next period now; a real provider answers with a page to pay on. */
+export async function payNextPeriod(accountId: string): Promise<Subscription> {
+  return unwrap(await api.POST("/v1/accounts/{accountId}/subscription/next-period", account(accountId)));
+}
+
 export async function listPayments(accountId: string, signal?: AbortSignal): Promise<Payment[]> {
   return unwrap(
     await api.GET("/v1/accounts/{accountId}/payments", { ...account(accountId), signal }),

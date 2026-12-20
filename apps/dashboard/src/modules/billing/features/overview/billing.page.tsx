@@ -146,11 +146,13 @@ function PlanCard({
 }) {
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
-  const { cancel, resume, undoChange, nameOf } = useBillingOverview(accountId);
+  const { payNext, cancel, resume, undoChange, nameOf } = useBillingOverview(accountId);
   const period = subscription.currentPeriod;
   const name = period ? text(period.name) : subscription.package.key;
   const change = subscription.scheduledChange;
-  const error = resume.error ?? undoChange.error;
+  const error = payNext.error ?? resume.error ?? undoChange.error;
+  // Paid ahead, the next period's terms are fixed until it starts: no change, no cancelling.
+  const paidAhead = subscription.nextPeriod === "paid";
 
   return (
     <Card>
@@ -167,20 +169,22 @@ function PlanCard({
           </p>
         )}
         {subscription.status === "pending_payment" && <p>{t("billing.pending")}</p>}
-        {subscription.status === "past_due" && subscription.nextRetryAt && (
-          <Alert variant="warning">
-            <AlertDescription>
-              {t("billing.pastDue", { date: date(subscription.nextRetryAt) })}
-            </AlertDescription>
-          </Alert>
-        )}
         {period && subscription.status !== "pending_payment" && (
           <p className="font-semibold">
             {subscription.cancelAtPeriodEnd
               ? t("billing.ends", { date: date(period.endsAt) })
-              : t("billing.renews", { date: date(period.endsAt) })}
+              : paidAhead
+                ? t("billing.next.paid", { date: date(period.endsAt) })
+                : t("billing.paidUntil", { date: date(period.endsAt) })}
           </p>
         )}
+        {subscription.nextPeriod === "pending" && <p>{t("billing.next.pending")}</p>}
+        {period && subscription.status === "active" && !subscription.cancelAtPeriodEnd && !subscription.nextPeriod && (
+          <Alert variant="warning">
+            <AlertDescription>{t("billing.next.due", { date: date(period.endsAt) })}</AlertDescription>
+          </Alert>
+        )}
+        {paidAhead && <p className="text-muted-foreground">{t("billing.next.locked")}</p>}
         {change && period && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
             <p>
@@ -218,9 +222,14 @@ function PlanCard({
               <Button loading={resume.isPending} onClick={() => resume.mutate()}>
                 {t("billing.resume")}
               </Button>
-            ) : (
+            ) : paidAhead ? null : (
               <>
-                <Button asChild>
+                {subscription.status === "active" && (
+                  <Button loading={payNext.isPending} onClick={() => payNext.mutate()}>
+                    {t(subscription.nextPeriod === "pending" ? "billing.next.continue" : "billing.next.pay")}
+                  </Button>
+                )}
+                <Button asChild variant="outline">
                   <Link to="/accounts/$accountId/billing/plans" params={{ accountId }}>
                     {t("billing.change")}
                   </Link>

@@ -45,12 +45,11 @@ describe("ReceiptPage", () => {
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
   });
 
-  it("shows the receipt with the VAT note, the card and the test label, and offers a refund", async () => {
+  it("shows the receipt with the VAT note and the test label, and offers a refund", async () => {
     mockApi({ "GET /v1/accounts/a1/payments/p1": () => ok(receipt) });
     await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);
     expect(await screen.findByRole("heading", { name: "Receipt 2026-000001" })).toBeInTheDocument();
     expect(screen.getByText("Prices include VAT.")).toBeInTheDocument();
-    expect(screen.getByText("Paid with test ending 4242")).toBeInTheDocument();
     expect(screen.getByText("Test")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refund slot" })).toBeInTheDocument();
   });
@@ -80,7 +79,6 @@ describe("ReceiptPage", () => {
           status: "failed",
           receiptNumber: null,
           failureCode: "card_declined",
-          card: null,
         }),
     });
     await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);

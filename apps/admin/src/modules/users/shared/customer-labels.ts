@@ -54,7 +54,6 @@ export const RECOVERY_QUESTION_LABELS: Record<string, string> = {
   pendingInvites: "Invites not yet accepted",
   lastInvited: "Last person invited",
   lastPayment: "Last payment (date and amount)",
-  card: "Payment card (brand and last 4 digits)",
   lastInvoice: "Last invoice number",
   lastSignIn: "Last sign-in (when, from where)",
   lastWorkspaceChange: "Last workspace change",

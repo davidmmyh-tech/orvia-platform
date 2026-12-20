@@ -10,7 +10,6 @@ export const adminPayment = {
   createdAt: "2026-01-05T09:00:00.000Z",
   settledAt: "2026-01-05T09:00:00.000Z",
   simulated: true,
-  card: { brand: "test", last4: "4242" },
   failureCode: null,
   packageName: { en: "Test Starter", ar: "اختبار البداية" },
   period: "month_1",

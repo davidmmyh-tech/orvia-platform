@@ -64,7 +64,7 @@ describe("PlansPage", () => {
     mockApi({
       "GET /v1/accounts/a1/subscription": () => ok(state(null)),
       "GET /v1/packages": () => ok(packages),
-      "POST /v1/accounts/a1/subscription": () => apiError(402, "card_region_mismatch"),
+      "POST /v1/accounts/a1/subscription": () => apiError(402, "payment_failed"),
       [QUOTE]: () => ok(quote()),
     });
     await renderWithRouter(<PlansPage accountId="a1" onDone={vi.fn()} />, path);

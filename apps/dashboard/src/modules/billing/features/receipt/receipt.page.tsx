@@ -66,8 +66,6 @@ export function ReceiptPage({
       "",
       t("billing.receipt.dates", { start: date(r.periodStartsAt), end: date(r.periodEndsAt) }),
     ]);
-  if (r.card)
-    rows.push(["", t("billing.receipt.card", { brand: r.card.brand, last4: r.card.last4 })]);
 
   return (
     <section className="max-w-2xl space-y-6">

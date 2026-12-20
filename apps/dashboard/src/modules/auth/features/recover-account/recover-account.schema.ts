@@ -23,14 +23,13 @@ const QUESTION_ORDER = {
   pendingInvites: 10,
   lastInvited: 11,
   lastPayment: 12,
-  card: 13,
-  lastInvoice: 14,
-  lastSignIn: 15,
-  lastWorkspaceChange: 16,
-  lastInviteSent: 17,
-  lastMemberChange: 18,
-  lastExport: 19,
-  lastBillingChange: 20,
+  lastInvoice: 13,
+  lastSignIn: 14,
+  lastWorkspaceChange: 15,
+  lastInviteSent: 16,
+  lastMemberChange: 17,
+  lastExport: 18,
+  lastBillingChange: 19,
 } satisfies Record<QuestionKey, number>;
 
 export const QUESTIONS = Object.keys(QUESTION_ORDER) as QuestionKey[];
@@ -44,7 +43,7 @@ export const SECTIONS = [
   },
   { id: "workspaces", questions: ["workspaceCount", "workspaceNames", "workspaceBrands"] },
   { id: "team", questions: ["memberCount", "memberNames", "pendingInvites", "lastInvited"] },
-  { id: "billing", questions: ["lastPayment", "card", "lastInvoice"] },
+  { id: "billing", questions: ["lastPayment", "lastInvoice"] },
   {
     id: "recent",
     questions: [
