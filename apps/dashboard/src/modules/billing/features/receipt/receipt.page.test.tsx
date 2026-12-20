@@ -87,4 +87,25 @@ describe("ReceiptPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Refund slot" })).not.toBeInTheDocument();
   });
+
+  it("waits for a pending payment, offers its payment page, and shows the receipt once confirmed", async () => {
+    let reads = 0;
+    mockApi({
+      "GET /v1/accounts/a1/payments/p1": () => {
+        reads += 1;
+        return ok(
+          reads === 1
+            ? { ...receipt, status: "pending", receiptNumber: null, settledAt: null, checkoutUrl: "https://pay.example.test/c/1" }
+            : receipt,
+        );
+      },
+    });
+    await renderWithRouter(<ReceiptPage accountId="a1" paymentId="p1" refund={refundSlot} />, path);
+    expect(
+      await screen.findByText("We're waiting for this payment to be confirmed. This page updates by itself."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue paying" })).toHaveAttribute("href", "https://pay.example.test/c/1");
+    expect(await screen.findByRole("heading", { name: `Receipt ${receipt.receiptNumber}` }, { timeout: 7_000 })).toBeInTheDocument();
+    expect(screen.queryByText(/waiting for this payment/)).not.toBeInTheDocument();
+  }, 10_000);
 });

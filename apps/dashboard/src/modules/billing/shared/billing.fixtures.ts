@@ -75,6 +75,7 @@ export const payment = {
   settledAt: "2026-01-05T09:00:00.000Z",
   simulated: true,
   failureCode: null,
+  checkoutUrl: null,
   packageName: { en: "Test Starter", ar: "اختبار البداية" },
   period: "month_1",
   periodStartsAt: "2026-01-05T09:00:00.000Z",

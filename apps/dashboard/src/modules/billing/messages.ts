@@ -237,6 +237,8 @@ export const billingMessages = defineMessages("billing", {
     "receipt.dates": "{start} to {end}",
     "receipt.refunded": "Refunded so far: {amount}",
     "receipt.failed": "This payment didn't go through. Nothing was charged.",
+    "receipt.pending": "We're waiting for this payment to be confirmed. This page updates by itself.",
+    "receipt.pendingStill": "Still waiting. If you didn't finish paying, continue on the payment page. Otherwise, check again in a few minutes.",
     "refund.open": "Request a refund",
     "refund.title": "Request a refund",
     "refund.description":
@@ -478,6 +480,8 @@ export const billingMessages = defineMessages("billing", {
     "receipt.dates": "من {start} إلى {end}",
     "receipt.refunded": "المسترد حتى الآن: {amount}",
     "receipt.failed": "لم تتم هذه الدفعة. لم يُخصم أي مبلغ.",
+    "receipt.pending": "ننتظر تأكيد هذه الدفعة. تتحدّث هذه الصفحة تلقائيًا.",
+    "receipt.pendingStill": "ما زلنا ننتظر. إن لم تُكمل الدفع، تابعه في صفحة الدفع، وإلا فتحقّق مرة أخرى بعد بضع دقائق.",
     "refund.open": "طلب استرداد",
     "refund.title": "طلب استرداد",
     "refund.description":

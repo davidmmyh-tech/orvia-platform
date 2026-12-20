@@ -1,17 +1,17 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
+import { Button } from "@orvistra/ui/ui/button";
 import { Card, CardContent } from "@orvistra/ui/ui/card";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { receiptQuery } from "../../shared/billing-queries";
 import type { Receipt } from "../../shared/billing.service";
 import { TestBadge } from "../../shared/test-badge";
 import { useAddOnText } from "../../shared/use-add-on-text";
 import { useLineText } from "../../shared/use-line-text";
 import { useBillingFormat } from "../../shared/use-billing-format";
+import { useReceipt } from "./use-receipt";
 
 /** A refund can be asked for a paid charge with money left on it, and no request yet. */
 export const canAskRefund = (receipt: Receipt) =>
@@ -34,7 +34,7 @@ export function ReceiptPage({
   const { money, date, text } = useBillingFormat();
   const addOnText = useAddOnText();
   const lineText = useLineText();
-  const receipt = useQuery(receiptQuery(accountId, paymentId));
+  const { receipt, stillWaiting } = useReceipt(accountId, paymentId);
 
   if (receipt.isPending) return <PageLoader label={t("billing.loading")} />;
   if (receipt.error) {
@@ -91,6 +91,18 @@ export function ReceiptPage({
           <p className="text-3xl font-semibold">
             {r.kind === "refund" ? `−${money(r.amount, r.currency)}` : money(r.amount, r.currency)}
           </p>
+          {r.status === "pending" && (
+            <Alert>
+              <AlertDescription className="space-y-3">
+                <p>{t(stillWaiting ? "billing.receipt.pendingStill" : "billing.receipt.pending")}</p>
+                {r.checkoutUrl && (
+                  <Button asChild variant="outline" size="sm">
+                    <a href={r.checkoutUrl}>{t("billing.next.continue")}</a>
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
           {r.status === "failed" && (
             <Alert variant="destructive">
               <AlertDescription>{t("billing.receipt.failed")}</AlertDescription>
