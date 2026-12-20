@@ -27,7 +27,7 @@ function useSettled<T>(value: T, delayMs: number): T {
 export type SlugAnswer = { kind: "none" } | { kind: "checking" } | { kind: "free" } | { kind: "problem"; problem: "reserved" | "taken" };
 
 /**
- * The store's address, country and languages: the set-up the first time, a change after.
+ * The store's address and languages: the set-up the first time, a change after.
  * `onSaved` runs with the saved store (the page closes the form).
  */
 export function useStoreForm(workspaceId: string, store: Store, pageLanguage: StoreLanguage, onSaved: () => void) {

@@ -9,7 +9,7 @@ import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, type TestApp } from "./helpers";
 
 const KEY = "test-storefront-internal-key-current-not-real";
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en"], defaultLanguage: "en" };
+const FACTS = { slug: "test-store-1", languages: ["en"], defaultLanguage: "en" };
 const png = (width: number, height: number) => sharp({ create: { width, height, channels: 4, background: { r: 10, g: 120, b: 200, alpha: 1 } } }).png().toBuffer();
 const ICONS = ["icon-32.png", "icon-180.png", "icon-192.png", "icon-512.png"];
 

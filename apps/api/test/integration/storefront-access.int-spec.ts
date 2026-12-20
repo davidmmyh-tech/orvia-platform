@@ -20,7 +20,7 @@ describe("Storefront access (integration)", () => {
   /** A store that is set up and was published: one a host leads to. Its workspace has no plan, so what the host leads to is "unavailable" (store.int-spec.ts covers the states). */
   const store = (workspaceId: string, slug: string, published = true) => {
     const now = t.clock.now();
-    return t.prisma.store.create({ data: { workspaceId, slug, country: "EG", languages: ["en"], defaultLanguage: "en", setUpAt: now, publishedAt: published ? now : null, createdAt: now, updatedAt: now } });
+    return t.prisma.store.create({ data: { workspaceId, slug, languages: ["en"], defaultLanguage: "en", setUpAt: now, publishedAt: published ? now : null, createdAt: now, updatedAt: now } });
   };
 
   /** Two accounts, each with one workspace and its store. */
@@ -123,7 +123,7 @@ describe("Storefront access (integration)", () => {
       const now = t.clock.now();
       await expect(t.prisma.store.create({ data: { workspaceId: extra.id, slug: "test-store-3", languages: [], createdAt: now, updatedAt: now } })).rejects.toThrow();
       await expect(t.prisma.store.create({ data: { workspaceId: extra.id, languages: [], publishedAt: now, createdAt: now, updatedAt: now } })).rejects.toThrow();
-      await expect(t.prisma.store.create({ data: { workspaceId: extra.id, slug: "test-store-3", country: "EG", languages: ["fr"], defaultLanguage: "fr", setUpAt: now, createdAt: now, updatedAt: now } })).rejects.toThrow();
+      await expect(t.prisma.store.create({ data: { workspaceId: extra.id, slug: "test-store-3", languages: ["fr"], defaultLanguage: "fr", setUpAt: now, createdAt: now, updatedAt: now } })).rejects.toThrow();
       await expect(store(extra.id, "test-store-3", false)).resolves.toBeDefined();
     });
   });

@@ -89,7 +89,7 @@ export function DiscountsPage({ workspaceId, websiteLink }: { workspaceId: strin
 
 function DiscountRow({ discount, data, onEdit, onEnd, ending }: { discount: Discount; data: Discounts; onEdit: () => void; onEnd: () => void; ending: boolean }) {
   const { t, locale } = useT();
-  const money = (amount: number) => (data.currency ? formatMoney(amount, data.currency, data.minorUnits, locale) : formatCount(amount, locale));
+  const money = (amount: number) => formatMoney(amount, data.currency, data.minorUnits, locale);
   const value = discount.valueKind === "percent" ? t("discounts.value.percent", { value: formatCount(discount.value, locale) }) : money(discount.value);
   const on = discount.target === "order" ? t("discounts.on.order") : t("discounts.on.products", { count: discount.products.length });
   const over = discount.state === "ended";

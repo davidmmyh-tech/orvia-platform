@@ -10,7 +10,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const DAY = 24 * 60 * 60 * 1000;
 const KEY = "test-storefront-internal-key-current-not-real";
 const STARTER = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } };
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en"], defaultLanguage: "en" };
+const FACTS = { slug: "test-store-1", languages: ["en"], defaultLanguage: "en" };
 
 /** docs/features/sites/abuse-controls.md */
 describe("Stores: the abuse controls (integration)", () => {

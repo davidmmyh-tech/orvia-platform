@@ -1,4 +1,3 @@
-import { CountryPicker } from "@orvistra/ui/app/country-picker";
 import { Field, fieldAria, FormError, useFormMessage } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
 import { Checkbox } from "@orvistra/ui/ui/checkbox";
@@ -15,7 +14,7 @@ import { useStoreForm } from "./use-store";
 const LANGUAGE_NAME = { en: "site.language.en", ar: "site.language.ar" } as const satisfies Record<StoreLanguage, string>;
 
 /**
- * The store's address, country and languages. `onClose` is given once the store is set up: the
+ * The store's address and languages. `onClose` is given once the store is set up: the
  * form then has Cancel, and closes after saving. UI only; see useStoreForm.
  */
 export function StoreForm({ workspaceId, store, onClose }: { workspaceId: string; store: Store; onClose?: () => void }) {
@@ -41,22 +40,6 @@ export function StoreForm({ workspaceId, store, onClose }: { workspaceId: string
         </div>
       </Field>
       {store.setUp && <p className="text-[13px] text-muted-foreground">{t("site.form.slugChange", { days: store.slugHoldDays })}</p>}
-
-      <Controller
-        control={form.control}
-        name="country"
-        render={({ field }) => (
-          <Field id="store-country" label={t("site.form.country")} hint={t("site.form.countryHint")} error={errors.country}>
-            <CountryPicker
-              {...fieldAria("store-country", { hint: t("site.form.countryHint"), error: errors.country })}
-              value={field.value}
-              onChange={field.onChange}
-              placeholder={t("site.form.countryPlaceholder")}
-              className="max-w-xs"
-            />
-          </Field>
-        )}
-      />
 
       <fieldset className="space-y-1" aria-describedby={languagesError ? "store-languages-error" : undefined} aria-invalid={languagesError ? true : undefined}>
         <legend className="mb-1.5 text-sm font-medium">{t("site.form.languages")}</legend>

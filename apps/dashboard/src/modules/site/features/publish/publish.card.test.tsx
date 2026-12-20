@@ -18,7 +18,6 @@ const draft: Store = {
   url: "https://test-store-1.stores.test",
   domain: "stores.test",
   slugHoldDays: 90,
-  country: "EG",
   languages: ["en"],
   defaultLanguage: "en",
   state: "draft",

@@ -9,7 +9,7 @@ import { ShippingPage } from "./shipping.page";
 const BASE = "/v1/workspaces/w1/catalog";
 const settings: CheckoutSettings = { country: "EG", currency: "EGP", minorUnits: 2, ways: [], orderChatPhone: null, canManage: true };
 const courier: ShippingWay = { id: "w1", kind: "delivery", name: text("Courier", "مندوب"), price: 5000, freeOver: 50000, zones: [], deliveryTime: text("2 to 4 days", "من يومين إلى ٤ أيام"), pickupAddress: null };
-const show = () => renderWithApp(<ShippingPage workspaceId="w1" back={(label) => <a href="/products">{label}</a>} settingsLink={(label) => <a href="/settings">{label}</a>} websiteLink={(label) => <a href="/website">{label}</a>} />);
+const show = () => renderWithApp(<ShippingPage workspaceId="w1" back={(label) => <a href="/products">{label}</a>} websiteLink={(label) => <a href="/website">{label}</a>} />);
 const part = (name: string) => within(screen.getByRole("region", { name }));
 
 describe("ShippingPage", () => {
@@ -29,18 +29,12 @@ describe("ShippingPage", () => {
     expect(await screen.findByRole("link", { name: "Set up your website" })).toBeInTheDocument();
   });
 
-  it("says a store with no way takes no orders, and asks for the currency first", async () => {
-    let shown: CheckoutSettings = { ...settings, currency: null };
-    mockApi({ [`GET ${BASE}/shipping`]: () => ok(shown), [`GET ${BASE}`]: () => ok(catalog) });
-    const { unmount } = show();
-    expect(await screen.findByText("Choose your store's currency before you add a way to ship.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Choose the currency" })).toBeInTheDocument();
-    expect(part("Ways to get an order").queryByRole("button", { name: "Add a delivery" })).not.toBeInTheDocument();
-    unmount();
-    shown = settings;
+  it("says a store with no way takes no orders, and offers a way at once: there is no currency to choose", async () => {
+    mockApi({ [`GET ${BASE}/shipping`]: () => ok(settings), [`GET ${BASE}`]: () => ok(catalog) });
     show();
     expect(await screen.findByText(/Your store takes no orders until it has a way to reach shoppers\./)).toBeInTheDocument();
     expect(part("Ways to get an order").getByText("No ways yet.")).toBeInTheDocument();
+    expect(part("Ways to get an order").getByRole("button", { name: "Add a delivery" })).toBeEnabled();
   });
 
   it("adds a delivery to some governorates, checking it first, and sends the whole list", async () => {

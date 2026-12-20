@@ -13,7 +13,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 /** The simulated text model costs a micro-dollar a token. One credit covers $0.0001. */
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
+const FACTS = { slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "en" };
 const text = (en: string, ar = "") => ({ en, ar });
 const png = () => sharp({ create: { width: 40, height: 40, channels: 4, background: { r: 10, g: 120, b: 200, alpha: 1 } } }).png().toBuffer();
 /**
@@ -66,7 +66,6 @@ describe("The Store manager: product drafts (integration)", () => {
     await prepareWorkspace(t, a.browser, workspaceId);
     await a.browser.put(`/v1/workspaces/${workspaceId}/store`, { ...FACTS, slug }).expect(200);
     const base = `/v1/workspaces/${workspaceId}/catalog`;
-    await a.browser.put(base, { currency: "EGP" }).expect(200);
     return { ...a, workspaceId, base, at: `${base}/drafts` };
   }
   type Store = Awaited<ReturnType<typeof store>>;

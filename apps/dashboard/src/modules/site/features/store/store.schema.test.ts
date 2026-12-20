@@ -10,16 +10,15 @@ const draft: Store = {
   url: null,
   domain: "stores.test",
   slugHoldDays: 90,
-  country: null,
   languages: [],
   defaultLanguage: null,
   state: "draft",
   publish: { allowed: false, refusal: "store_not_set_up" },
   website: { on: false, given: false },
-  suggested: { slug: "test-business-1", country: "EG" },
+  suggested: { slug: "test-business-1" },
   canEdit: true,
 };
-const facts = { slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "ar" };
+const facts = { slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "ar" };
 const problem = (values: object) => storeSchema.safeParse({ ...facts, ...values }).error?.issues[0];
 
 describe("the store form's rules", () => {
@@ -32,16 +31,15 @@ describe("the store form's rules", () => {
     expect(storeSchema.safeParse({ ...facts, slug: "a".repeat(40) }).success).toBe(true);
   });
 
-  it("needs a country, at least one language, and a default that is one of them", () => {
-    expect(problem({ country: "" })?.path).toEqual(["country"]);
+  it("needs at least one language, and a default that is one of them", () => {
     expect(problem({ languages: [] })?.message).toBe("validation.pickOne");
     expect(problem({ languages: ["en"], defaultLanguage: "ar" })).toMatchObject({ path: ["defaultLanguage"], message: "site.defaultLanguage.notChosen" });
   });
 
   it("opens with what is offered before set-up, and the store's facts after", () => {
-    expect(storeValues(draft, "ar")).toEqual({ slug: "test-business-1", country: "EG", languages: ["ar"], defaultLanguage: "ar" });
-    expect(storeValues({ ...draft, suggested: { slug: null, country: "SA" } }, "en")).toEqual({ slug: "", country: "SA", languages: ["en"], defaultLanguage: "en" });
-    const setUp: Store = { ...draft, setUp: true, slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "ar", suggested: null };
+    expect(storeValues(draft, "ar")).toEqual({ slug: "test-business-1", languages: ["ar"], defaultLanguage: "ar" });
+    expect(storeValues({ ...draft, suggested: { slug: null } }, "en")).toEqual({ slug: "", languages: ["en"], defaultLanguage: "en" });
+    const setUp: Store = { ...draft, setUp: true, slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "ar", suggested: null };
     expect(storeValues(setUp, "en")).toEqual(facts);
   });
 

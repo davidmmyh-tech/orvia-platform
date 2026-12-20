@@ -17,7 +17,7 @@ const LANGUAGE_NAME = { en: "site.language.en", ar: "site.language.ar" } as cons
 const BILLING_LIFTS: readonly PublishRefusal[] = ["plan_required", "publish_needs_plan", "website_not_paid", "workspace_locked"];
 
 /**
- * A workspace's website (sites/store.md): the store's address, country and languages, its state,
+ * A workspace's website (sites/store.md): the store's address and languages, its state,
  * and what stands between it and being public. `billingLink` is the way to billing, for those who
  * can open it; `preview` and `publishing` are the preview and publishing cards, each its own
  * feature, shown once the store is set up.
@@ -136,7 +136,6 @@ export function StorePage({
 /** The store's facts, read only. */
 function StoreFacts({ store, locale }: { store: Store; locale: string }) {
   const { t } = useT();
-  const country = store.country ? (new Intl.DisplayNames(locale, { type: "region" }).of(store.country) ?? store.country) : "";
   const languages = new Intl.ListFormat(locale, { type: "conjunction" }).format(store.languages.map((language) => t(LANGUAGE_NAME[language])));
   const row = (label: string, value: ReactNode) => (
     <div className="flex flex-wrap items-baseline justify-between gap-3 py-3">
@@ -147,7 +146,6 @@ function StoreFacts({ store, locale }: { store: Store; locale: string }) {
   return (
     <dl className="divide-y divide-border">
       {row(t("site.facts.address"), <bdi dir="ltr">{store.host ?? store.slug}</bdi>)}
-      {row(t("site.facts.country"), country)}
       {row(t("site.facts.languages"), languages)}
       {store.defaultLanguage && row(t("site.facts.defaultLanguage"), t(LANGUAGE_NAME[store.defaultLanguage]))}
     </dl>

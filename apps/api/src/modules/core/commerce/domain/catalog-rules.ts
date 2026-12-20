@@ -1,3 +1,5 @@
+import { COUNTRY, CURRENCY } from "@orvistra/content";
+
 /**
  * The catalog's bounds and small rules (docs/features/commerce/catalog.md): texts in the store's
  * languages, money, currencies and addresses. Pure: no database, no clock.
@@ -63,16 +65,16 @@ export function freeSlug(base: string, taken: ReadonlySet<string>): string {
   for (let n = 2; ; n += 1) if (!taken.has(`${base}-${String(n)}`)) return `${base}-${String(n)}`;
 }
 
-/** Every currency this runtime knows (ISO 4217). */
-export const CURRENCIES: ReadonlySet<string> = new Set(Intl.supportedValuesOf("currency"));
-export const isCurrency = (value: string): boolean => CURRENCIES.has(value);
 /** How many digits follow the point: 2 for most, 0 or 3 for some. An amount is always whole minor units. */
 export const minorUnits = (currency: string): number => new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 
-/** The currency to offer first for a store's country. A suggestion only: the person chooses. */
-const BY_COUNTRY: Record<string, string> = { EG: "EGP", SA: "SAR", AE: "AED", KW: "KWD", QA: "QAR", BH: "BHD", OM: "OMR", JO: "JOD", MA: "MAD", TN: "TND", DZ: "DZD", IQ: "IQD", LB: "LBP", LY: "LYD", GB: "GBP", US: "USD", CA: "CAD", TR: "TRY" };
-const EURO = new Set(["DE", "FR", "IT", "ES", "NL", "BE", "AT", "IE", "PT", "FI", "GR"]);
-export const suggestCurrency = (country: string | null): string => (country ? (BY_COUNTRY[country] ?? (EURO.has(country) ? "EUR" : "USD")) : "USD");
+/**
+ * Every store is in Egypt and sells in EGP (plan 14): neither is stored or asked. Orders keep the
+ * currency they were placed in, so each stays self-describing.
+ */
+export const STORE_COUNTRY = COUNTRY;
+export const STORE_CURRENCY = CURRENCY;
+export const STORE_MINOR_UNITS = minorUnits(STORE_CURRENCY);
 
 /**
  * What the merchant keeps from one unit: the price it sells at, minus what making it costs.

@@ -7,11 +7,10 @@ import { type CatalogLanguage, isWritten, type LocalText, MAX_OPTIONS, MAX_VALUE
 export const PRODUCT_STATES = ["draft", "ready", "published"] as const;
 export type ProductState = (typeof PRODUCT_STATES)[number];
 /** What stands between a product and "ready", in the order the form shows it. */
-export const PRODUCT_MISSING = ["currency", "title", "price", "stock"] as const;
+export const PRODUCT_MISSING = ["title", "price", "stock"] as const;
 export type ProductMissing = (typeof PRODUCT_MISSING)[number];
 
 export interface StoreCatalogFacts {
-  currency: string | null;
   languages: readonly CatalogLanguage[];
   /** Whether a title is needed in every language of the store, or in one. */
   textInAll: boolean;
@@ -22,7 +21,6 @@ export function missingOf(product: { title: LocalText; variants: ReadonlyArray<{
   const languages = store.languages.length > 0 ? store.languages : (["en", "ar"] as const);
   const titled = store.textInAll ? languages.every((language) => product.title[language] !== "") : isWritten(product.title);
   const missing: Record<ProductMissing, boolean> = {
-    currency: store.currency === null,
     title: !titled,
     price: product.variants.some((variant) => variant.price === null),
     stock: product.variants.some((variant) => variant.stock === null),

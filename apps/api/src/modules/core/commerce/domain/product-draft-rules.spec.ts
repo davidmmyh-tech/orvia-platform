@@ -38,9 +38,8 @@ describe("the Store manager's rules", () => {
     expect(statedPrice(249, stated, 2)).toBeNull();
     expect(statedPrice(100, stated, 2)).toBeNull();
     expect(statedPrice(0, numbersIn("0"), 2)).toBeNull();
-    // A currency with no smaller unit cannot hold a fraction, and a store with no currency takes no price.
+    // A currency with no smaller unit cannot hold a fraction.
     expect(statedPrice(99.5, stated, 0)).toBeNull();
-    expect(statedPrice(250, stated, null)).toBeNull();
     expect(statedStock(20, stated)).toBe(20);
     expect(statedStock("20", stated)).toBe(20);
     expect(statedStock(21, stated)).toBeNull();
@@ -135,9 +134,9 @@ describe("the Store manager's rules", () => {
     expect(content).toContain(`"${FIT}": Fit (choice: "${SLIM}" = Slim)`);
     expect(content).toContain("Currency: EGP.");
     expect(content).toContain("3 given, numbered from 1 in the order given.");
-    const again = draftRequest({ context: context({ fileIds: Array.from({ length: 6 }, (_, at) => `f${String(at)}`), hasOptions: true }), currency: null, now: EMPTY_PROPOSAL, group: "texts", note: "Shorter", picturesShown: 4 }).content;
+    const again = draftRequest({ context: context({ fileIds: Array.from({ length: 6 }, (_, at) => `f${String(at)}`), hasOptions: true }), currency: "EGP", now: EMPTY_PROPOSAL, group: "texts", note: "Shorter", picturesShown: 4 }).content;
     expect(again).toContain("you see the first 4");
-    expect(again).toContain("not chosen yet, so leave the price out");
+    expect(again).toContain("Currency: EGP.");
     expect(again).toContain("propose none");
     // What is asked again opens the request.
     expect(again.startsWith(`[Asked again]\nOnly this part is used from your answer: "title", "description" and "slug".\nWhat the person wants changed: Shorter`)).toBe(true);

@@ -9,7 +9,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 /** What every store test shares (docs/features/commerce/checkout.md): fake people, places and prices. */
 export const STOREFRONT_KEY = "test-storefront-internal-key-current-not-real";
 const STARTER = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } };
-const FACTS = { country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
+const FACTS = { languages: ["en", "ar"], defaultLanguage: "en" };
 export const text = (en: string, ar = "") => ({ en, ar });
 export const CAIRO = EGYPT_GOVERNORATES.find((place) => place.key === "CAI")!;
 export const ALEX = EGYPT_GOVERNORATES.find((place) => place.key === "ALX")!;
@@ -40,7 +40,6 @@ export function commerceFixtures(t: () => TestApp, fx: ReturnType<typeof account
     await writePolicies(t().prisma, storeId);
     await a.browser.post(`/v1/workspaces/${workspaceId}/store/publish`, {}).expect(200);
     const base = `/v1/workspaces/${workspaceId}/catalog`;
-    await a.browser.put(base, { currency: "EGP" }).expect(200);
     return { ...a, workspaceId, storeId, base };
   }
   type Live = Awaited<ReturnType<typeof live>>;

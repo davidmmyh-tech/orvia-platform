@@ -14,7 +14,7 @@ import { Briefs } from "@/modules/core/brief/brief.module";
 import { Notifications } from "@/modules/core/notifications/notifications.module";
 import { type StoreScope, Stores } from "@/modules/core/sites/sites.module";
 import { Carts } from "./carts";
-import { minorUnits, textOf } from "./catalog-rules";
+import { minorUnits, STORE_COUNTRY, textOf } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import { refused } from "./errors";
 import type { AskCodeDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, ShopperSignInDto, StaffShopperDto } from "./shopper-accounts.dto";
@@ -151,8 +151,7 @@ export class ShopperAccounts {
 
   /** Saves an address, checked as the checkout checks one. */
   async saveAddress(scope: StoreScope, shopper: Shopper, input: SaveAddressDto): Promise<ShopperAccountDto> {
-    const store = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { country: true } });
-    const read = readAddress(store.country ?? "", input.address);
+    const read = readAddress(STORE_COUNTRY, input.address);
     if ("problems" in read) throw refused(read.problems.map((problem) => ({ field: `address.${problem.field}`, rule: problem.problem })));
     if ((await this.prisma.shopperAddress.count({ where: { accountId: shopper.id } })) >= ADDRESSES_MAX) throw refused([{ field: "address", rule: "too_many" }]);
     await this.prisma.shopperAddress.create({ data: { accountId: shopper.id, address: read.address as unknown as Prisma.InputJsonObject, createdAt: this.clock.now() } });

@@ -78,7 +78,7 @@ function DiscountForm({ workspaceId, data, discount, onDone }: { workspaceId: st
       <div className="grid gap-3 sm:grid-cols-2">
         {choose("valueKind", "discount-value-kind", t("discounts.form.valueKind"), [
           { value: "percent", label: t("discounts.form.valueKind.percent") },
-          { value: "fixed", label: data.currency ? t("discounts.form.valueKind.fixed", { currency: data.currency }) : t("discounts.form.valueKind.fixedNoCurrency"), disabled: !data.currency },
+          { value: "fixed", label: t("discounts.form.valueKind.fixed", { currency: data.currency }) },
         ])}
         <TextField id="discount-value" label={t("discounts.form.value")} inputMode="decimal" dir="ltr" error={errors.value} {...form.register("value")} />
       </div>
@@ -88,7 +88,7 @@ function DiscountForm({ workspaceId, data, discount, onDone }: { workspaceId: st
       ])}
       {watched.target === "products" && <ProductsField workspaceId={workspaceId} chosen={form.getValues("products")} onChange={(products) => form.setValue("products", products, { shouldValidate: form.formState.isSubmitted })} error={errors.products?.root ?? errors.products} />}
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField id="discount-minimum" label={t("discounts.form.minimum")} hint={t("discounts.form.optional")} inputMode="decimal" dir="ltr" disabled={!data.currency} error={errors.minimum} {...form.register("minimum")} />
+        <TextField id="discount-minimum" label={t("discounts.form.minimum")} hint={t("discounts.form.optional")} inputMode="decimal" dir="ltr" error={errors.minimum} {...form.register("minimum")} />
         <TextField id="discount-limit" label={t("discounts.form.usageLimit")} hint={t("discounts.form.usageLimit.hint")} inputMode="numeric" dir="ltr" error={errors.usageLimit} {...form.register("usageLimit")} />
       </div>
       {watched.kind === "code" && (

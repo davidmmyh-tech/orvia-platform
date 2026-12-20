@@ -8,7 +8,7 @@ import { writePolicies } from "./store-fixtures";
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 const STARTER = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } };
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en"], defaultLanguage: "en" };
+const FACTS = { slug: "test-store-1", languages: ["en"], defaultLanguage: "en" };
 /** Past the time a fresh row is left to the API, and past any wait between tries. */
 const LATER = 2 * 60 * 60_000;
 

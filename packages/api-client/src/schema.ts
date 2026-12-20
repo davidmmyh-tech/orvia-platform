@@ -4760,7 +4760,7 @@ export interface paths {
         get: operations["catalog_get"];
         /**
          * Change the catalog's settings
-         * @description A field left out stays. The currency is fixed once a product has a price. Writes an audit event.
+         * @description A field left out stays. Prices are in EGP in every store: there is no currency to set. Writes an audit event.
          */
         put: operations["catalog_save"];
         post?: never;
@@ -13011,16 +13011,11 @@ export interface components {
         StoreSuggestionDto: {
             /** @description A slug made from the workspace's name, when one can be made and is free. */
             slug: string | null;
-            /**
-             * @description Egypt (plan 14): stores are in Egypt.
-             * @example EG
-             */
-            country: string;
         };
         StoreDto: {
             /** Format: uuid */
             id: string;
-            /** @description Its address, country and languages have been saved once. */
+            /** @description Its address and languages have been saved once. */
             setUp: boolean;
             slug: string | null;
             /**
@@ -13043,8 +13038,6 @@ export interface components {
              * @example 90
              */
             slugHoldDays: number;
-            /** @example EG */
-            country: string | null;
             languages: components["schemas"]["StoreLanguage"][];
             defaultLanguage: components["schemas"]["StoreLanguage"] | null;
             /** @description Computed from the store, its workspace and the plan; never stored. */
@@ -13062,11 +13055,6 @@ export interface components {
              * @example test-store-1
              */
             slug: string;
-            /**
-             * @description Where the store sells from: ISO 3166-1 alpha-2.
-             * @example EG
-             */
-            country: string;
             /** @description One or both. */
             languages: components["schemas"]["StoreLanguage"][];
             /** @description One of `languages`. */
@@ -13284,19 +13272,12 @@ export interface components {
         };
         CatalogDto: {
             /**
-             * @description The one currency the store's prices are in (ISO 4217). Null until chosen.
+             * @description The currency the store's prices are in (ISO 4217): EGP for every store.
              * @example EGP
              */
-            currency: string | null;
-            /** @description How many digits follow the point in this currency; 2 while none is chosen. */
+            currency: string;
+            /** @description How many digits follow the point in this currency. */
             minorUnits: number;
-            /**
-             * @description The currency to offer first, from the store's country.
-             * @example EGP
-             */
-            suggestedCurrency: string;
-            /** @description Whether the currency can still be changed: not once a product has a price. */
-            currencyOpen: boolean;
             /** @description At or under this many, a variant's stock is low. Null: nothing is. */
             lowStock: number | null;
             /** @description In a store with two languages: a product needs its title in both before it is ready. False: in one. */
@@ -13309,11 +13290,6 @@ export interface components {
             products: number;
         };
         SaveCatalogDto: {
-            /**
-             * @description ISO 4217. Refused (`currency: fixed`) once a product has a price.
-             * @example EGP
-             */
-            currency?: string;
             lowStock?: number | null;
             textInAll?: boolean;
         };
@@ -13394,7 +13370,7 @@ export interface components {
         /** @enum {string} */
         ProductState: "draft" | "ready" | "published";
         /** @enum {string} */
-        ProductMissing: "currency" | "title" | "price" | "stock";
+        ProductMissing: "title" | "price" | "stock";
         ProductSummaryDto: {
             /** Format: uuid */
             id: string;
@@ -13860,10 +13836,16 @@ export interface components {
             pickupAddress: components["schemas"]["LocalTextDto"] | null;
         };
         CheckoutSettingsDto: {
-            /** @description The store's country (ISO 3166-1 alpha-2): its place list, if it has one, gives the zones. */
-            country: string | null;
-            /** @description Every price is in it. Null: not chosen yet, and no way can be saved. */
-            currency: string | null;
+            /**
+             * @description The store's country (ISO 3166-1 alpha-2): EG for every store. Its list of governorates and areas gives the zones.
+             * @example EG
+             */
+            country: string;
+            /**
+             * @description The currency every price is in (ISO 4217): EGP in every store.
+             * @example EGP
+             */
+            currency: string;
             minorUnits: number;
             /** @description In the merchant's order. With none, the store takes no orders. */
             ways: components["schemas"]["ShippingWayDto"][];
@@ -14438,8 +14420,11 @@ export interface components {
         };
         SalesDto: {
             period: components["schemas"]["SalesPeriodDto"];
-            /** @example EGP */
-            currency: string | null;
+            /**
+             * @description The currency every price is in (ISO 4217): EGP in every store.
+             * @example EGP
+             */
+            currency: string;
             minorUnits: number;
             /** @description Null for a member. */
             money: components["schemas"]["SalesMoneyDto"] | null;
@@ -14472,8 +14457,11 @@ export interface components {
         ShoppersPageDto: {
             items: components["schemas"]["ShopperRowDto"][];
             nextCursor: string | null;
-            /** @example EGP */
-            currency: string | null;
+            /**
+             * @description The currency every price is in (ISO 4217): EGP in every store.
+             * @example EGP
+             */
+            currency: string;
             minorUnits: number;
         };
         /** @enum {string} */
@@ -14526,8 +14514,11 @@ export interface components {
         DiscountsDto: {
             /** @description Newest first. */
             items: components["schemas"]["DiscountDto"][];
-            /** @description The store's currency; a fixed amount needs one. */
-            currency: string | null;
+            /**
+             * @description The currency every price is in (ISO 4217): EGP in every store.
+             * @example EGP
+             */
+            currency: string;
             minorUnits: number;
             /** @description The store's day now, `YYYY-MM-DD`, on its clock: a discount starts on it or later. */
             today: string;
@@ -14752,10 +14743,10 @@ export interface components {
         };
         StoreCatalogDto: {
             /**
-             * @description The currency every price is in (ISO 4217). Null: no price can be shown yet.
+             * @description The currency every price is in (ISO 4217): EGP in every store.
              * @example EGP
              */
-            currency: string | null;
+            currency: string;
             /** @description How many digits follow the point in this currency. */
             minorUnits: number;
             /** @description How many products the store shows. */
@@ -14993,8 +14984,11 @@ export interface components {
         CartDto: {
             /** @description Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash. */
             token: string | null;
-            /** @example EGP */
-            currency: string | null;
+            /**
+             * @description The currency every price is in (ISO 4217): EGP in every store.
+             * @example EGP
+             */
+            currency: string;
             minorUnits: number;
             /** @description Oldest first. */
             lines: components["schemas"]["CartLineDto"][];
@@ -30731,7 +30725,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: details name `currency` (`unknown`, or `fixed` once a product has a price), `lowStock` or `textInAll`. */
+            /** @description `validation_failed`: details name `lowStock` or `textInAll`. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -33278,7 +33272,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: details name `ways` (`no_currency`: the store has no currency yet), or `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`). */
+            /** @description `validation_failed`: details name `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -34496,7 +34490,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`). */
+            /** @description `validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -34574,7 +34568,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`). */
+            /** @description `validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`). */
             400: {
                 headers: {
                     [name: string]: unknown;

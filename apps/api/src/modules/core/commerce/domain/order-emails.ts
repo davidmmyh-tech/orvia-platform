@@ -8,7 +8,7 @@ import { Briefs } from "@/modules/core/brief/brief.module";
 import { type EmailMessage, Notifications, type StoreOrderMail } from "@/modules/core/notifications/notifications.module";
 import { Outbox, type OutboxWriter } from "@/modules/core/outbox/outbox.module";
 import { storeUrl } from "@/modules/core/sites/sites.module";
-import { minorUnits } from "./catalog-rules";
+import { minorUnits, STORE_COUNTRY } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import type { OrderEmail } from "./order-rules";
 
@@ -67,7 +67,7 @@ export class OrderEmails implements OnModuleInit {
       select: {
         id: true, reference: true, status: true, paymentMethod: true, paymentStatus: true, language: true, currency: true, total: true, shopperName: true, shopperEmail: true, trackingToken: true, courier: true, trackingNumber: true,
         lines: { orderBy: { position: "asc" }, select: { title: true, quantity: true, lineTotal: true } },
-        store: { select: { slug: true, country: true, defaultLanguage: true, workspaceId: true, workspace: { select: { accountId: true } } } },
+        store: { select: { slug: true, defaultLanguage: true, workspaceId: true, workspace: { select: { accountId: true } } } },
       },
     });
     // An order deleted with its store has no one left to tell.
@@ -77,7 +77,7 @@ export class OrderEmails implements OnModuleInit {
     const owner = await this.prisma.accountMember.findFirst({ where: { accountId: store.workspace.accountId, role: "owner" }, select: { user: { select: { email: true, name: true, locale: true } } } });
     const storeDefault = language(store.defaultLanguage);
     const write = (reader: Language) => {
-      const money = (amount: number) => formatMoney(amount, order.currency, minorUnits(order.currency), reader, store.country ?? "");
+      const money = (amount: number) => formatMoney(amount, order.currency, minorUnits(order.currency), reader, STORE_COUNTRY);
       return {
         lines: order.lines.map((line) => ({ title: textIn(line.title as { en: string; ar: string }, reader, storeDefault), quantity: line.quantity, total: money(line.lineTotal) })),
         total: money(order.total),

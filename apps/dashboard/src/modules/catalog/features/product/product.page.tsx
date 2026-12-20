@@ -19,7 +19,7 @@ import { SpecsCard } from "./specs.card";
 import { useProduct, useProductActions } from "./use-product";
 import { VariantsCard } from "./variants.card";
 
-const MISSING_TEXT = { currency: "catalog.missing.currency", title: "catalog.missing.title", price: "catalog.missing.price", stock: "catalog.missing.stock" } as const satisfies Record<ProductMissing, string>;
+const MISSING_TEXT = { title: "catalog.missing.title", price: "catalog.missing.price", stock: "catalog.missing.stock" } as const satisfies Record<ProductMissing, string>;
 
 /**
  * One product (commerce/catalog.md): its state and what it still needs, then its parts, each a
@@ -80,7 +80,7 @@ export function ProductPage({
       <DetailsCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} {...part("details")} />
       <PicturesCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} leftBytes={leftBytes} />
       <OptionsCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} />
-      <VariantsCard workspaceId={workspaceId} product={data} catalog={catalog.data} locked={locked} settingsLink={settingsLink} />
+      <VariantsCard workspaceId={workspaceId} product={data} catalog={catalog.data} locked={locked} />
       <CategoriesCard workspaceId={workspaceId} product={data} categories={categories.data ?? []} locked={locked} settingsLink={settingsLink} />
       <SpecsCard workspaceId={workspaceId} product={data} specs={specs.data ?? []} languages={languages} locked={locked} settingsLink={settingsLink} {...part("specs")} />
       <SectionsCard workspaceId={workspaceId} product={data} languages={languages} locked={locked} leftBytes={leftBytes} />

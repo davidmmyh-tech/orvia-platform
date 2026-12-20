@@ -1,7 +1,7 @@
 /** What the API takes and answers for a store's catalog (docs/features/commerce/catalog.md). */
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { BUYER_ANSWER_DEFAULT, BUYER_ANSWER_MAX, BUYER_LABEL_MAX, MAX_BUYER_FIELDS, MAX_CHOICES, MAX_SECTIONS, MAX_SPECS, SECTION_TITLE_MAX, SPEC_NAME_MAX, SPEC_TEXT_MAX } from "./catalog-rules";
 import { SPEC_TYPES, type SpecType } from "./spec-rules";
 import { ALT_MAX, CATEGORY_NAME_MAX, DESCRIPTION_MAX, MAX_CATEGORIES, MAX_OPTIONS, MAX_PICTURES, MAX_VALUES, MONEY_MAX, OPTION_NAME_MAX, SKU_MAX, SLUG_MAX, STOCK_MAX, TITLE_MAX, VALUE_LABEL_MAX } from "./catalog-rules";
@@ -51,17 +51,11 @@ export class AltInputDto extends textInput(ALT_MAX) {}
 // ---- The catalog's settings ----
 
 export class CatalogDto {
-  @ApiProperty({ type: String, nullable: true, example: "EGP", description: "The one currency the store's prices are in (ISO 4217). Null until chosen." })
-  currency!: string | null;
+  @ApiProperty({ example: "EGP", description: "The currency the store's prices are in (ISO 4217): EGP for every store." })
+  currency!: string;
 
-  @ApiProperty({ description: "How many digits follow the point in this currency; 2 while none is chosen." })
+  @ApiProperty({ description: "How many digits follow the point in this currency." })
   minorUnits!: number;
-
-  @ApiProperty({ example: "EGP", description: "The currency to offer first, from the store's country." })
-  suggestedCurrency!: string;
-
-  @ApiProperty({ description: "Whether the currency can still be changed: not once a product has a price." })
-  currencyOpen!: boolean;
 
   @ApiProperty({ type: Number, nullable: true, description: "At or under this many, a variant's stock is low. Null: nothing is." })
   lowStock!: number | null;
@@ -80,12 +74,6 @@ export class CatalogDto {
 }
 
 export class SaveCatalogDto {
-  @ApiPropertyOptional({ example: "EGP", description: "ISO 4217. Refused (`currency: fixed`) once a product has a price." })
-  @IsOptional()
-  @IsString()
-  @Length(3, 3)
-  currency?: string;
-
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: STOCK_MAX })
   @IsOptional()
   @IsInt()

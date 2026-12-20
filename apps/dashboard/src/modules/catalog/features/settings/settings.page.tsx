@@ -8,18 +8,18 @@ import { Input } from "@orvistra/ui/ui/input";
 import { Label } from "@orvistra/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Controller, useFieldArray } from "react-hook-form";
 import { useT } from "@/lib/i18n";
 import { localText } from "../../shared/catalog-rules";
 import type { Catalog, Category, Spec, StoreLanguage } from "../../shared/catalog.service";
 import { LoadFailed } from "../../shared/load-failed";
 import { ChangeError, Fact, GroupError, Part } from "../../shared/parts";
-import { type CategoryValues, currencyChoices, MAX_CHOICES, SPEC_TYPES, type SpecValues } from "./settings.schema";
+import { type CategoryValues, MAX_CHOICES, SPEC_TYPES, type SpecValues } from "./settings.schema";
 import { useCatalogForm, useCategories, useCategoryForm, useSettings, useSpecForm, useSpecs } from "./use-settings";
 
 /**
- * The catalog's settings (commerce/catalog.md): the store's currency and stock rule (the
+ * The catalog's settings (commerce/catalog.md): the store's stock rule (the
  * account's owner and admins), then its categories and its specs (anyone in the workspace).
  * The links come from the route. UI only; see useSettings.
  */
@@ -49,12 +49,11 @@ export function CatalogSettingsPage({ workspaceId, back, websiteLink }: { worksp
   );
 }
 
-/** The store's currency, low-stock number and language rule: a locked summary, changed by the account's owner and admins. */
+/** The store's currency (EGP, shown only), low-stock number and language rule: a locked summary, changed by the account's owner and admins. */
 function StoreCard({ workspaceId, catalog }: { workspaceId: string; catalog: Catalog }) {
   const { t, locale } = useT();
-  // A store with no currency opens its form at once: nothing can be priced before it.
-  const [editing, setEditing] = useState(catalog.canManage && catalog.currency === null);
-  const currencyName = catalog.currency ? `${new Intl.DisplayNames(locale, { type: "currency" }).of(catalog.currency) ?? catalog.currency} (${catalog.currency})` : t("catalog.store.currency.none");
+  const [editing, setEditing] = useState(false);
+  const currencyName = `${new Intl.DisplayNames(locale, { type: "currency" }).of(catalog.currency) ?? catalog.currency} (${catalog.currency})`;
   return (
     <Part
       id="catalog-store"
@@ -85,33 +84,11 @@ function StoreCard({ workspaceId, catalog }: { workspaceId: string; catalog: Cat
 }
 
 function StoreForm({ workspaceId, catalog, onClose }: { workspaceId: string; catalog: Catalog; onClose: () => void }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const { form, submit, pending, error } = useCatalogForm(workspaceId, catalog, onClose);
   const { errors } = form.formState;
-  const currencies = useMemo(() => currencyChoices(locale), [locale]);
-  const currencyHint = t(catalog.currencyOpen ? "catalog.store.currency.hint" : "catalog.store.currency.fixed");
   return (
     <form className="space-y-5" onSubmit={submit} noValidate>
-      <Controller
-        control={form.control}
-        name="currency"
-        render={({ field }) => (
-          <Field id="catalog-currency" label={t("catalog.store.currency")} hint={currencyHint} error={errors.currency}>
-            <Select value={field.value} onValueChange={field.onChange} disabled={!catalog.currencyOpen}>
-              <SelectTrigger {...fieldAria("catalog-currency", { hint: currencyHint, error: errors.currency })} className="w-72">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {currencies.map((currency) => (
-                  <SelectItem key={currency.code} value={currency.code}>
-                    {currency.name} ({currency.code})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        )}
-      />
       <TextField id="catalog-low-stock" label={t("catalog.store.lowStock")} hint={t("catalog.store.lowStock.hint")} inputMode="numeric" dir="ltr" className="w-32" error={errors.lowStock} {...form.register("lowStock")} />
       {catalog.languages.length > 1 && (
         <Controller
@@ -133,12 +110,9 @@ function StoreForm({ workspaceId, catalog, onClose }: { workspaceId: string; cat
         <Button type="submit" loading={pending}>
           {t("catalog.done")}
         </Button>
-        {/* Nothing to go back to before a currency is chosen. */}
-        {catalog.currency !== null && (
-          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-        )}
+        <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+          {t("common.cancel")}
+        </Button>
       </div>
     </form>
   );

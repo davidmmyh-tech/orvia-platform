@@ -7,7 +7,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { type StoreScope, StoreSites, Stores } from "@/modules/core/sites/sites.module";
 import { CHECKOUT_BOUNDS } from "@orvistra/templates";
-import { minorUnits, textOf } from "./catalog-rules";
+import { STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import type { AddToCartDto, CartDto, CartLineDto, CartQueryDto, CheckoutBlock } from "./checkout.dto";
 import { canAdd, lineNow, readAnswers, sameAnswers, waysFor } from "./checkout-rules";
 import { CommerceEvent } from "./commerce.events";
@@ -157,7 +157,7 @@ export class Carts {
   async view(scope: StoreScope, token: CartKey, query: CartQueryDto = {}, given: string | null = null): Promise<CartDto> {
     const cart = await this.find(scope, given ?? token);
     const [store, rows, ways, online] = await Promise.all([
-      this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { currency: true, orderChatPhone: true } }),
+      this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { orderChatPhone: true } }),
       cart ? this.prisma.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT }) : Promise.resolve([]),
       this.prisma.shippingWay.findMany({ where: { storeId: scope.storeId }, orderBy: { position: "asc" }, select: { id: true, kind: true, name: true, price: true, freeOver: true, zones: true, deliveryTime: true, pickupAddress: true } }),
       this.gateways.live(scope.storeId),
@@ -170,12 +170,12 @@ export class Carts {
     // Free shipping over an amount is measured after the discount.
     const { fitting, chosen } = waysFor(ways, query.zone ?? null, subtotal - discount, query.way ?? null);
     const shipping = chosen?.cost ?? 0;
-    const blocked: CheckoutBlock | null = lines.length === 0 ? "empty" : count === 0 || !store.currency ? "nothing_available" : chosen === null ? "no_way" : null;
+    const blocked: CheckoutBlock | null = lines.length === 0 ? "empty" : count === 0 ? "nothing_available" : chosen === null ? "no_way" : null;
     const pictures = await this.sites.pictureFacts(scope, lines.flatMap((line) => (line.picture ? [line.picture] : [])));
     return {
       token: given,
-      currency: store.currency,
-      minorUnits: store.currency ? minorUnits(store.currency) : 2,
+      currency: STORE_CURRENCY,
+      minorUnits: STORE_MINOR_UNITS,
       lines: lines.map((line) => ({ ...line, picture: line.picture && pictures[line.picture] ? line.picture : null })),
       count,
       subtotal,

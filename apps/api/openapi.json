@@ -22511,7 +22511,7 @@
         ]
       },
       "put": {
-        "description": "A field left out stays. The currency is fixed once a product has a price. Writes an audit event.",
+        "description": "A field left out stays. Prices are in EGP in every store: there is no currency to set. Writes an audit event.",
         "operationId": "catalog_save",
         "parameters": [
           {
@@ -22554,7 +22554,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: details name `currency` (`unknown`, or `fixed` once a product has a price), `lowStock` or `textInAll`.",
+            "description": "`validation_failed`: details name `lowStock` or `textInAll`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26126,7 +26126,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: details name `ways` (`no_currency`: the store has no currency yet), or `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`).",
+            "description": "`validation_failed`: details name `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27777,7 +27777,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).",
+            "description": "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27891,7 +27891,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).",
+            "description": "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -46514,16 +46514,10 @@
             "type": "string",
             "nullable": true,
             "description": "A slug made from the workspace's name, when one can be made and is free."
-          },
-          "country": {
-            "type": "string",
-            "description": "Egypt (plan 14): stores are in Egypt.",
-            "example": "EG"
           }
         },
         "required": [
-          "slug",
-          "country"
+          "slug"
         ]
       },
       "StoreDto": {
@@ -46535,7 +46529,7 @@
           },
           "setUp": {
             "type": "boolean",
-            "description": "Its address, country and languages have been saved once."
+            "description": "Its address and languages have been saved once."
           },
           "slug": {
             "type": "string",
@@ -46563,11 +46557,6 @@
             "type": "number",
             "description": "How many days an address the store gives up stays held for its account.",
             "example": 90
-          },
-          "country": {
-            "type": "string",
-            "nullable": true,
-            "example": "EG"
           },
           "languages": {
             "type": "array",
@@ -46620,7 +46609,6 @@
           "url",
           "domain",
           "slugHoldDays",
-          "country",
           "languages",
           "defaultLanguage",
           "state",
@@ -46637,11 +46625,6 @@
             "type": "string",
             "description": "Lowercase letters, digits and single hyphens between them; 3 to 40 characters; not a reserved name.",
             "example": "test-store-1"
-          },
-          "country": {
-            "type": "string",
-            "description": "Where the store sells from: ISO 3166-1 alpha-2.",
-            "example": "EG"
           },
           "languages": {
             "type": "array",
@@ -46661,7 +46644,6 @@
         },
         "required": [
           "slug",
-          "country",
           "languages",
           "defaultLanguage"
         ]
@@ -47206,22 +47188,12 @@
         "properties": {
           "currency": {
             "type": "string",
-            "nullable": true,
             "example": "EGP",
-            "description": "The one currency the store's prices are in (ISO 4217). Null until chosen."
+            "description": "The currency the store's prices are in (ISO 4217): EGP for every store."
           },
           "minorUnits": {
             "type": "number",
-            "description": "How many digits follow the point in this currency; 2 while none is chosen."
-          },
-          "suggestedCurrency": {
-            "type": "string",
-            "example": "EGP",
-            "description": "The currency to offer first, from the store's country."
-          },
-          "currencyOpen": {
-            "type": "boolean",
-            "description": "Whether the currency can still be changed: not once a product has a price."
+            "description": "How many digits follow the point in this currency."
           },
           "lowStock": {
             "type": "number",
@@ -47255,8 +47227,6 @@
         "required": [
           "currency",
           "minorUnits",
-          "suggestedCurrency",
-          "currencyOpen",
           "lowStock",
           "textInAll",
           "languages",
@@ -47267,11 +47237,6 @@
       "SaveCatalogDto": {
         "type": "object",
         "properties": {
-          "currency": {
-            "type": "string",
-            "example": "EGP",
-            "description": "ISO 4217. Refused (`currency: fixed`) once a product has a price."
-          },
           "lowStock": {
             "type": "number",
             "nullable": true,
@@ -47540,7 +47505,6 @@
       "ProductMissing": {
         "type": "string",
         "enum": [
-          "currency",
           "title",
           "price",
           "stock"
@@ -48958,13 +48922,13 @@
         "properties": {
           "country": {
             "type": "string",
-            "nullable": true,
-            "description": "The store's country (ISO 3166-1 alpha-2): its place list, if it has one, gives the zones."
+            "example": "EG",
+            "description": "The store's country (ISO 3166-1 alpha-2): EG for every store. Its list of governorates and areas gives the zones."
           },
           "currency": {
             "type": "string",
-            "nullable": true,
-            "description": "Every price is in it. Null: not chosen yet, and no way can be saved."
+            "example": "EGP",
+            "description": "The currency every price is in (ISO 4217): EGP in every store."
           },
           "minorUnits": {
             "type": "number"
@@ -50932,8 +50896,8 @@
           },
           "currency": {
             "type": "string",
-            "nullable": true,
-            "example": "EGP"
+            "example": "EGP",
+            "description": "The currency every price is in (ISO 4217): EGP in every store."
           },
           "minorUnits": {
             "type": "number"
@@ -51057,8 +51021,8 @@
           },
           "currency": {
             "type": "string",
-            "nullable": true,
-            "example": "EGP"
+            "example": "EGP",
+            "description": "The currency every price is in (ISO 4217): EGP in every store."
           },
           "minorUnits": {
             "type": "number"
@@ -51242,8 +51206,8 @@
           },
           "currency": {
             "type": "string",
-            "nullable": true,
-            "description": "The store's currency; a fixed amount needs one."
+            "example": "EGP",
+            "description": "The currency every price is in (ISO 4217): EGP in every store."
           },
           "minorUnits": {
             "type": "number"
@@ -51870,9 +51834,8 @@
         "properties": {
           "currency": {
             "type": "string",
-            "nullable": true,
             "example": "EGP",
-            "description": "The currency every price is in (ISO 4217). Null: no price can be shown yet."
+            "description": "The currency every price is in (ISO 4217): EGP in every store."
           },
           "minorUnits": {
             "type": "number",
@@ -52587,8 +52550,8 @@
           },
           "currency": {
             "type": "string",
-            "nullable": true,
-            "example": "EGP"
+            "example": "EGP",
+            "description": "The currency every price is in (ISO 4217): EGP in every store."
           },
           "minorUnits": {
             "type": "number"

@@ -1,3 +1,4 @@
+import { COUNTRY } from "@orvistra/content";
 import { Injectable } from "@nestjs/common";
 import { applyChanges, NEUTRAL, picturesIn, readSiteContent, resolveTheme, SITE_KEY, type StoreFacts, themeSchema, withValue } from "@orvistra/templates";
 import { Prisma } from "@/generated/prisma/client";
@@ -20,7 +21,7 @@ import { StorePictureSources } from "./store-picture-sources";
 import type { StorePictureDto } from "./site.dto";
 import { StorePictureRequests } from "./store-picture-requests";
 
-const storeSelect = { id: true, workspaceId: true, slug: true, country: true, languages: true, defaultLanguage: true, templateKey: true, siteContent: true, updatedAt: true } as const;
+const storeSelect = { id: true, workspaceId: true, slug: true, languages: true, defaultLanguage: true, templateKey: true, siteContent: true, updatedAt: true } as const;
 
 /**
  * A template's settings as they are stored and as they are used. What every store's site has
@@ -175,7 +176,7 @@ export class StoreSites {
       colors: colorsByRole(brand.colors),
       fonts: { heading: brand.headingFont, body: brand.bodyFont },
       channels: (brief.channels?.items ?? []).map(({ channel, handle }) => ({ channel, handle })),
-      country: store.country ?? "",
+      country: COUNTRY,
       languages: languages.length > 0 ? languages : ["en"],
       defaultLanguage: store.defaultLanguage && isLanguage(store.defaultLanguage) ? store.defaultLanguage : (languages[0] ?? "en"),
     };

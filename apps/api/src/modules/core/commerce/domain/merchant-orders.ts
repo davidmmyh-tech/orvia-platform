@@ -6,7 +6,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { decodeCursor, encodeCursor } from "@/modules/core/sites/sites.module";
 import { Catalogs } from "./catalogs";
-import { minorUnits, textOf } from "./catalog-rules";
+import { minorUnits, STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import type { CartWayDto } from "./checkout.dto";
 import { orderDiscountOf } from "./discount-rules";
 import { canPay, editable, NOT_SOLD, nextOf, PAYMENT_STATUSES } from "./order-rules";
@@ -174,8 +174,8 @@ export class MerchantOrders {
     return {
       items: page.map((row) => ({ name: row.name, phone: row.phone, email: row.email, orders: row.orders, total: row.total, firstAt: row.first_at.toISOString(), lastAt: row.last_at.toISOString() })),
       nextCursor: rows.length > PAGE && last ? shopperCursor(last.last_at, last.phone) : null,
-      currency: store.currency,
-      minorUnits: store.currency ? minorUnits(store.currency) : 2,
+      currency: STORE_CURRENCY,
+      minorUnits: STORE_MINOR_UNITS,
     };
   }
 }

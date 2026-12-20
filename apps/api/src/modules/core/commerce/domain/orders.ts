@@ -9,7 +9,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { type StoreScope, Stores } from "@/modules/core/sites/sites.module";
 import { type CartKey, discountLines, LINE_SELECT, priceLine } from "./carts";
-import { minorUnits, textOf } from "./catalog-rules";
+import { minorUnits, STORE_COUNTRY, STORE_CURRENCY, textOf } from "./catalog-rules";
 import type { CartWayDto, CheckoutNumbersDto, OrderSummaryDto, PlacedOrderDto, PlaceOrderDto } from "./checkout.dto";
 import { PLACING_KEY_HOURS, referenceOf, waysFor } from "./checkout-rules";
 import { CommerceEvent } from "./commerce.events";
@@ -72,8 +72,8 @@ export class Orders {
     await this.prisma.orderPlacing.deleteMany({ where: { storeId: scope.storeId, key: input.key, createdAt: { lte: new Date(this.clock.now().getTime() - PLACING_KEY_HOURS * HOUR_MS) } } });
     if (!(await this.stores.isPublic(scope))) throw notOpen();
 
-    const store = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { country: true, currency: true, orderChatPhone: true } });
-    const country = store.country ?? "";
+    const store = await this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { orderChatPhone: true } });
+    const country = STORE_COUNTRY;
     const problems: { field: string; rule: string }[] = [];
     const shopper = shopperSchema(country).safeParse(input.shopper);
     if (!shopper.success) for (const issue of shopper.error.issues) problems.push({ field: `shopper.${String(issue.path[0])}`, rule: issue.path[0] === "phone" ? "invalid" : issue.code === "too_small" ? "required" : "invalid" });
@@ -111,7 +111,7 @@ export class Orders {
         const lines = (await tx.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT })).map((row) => ({ row, line: priceLine(row) }));
         const counted = lines.filter(({ line }) => line.counted > 0 && line.unitPrice !== null);
         if (lines.length === 0) throw blocked("empty");
-        if (counted.length === 0 || !store.currency) throw blocked("nothing_available");
+        if (counted.length === 0) throw blocked("nothing_available");
         const subtotal = counted.reduce((sum, { line }) => sum + line.lineTotal, 0);
         // The discount is priced again here, as the cart did; a code this phone already used once is refused, not quietly dropped.
         const pricing = await this.discounts.price(scope.storeId, discountLines(lines.map(({ row }) => row)), subtotal, cart.discountCode, tx);
@@ -135,7 +135,7 @@ export class Orders {
             channel: input.channel,
             language: input.language,
             ...(online ? { status: "awaiting_payment" as const, paymentMethod: "online" as const, heldAtPlacing: true } : {}),
-            currency: store.currency,
+            currency: STORE_CURRENCY,
             subtotal,
             discount,
             discountCopy: pricing.best ? (this.discounts.copyOf(pricing.best.rule) as unknown as Prisma.InputJsonObject) : Prisma.DbNull,
@@ -175,7 +175,7 @@ export class Orders {
         let crossed = false;
         if (gateway) {
           crossed = (await moveStock(tx, scope.storeId, piecesByVariant(counted.map(({ row, line }) => ({ variantId: row.variant.id, quantity: line.counted }))), now, null)).crossed;
-          await tx.orderPayment.create({ data: { orderId: order.id, storeId: scope.storeId, gateway: gateway.gateway.name, amount: total, currency: store.currency, holdUntil: new Date(now.getTime() + ONLINE_HOLD_MINUTES * 60 * 1000), createdAt: now, cartId: cart.id } });
+          await tx.orderPayment.create({ data: { orderId: order.id, storeId: scope.storeId, gateway: gateway.gateway.name, amount: total, currency: STORE_CURRENCY, holdUntil: new Date(now.getTime() + ONLINE_HOLD_MINUTES * 60 * 1000), createdAt: now, cartId: cart.id } });
         }
         const mails = gateway ? [] : await this.emails.write(tx, order.id, ["received", "new"]);
         // The key is written last: a second press waits here for the first and then finds its order.

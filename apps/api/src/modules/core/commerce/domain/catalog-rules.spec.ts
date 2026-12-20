@@ -1,4 +1,4 @@
-import { freeSlug, keepsPerUnit, minorUnits, slugFrom, suggestCurrency, textOf, tidyText } from "./catalog-rules";
+import { freeSlug, keepsPerUnit, minorUnits, slugFrom, STORE_MINOR_UNITS, textOf, tidyText } from "./catalog-rules";
 import { combinationOf, missingOf, planOptions, stateOf } from "./product-rules";
 
 const ids = () => {
@@ -23,9 +23,9 @@ describe("the catalog's small rules (docs/features/commerce/catalog.md)", () => 
     expect(freeSlug("test", new Set(["test", "test-2"]))).toBe("test-3");
   });
 
-  it("knows a currency's minor units and suggests one for a country", () => {
+  it("knows a currency's minor units: a store's prices have two", () => {
     expect([minorUnits("EGP"), minorUnits("KWD"), minorUnits("JPY")]).toEqual([2, 3, 0]);
-    expect([suggestCurrency("EG"), suggestCurrency("FR"), suggestCurrency("ZZ"), suggestCurrency(null)]).toEqual(["EGP", "EUR", "USD", "USD"]);
+    expect(STORE_MINOR_UNITS).toBe(2);
   });
 
   it("works out what the merchant keeps from a unit only where a cost was given", () => {
@@ -37,14 +37,14 @@ describe("the catalog's small rules (docs/features/commerce/catalog.md)", () => 
 });
 
 describe("a product's state", () => {
-  const store = { currency: "EGP", languages: ["en", "ar"] as const, textInAll: false };
+  const store = { languages: ["en", "ar"] as const, textInAll: false };
   const whole = { title: { en: "Test product 1", ar: "" }, variants: [{ price: 100, stock: 3 }] };
 
   it("is ready when nothing is missing, and says what is", () => {
     expect(missingOf(whole, store)).toEqual([]);
     expect(stateOf(false, [])).toBe("ready");
     const bare = { title: { en: "", ar: "" }, variants: [{ price: null, stock: 0 }, { price: 5, stock: null }] };
-    expect(missingOf(bare, { ...store, currency: null })).toEqual(["currency", "title", "price", "stock"]);
+    expect(missingOf(bare, store)).toEqual(["title", "price", "stock"]);
     expect(stateOf(false, ["stock"])).toBe("draft");
     expect(stateOf(true, [])).toBe("published");
   });

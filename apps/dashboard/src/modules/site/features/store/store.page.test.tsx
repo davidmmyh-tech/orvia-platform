@@ -16,13 +16,12 @@ const draft: Store = {
   url: null,
   domain: "stores.test",
   slugHoldDays: 90,
-  country: null,
   languages: [],
   defaultLanguage: null,
   state: "draft",
   publish: { allowed: false, refusal: "store_not_set_up" },
   website: { on: false, given: false },
-  suggested: { slug: "test-business-1", country: "EG" },
+  suggested: { slug: "test-business-1" },
   canEdit: true,
 };
 const setUp: Store = {
@@ -31,7 +30,6 @@ const setUp: Store = {
   slug: "test-store-1",
   host: "test-store-1.stores.test",
   url: "https://test-store-1.stores.test",
-  country: "EG",
   languages: ["en", "ar"],
   defaultLanguage: "ar",
   publish: { allowed: false, refusal: "plan_required" },
@@ -70,7 +68,7 @@ describe("StorePage", () => {
       },
     });
     renderWithApp(<StorePage workspaceId="w1" billingLink={billingLink} />);
-    expect(await screen.findByText("Choose an address, a country and languages to start your store.")).toBeInTheDocument();
+    expect(await screen.findByText("Choose an address and languages to start your store.")).toBeInTheDocument();
     expect(screen.getByLabelText("Status: Draft")).toBeInTheDocument();
     // Nothing to cancel before the store is set up, and billing lifts nothing yet.
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
@@ -94,11 +92,10 @@ describe("StorePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(requests.some((request) => request.method === "PUT")).toBe(true));
     const sent = await requests.find((request) => request.method === "PUT")!.json();
-    expect(sent).toEqual({ slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "en" });
+    expect(sent).toEqual({ slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "en" });
 
     const facts = await screen.findByRole("region", { name: "Address and languages" });
     expect(await within(facts).findByText("test-store-1.stores.test")).toBeInTheDocument();
-    expect(within(facts).getByText("Egypt")).toBeInTheDocument();
     expect(within(facts).getByText("English and Arabic")).toBeInTheDocument();
     expect(screen.getByText("You can build your store now. To publish it, choose a plan.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Go to billing" })).toBeInTheDocument();
@@ -106,7 +103,7 @@ describe("StorePage", () => {
 
   it("says when an address is taken or reserved, before saving and after", async () => {
     mockApi({
-      [`GET ${STORE}`]: () => ok({ ...draft, suggested: { slug: null, country: "EG" } }),
+      [`GET ${STORE}`]: () => ok({ ...draft, suggested: { slug: null } }),
       [`GET ${CHECK}`]: (request) => {
         const slug = new URL(request.url).searchParams.get("slug");
         return ok({ slug, available: false, problem: slug === "admin" ? "reserved" : "taken" });
@@ -219,7 +216,6 @@ describe("StorePage", () => {
     expect(screen.getByLabelText("الحالة: مسودة")).toBeInTheDocument();
     expect(screen.getByText("يمكنك بناء متجرك الآن. لنشره، اختر باقة.")).toBeInTheDocument();
     const facts = screen.getByRole("region", { name: "العنوان واللغات" });
-    expect(within(facts).getByText("مصر")).toBeInTheDocument();
     expect(within(facts).getByText("test-store-1.stores.test")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "الذهاب إلى الفوترة" })).toBeInTheDocument();
   });

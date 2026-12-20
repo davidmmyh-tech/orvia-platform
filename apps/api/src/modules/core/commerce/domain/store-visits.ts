@@ -6,6 +6,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { REDIS } from "@/infra/redis/redis.module";
 import { CommerceEvent } from "./commerce.events";
 import { dayOf, type Span, storeTimeZone, VISIT_PAGES, type VisitPage } from "./sales-rules";
+import { STORE_COUNTRY } from "./catalog-rules";
 
 const PREFIX = "visits:";
 const ROLLING = "visits-rolling:";
@@ -102,13 +103,13 @@ export class StoreVisits {
     const counts = this.countsOf(await this.redis.hgetall(key));
     let zone = zones.get(storeId);
     if (!zone) {
-      const store = await this.prisma.store.findUnique({ where: { id: storeId }, select: { country: true } });
+      const store = await this.prisma.store.findUnique({ where: { id: storeId }, select: { id: true } });
       // A store deleted since has nowhere to keep its hour.
       if (!store) {
         await this.redis.del(key);
         return 0;
       }
-      zone = storeTimeZone(store.country);
+      zone = storeTimeZone(STORE_COUNTRY);
       zones.set(storeId, zone);
     }
     const day = new Date(`${dayOf(hourStart(hour), zone)}T00:00:00Z`);

@@ -1,5 +1,4 @@
 import { FormError, TextField } from "@orvistra/ui/app/form-field";
-import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@orvistra/ui/ui/dialog";
@@ -7,7 +6,7 @@ import { Label } from "@orvistra/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@orvistra/ui/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from "@orvistra/ui/ui/table";
 import { cn } from "@orvistra/ui/lib/utils";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { fileUrl } from "@/lib/files/files.service";
 import { useT } from "@/lib/i18n";
@@ -21,7 +20,7 @@ import { useVariantForm, useVariants } from "./use-product";
  * left. A product with no options has one. Each is opened alone to change it; with options, a
  * combination that does not exist yet can be added and one can be removed. UI only.
  */
-export function VariantsCard({ workspaceId, product, catalog, locked, settingsLink }: { workspaceId: string; product: Product; catalog: Catalog; locked: boolean; settingsLink?: (label: string) => ReactNode }) {
+export function VariantsCard({ workspaceId, product, catalog, locked }: { workspaceId: string; product: Product; catalog: Catalog; locked: boolean }) {
   const { t, locale } = useT();
   const { add, remove } = useVariants(workspaceId, product.id);
   const [editing, setEditing] = useState<string | null>(null);
@@ -29,7 +28,7 @@ export function VariantsCard({ workspaceId, product, catalog, locked, settingsLi
   const { options, variants } = product;
   const simple = options.length === 0;
   const busy = add.isPending || remove.isPending;
-  const money = (amount: number | null) => (amount === null || !catalog.currency ? t("catalog.none") : formatMoney(amount, catalog.currency, catalog.minorUnits, locale));
+  const money = (amount: number | null) => (amount === null ? t("catalog.none") : formatMoney(amount, catalog.currency, catalog.minorUnits, locale));
   const count = (amount: number | null) => (amount === null ? t("catalog.none") : new Intl.NumberFormat(locale).format(amount));
   const name = (variant: ProductVariant) => (simple ? t("catalog.variants.only") : variantName(variant, options, locale));
   const opened = variants.find((variant) => variant.id === editing);
@@ -37,14 +36,6 @@ export function VariantsCard({ workspaceId, product, catalog, locked, settingsLi
 
   return (
     <Part id="product-variants" title={t("catalog.variants.title")} intro={t(simple ? "catalog.variants.intro.simple" : "catalog.variants.intro")}>
-      {catalog.currency === null && (
-        <Alert>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{t(catalog.canManage ? "catalog.noCurrency" : "catalog.noCurrency.member")}</span>
-            {catalog.canManage && settingsLink?.(t("catalog.noCurrency.link"))}
-          </AlertDescription>
-        </Alert>
-      )}
       <Table aria-busy={busy}>
         <TableHeader>
           <TableRow>
@@ -152,14 +143,13 @@ function VariantForm({ workspaceId, productId, variant, catalog, pictures, onClo
   const { t } = useT();
   const { form, submit, pending, error } = useVariantForm(workspaceId, productId, variant, catalog.minorUnits, onClose);
   const { errors } = form.formState;
-  const priced = catalog.currency !== null;
-  const amount = (label: string) => (catalog.currency ? t("catalog.variants.inCurrency", { label, currency: catalog.currency }) : label);
+  const amount = (label: string) => t("catalog.variants.inCurrency", { label, currency: catalog.currency });
   return (
     <form className="space-y-4" onSubmit={submit} noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField id="variant-price" label={amount(t("catalog.column.price"))} inputMode="decimal" dir="ltr" autoComplete="off" disabled={!priced} error={errors.price} {...form.register("price")} />
-        <TextField id="variant-sale" label={amount(t("catalog.variants.salePrice"))} hint={t("catalog.variants.salePrice.hint")} inputMode="decimal" dir="ltr" autoComplete="off" disabled={!priced} error={errors.salePrice} {...form.register("salePrice")} />
-        <TextField id="variant-cost" label={amount(t("catalog.variants.cost"))} hint={t("catalog.variants.cost.hint")} inputMode="decimal" dir="ltr" autoComplete="off" disabled={!priced} error={errors.cost} {...form.register("cost")} />
+        <TextField id="variant-price" label={amount(t("catalog.column.price"))} inputMode="decimal" dir="ltr" autoComplete="off" error={errors.price} {...form.register("price")} />
+        <TextField id="variant-sale" label={amount(t("catalog.variants.salePrice"))} hint={t("catalog.variants.salePrice.hint")} inputMode="decimal" dir="ltr" autoComplete="off" error={errors.salePrice} {...form.register("salePrice")} />
+        <TextField id="variant-cost" label={amount(t("catalog.variants.cost"))} hint={t("catalog.variants.cost.hint")} inputMode="decimal" dir="ltr" autoComplete="off" error={errors.cost} {...form.register("cost")} />
         <TextField id="variant-stock" label={t("catalog.variants.stock")} hint={t("catalog.variants.stock.hint")} inputMode="numeric" dir="ltr" autoComplete="off" error={errors.stock} {...form.register("stock")} />
         <TextField id="variant-sku" label={t("catalog.variants.sku")} hint={t("catalog.variants.sku.hint")} dir="ltr" autoComplete="off" error={errors.sku} {...form.register("sku")} />
       </div>

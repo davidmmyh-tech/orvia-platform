@@ -6,7 +6,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { minorUnits, textOf } from "./catalog-rules";
+import { STORE_COUNTRY, STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import { Catalogs } from "./catalogs";
 import { CommerceEvent } from "./commerce.events";
 import { amountOf, runningWhere, bestOf, DISCOUNT_BOUNDS, type DiscountCopy, type DiscountLine, type DiscountRule, isCode, meetsMinimum, normalCode, stateOf, windowOf } from "./discount-rules";
@@ -57,13 +57,13 @@ export class Discounts {
 
   async list(workspaceId: string): Promise<DiscountsDto> {
     const store = await this.catalogs.storeOf(workspaceId);
-    const zone = storeTimeZone(store.country);
+    const zone = storeTimeZone(STORE_COUNTRY);
     const now = this.clock.now();
     const rows = await this.prisma.discount.findMany({ where: { storeId: store.id }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], select: SELECT });
     return {
       items: rows.map((row) => this.toDto(row, zone, now)),
-      currency: store.currency,
-      minorUnits: store.currency ? minorUnits(store.currency) : 2,
+      currency: STORE_CURRENCY,
+      minorUnits: STORE_MINOR_UNITS,
       today: dayOf(now, zone),
       canAdd: rows.length < DISCOUNT_BOUNDS.perStore,
     };
@@ -71,7 +71,7 @@ export class Discounts {
 
   async create(workspaceId: string, input: DiscountInputDto, actorId: string): Promise<DiscountDto> {
     const store = await this.catalogs.storeOf(workspaceId);
-    const zone = storeTimeZone(store.country);
+    const zone = storeTimeZone(STORE_COUNTRY);
     const now = this.clock.now();
     if ((await this.prisma.discount.count({ where: { storeId: store.id } })) >= DISCOUNT_BOUNDS.perStore) throw refused([{ field: "discounts", rule: "too_many" }]);
     const fields = await this.read(store, input, zone, now, null);
@@ -89,7 +89,7 @@ export class Discounts {
 
   async update(workspaceId: string, discountId: string, input: DiscountInputDto, actorId: string): Promise<DiscountDto> {
     const store = await this.catalogs.storeOf(workspaceId);
-    const zone = storeTimeZone(store.country);
+    const zone = storeTimeZone(STORE_COUNTRY);
     const now = this.clock.now();
     const before = await this.prisma.discount.findFirst({ where: { id: discountId, storeId: store.id }, select: SELECT });
     if (!before) throw notFound();
@@ -113,7 +113,7 @@ export class Discounts {
   /** Ends it now. Orders that used it keep it; nothing is deleted. Ending one that has ended changes nothing. */
   async end(workspaceId: string, discountId: string, actorId: string): Promise<DiscountDto> {
     const store = await this.catalogs.storeOf(workspaceId);
-    const zone = storeTimeZone(store.country);
+    const zone = storeTimeZone(STORE_COUNTRY);
     const now = this.clock.now();
     const before = await this.prisma.discount.findFirst({ where: { id: discountId, storeId: store.id }, select: SELECT });
     if (!before) throw notFound();
@@ -218,15 +218,13 @@ export class Discounts {
   }
 
   /** The person's input, checked and turned into what is stored. */
-  private async read(store: { id: string; currency: string | null }, input: DiscountInputDto, zone: string, now: Date, before: Row | null) {
+  private async read(store: { id: string }, input: DiscountInputDto, zone: string, now: Date, before: Row | null) {
     const problems: { field: string; rule: string }[] = [];
     const code = input.kind === "code" ? normalCode(input.code ?? "") : null;
     if (code !== null && !isCode(code)) problems.push({ field: "code", rule: code === "" ? "required" : "invalid" });
     const name = { en: (input.name.en ?? "").trim(), ar: (input.name.ar ?? "").trim() };
     if (input.kind === "automatic" && !name.en && !name.ar) problems.push({ field: "name", rule: "required" });
     if (input.valueKind === "percent" && input.value > DISCOUNT_BOUNDS.percentMax) problems.push({ field: "value", rule: "too_large" });
-    if (input.valueKind === "fixed" && !store.currency) problems.push({ field: "value", rule: "currency_needed" });
-    if (input.minimumSubtotal && !store.currency) problems.push({ field: "minimumSubtotal", rule: "currency_needed" });
     const productIds = input.target === "products" ? [...new Set(input.productIds ?? [])] : [];
     if (input.target === "products") {
       if (productIds.length === 0) problems.push({ field: "productIds", rule: "required" });

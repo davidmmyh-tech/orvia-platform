@@ -6,7 +6,7 @@ import { AuditAction, AuditLog, AuditTarget, userActor } from "@/infra/audit/aud
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Catalogs } from "./catalogs";
-import { isWritten, type LocalText, minorUnits, textOf, tidyText } from "./catalog-rules";
+import { isWritten, type LocalText, STORE_COUNTRY, STORE_CURRENCY, STORE_MINOR_UNITS, textOf, tidyText } from "./catalog-rules";
 import type { CheckoutSettingsDto, SaveOrderChatDto, SaveShippingDto, ShippingWayDto } from "./checkout.dto";
 import { CommerceEvent } from "./commerce.events";
 import { refused } from "./errors";
@@ -49,15 +49,14 @@ export class Shipping {
       this.prisma.shippingWay.findMany({ where: { storeId: store.id }, orderBy: { position: "asc" }, select: WAY_FIELDS }),
       this.prisma.store.findUniqueOrThrow({ where: { id: store.id }, select: { orderChatPhone: true } }),
     ]);
-    return { country: store.country, currency: store.currency, minorUnits: store.currency ? minorUnits(store.currency) : 2, ways: ways.map(toWay), orderChatPhone: facts.orderChatPhone };
+    return { country: STORE_COUNTRY, currency: STORE_CURRENCY, minorUnits: STORE_MINOR_UNITS, ways: ways.map(toWay), orderChatPhone: facts.orderChatPhone };
   }
 
   /** The whole list, in order. A way left out is removed: the orders that used it keep their own copy. */
   async save(workspaceId: string, input: SaveShippingDto, actorId: string): Promise<Omit<CheckoutSettingsDto, "canManage">> {
     const store = await this.catalogs.storeOf(workspaceId);
     const problems: { field: string; rule: string }[] = [];
-    if (input.ways.length > 0 && !store.currency) problems.push({ field: "ways", rule: "no_currency" });
-    const places = store.country ? placesOf(store.country) : null;
+    const places = placesOf(STORE_COUNTRY);
     const zoneKeys = new Set(places?.map((place) => place.key) ?? []);
     const ways = input.ways.map((way, index) => {
       const at = (field: string) => `ways.${String(index)}.${field}`;
@@ -96,7 +95,7 @@ export class Shipping {
   async saveOrderChat(workspaceId: string, input: SaveOrderChatDto, actorId: string): Promise<Omit<CheckoutSettingsDto, "canManage">> {
     const store = await this.catalogs.storeOf(workspaceId);
     const typed = input.phone?.trim() ? input.phone : null;
-    const phone = typed === null ? null : phoneOf(store.country ?? "", typed);
+    const phone = typed === null ? null : phoneOf(STORE_COUNTRY, typed);
     if (typed !== null && phone === null) throw refused([{ field: "phone", rule: "invalid" }]);
     await this.prisma.$transaction(async (tx) => {
       const before = await tx.store.findUniqueOrThrow({ where: { id: store.id }, select: { orderChatPhone: true } });

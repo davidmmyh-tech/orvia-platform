@@ -14,7 +14,7 @@ import { briefIncomplete, Briefs, firstJsonObject } from "@/modules/core/brief/b
 import { Files } from "@/modules/core/files/files.module";
 import { ROLES } from "@/modules/core/team/team.module";
 import type { ProductDto } from "./catalog.dto";
-import { type CatalogLanguage, isWritten, type LocalText, MAX_PICTURES, minorUnits, tidy } from "./catalog-rules";
+import { type CatalogLanguage, isWritten, type LocalText, MAX_PICTURES, STORE_CURRENCY, STORE_MINOR_UNITS, tidy } from "./catalog-rules";
 import { Catalogs, type CatalogStore } from "./catalogs";
 import { Categories } from "./categories";
 import { CommerceEvent } from "./commerce.events";
@@ -220,7 +220,7 @@ export class ProductDrafts {
       const fileIds = (draft.fileIds.length > 0 ? draft.fileIds : (product?.pictures.map((picture) => picture.fileId) ?? [])).slice(0, MAX_PICTURES);
       const context: DraftContext = {
         languages: store.languages,
-        minorUnits: store.currency ? minorUnits(store.currency) : null,
+        minorUnits: STORE_MINOR_UNITS,
         // A number may come from the first asking or from the note with "again".
         words: [draft.words, draft.note ?? ""].join("\n").trim(),
         categories,
@@ -235,7 +235,7 @@ export class ProductDrafts {
         workspaceId,
         action: DRAFT_ACTION,
         role: DRAFT_ROLE,
-        turns: [draftSystemTurn(brief), draftRequest({ context: { ...context, words: draft.words }, currency: store.currency, now: before ?? (product ? asProposal(product) : null), group, note: draft.note, picturesShown: images.length })],
+        turns: [draftSystemTurn(brief), draftRequest({ context: { ...context, words: draft.words }, currency: STORE_CURRENCY, now: before ?? (product ? asProposal(product) : null), group, note: draft.note, picturesShown: images.length })],
         maxOutputTokens: ROLES[DRAFT_ROLE].maxOutputTokens,
         cache: "5m",
         ...(images.length > 0 ? { images } : {}),
@@ -335,7 +335,7 @@ export class ProductDrafts {
       product = await this.variants.saveOptions(workspaceId, productId, { options: proposal.options.map((option) => ({ name: written(option.name), values: option.values.map((label) => ({ label: written(label) })) })), allCombinations: true }, userId);
     }
     for (const variant of product.variants) {
-      const price = variant.price === null && proposal.price !== null && store.currency ? proposal.price : undefined;
+      const price = variant.price === null && proposal.price !== null ? proposal.price : undefined;
       const stock = variant.stock === null && proposal.stock !== null ? proposal.stock : undefined;
       if (price !== undefined || stock !== undefined) product = await this.variants.update(workspaceId, productId, variant.id, { ...(price !== undefined ? { price } : {}), ...(stock !== undefined ? { stock } : {}) }, userId);
     }

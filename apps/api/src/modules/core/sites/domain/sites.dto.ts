@@ -1,6 +1,6 @@
 /** What the API says about a store: to the sites app, the two facts the request path needs; to the dashboard, its facts, its state and whether it may be published. */
 import { ApiProperty } from "@nestjs/swagger";
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsISO31661Alpha2, IsString, Length, MaxLength } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsString, Length, MaxLength } from "class-validator";
 import { PUBLISH_REFUSALS, type PublishRefusal, STORE_STATES, type StoreState } from "./store-state-rules";
 
 /** The languages a store's pages can exist in. */
@@ -63,16 +63,13 @@ export class StoreWebsiteDto {
 export class StoreSuggestionDto {
   @ApiProperty({ type: String, nullable: true, description: "A slug made from the workspace's name, when one can be made and is free." })
   slug!: string | null;
-
-  @ApiProperty({ description: "Egypt (plan 14): stores are in Egypt.", example: "EG" })
-  country!: string;
 }
 
 export class StoreDto {
   @ApiProperty({ format: "uuid" })
   id!: string;
 
-  @ApiProperty({ description: "Its address, country and languages have been saved once." })
+  @ApiProperty({ description: "Its address and languages have been saved once." })
   setUp!: boolean;
 
   @ApiProperty({ type: String, nullable: true })
@@ -89,9 +86,6 @@ export class StoreDto {
 
   @ApiProperty({ description: "How many days an address the store gives up stays held for its account.", example: 90 })
   slugHoldDays!: number;
-
-  @ApiProperty({ type: String, nullable: true, example: "EG" })
-  country!: string | null;
 
   @ApiProperty({ enum: STORE_LANGUAGES, enumName: "StoreLanguage", isArray: true })
   languages!: StoreLanguage[];
@@ -120,11 +114,6 @@ export class SaveStoreDto {
   @IsString()
   @MaxLength(63)
   slug!: string;
-
-  @ApiProperty({ description: "Where the store sells from: ISO 3166-1 alpha-2.", example: "EG" })
-  @IsISO31661Alpha2()
-  @Length(2, 2)
-  country!: string;
 
   @ApiProperty({ enum: STORE_LANGUAGES, enumName: "StoreLanguage", isArray: true, description: "One or both." })
   @IsArray()

@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, type TestApp } from "./helpers";
 
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
+const FACTS = { slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "en" };
 const png = () => sharp({ create: { width: 40, height: 40, channels: 4, background: { r: 10, g: 120, b: 200, alpha: 1 } } }).png().toBuffer();
 const text = (en: string, ar = "") => ({ en, ar });
 
@@ -21,13 +21,12 @@ describe("A store's catalog (integration)", () => {
   });
   afterAll(() => t.app.close());
 
-  /** An account whose first workspace has a store with an address and a currency. */
-  async function store(email = "owner-1@example.test", slug = "test-store-1", currency: string | null = "EGP") {
+  /** An account whose first workspace has a store with an address. */
+  async function store(email = "owner-1@example.test", slug = "test-store-1") {
     const a = await fx.account(email, ["Test Business 1"]);
     const workspaceId = a.workspaces[0]!.id;
     const storeId = (await a.browser.put(`/v1/workspaces/${workspaceId}/store`, { ...FACTS, slug }).expect(200)).body.data.id as string;
     const base = `/v1/workspaces/${workspaceId}/catalog`;
-    if (currency) await a.browser.put(base, { currency }).expect(200);
     return { ...a, workspaceId, storeId, base };
   }
   type Store = Awaited<ReturnType<typeof store>>;
@@ -39,20 +38,20 @@ describe("A store's catalog (integration)", () => {
   const sizeAndColour = { options: [{ name: text("Size", "المقاس"), values: [{ label: text("S") }, { label: text("M") }] }, { name: text("Colour"), values: [{ label: text("Red") }, { label: text("Blue") }] }] };
 
   describe("the catalog's settings", () => {
-    it("starts with no currency and suggests the country's; the owner chooses, and it is fixed once a product has a price", async () => {
-      const s = await store("owner-1@example.test", "test-store-1", null);
-      expect((await s.browser.get(s.base).expect(200)).body.data).toEqual({ currency: null, minorUnits: 2, suggestedCurrency: "EGP", currencyOpen: true, lowStock: null, textInAll: false, languages: ["en", "ar"], canManage: true, products: 0 });
-      expect(rules((await s.browser.put(s.base, { currency: "ZZZ" }).expect(400)).body)).toEqual(["currency:unknown"]);
-      expect((await s.browser.put(s.base, { currency: "kwd", lowStock: 3, textInAll: true }).expect(200)).body.data).toMatchObject({ currency: "KWD", minorUnits: 3, lowStock: 3, textInAll: true });
+    it("sells in EGP from the start, with nothing to choose; the owner sets the other settings", async () => {
+      const s = await store();
+      expect((await s.browser.get(s.base).expect(200)).body.data).toEqual({ currency: "EGP", minorUnits: 2, lowStock: null, textInAll: false, languages: ["en", "ar"], canManage: true, products: 0 });
+      // The currency is not a setting any more.
+      expect((await s.browser.put(s.base, { currency: "KWD" }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await s.browser.put(s.base, { lowStock: 3, textInAll: true }).expect(200)).body.data).toMatchObject({ currency: "EGP", lowStock: 3, textInAll: true });
       const [event] = await t.prisma.auditEvent.findMany({ where: { action: "catalog.settings_changed" } });
-      expect(event).toMatchObject({ targetType: "store", targetId: s.storeId, before: { currency: null, lowStock: null, textInAll: false }, after: { currency: "KWD", lowStock: 3, textInAll: true, workspaceId: s.workspaceId } });
+      expect(event).toMatchObject({ targetType: "store", targetId: s.storeId, before: { lowStock: null, textInAll: false }, after: { lowStock: 3, textInAll: true, workspaceId: s.workspaceId } });
 
+      // A product can be priced at once; null clears the low-stock number.
       const made = await create(s);
       await variant(s, made.id, made.variants[0].id, { price: 1500 });
-      expect((await s.browser.get(s.base).expect(200)).body.data).toMatchObject({ currencyOpen: false, products: 1 });
-      expect(rules((await s.browser.put(s.base, { currency: "EGP" }).expect(400)).body)).toEqual(["currency:fixed"]);
-      // The other settings still change, and null clears the low-stock number.
-      expect((await s.browser.put(s.base, { lowStock: null }).expect(200)).body.data).toMatchObject({ currency: "KWD", lowStock: null });
+      expect((await s.browser.get(s.base).expect(200)).body.data).toMatchObject({ products: 1 });
+      expect((await s.browser.put(s.base, { lowStock: null }).expect(200)).body.data).toMatchObject({ currency: "EGP", lowStock: null });
     });
 
     it("is read by a member and changed only by the owner and admins; a store with no address has no catalog", async () => {

@@ -23,7 +23,7 @@ import { useOrderChatForm, useShipping, useWayForm, useWays } from "./use-shippi
  * orders through chat. Anyone in the workspace sees them; the account's owner and admins change
  * them. The links come from the route. UI only; see useShipping.
  */
-export function ShippingPage({ workspaceId, back, settingsLink, websiteLink }: { workspaceId: string; back: (label: string) => ReactNode; settingsLink?: (label: string) => ReactNode; websiteLink?: (label: string) => ReactNode }) {
+export function ShippingPage({ workspaceId, back, websiteLink }: { workspaceId: string; back: (label: string) => ReactNode; websiteLink?: (label: string) => ReactNode }) {
   const { t } = useT();
   const { shipping, catalog } = useShipping(workspaceId);
 
@@ -41,19 +41,10 @@ export function ShippingPage({ workspaceId, back, settingsLink, websiteLink }: {
         <h1 className="font-display text-2xl font-semibold">{t("catalog.shipping.title")}</h1>
         <p className="max-w-prose text-muted-foreground">{t("catalog.shipping.intro")}</p>
       </header>
-      {settings.currency === null ? (
-        <Alert>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{t(settings.canManage ? "catalog.shipping.noCurrency" : "catalog.noCurrency.member")}</span>
-            {settings.canManage && settingsLink?.(t("catalog.noCurrency.link"))}
-          </AlertDescription>
+      {settings.ways.length === 0 && (
+        <Alert variant="warning">
+          <AlertDescription>{t("catalog.shipping.noWays")}</AlertDescription>
         </Alert>
-      ) : (
-        settings.ways.length === 0 && (
-          <Alert variant="warning">
-            <AlertDescription>{t("catalog.shipping.noWays")}</AlertDescription>
-          </Alert>
-        )
       )}
       <WaysCard workspaceId={workspaceId} settings={settings} languages={catalog.data.languages} />
       <OrderChatCard workspaceId={workspaceId} settings={settings} />
@@ -65,7 +56,7 @@ export function ShippingPage({ workspaceId, back, settingsLink, websiteLink }: {
 function WaysCard({ workspaceId, settings, languages }: { workspaceId: string; settings: CheckoutSettings; languages: readonly StoreLanguage[] }) {
   const { t } = useT();
   const { open, setOpen, save, remove, order, busy } = useWays(workspaceId, settings);
-  const { ways, currency, canManage } = settings;
+  const { ways, canManage } = settings;
   const full = ways.length >= MAX_SHIPPING_WAYS;
   const editing = open && "at" in open ? ways[open.at] : undefined;
   const kind: ShippingKind = editing?.kind ?? (open && "kind" in open ? open.kind : "delivery");
@@ -75,8 +66,7 @@ function WaysCard({ workspaceId, settings, languages }: { workspaceId: string; s
       title={t("catalog.shipping.ways")}
       intro={t("catalog.shipping.ways.intro")}
       action={
-        canManage &&
-        currency !== null && (
+        canManage && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={full || busy} onClick={() => setOpen({ kind: "delivery" })}>
               {t("catalog.shipping.add.delivery")}
@@ -127,7 +117,7 @@ function WaysCard({ workspaceId, settings, languages }: { workspaceId: string; s
 function WayRow({ way, settings, at, busy, onMove, onEdit, onRemove }: { way: ShippingWay; settings: CheckoutSettings; at: number; busy: boolean; onMove: (by: -1 | 1) => void; onEdit: () => void; onRemove: () => void }) {
   const { t, locale } = useT();
   const name = localText(way.name, locale);
-  const money = (amount: number) => (settings.currency ? formatMoney(amount, settings.currency, settings.minorUnits, locale) : String(amount));
+  const money = (amount: number) => formatMoney(amount, settings.currency, settings.minorUnits, locale);
   const places = placesOf(settings.country ?? "");
   const reach =
     way.kind === "pickup"
@@ -184,7 +174,7 @@ function WayForm({ way, kind, settings, languages, pending, error, onCancel, onD
       ))}
       <GroupError error={errors.name?.root} />
       <div className="flex flex-wrap gap-4">
-        <TextField id="way-price" label={t("catalog.shipping.price")} hint={t("catalog.shipping.price.hint", { currency: settings.currency ?? "" })} inputMode="decimal" dir="ltr" className="w-36" error={errors.price} {...form.register("price")} />
+        <TextField id="way-price" label={t("catalog.shipping.price")} hint={t("catalog.shipping.price.hint", { currency: settings.currency })} inputMode="decimal" dir="ltr" className="w-36" error={errors.price} {...form.register("price")} />
         <TextField id="way-free-over" label={t("catalog.shipping.freeOver")} hint={t("catalog.shipping.freeOver.hint")} inputMode="decimal" dir="ltr" className="w-36" error={errors.freeOver} {...form.register("freeOver")} />
       </div>
       {kind === "delivery" ? (

@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 import { missingPolicies, readSiteContent } from "@orvistra/templates";
-import { COUNTRY } from "@orvistra/content";
 import { isUUID } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
@@ -38,10 +37,10 @@ const languagesOf = (store: { languages: string[]; defaultLanguage: string | nul
 const policiesWritten = (store: { siteContent: unknown; defaultLanguage: string | null }): boolean => missingPolicies(readSiteContent(store.siteContent), languageOf(store.defaultLanguage)).length === 0;
 
 type Db = PrismaService | Prisma.TransactionClient;
-type StoreRow = { id: string; slug: string | null; country: string | null; languages: string[]; defaultLanguage: string | null; setUpAt: Date | null; publishedAt: Date | null; suspendedAt: Date | null; siteContent: unknown };
+type StoreRow = { id: string; slug: string | null; languages: string[]; defaultLanguage: string | null; setUpAt: Date | null; publishedAt: Date | null; suspendedAt: Date | null; siteContent: unknown };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const STORE_FIELDS = { id: true, slug: true, country: true, languages: true, defaultLanguage: true, setUpAt: true, publishedAt: true, suspendedAt: true, siteContent: true } as const;
+const STORE_FIELDS = { id: true, slug: true, languages: true, defaultLanguage: true, setUpAt: true, publishedAt: true, suspendedAt: true, siteContent: true } as const;
 
 /**
  * Stores (docs/features/sites/store.md): every workspace has one. Here are its facts and its
@@ -139,7 +138,7 @@ export class Stores {
   }
 
   /**
-   * Saves the store's address, country and languages: the set-up the first time, a change after.
+   * Saves the store's address and languages (every store is in Egypt, plan 14): the set-up the first time, a change after.
    * The address is the store's for as long as it exists. One it gives up by taking another stays
    * out of other accounts' reach for `SLUG_HOLD_DAYS`; this account can take it back.
    */
@@ -165,7 +164,7 @@ export class Stores {
         }
         await tx.store.update({
           where: { id: before.id },
-          data: { slug: input.slug, country: input.country.toUpperCase(), languages: input.languages, defaultLanguage: input.defaultLanguage, setUpAt: before.setUpAt ?? now, updatedAt: now },
+          data: { slug: input.slug, languages: input.languages, defaultLanguage: input.defaultLanguage, setUpAt: before.setUpAt ?? now, updatedAt: now },
         });
         // Which language is at the root, and which exist: every address of the store may now lead elsewhere.
         const languagesChanged = before.setUpAt !== null && (before.defaultLanguage !== input.defaultLanguage || [...before.languages].sort().join() !== [...input.languages].sort().join());
@@ -333,7 +332,7 @@ export class Stores {
   private async suggestion(workspaceId: string, accountId: string): Promise<StoreDto["suggested"]> {
     const workspace = await this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true } });
     const slug = suggestSlug(workspace.name);
-    return { slug: slug && !(await this.blocked(slug)) && (await this.free(this.prisma, slug, accountId, null)) ? slug : null, country: COUNTRY };
+    return { slug: slug && !(await this.blocked(slug)) && (await this.free(this.prisma, slug, accountId, null)) ? slug : null };
   }
 
   private view(store: StoreRow, website: WorkspaceWebsite, open: boolean, suggested: StoreDto["suggested"]): Omit<StoreDto, "canEdit"> {
@@ -348,7 +347,6 @@ export class Stores {
       url: storeUrl(store.slug, domain, this.config.get("STORES_PREVIEW_URL")),
       domain: domain ?? null,
       slugHoldDays: SLUG_HOLD_DAYS,
-      country: store.country,
       languages: store.languages as StoreLanguage[],
       defaultLanguage: store.defaultLanguage as StoreLanguage | null,
       state: storeState(facts, website, open),

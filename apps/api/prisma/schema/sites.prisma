@@ -1,18 +1,17 @@
 /// A workspace's store (docs/features/sites/README.md). Every workspace has one; it has no
-/// address until it is set up (slug, country, languages), and keeps that address while it exists.
+/// address until it is set up (slug, languages), and keeps that address while it exists. Every
+/// store is in Egypt and sells in EGP (plan 14): neither is stored.
 model Store {
   id               String    @id @default(uuid()) @db.Uuid
   workspaceId      String    @unique @map("workspace_id") @db.Uuid
   /// The first label of its host on the stores domain: lowercase letters, digits and single
   /// hyphens. Null until the store is set up.
   slug             String?   @unique
-  /// Where it sells from (ISO 3166-1 alpha-2). Null until set up.
-  country          String?   @db.Char(2)
   /// The languages its pages exist in: `en`, `ar` or both. Empty until set up.
   languages        String[]
   /// The language a visitor gets first; one of `languages`. Null until set up.
   defaultLanguage  String?   @map("default_language")
-  /// When its address, country and languages were first saved.
+  /// When its address and languages were first saved.
   setUpAt          DateTime? @map("set_up_at")
   /// Set by publishing, cleared by unpublishing. What a visitor sees also depends on the
   /// workspace and its website (the store's state is computed, never stored).
@@ -26,8 +25,6 @@ model Store {
   siteContent      Json?     @map("site_content")
   /// The template its pages are drawn with: a key of `@orvistra/templates`.
   templateKey      String    @default("essential") @map("template_key")
-  /// The one currency its prices are in (ISO 4217). Null until chosen; fixed once a product has a price.
-  currency         String?   @db.Char(3)
   /// At or under this many, a variant's stock is "low" in the dashboard. Null: nothing is.
   lowStock         Int?      @map("low_stock")
   /// In a store with two languages: whether a product needs its title in both before it is ready, or in one.

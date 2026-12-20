@@ -104,7 +104,7 @@ export function ReviewDraftDialog({ workspaceId, draft, catalog, onClose, onAppr
               <p className="text-sm text-muted-foreground">{t(draft.productId ? "catalog.draft.review.numbers.hint.product" : "catalog.draft.review.numbers.hint")}</p>
               <dl className="divide-y divide-border">
                 <Fact label={t("catalog.draft.review.price")}>
-                  <span className="tabular-nums">{proposal.price === null ? t("catalog.draft.review.noPrice") : catalog.currency ? formatMoney(proposal.price, catalog.currency, catalog.minorUnits, locale) : t("catalog.draft.review.noCurrency")}</span>
+                  <span className="tabular-nums">{proposal.price === null ? t("catalog.draft.review.noPrice") : formatMoney(proposal.price, catalog.currency, catalog.minorUnits, locale)}</span>
                 </Fact>
                 <Fact label={t("catalog.draft.review.stock")}>
                   <span className="tabular-nums">{proposal.stock === null ? t("catalog.draft.review.noStock") : number(proposal.stock)}</span>

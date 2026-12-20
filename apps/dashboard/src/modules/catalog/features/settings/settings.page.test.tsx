@@ -28,8 +28,8 @@ describe("CatalogSettingsPage", () => {
     expect(screen.getByRole("link", { name: "Set up your website" })).toBeInTheDocument();
   });
 
-  it("opens the currency at once in a store that has none, with the suggested one, and saves it", async () => {
-    let shown: Catalog = { ...catalog, currency: null, currencyOpen: true, lowStock: null, products: 0 };
+  it("shows the store's prices in EGP and saves the stock rule, with no currency to choose", async () => {
+    let shown: Catalog = { ...catalog, lowStock: null, products: 0 };
     const requests = mockApi({
       [`GET ${BASE}`]: () => ok(shown),
       [`GET ${BASE}/categories`]: () => ok([]),
@@ -38,22 +38,21 @@ describe("CatalogSettingsPage", () => {
     });
     show();
     const store = part(await screen.findByRole("heading", { name: "Currency and stock" }).then(() => "Currency and stock"));
-    expect(store.getByRole("combobox", { name: "Currency" })).toHaveTextContent("Egyptian Pound (EGP)");
-    // Nothing to go back to before a currency is chosen.
-    expect(store.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    expect(store.getByText("Egyptian Pound (EGP)")).toBeInTheDocument();
+    fireEvent.click(store.getByRole("button", { name: "Edit" }));
+    expect(store.queryByRole("combobox", { name: "Currency" })).not.toBeInTheDocument();
     fireEvent.change(store.getByLabelText("Low stock at"), { target: { value: "2.5" } });
     fireEvent.click(store.getByRole("button", { name: "Done" }));
     expect(await store.findByText("Enter a whole number.")).toBeInTheDocument();
     fireEvent.change(store.getByLabelText("Low stock at"), { target: { value: "5" } });
     fireEvent.click(store.getByRole("button", { name: "Done" }));
     expect(await store.findByText("Egyptian Pound (EGP)")).toBeInTheDocument();
-    expect(await requests.find((request) => request.method === "PUT")!.json()).toEqual({ currency: "EGP", lowStock: 5, textInAll: false });
+    expect(await requests.find((request) => request.method === "PUT")!.json()).toEqual({ lowStock: 5, textInAll: false });
     expect(store.getByText("5")).toBeInTheDocument();
     expect(store.getByRole("button", { name: "Edit" })).toBeInTheDocument();
-    // The list of every currency makes this the slowest page test here: its own limit, not a retry.
-  }, 20_000);
+  });
 
-  it("shows a member the store's settings without offering to change them, and a fixed currency as fixed", async () => {
+  it("shows a member the store's settings without offering to change them", async () => {
     mockApi({ [`GET ${BASE}`]: () => ok({ ...catalog, canManage: false }), [`GET ${BASE}/categories`]: () => ok([]), [`GET ${BASE}/specs`]: () => ok([]) });
     show();
     const store = part(await screen.findByRole("heading", { name: "Currency and stock" }).then(() => "Currency and stock"));

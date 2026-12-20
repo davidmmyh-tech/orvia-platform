@@ -10,7 +10,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 const DAY = 24 * 60 * 60 * 1000;
 const STARTER = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } };
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "ar" };
+const FACTS = { slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "ar" };
 
 describe("A workspace's store (integration)", () => {
   let t: TestApp;
@@ -64,8 +64,9 @@ describe("A workspace's store (integration)", () => {
     it("a draft with no address until it is set up, and a suggestion for the form", async () => {
       const a = await fx.account("owner-1@example.test", ["Test Business 1"]);
       const store = await read(a.browser, a.workspaces[0]!.id);
-      expect(store).toMatchObject({ setUp: false, slug: null, host: null, country: null, languages: [], defaultLanguage: null, state: "draft", canEdit: true });
-      expect(store.suggested).toEqual({ slug: "test-business-1", country: "EG" });
+      expect(store).toMatchObject({ setUp: false, slug: null, host: null, languages: [], defaultLanguage: null, state: "draft", canEdit: true });
+      expect(store.suggested).toEqual({ slug: "test-business-1" });
+      expect(store).not.toHaveProperty("country");
       expect(store.publish).toEqual({ allowed: false, refusal: "store_not_set_up" });
       // The same store at every look.
       expect((await read(a.browser, a.workspaces[0]!.id)).id).toBe(store.id);
@@ -92,7 +93,7 @@ describe("A workspace's store (integration)", () => {
       expect((await member.browser.put(path(workspaceId), FACTS).expect(403)).body.errorCode).toBe("forbidden");
       await member.browser.get(path(workspaceId, "/slug-check?slug=test-store-1")).expect(403);
       const saved = (await accountAdmin.browser.put(path(workspaceId), FACTS).expect(200)).body.data;
-      expect(saved).toMatchObject({ setUp: true, slug: "test-store-1", host: "test-store-1.stores.test", country: "EG", languages: ["en", "ar"], defaultLanguage: "ar", state: "draft", suggested: null, canEdit: true });
+      expect(saved).toMatchObject({ setUp: true, slug: "test-store-1", host: "test-store-1.stores.test", languages: ["en", "ar"], defaultLanguage: "ar", state: "draft", suggested: null, canEdit: true });
       expect(await read(member.browser, workspaceId)).toMatchObject({ slug: "test-store-1", canEdit: false });
 
       expect((await other.browser.get(path(workspaceId))).status).toBeGreaterThanOrEqual(403);
@@ -111,7 +112,8 @@ describe("A workspace's store (integration)", () => {
         expect(await check(a.browser, workspaceId, slug)).toEqual({ slug, available: false, problem: rule });
       }
       expect((await a.browser.put(path(workspaceId), { ...FACTS, languages: ["en"], defaultLanguage: "ar" }).expect(400)).body.details).toEqual([{ field: "defaultLanguage", rule: "one_of_languages" }]);
-      for (const bad of [{ country: "Egypt" }, { country: "ZZ" }, { languages: [] }, { languages: ["en", "fr"] }, { languages: ["en", "en"] }, { defaultLanguage: "fr" }]) {
+      // A country is not asked: every store is in Egypt.
+      for (const bad of [{ country: "EG" }, { languages: [] }, { languages: ["en", "fr"] }, { languages: ["en", "en"] }, { defaultLanguage: "fr" }]) {
         expect((await a.browser.put(path(workspaceId), { ...FACTS, ...bad }).expect(400)).body.errorCode).toBe("validation_failed");
       }
       expect(await t.prisma.store.count({ where: { setUpAt: { not: null } } })).toBe(0);
@@ -125,7 +127,7 @@ describe("A workspace's store (integration)", () => {
       expect((await b.browser.put(path(b.workspaces[0]!.id), FACTS).expect(409)).body.errorCode).toBe("slug_taken");
       // Its own address is free to it: saving again changes nothing.
       expect(await check(a.browser, a.workspaces[0]!.id, "test-store-1")).toEqual({ slug: "test-store-1", available: true, problem: null });
-      await a.browser.put(path(a.workspaces[0]!.id), { ...FACTS, country: "SA" }).expect(200);
+      await a.browser.put(path(a.workspaces[0]!.id), { ...FACTS, languages: ["en"], defaultLanguage: "en" }).expect(200);
       expect(await t.prisma.storeSlugHold.count()).toBe(0);
       // A name another store has is not offered either.
       const c = await fx.account("owner-3@example.test", ["Test Store 1"]);

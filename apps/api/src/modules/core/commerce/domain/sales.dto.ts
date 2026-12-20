@@ -327,8 +327,8 @@ export class SalesDto {
   @ApiProperty({ type: SalesPeriodDto })
   period!: SalesPeriodDto;
 
-  @ApiProperty({ type: String, nullable: true, example: "EGP" })
-  currency!: string | null;
+  @ApiProperty({ example: "EGP", description: "The currency every price is in (ISO 4217): EGP in every store." })
+  currency!: string;
 
   @ApiProperty()
   minorUnits!: number;

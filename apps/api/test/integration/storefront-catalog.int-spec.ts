@@ -7,7 +7,7 @@ import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, type TestApp } from "./helpers";
 
 const KEY = "test-storefront-internal-key-current-not-real";
-const FACTS = { country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
+const FACTS = { languages: ["en", "ar"], defaultLanguage: "en" };
 const png = () => sharp({ create: { width: 800, height: 600, channels: 4, background: { r: 10, g: 120, b: 200, alpha: 1 } } }).png().toBuffer();
 const text = (en: string, ar = "") => ({ en, ar });
 const doc = (...content: object[]) => ({ type: "doc", content });
@@ -44,7 +44,6 @@ describe("A store's catalog for its visitors (integration)", () => {
     const workspaceId = a.workspaces[0]!.id;
     const storeId = (await a.browser.put(`/v1/workspaces/${workspaceId}/store`, { ...FACTS, slug }).expect(200)).body.data.id as string;
     const base = `/v1/workspaces/${workspaceId}/catalog`;
-    await a.browser.put(base, { currency: "EGP" }).expect(200);
     return { ...a, workspaceId, storeId, base };
   }
   type Store = Awaited<ReturnType<typeof store>>;

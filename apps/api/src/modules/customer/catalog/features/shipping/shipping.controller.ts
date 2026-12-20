@@ -42,7 +42,7 @@ export class ShippingController {
   @ApiDataResponse(CheckoutSettingsDto)
   @ApiBadRequestResponse({
     type: ErrorResponse,
-    description: "`validation_failed`: details name `ways` (`no_currency`: the store has no currency yet), or `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`).",
+    description: "`validation_failed`: details name `ways.{n}.name` (`required`), `ways.{n}.zones` (`unknown`; `not_taken`: a pick-up, or a country with no place list), `ways.{n}.pickupAddress` (`required`), `ways.{n}.id` (`unknown`).",
   })
   @ApiForbiddenResponse({ type: ErrorResponse, description: manageRefusals })
   async save(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: SaveShippingDto): Promise<CheckoutSettingsDto> {

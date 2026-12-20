@@ -114,7 +114,7 @@ const shippingRoute = createRoute({
     const { workspaceId } = shippingRoute.useParams();
     return (
       <FlagClosed flag="sites">
-        <ShippingPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} settingsLink={settingsLink(workspaceId)} websiteLink={websiteLink(workspaceId)} />
+        <ShippingPage key={workspaceId} workspaceId={workspaceId} back={backToProducts(workspaceId)} websiteLink={websiteLink(workspaceId)} />
       </FlagClosed>
     );
   },

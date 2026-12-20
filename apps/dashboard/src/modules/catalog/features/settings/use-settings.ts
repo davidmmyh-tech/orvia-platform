@@ -20,7 +20,7 @@ export function useSettings(workspaceId: string) {
 export function useCatalogForm(workspaceId: string, catalog: Catalog, onSaved: () => void) {
   const form = useAppForm<CatalogValues>({ resolver: zodResolver(catalogSchema), defaultValues: catalogValues(catalog) });
   const save = useMutation({
-    mutationFn: (values: CatalogValues) => saveCatalog(workspaceId, toCatalogBody(values, catalog)),
+    mutationFn: (values: CatalogValues) => saveCatalog(workspaceId, toCatalogBody(values)),
     onSuccess: (saved) => {
       // A new currency or stock rule changes what every product says of itself.
       void queryClient.invalidateQueries({ queryKey: catalogKey(workspaceId) });

@@ -15,7 +15,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 
 /** The simulated text model costs a micro-dollar a token. One credit covers $0.0001. */
 const SETTINGS = { textModel: null, creditMicroUsd: 100, dailyCapMicroUsd: 50_000_000, balanceAlertMicroUsd: null };
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
+const FACTS = { slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "en" };
 /**
  * The simulated model repeats what it is asked, and the person's note comes first in that: a
  * note that is the answer in JSON comes back as the model's answer.

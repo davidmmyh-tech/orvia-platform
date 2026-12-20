@@ -1,5 +1,4 @@
 import { PageLoader } from "@orvistra/ui/app/loader";
-import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
 import { Checkbox } from "@orvistra/ui/ui/checkbox";
@@ -74,15 +73,6 @@ export function ProductsPage({
           </Button>
         </div>
       </header>
-
-      {catalog.currency === null && (
-        <Alert>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{t(catalog.canManage ? "catalog.noCurrency" : "catalog.noCurrency.member")}</span>
-            {catalog.canManage && settingsLink?.(t("catalog.noCurrency.link"))}
-          </AlertDescription>
-        </Alert>
-      )}
 
       {team}
 
@@ -199,7 +189,7 @@ export function ProductsPage({
 function ProductRow({ workspaceId, product, catalog, link }: { workspaceId: string; product: ProductSummary; catalog: Catalog; link: (productId: string, label: string) => ReactNode }) {
   const { t, locale } = useT();
   const title = localText(product.title, locale) || t("catalog.untitled");
-  const money = (amount: number) => (catalog.currency ? formatMoney(amount, catalog.currency, catalog.minorUnits, locale) : "");
+  const money = (amount: number) => formatMoney(amount, catalog.currency, catalog.minorUnits, locale);
   const price = product.priceFrom === null ? t("catalog.none") : product.priceTo !== null && product.priceTo !== product.priceFrom ? t("catalog.price.range", { from: money(product.priceFrom), to: money(product.priceTo) }) : money(product.priceFrom);
   return (
     <TableRow>

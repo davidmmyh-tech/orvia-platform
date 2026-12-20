@@ -87,7 +87,7 @@ export function SalesPage({ workspaceId, websiteLink }: { workspaceId: string; w
 
 function SalesBody({ sales }: { sales: Sales }) {
   const { t, locale } = useT();
-  const money = (amount: number) => (sales.currency ? formatMoney(amount, sales.currency, sales.minorUnits, locale) : formatCount(amount, locale));
+  const money = (amount: number) => formatMoney(amount, sales.currency, sales.minorUnits, locale);
   const count = (value: number) => formatCount(value, locale);
   const { period } = sales;
   const nothing = sales.orders.count.now === 0 && sales.orders.count.before === 0 && sales.visits.visits.now === 0 && sales.visits.visits.before === 0;

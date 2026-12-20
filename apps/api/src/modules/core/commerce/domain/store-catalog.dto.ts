@@ -48,8 +48,8 @@ export class StoreFilterDto {
 }
 
 export class StoreCatalogDto {
-  @ApiProperty({ type: String, nullable: true, example: "EGP", description: "The currency every price is in (ISO 4217). Null: no price can be shown yet." })
-  currency!: string | null;
+  @ApiProperty({ example: "EGP", description: "The currency every price is in (ISO 4217): EGP in every store." })
+  currency!: string;
 
   @ApiProperty({ description: "How many digits follow the point in this currency." })
   minorUnits!: number;

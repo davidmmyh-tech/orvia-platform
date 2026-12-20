@@ -98,8 +98,8 @@ export const EMPTY_PROPOSAL: ProductProposal = { title: { en: "", ar: "" }, desc
 /** What a run works from. */
 export interface DraftContext {
   languages: readonly CatalogLanguage[];
-  /** Null: the store has no currency yet, so no price is taken. */
-  minorUnits: number | null;
+  /** Digits after the point in the store's currency (EGP: 2). */
+  minorUnits: number;
   /** Everything the person wrote for this product: the one place a price or a stock number may come from. */
   words: string;
   categories: ReadonlyArray<{ id: string; name: LocalText }>;
@@ -130,9 +130,9 @@ const asNumber = (value: unknown): number | null => {
 };
 
 /** A price as the person wrote it, in minor units; null when they wrote no such number, or one the currency cannot hold. */
-export function statedPrice(value: unknown, stated: ReadonlySet<number>, minorUnits: number | null): number | null {
+export function statedPrice(value: unknown, stated: ReadonlySet<number>, minorUnits: number): number | null {
   const price = asNumber(value);
-  if (price === null || minorUnits === null || price <= 0 || !stated.has(price)) return null;
+  if (price === null || price <= 0 || !stated.has(price)) return null;
   const minor = Number((price * 10 ** minorUnits).toFixed(6));
   return Number.isInteger(minor) && minor <= MONEY_MAX ? minor : null;
 }
@@ -288,7 +288,7 @@ const inOne = (text: LocalText): string => text.en || text.ar;
 /** What is asked: the person's own words, the store's facts, what the product says now, and for one group again, which part and why. */
 export function draftRequest(input: {
   context: DraftContext;
-  currency: string | null;
+  currency: string;
   /** What the product or the draft says now. */
   now: ProductProposal | null;
   group: DraftGroup | null;
@@ -303,7 +303,7 @@ export function draftRequest(input: {
   parts.push(`[What the person said about the product]\n${context.words || "Nothing more: work from what the product says now, the brief and the pictures."}`);
   const example = `{ ${context.languages.map((language) => `"${language}": "…"`).join(", ")} }`;
   parts.push(`[Languages]\nWrite every text in ${context.languages.map((language) => `${LANGUAGE_NAMES[language]} ("${language}")`).join(" and ")}. A text is an object with one entry per language: ${example}.`);
-  parts.push(`[The store]\nCurrency: ${input.currency ?? "not chosen yet, so leave the price out"}.`);
+  parts.push(`[The store]\nCurrency: ${input.currency}.`);
   if (context.categories.length > 0) parts.push(`[Categories]\n${context.categories.map((category) => `"${category.id}": ${inOne(category.name)}`).join("\n")}`);
   if (context.specs.length > 0) {
     parts.push(`[Specs]\n${context.specs.map((spec) => `"${spec.id}": ${inOne(spec.name)} (${spec.type}${spec.type === "choice" ? `: ${spec.choices.map((choice) => `"${choice.id}" = ${inOne(choice.label)}`).join(", ")}` : ""})`).join("\n")}`);

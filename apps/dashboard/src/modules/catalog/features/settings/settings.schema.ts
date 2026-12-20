@@ -1,5 +1,5 @@
 /**
- * The catalog settings page's forms: the store's currency and stock rule, a category, a spec.
+ * The catalog settings page's forms: the store's stock rule, a category, a spec.
  * They mirror the API's bounds in `core/commerce/domain/catalog-rules.ts` (named beside each);
  * the API checks again. Pure.
  */
@@ -10,26 +10,17 @@ import type { Catalog, CatalogBody, Category, Spec, SpecBody, SpecType } from ".
 const text = (max: number) => z.string().trim().max(max, { error: "validation.tooLong" });
 const named = (max: number) => z.object({ en: text(max), ar: text(max) }).refine(isWritten, { path: ["root"], error: "validation.required" });
 
-// ---- The store: an ISO 4217 code, a low-stock number up to STOCK_MAX 1,000,000 ----
+// ---- The store: a low-stock number up to STOCK_MAX 1,000,000 (prices are in EGP in every store) ----
 
 export const catalogSchema = z.object({
-  currency: z.string().regex(/^[A-Z]{3}$/, { error: "validation.required" }),
   lowStock: z.string().trim().refine((typed) => typed === "" || (/^\d{1,7}$/.test(typed) && Number(typed) <= 1_000_000), { error: "catalog.variant.notACount" }),
   textInAll: z.boolean(),
 });
 export type CatalogValues = z.infer<typeof catalogSchema>;
 
-/** A store with no currency yet opens with the one its country suggests. */
-export const catalogValues = (catalog: Catalog): CatalogValues => ({ currency: catalog.currency ?? catalog.suggestedCurrency, lowStock: catalog.lowStock === null ? "" : String(catalog.lowStock), textInAll: catalog.textInAll });
+export const catalogValues = (catalog: Catalog): CatalogValues => ({ lowStock: catalog.lowStock === null ? "" : String(catalog.lowStock), textInAll: catalog.textInAll });
 
-/** The currency is sent only while it can still be chosen: once a product has a price it is fixed. */
-export const toCatalogBody = (values: CatalogValues, catalog: Catalog): CatalogBody => ({ ...(catalog.currencyOpen ? { currency: values.currency } : {}), lowStock: values.lowStock === "" ? null : Number(values.lowStock), textInAll: values.textInAll });
-
-/** Every currency the browser knows, as the Select offers them: the code and its name in the page's language. */
-export function currencyChoices(locale: string): Array<{ code: string; name: string }> {
-  const names = new Intl.DisplayNames(locale, { type: "currency" });
-  return Intl.supportedValuesOf("currency").map((code) => ({ code, name: names.of(code) ?? code }));
-}
+export const toCatalogBody = (values: CatalogValues): CatalogBody => ({ lowStock: values.lowStock === "" ? null : Number(values.lowStock), textInAll: values.textInAll });
 
 // ---- A category: CATEGORY_NAME_MAX 60 ----
 

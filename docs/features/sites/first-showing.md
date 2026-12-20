@@ -11,7 +11,7 @@ Three to five merchants who sell today without a site of their own (a social pag
 ## Before each one
 
 1. Make an account and a workspace for the merchant and fill the brief with them or from their page: what they sell, who buys, the voice, one or two products. Add their logo and colours to the brand kit if they have them.
-2. In **Your website**, choose an address, their country and their languages.
+2. In **Your website**, choose an address and their languages.
 3. In the editor press **Draft my site**, with pictures on. Change nothing by hand: the point is to see what they get with no work.
 4. Copy the preview link from **Your website**.
 

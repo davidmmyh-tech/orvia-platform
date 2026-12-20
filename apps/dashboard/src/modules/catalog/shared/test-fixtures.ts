@@ -4,7 +4,7 @@ import type { Catalog, Category, Product, ProductSummary, ProductVariant, Spec }
 
 export const text = (en: string, ar = "") => ({ en, ar });
 
-export const catalog: Catalog = { currency: "EGP", minorUnits: 2, suggestedCurrency: "EGP", currencyOpen: false, lowStock: 3, textInAll: false, languages: ["en", "ar"], canManage: true, products: 2 };
+export const catalog: Catalog = { currency: "EGP", minorUnits: 2, lowStock: 3, textInAll: false, languages: ["en", "ar"], canManage: true, products: 2 };
 
 export const variant: ProductVariant = { id: "v1", values: [], sku: "TEST-1", price: 12050, salePrice: null, cost: 4000, keeps: 8050, stock: 7, low: false, pictureFileId: null };
 

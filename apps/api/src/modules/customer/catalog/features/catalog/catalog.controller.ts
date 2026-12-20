@@ -38,9 +38,9 @@ export class CatalogController {
 
   @Put()
   @WorkspaceAccess("admin")
-  @ApiOperation({ operationId: "catalog_save", summary: "Change the catalog's settings", description: "A field left out stays. The currency is fixed once a product has a price. Writes an audit event." })
+  @ApiOperation({ operationId: "catalog_save", summary: "Change the catalog's settings", description: "A field left out stays. Prices are in EGP in every store: there is no currency to set. Writes an audit event." })
   @ApiDataResponse(CatalogDto)
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name `currency` (`unknown`, or `fixed` once a product has a price), `lowStock` or `textInAll`." })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`: details name `lowStock` or `textInAll`." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: `\`forbidden\` (a member: only the owner and admins), ${writeRefusals}` })
   async save(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: SaveCatalogDto): Promise<CatalogDto> {
     await this.stores.assertOpen();

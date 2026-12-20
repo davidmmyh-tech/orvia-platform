@@ -39,13 +39,12 @@ describe("ProductsPage", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
-  it("offers the first product in an empty store, and the currency before any price", async () => {
-    mockApi({ [`GET ${BASE}`]: () => ok({ ...catalog, currency: null, currencyOpen: true, products: 0 }), [`GET ${BASE}/categories`]: () => ok([]), [`GET ${BASE}/products`]: () => page([]) });
+  it("offers the first product in an empty store, with no currency to choose first", async () => {
+    mockApi({ [`GET ${BASE}`]: () => ok({ ...catalog, products: 0 }), [`GET ${BASE}/categories`]: () => ok([]), [`GET ${BASE}/products`]: () => page([]) });
     show();
     expect(await screen.findByText("No products yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add your first product" })).toBeInTheDocument();
-    expect(screen.getByText("Choose your store's currency before you price a product.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Choose the currency" })).toBeInTheDocument();
+    expect(screen.queryByText("Choose your store's currency before you price a product.")).not.toBeInTheDocument();
     // Nothing to narrow yet.
     expect(screen.queryByLabelText("Search")).not.toBeInTheDocument();
   });

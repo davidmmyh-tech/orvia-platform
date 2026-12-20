@@ -3,7 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Catalogs } from "./catalogs";
-import { minorUnits, textOf } from "./catalog-rules";
+import { STORE_COUNTRY, STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import { refused } from "./errors";
 import { NOT_SOLD, ORDER_STATUSES } from "./order-rules";
 import type { CompareDto, MaybeCompareDto, SalesDto, SalesProductDto, SalesQueryDto } from "./sales.dto";
@@ -35,7 +35,7 @@ export class Sales {
 
   async read(workspaceId: string, query: SalesQueryDto, seesMoney: boolean): Promise<SalesDto> {
     const store = await this.catalogs.storeOf(workspaceId);
-    const zone = storeTimeZone(store.country);
+    const zone = storeTimeZone(STORE_COUNTRY);
     const period = periodOf(query.period, this.clock.now(), zone, { first: query.first, last: query.last });
     if (!period) throw refused([{ field: "last", rule: "invalid_range" }]);
     const { current, previous } = period;
@@ -75,8 +75,8 @@ export class Sales {
 
     return {
       period: { first: current.first, last: current.last, previousFirst: previous.first, previousLast: previous.last, timeZone: zone },
-      currency: store.currency,
-      minorUnits: store.currency ? minorUnits(store.currency) : 2,
+      currency: STORE_CURRENCY,
+      minorUnits: STORE_MINOR_UNITS,
       money: seesMoney
         ? {
             received: compare(int(totals.received), int(totalsBefore.received)),

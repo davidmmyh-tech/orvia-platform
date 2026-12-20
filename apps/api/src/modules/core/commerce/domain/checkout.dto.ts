@@ -110,11 +110,11 @@ export class SaveOrderChatDto {
 }
 
 export class CheckoutSettingsDto {
-  @ApiProperty({ type: String, nullable: true, description: "The store's country (ISO 3166-1 alpha-2): its place list, if it has one, gives the zones." })
-  country!: string | null;
+  @ApiProperty({ example: "EG", description: "The store's country (ISO 3166-1 alpha-2): EG for every store. Its list of governorates and areas gives the zones." })
+  country!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: "Every price is in it. Null: not chosen yet, and no way can be saved." })
-  currency!: string | null;
+  @ApiProperty({ example: "EGP", description: "The currency every price is in (ISO 4217): EGP in every store." })
+  currency!: string;
 
   @ApiProperty()
   minorUnits!: number;
@@ -225,8 +225,8 @@ export class CartDto {
   @ApiProperty({ type: String, nullable: true, description: "Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash." })
   token!: string | null;
 
-  @ApiProperty({ type: String, nullable: true, example: "EGP" })
-  currency!: string | null;
+  @ApiProperty({ example: "EGP", description: "The currency every price is in (ISO 4217): EGP in every store." })
+  currency!: string;
 
   @ApiProperty()
   minorUnits!: number;

@@ -23,6 +23,7 @@ import type { EditOrderDto, TypedOrderDto, TypeOrderDto } from "./orders.dto";
 import { hashSecret, newSecret } from "./secrets";
 import { toWay } from "./shipping";
 import { StoreCatalog } from "./store-catalog";
+import { STORE_COUNTRY, STORE_CURRENCY } from "./catalog-rules";
 
 /** The way an order goes with, as it keeps it: what it showed, and its price and free-over amount to work its cost out again after an edit. */
 export type WayCopy = CartWayDto & { price?: number };
@@ -68,7 +69,7 @@ export class OrderEdits {
       let address = order.address as unknown as PlacedAddress | null;
       if (input.address) {
         if (way.kind !== "delivery") throw refused([{ field: "address", rule: "not_taken" }]);
-        const read = readAddress(store.country ?? "", input.address);
+        const read = readAddress(STORE_COUNTRY, input.address);
         if ("problems" in read) throw refused(read.problems.map((problem) => ({ field: `address.${problem.field}`, rule: problem.problem })));
         address = read.address;
       }
@@ -94,9 +95,8 @@ export class OrderEdits {
   /** An order the merchant types in for a shopper. Priced from the catalog now; it waits to be approved like any other. */
   async type(workspaceId: string, input: TypeOrderDto, actorId: string): Promise<TypedOrderDto> {
     const store = await this.catalogs.storeOf(workspaceId);
-    const country = store.country ?? "";
+    const country = STORE_COUNTRY;
     const problems: { field: string; rule: string }[] = [];
-    if (!store.currency) throw refused([{ field: "lines", rule: "no_currency" }]);
     // A typed order may have no email; one given is checked like any shopper's.
     const given = Boolean(input.shopper.email?.trim());
     const shopper = (given ? shopperSchema(country) : shopperSchema(country).omit({ email: true })).safeParse(input.shopper);
@@ -139,7 +139,7 @@ export class OrderEdits {
           reference,
           channel: "typed",
           language: input.language,
-          currency: store.currency!,
+          currency: STORE_CURRENCY,
           subtotal,
           shipping,
           total: subtotal + shipping,

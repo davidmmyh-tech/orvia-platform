@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
 
-const FACTS = { slug: "test-store-1", country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
+const FACTS = { slug: "test-store-1", languages: ["en", "ar"], defaultLanguage: "en" };
 const png = () => sharp({ create: { width: 40, height: 40, channels: 4, background: { r: 10, g: 120, b: 200, alpha: 1 } } }).png().toBuffer();
 const text = (en: string, ar = "") => ({ en, ar });
 const words = (value: string, marks?: object[]) => ({ type: "text", text: value, ...(marks ? { marks } : {}) });
@@ -29,7 +29,6 @@ describe("A product's specs, buyer fields and formatted sections (integration)",
     const workspaceId = a.workspaces[0]!.id;
     await a.browser.put(`/v1/workspaces/${workspaceId}/store`, { ...FACTS, slug }).expect(200);
     const base = `/v1/workspaces/${workspaceId}/catalog`;
-    await a.browser.put(base, { currency: "EGP" }).expect(200);
     const product = (await a.browser.post(`${base}/products`, { title: { en: "Test product 1" } }).expect(201)).body.data;
     return { ...a, workspaceId, base, product, at: `${base}/products/${product.id as string}` };
   }

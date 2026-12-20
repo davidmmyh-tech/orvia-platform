@@ -81,8 +81,8 @@ export class DiscountsDto {
   @ApiProperty({ type: [DiscountDto], description: "Newest first." })
   items!: DiscountDto[];
 
-  @ApiProperty({ type: String, nullable: true, description: "The store's currency; a fixed amount needs one." })
-  currency!: string | null;
+  @ApiProperty({ example: "EGP", description: "The currency every price is in (ISO 4217): EGP in every store." })
+  currency!: string;
 
   @ApiProperty()
   minorUnits!: number;

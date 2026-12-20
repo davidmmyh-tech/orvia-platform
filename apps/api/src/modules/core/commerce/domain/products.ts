@@ -302,7 +302,6 @@ export class Products {
 
 /** The products with nothing missing, as a query: the same rule as `missingOf`, for a list's filter. */
 function readyWhere(store: CatalogStore): Prisma.ProductWhereInput {
-  if (store.currency === null) return { id: { in: [] } };
   const written = (language: string): Prisma.ProductWhereInput => ({ NOT: { title: { path: [language], equals: "" } } });
   const titled: Prisma.ProductWhereInput = store.textInAll ? { AND: store.languages.map(written) } : { OR: CATALOG_LANGUAGES.map(written) };
   return { AND: [titled, { variants: { none: { archivedAt: null, OR: [{ price: null }, { stock: null }] } } }] };

@@ -10,7 +10,7 @@ import { notSetUp, readRefusals, writeRefusals } from "../../shared/refusals";
 
 const notFound = "`not_found`: no such discount in this store.";
 const invalid =
-  "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).";
+  "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).";
 
 /**
  * A store's discounts in the dashboard (docs/features/commerce/discounts.md). Anyone in the

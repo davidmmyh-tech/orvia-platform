@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { inStore, type PictureSource, StoreChanges, StorePictureSources, type StoreScope, StoreSites } from "@/modules/core/sites/sites.module";
-import { minorUnits, textOf } from "./catalog-rules";
+import { STORE_CURRENCY, STORE_MINOR_UNITS, textOf } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import { documentsOf } from "./product-view";
 import { choicesOf, type SpecType, specValuesOf } from "./spec-rules";
@@ -70,16 +70,14 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
 
   /** What every list page needs: the currency, the categories that have something to show, and what a list is narrowed by. */
   async catalog(scope: StoreScope): Promise<StoreCatalogDto> {
-    const [store, categories, specs, products] = await Promise.all([
-      this.prisma.store.findUnique({ where: { id: scope.storeId }, select: { currency: true } }),
+    const [categories, specs, products] = await Promise.all([
       this.prisma.category.findMany({ where: inStore(scope), orderBy: { position: "asc" }, select: { id: true, slug: true, name: true, _count: { select: { products: { where: { product: shown(scope) } } } } } }),
       this.prisma.specDefinition.findMany({ where: { ...inStore(scope), filterable: true, type: "choice" }, orderBy: { position: "asc" }, select: { id: true, name: true, choices: true } }),
       this.prisma.product.count({ where: shown(scope) }),
     ]);
-    const currency = store?.currency ?? null;
     return {
-      currency,
-      minorUnits: currency ? minorUnits(currency) : 2,
+      currency: STORE_CURRENCY,
+      minorUnits: STORE_MINOR_UNITS,
       products,
       categories: categories.filter((category) => category._count.products > 0).map((category) => ({ id: category.id, slug: category.slug, name: textOf(category.name), products: category._count.products })),
       filters: specs.map((spec) => ({ id: spec.id, name: textOf(spec.name), choices: choicesOf(spec.choices) })).filter((spec) => spec.choices.length > 0),
