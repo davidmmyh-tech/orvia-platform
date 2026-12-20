@@ -27073,6 +27073,404 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/discounts": {
+      "get": {
+        "description": "Each with its state worked out now (`scheduled`, `active`, `ended`, `used_up`) and its uses.",
+        "operationId": "discounts_list",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DiscountsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's discounts, newest first",
+        "tags": [
+          "discounts"
+        ]
+      },
+      "post": {
+        "description": "A code or automatic, a percent or an amount, on the order or on products; from now or a day of the store's, for whole days or with no end.",
+        "operationId": "discounts_create",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DiscountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`discount_code_taken` (details: `code`), `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Add a discount",
+        "tags": [
+          "discounts"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/discounts/{discountId}": {
+      "put": {
+        "description": "Not once it ended. A start that has passed is kept when `startsOn` is left out. Orders that used it keep their own copy.",
+        "operationId": "discounts_update",
+        "parameters": [
+          {
+            "name": "discountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DiscountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such discount in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`discount_code_taken`, `discount_ended`, `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Change a discount",
+        "tags": [
+          "discounts"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/discounts/{discountId}/end": {
+      "post": {
+        "description": "Nothing is deleted; orders that used it keep it. Ending one that ended answers it as it is.",
+        "operationId": "discounts_end",
+        "parameters": [
+          {
+            "name": "discountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DiscountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such discount in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "End a discount now",
+        "tags": [
+          "discounts"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -28549,6 +28947,222 @@
         ]
       }
     },
+    "/v1/storefront/cart/code": {
+      "put": {
+        "description": "The sites app only. Kept upper case; it replaces the code there. Only a code a running discount has, with uses left. Whether it is the discount applied is the cart's `code.state`: only the one that saves the most applies.",
+        "operationId": "storefront_applyCode",
+        "parameters": [
+          {
+            "name": "x-orvistra-cart",
+            "in": "header",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zone",
+            "required": false,
+            "in": "query",
+            "description": "A governorate key, in a country with a place list: the ways are those that reach it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "way",
+            "required": false,
+            "in": "query",
+            "description": "The way the shopper chose.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CartDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the shopper has no cart.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`discount_code_unknown` (no running discount has it), `discount_used_up`, `store_not_open`: the store is not public now (a draft, unavailable, suspended, or publishing closed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Put a discount code in the shopper's cart",
+        "tags": [
+          "storefront"
+        ]
+      },
+      "delete": {
+        "description": "The sites app only.",
+        "operationId": "storefront_removeCode",
+        "parameters": [
+          {
+            "name": "x-orvistra-cart",
+            "in": "header",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zone",
+            "required": false,
+            "in": "query",
+            "description": "A governorate key, in a country with a place list: the ways are those that reach it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "way",
+            "required": false,
+            "in": "query",
+            "description": "The way the shopper chose.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CartDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the shopper has no cart.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Take the code out of the shopper's cart",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
     "/v1/storefront/orders": {
       "post": {
         "description": "The sites app only. Prices the cart again: a total that is not `expectedTotal` places nothing. Lines that cannot be bought are left out; fewer left counts what is left. Reserves nothing; the order starts as `received` and the cart is emptied. The same `key` within a day answers the same order. Limited per shopper and store (10 an hour), and per phone and per email in the store (5 a day).",
@@ -28623,7 +29237,7 @@
             }
           },
           "409": {
-            "description": "`order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `store_not_open`.",
+            "description": "`order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `discount_used_up` (the last use went to another order; read the cart again), `discount_already_used` (a code once per shopper this phone used: take it out), `store_not_open`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -47833,6 +48447,42 @@
           "unitCost"
         ]
       },
+      "DiscountKind": {
+        "type": "string",
+        "enum": [
+          "code",
+          "automatic"
+        ]
+      },
+      "OrderDiscountDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountKind"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "amount": {
+            "type": "number",
+            "description": "What it took off, minor units."
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "name",
+          "amount"
+        ]
+      },
       "OrderEventKind": {
         "type": "string",
         "enum": [
@@ -47991,6 +48641,16 @@
             "type": "number",
             "description": "In the store's currency, whole minor units."
           },
+          "discount": {
+            "nullable": true,
+            "description": "The discount it was placed with, and what it takes off now.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderDiscountDto"
+              }
+            ]
+          },
           "shipping": {
             "type": "number",
             "description": "In the store's currency, whole minor units."
@@ -48056,6 +48716,7 @@
           "way",
           "lines",
           "subtotal",
+          "discount",
           "shipping",
           "courier",
           "trackingNumber",
@@ -49061,6 +49722,292 @@
           "nextCursor",
           "currency",
           "minorUnits"
+        ]
+      },
+      "DiscountValueKind": {
+        "type": "string",
+        "enum": [
+          "percent",
+          "fixed"
+        ]
+      },
+      "DiscountTarget": {
+        "type": "string",
+        "enum": [
+          "order",
+          "products"
+        ]
+      },
+      "DiscountProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "DiscountState": {
+        "type": "string",
+        "enum": [
+          "scheduled",
+          "active",
+          "ended",
+          "used_up"
+        ]
+      },
+      "DiscountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountKind"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Upper case. Null for an automatic discount."
+          },
+          "name": {
+            "description": "What the cart calls it; empty where not written.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          },
+          "valueKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountValueKind"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "A percent (1 to 100), or an amount in the store's minor units: off each piece on products, once on the order."
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountTarget"
+              }
+            ]
+          },
+          "products": {
+            "description": "The products it is on; empty for the order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountProductDto"
+            }
+          },
+          "minimumSubtotal": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minor units the cart's products must reach."
+          },
+          "usageLimit": {
+            "type": "number",
+            "nullable": true
+          },
+          "used": {
+            "type": "number",
+            "description": "Orders that used it and did not give the use back."
+          },
+          "oncePerShopper": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null: no end."
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When it was ended by hand."
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "The store's day it starts on, `YYYY-MM-DD`."
+          },
+          "days": {
+            "type": "number",
+            "nullable": true,
+            "description": "Whole days it runs; null: no end."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "name",
+          "valueKind",
+          "value",
+          "target",
+          "products",
+          "minimumSubtotal",
+          "usageLimit",
+          "used",
+          "oncePerShopper",
+          "startsAt",
+          "endsAt",
+          "endedAt",
+          "startsOn",
+          "days",
+          "state"
+        ]
+      },
+      "DiscountsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscountDto"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's currency; a fixed amount needs one."
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "today": {
+            "type": "string",
+            "description": "The store's day now, `YYYY-MM-DD`, on its clock: a discount starts on it or later."
+          },
+          "canAdd": {
+            "type": "boolean",
+            "description": "Whether another can be added (up to the store's limit)."
+          }
+        },
+        "required": [
+          "items",
+          "currency",
+          "minorUnits",
+          "today",
+          "canAdd"
+        ]
+      },
+      "DiscountNameInputDto": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "ar": {
+            "type": "string",
+            "maxLength": 60
+          }
+        }
+      },
+      "DiscountInputDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountKind"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Needed for a code: 3 to 32 letters, digits, `-` or `_`; kept upper case."
+          },
+          "name": {
+            "description": "Needed in at least one language for an automatic discount.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountNameInputDto"
+              }
+            ]
+          },
+          "valueKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountValueKind"
+              }
+            ]
+          },
+          "value": {
+            "type": "number",
+            "minimum": 1
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountTarget"
+              }
+            ]
+          },
+          "productIds": {
+            "description": "Needed on products: 1 to 100 of the store's products.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minimumSubtotal": {
+            "type": "number",
+            "nullable": true
+          },
+          "usageLimit": {
+            "type": "number",
+            "nullable": true
+          },
+          "oncePerShopper": {
+            "type": "boolean",
+            "description": "One use per shopper's phone. Codes only."
+          },
+          "startsOn": {
+            "type": "string",
+            "nullable": true,
+            "description": "The store's day it starts, `YYYY-MM-DD`, today or later. Left out or null: now (an edit keeps a start that has passed)."
+          },
+          "days": {
+            "type": "number",
+            "nullable": true,
+            "description": "Whole days it runs, ending at midnight the store's time. Null or left out: no end."
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "valueKind",
+          "value",
+          "target"
         ]
       },
       "LivenessDto": {
@@ -50212,6 +51159,72 @@
           "lineTotal"
         ]
       },
+      "CartDiscountDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscountKind"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "amount": {
+            "type": "number",
+            "description": "What it takes off, minor units."
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "name",
+          "amount"
+        ]
+      },
+      "CartCodeState": {
+        "type": "string",
+        "enum": [
+          "applied",
+          "beaten",
+          "minimum",
+          "no_products",
+          "used_up",
+          "unavailable"
+        ],
+        "description": "`applied`; `beaten` (another discount saves more); `minimum` (the cart is under `minimumSubtotal`); `no_products` (none of its products are in the cart); `used_up` (its last use went to another order since it was added); `unavailable` (ended since it was added)."
+      },
+      "CartCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "description": "`applied`; `beaten` (another discount saves more); `minimum` (the cart is under `minimumSubtotal`); `no_products` (none of its products are in the cart); `used_up` (its last use went to another order since it was added); `unavailable` (ended since it was added).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CartCodeState"
+              }
+            ]
+          },
+          "minimumSubtotal": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "state",
+          "minimumSubtotal"
+        ]
+      },
       "CartDto": {
         "type": "object",
         "properties": {
@@ -50243,8 +51256,28 @@
             "type": "number",
             "description": "In the store's currency, whole minor units."
           },
+          "discount": {
+            "nullable": true,
+            "description": "The one discount that applies: of those that fit, the one that saves the most. Null: none.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CartDiscountDto"
+              }
+            ]
+          },
+          "code": {
+            "nullable": true,
+            "description": "The code the shopper added, and whether it is the one applied. Null: none added.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CartCodeDto"
+              }
+            ]
+          },
           "ways": {
-            "description": "The ways that reach `zone`, in the merchant's order, priced for this cart. Without a zone, the ways that reach everyone.",
+            "description": "The ways that reach `zone`, in the merchant's order, priced for this cart after its discount. Without a zone, the ways that reach everyone.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CartWayDto"
@@ -50262,7 +51295,7 @@
           },
           "total": {
             "type": "number",
-            "description": "In the store's currency, whole minor units."
+            "description": "The subtotal less the discount, plus shipping; in minor units."
           },
           "blocked": {
             "type": "string",
@@ -50293,6 +51326,8 @@
           "lines",
           "count",
           "subtotal",
+          "discount",
+          "code",
           "ways",
           "way",
           "shipping",
@@ -50339,6 +51374,18 @@
         },
         "required": [
           "quantity"
+        ]
+      },
+      "ApplyCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "PlacedOrderDto": {
@@ -50554,6 +51601,15 @@
             "type": "number",
             "description": "In the store's currency, whole minor units."
           },
+          "discount": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderDiscountDto"
+              }
+            ]
+          },
           "shipping": {
             "type": "number",
             "description": "In the store's currency, whole minor units."
@@ -50606,6 +51662,7 @@
           "minorUnits",
           "lines",
           "subtotal",
+          "discount",
           "shipping",
           "total",
           "way",

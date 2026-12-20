@@ -8,11 +8,13 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { type StoreScope, Stores } from "@/modules/core/sites/sites.module";
-import { LINE_SELECT, priceLine } from "./carts";
+import { discountLines, LINE_SELECT, priceLine } from "./carts";
 import { minorUnits, textOf } from "./catalog-rules";
 import type { CartWayDto, CheckoutNumbersDto, OrderSummaryDto, PlacedOrderDto, PlaceOrderDto } from "./checkout.dto";
 import { PLACING_KEY_HOURS, referenceOf, waysFor } from "./checkout-rules";
 import { CommerceEvent } from "./commerce.events";
+import { orderDiscountOf } from "./discount-rules";
+import { alreadyUsed, Discounts, usedUp } from "./discounts";
 import { refused } from "./errors";
 import type { WayCopy } from "./order-edits";
 import { OrderEmails } from "./order-emails";
@@ -49,6 +51,7 @@ export class Orders {
     private readonly stores: Stores,
     private readonly limits: OrderLimits,
     private readonly emails: OrderEmails,
+    private readonly discounts: Discounts,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -89,7 +92,7 @@ export class Orders {
     let placed: { id: string; reference: string; total: number; mails: string[] };
     try {
       placed = await this.prisma.$transaction(async (tx) => {
-        const cart = isSecret(cartToken) ? await tx.cart.findFirst({ where: { tokenHash: hashSecret(cartToken), storeId: scope.storeId }, select: { id: true } }) : null;
+        const cart = isSecret(cartToken) ? await tx.cart.findFirst({ where: { tokenHash: hashSecret(cartToken), storeId: scope.storeId }, select: { id: true, discountCode: true } }) : null;
         if (!cart) throw blocked("empty");
         await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cart.id}::uuid FOR UPDATE`;
         const lines = (await tx.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT })).map((row) => ({ row, line: priceLine(row) }));
@@ -97,9 +100,15 @@ export class Orders {
         if (lines.length === 0) throw blocked("empty");
         if (counted.length === 0 || !store.currency) throw blocked("nothing_available");
         const subtotal = counted.reduce((sum, { line }) => sum + line.lineTotal, 0);
-        const { chosen } = waysFor([way], address?.governorate?.key ?? null, subtotal, way.id);
+        // The discount is priced again here, as the cart did; a code this phone already used once is refused, not quietly dropped.
+        const pricing = await this.discounts.price(scope.storeId, discountLines(lines.map(({ row }) => row)), subtotal, cart.discountCode, tx);
+        // The last use went to another order since the cart was read: said as such, not as a changed total.
+        if (pricing.code?.state === "used_up") throw usedUp();
+        if (pricing.best?.rule.row.oncePerShopper && (await this.discounts.usedBy(scope.storeId, phone, tx)).has(pricing.best.rule.id)) throw alreadyUsed();
+        const discount = pricing.best?.amount ?? 0;
+        const { chosen } = waysFor([way], address?.governorate?.key ?? null, subtotal - discount, way.id);
         if (!chosen) throw new AppException(ErrorCode.shipping_way_unavailable, HttpStatus.CONFLICT, "The shipping way does not reach this address");
-        const total = subtotal + chosen.cost;
+        const total = subtotal - discount + chosen.cost;
         if (total !== input.expectedTotal) {
           this.logger.info({ event: CommerceEvent.orderTotalChanged, storeId: scope.storeId }, "The total changed before the order was placed");
           throw new AppException(ErrorCode.order_total_changed, HttpStatus.CONFLICT, "The total is not the one the shopper saw", [{ field: "expectedTotal", rule: "changed" }]);
@@ -114,6 +123,8 @@ export class Orders {
             language: input.language,
             currency: store.currency,
             subtotal,
+            discount,
+            discountCopy: pricing.best ? (this.discounts.copyOf(pricing.best.rule) as unknown as Prisma.InputJsonObject) : Prisma.DbNull,
             shipping: chosen.cost,
             total,
             shopperName: shopper.data.name,
@@ -144,6 +155,7 @@ export class Orders {
           },
           select: { id: true, reference: true, total: true },
         });
+        if (pricing.best) await this.discounts.use(tx, pricing.best.rule, order.id, phone, now);
         await tx.orderEvent.create({ data: { orderId: order.id, kind: "placed", at: now } });
         const mails = await this.emails.write(tx, order.id, ["received", "new"]);
         // The key is written last: a second press waits here for the first and then finds its order.
@@ -169,7 +181,7 @@ export class Orders {
     const order = await this.prisma.order.findFirst({
       where: { storeId: scope.storeId, reference, trackingTokenHash: hashSecret(token) },
       select: {
-        reference: true, status: true, channel: true, placedAt: true, approvedAt: true, shippedAt: true, deliveredAt: true, endedAt: true, courier: true, trackingNumber: true, currency: true, subtotal: true, shipping: true, total: true, shippingWay: true, shopperName: true,
+        reference: true, status: true, channel: true, placedAt: true, approvedAt: true, shippedAt: true, deliveredAt: true, endedAt: true, courier: true, trackingNumber: true, currency: true, subtotal: true, discount: true, discountCopy: true, shipping: true, total: true, shippingWay: true, shopperName: true,
         lines: { orderBy: { position: "asc" }, select: { title: true, options: true, answers: true, quantity: true, unitPrice: true, lineTotal: true } },
         store: { select: { orderChatPhone: true } },
       },
@@ -184,6 +196,7 @@ export class Orders {
       minorUnits: minorUnits(order.currency),
       lines: order.lines.map((line) => ({ title: textOf(line.title), options: line.options as unknown as OrderSummaryDto["lines"][number]["options"], answers: line.answers as unknown as OrderSummaryDto["lines"][number]["answers"], quantity: line.quantity, unitPrice: line.unitPrice, lineTotal: line.lineTotal })),
       subtotal: order.subtotal,
+      discount: orderDiscountOf(order),
       shipping: order.shipping,
       total: order.total,
       way: wayOf(order.shippingWay),

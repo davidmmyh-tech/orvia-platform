@@ -41,13 +41,15 @@ model ShippingWay {
 /// A shopper's cart in one store, found by the hash of the token in their cookie on the store's
 /// host. Made on the first "add to cart", never on a page view. Reserves nothing.
 model Cart {
-  id        String   @id @default(uuid()) @db.Uuid
-  storeId   String   @map("store_id") @db.Uuid
+  id           String   @id @default(uuid()) @db.Uuid
+  storeId      String   @map("store_id") @db.Uuid
   /// SHA-256 of the cookie's token; the token itself is never kept.
-  tokenHash String   @unique @map("token_hash")
-  createdAt DateTime @map("created_at")
+  tokenHash    String   @unique @map("token_hash")
+  /// The code the shopper typed, as typed after trimming and upper-casing. Checked each time the cart is read.
+  discountCode String?  @map("discount_code")
+  createdAt    DateTime @map("created_at")
   /// Moved by every change to it; an untouched cart goes after `CART_KEEP_DAYS`.
-  touchedAt DateTime @map("touched_at")
+  touchedAt    DateTime @map("touched_at")
 
   store Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
   lines CartLine[]
@@ -133,8 +135,12 @@ model Order {
   currency          String             @db.Char(3)
   /// Minor units: the lines, the shipping, and the total the shopper agreed to.
   subtotal          Int
+  /// What the discount took off (commerce/discounts.md); the total is subtotal - discount + shipping.
+  discount          Int                @default(0)
   shipping          Int
   total             Int
+  /// The discount it used, copied: `DiscountCopy` in `discount-rules.ts`. Null: none.
+  discountCopy      Json?              @map("discount_copy")
   shopperName       String             @map("shopper_name")
   /// `+` and digits.
   shopperPhone      String             @map("shopper_phone")
@@ -167,10 +173,11 @@ model Order {
   /// Who typed it in, for an order the merchant entered. Null once the person is deleted.
   createdById       String?            @map("created_by_id") @db.Uuid
 
-  store     Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  createdBy User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  lines     OrderLine[]
-  events    OrderEvent[]
+  store       Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  lines       OrderLine[]
+  events      OrderEvent[]
+  discountUse DiscountUse?
 
   @@unique([storeId, reference])
   @@index([storeId, placedAt])
@@ -278,4 +285,103 @@ model StoreVisitDay {
   @@unique([storeId, day])
   @@index([day])
   @@map("store_visit_days")
+}
+
+enum DiscountKind {
+  /// The shopper types its code.
+  code
+  /// Applies by itself to every cart it fits.
+  automatic
+
+  @@map("discount_kind")
+}
+
+enum DiscountValueKind {
+  /// A share off, 1 to 100.
+  percent
+  /// An amount off in the store's minor units: each piece on products, once on the order.
+  fixed
+
+  @@map("discount_value_kind")
+}
+
+enum DiscountTarget {
+  order
+  products
+
+  @@map("discount_target")
+}
+
+/// A store's discount (docs/features/commerce/discounts.md). Only the one that saves the shopper
+/// the most applies to an order. Its state (scheduled, active, ended, used up) is worked out
+/// from its times and counts, never stored.
+model Discount {
+  id              String            @id @default(uuid()) @db.Uuid
+  storeId         String            @map("store_id") @db.Uuid
+  kind            DiscountKind
+  /// Upper case. Null for an automatic one; unique in the store.
+  code            String?
+  /// `{ en, ar }`: what the cart calls it. The code itself names a code.
+  name            Json
+  valueKind       DiscountValueKind @map("value_kind")
+  value           Int
+  target          DiscountTarget
+  /// The cart's products must come to this much (minor units) before it applies.
+  minimumSubtotal Int?              @map("minimum_subtotal")
+  /// How many orders may use it in all. Null: no limit.
+  usageLimit      Int?              @map("usage_limit")
+  /// Orders that used it and did not give the use back.
+  used            Int               @default(0)
+  /// One use per shopper's phone.
+  oncePerShopper  Boolean           @default(false) @map("once_per_shopper")
+  startsAt        DateTime          @map("starts_at")
+  /// Null: no end.
+  endsAt          DateTime?         @map("ends_at")
+  /// Ended by hand before its end.
+  endedAt         DateTime?         @map("ended_at")
+  /// When the store's pages were last told it started, and that it ended: the worker's sweep.
+  startSeenAt     DateTime?         @map("start_seen_at")
+  endSeenAt       DateTime?         @map("end_seen_at")
+  createdAt       DateTime          @map("created_at")
+  updatedAt       DateTime          @map("updated_at")
+
+  store    Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products DiscountProduct[]
+  uses     DiscountUse[]
+
+  @@unique([storeId, code])
+  @@index([storeId, createdAt])
+  @@index([startsAt])
+  @@index([endsAt])
+  @@map("discounts")
+}
+
+/// A product a discount on products applies to.
+model DiscountProduct {
+  discountId String @map("discount_id") @db.Uuid
+  productId  String @map("product_id") @db.Uuid
+
+  discount Discount @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([discountId, productId])
+  @@index([productId])
+  @@map("discount_products")
+}
+
+/// An order's use of a discount. Removed, and the count given back, when the order is declined or
+/// cancelled before it ships.
+model DiscountUse {
+  id         String   @id @default(uuid()) @db.Uuid
+  discountId String   @map("discount_id") @db.Uuid
+  orderId    String   @unique @map("order_id") @db.Uuid
+  /// The shopper's phone, for a discount used once per shopper; null otherwise.
+  shopperKey String?  @map("shopper_key")
+  at         DateTime
+
+  discount Discount @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([discountId, shopperKey])
+  @@map("discount_uses")
 }

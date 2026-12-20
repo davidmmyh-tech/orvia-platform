@@ -8,6 +8,7 @@ import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Catalogs } from "./catalogs";
 import { CommerceEvent } from "./commerce.events";
+import { Discounts } from "./discounts";
 import { refused } from "./errors";
 import { orderNotFound } from "./merchant-orders";
 import { OrderEmails } from "./order-emails";
@@ -34,6 +35,7 @@ export class OrderFlow {
     private readonly catalogs: Catalogs,
     private readonly emails: OrderEmails,
     private readonly storeCatalog: StoreCatalog,
+    private readonly discounts: Discounts,
     private readonly audit: AuditLog,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
@@ -70,6 +72,8 @@ export class OrderFlow {
           ...(input.to === "shipped" ? { courier: tidy(input.courier) ?? order.courier, trackingNumber: tidy(input.trackingNumber) ?? order.trackingNumber } : {}),
         },
       });
+      // Declined or cancelled before it shipped: its discount use goes back (owner, 2026-12-20).
+      if (input.to === "declined" || input.to === "cancelled") await this.discounts.giveBack(tx, orderId);
       if (input.to === "shipped") await tx.$executeRaw`UPDATE order_lines SET fulfilled_quantity = quantity WHERE order_id = ${orderId}::uuid`;
       await tx.orderEvent.create({ data: { orderId, kind: "status", from: order.status, to: input.to, byId: actorId, at: now } });
       if (pays) await tx.orderEvent.create({ data: { orderId, kind: "payment", from: "unpaid", to: "paid", byId: actorId, at: now } });

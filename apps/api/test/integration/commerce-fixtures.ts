@@ -58,7 +58,7 @@ export function commerceFixtures(t: () => TestApp, fx: ReturnType<typeof account
     return (await s.browser.put(`${s.base}/shipping`, { ways: list }).expect(200)).body.data.ways as Array<{ id: string; kind: string }>;
   }
 
-  const storefront = (method: "get" | "post" | "patch", path: string, storeId: string, ip: string | null) => {
+  const storefront = (method: "get" | "post" | "patch" | "put" | "delete", path: string, storeId: string, ip: string | null) => {
     const call = t().http()[method](`/v1/storefront${path}`).set("x-orvistra-internal-key", STOREFRONT_KEY).set("x-orvistra-store-id", storeId);
     return ip ? call.set("x-orvistra-shopper-ip", ip) : call;
   };
@@ -78,6 +78,8 @@ export function commerceFixtures(t: () => TestApp, fx: ReturnType<typeof account
     },
     order: (reference: string, token: string) => storefront("get", `/orders/${reference}`, storeId, null).query({ token }),
     visit: (body: object) => storefront("post", "/visits", storeId, ip).send(body),
+    code: (token: string, code: string) => storefront("put", "/cart/code", storeId, ip).set("x-orvistra-cart", token).send({ code }),
+    uncode: (token: string) => storefront("delete", "/cart/code", storeId, ip).set("x-orvistra-cart", token),
   });
   const placing = (way: string, expectedTotal: number, more: object = {}) => ({ key: randomUUID().replaceAll("-", ""), way, expectedTotal, shopper: SHOPPER, address: ADDRESS, channel: "website", language: "en", ...more });
 

@@ -8,6 +8,7 @@ import { decodeCursor, encodeCursor } from "@/modules/core/sites/sites.module";
 import { Catalogs } from "./catalogs";
 import { minorUnits, textOf } from "./catalog-rules";
 import type { CartWayDto } from "./checkout.dto";
+import { orderDiscountOf } from "./discount-rules";
 import { canPay, editable, ENDED_BADLY, nextOf, PAYMENT_STATUSES } from "./order-rules";
 import type { ListOrdersDto, ListShoppersDto, MerchantOrderDto, OrderCountsDto, OrderRowDto, OrdersPageDto, ShoppersPageDto } from "./orders.dto";
 
@@ -102,7 +103,7 @@ export class MerchantOrders {
       where: { id: orderId, storeId: store.id },
       select: {
         ...ROW,
-        shopperEmail: true, note: true, merchantNote: true, language: true, address: true, subtotal: true, shipping: true, courier: true, trackingNumber: true, restocked: true,
+        shopperEmail: true, note: true, merchantNote: true, language: true, address: true, subtotal: true, discount: true, discountCopy: true, shipping: true, courier: true, trackingNumber: true, restocked: true,
         lines: { orderBy: { position: "asc" }, select: { id: true, productId: true, variantId: true, title: true, options: true, answers: true, sku: true, quantity: true, unitPrice: true, lineTotal: true, unitCost: true } },
         events: { orderBy: { at: "asc" }, select: { kind: true, from: true, to: true, at: true, by: { select: { name: true } } } },
       },
@@ -130,6 +131,7 @@ export class MerchantOrders {
         unitCost: seesCost ? line.unitCost : null,
       })),
       subtotal: order.subtotal,
+      discount: orderDiscountOf(order),
       shipping: order.shipping,
       courier: order.courier,
       trackingNumber: order.trackingNumber,

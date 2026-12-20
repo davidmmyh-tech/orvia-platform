@@ -13,6 +13,7 @@ import { Catalogs } from "./catalogs";
 import type { CartWayDto } from "./checkout.dto";
 import { referenceOf } from "./checkout-rules";
 import { CommerceEvent } from "./commerce.events";
+import { amountAgain, type DiscountCopy } from "./discount-rules";
 import { refused } from "./errors";
 import { orderNotFound } from "./merchant-orders";
 import { OrderEmails } from "./order-emails";
@@ -52,7 +53,7 @@ export class OrderEdits {
     const now = this.clock.now();
     const { mails, crossed } = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
-      const order = await tx.order.findFirst({ where: { id: orderId, storeId: store.id }, select: { status: true, shippingWay: true, address: true, total: true, lines: { orderBy: { position: "asc" }, select: { id: true, variantId: true, quantity: true, unitPrice: true } } } });
+      const order = await tx.order.findFirst({ where: { id: orderId, storeId: store.id }, select: { status: true, shippingWay: true, address: true, total: true, discountCopy: true, lines: { orderBy: { position: "asc" }, select: { id: true, variantId: true, productId: true, quantity: true, unitPrice: true } } } });
       if (!order) throw orderNotFound();
       if (!editable(order.status)) throw new AppException(ErrorCode.order_not_editable, HttpStatus.CONFLICT, "An order that shipped or ended cannot change", [{ field: "status", rule: order.status }]);
 
@@ -74,12 +75,15 @@ export class OrderEdits {
 
       const moved = holdsStock(order.status) ? await moveStock(tx, store.id, stockDeltas(order.lines, after), now, actorId) : { crossed: false };
       const subtotal = after.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-      const shipping = shippingFor({ price: way.price ?? way.cost, freeOver: way.freeOver }, subtotal);
+      // The discount it was placed with, priced again by its own copy (commerce/discounts.md); shipping is free over its amount after it.
+      const copy = order.discountCopy as DiscountCopy | null;
+      const discount = copy ? amountAgain(copy, after, subtotal) : 0;
+      const shipping = shippingFor({ price: way.price ?? way.cost, freeOver: way.freeOver }, subtotal - discount);
       await tx.orderLine.deleteMany({ where: { orderId, id: { notIn: after.map((line) => line.id) } } });
       for (const [position, line] of after.entries()) await tx.orderLine.update({ where: { id: line.id }, data: { quantity: line.quantity, lineTotal: line.unitPrice * line.quantity, position } });
-      await tx.order.update({ where: { id: orderId }, data: { subtotal, shipping, total: subtotal + shipping, address: address ? (address as unknown as Prisma.InputJsonObject) : Prisma.DbNull, updatedAt: now } });
+      await tx.order.update({ where: { id: orderId }, data: { subtotal, discount, shipping, total: subtotal - discount + shipping, address: address ? (address as unknown as Prisma.InputJsonObject) : Prisma.DbNull, updatedAt: now } });
       await tx.orderEvent.create({ data: { orderId, kind: "edited", byId: actorId, at: now } });
-      await this.audit.record({ actor: userActor(actorId), action: AuditAction.orderEdited, target: { type: AuditTarget.order, id: orderId }, before: { total: order.total, lines: order.lines.length }, after: { total: subtotal + shipping, lines: after.length, address: input.address !== undefined } }, tx);
+      await this.audit.record({ actor: userActor(actorId), action: AuditAction.orderEdited, target: { type: AuditTarget.order, id: orderId }, before: { total: order.total, lines: order.lines.length }, after: { total: subtotal - discount + shipping, lines: after.length, address: input.address !== undefined } }, tx);
       return { mails: await this.emails.write(tx, orderId, ["changed"]), crossed: moved.crossed };
     });
     this.logger.info({ event: CommerceEvent.orderEdited, workspaceId, storeId: store.id, orderId, actorId }, "Order edited");

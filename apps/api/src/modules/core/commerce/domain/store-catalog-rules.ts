@@ -60,11 +60,20 @@ interface PricedVariant {
   stock: number | null;
 }
 
-/** What a variant sells at now, and the price crossed out beside it when that is lower. A variant with no price is not for sale. */
-export function shownPrice(variant: Pick<PricedVariant, "price" | "salePrice">): { price: number; compareAt: number | null } | null {
+/** What a discount a page shows takes off one piece at this price (commerce/discounts.md). None: nothing. */
+export type PageOff = (unitPrice: number) => number;
+
+/**
+ * What a variant sells at now, and the price crossed out beside it when that is lower: its sale
+ * price, then a discount a page shows (`off`), with its own price crossed out. A variant with no
+ * price is not for sale.
+ */
+export function shownPrice(variant: Pick<PricedVariant, "price" | "salePrice">, off?: PageOff): { price: number; compareAt: number | null } | null {
   if (variant.price === null) return null;
   const onSale = variant.salePrice !== null && variant.salePrice < variant.price;
-  return { price: onSale ? variant.salePrice! : variant.price, compareAt: onSale ? variant.price : null };
+  const selling = onSale ? variant.salePrice! : variant.price;
+  const price = selling - (off ? off(selling) : 0);
+  return { price, compareAt: price < variant.price ? variant.price : null };
 }
 
 /** Whether one can be bought: a counted number above zero. The number itself never leaves the API. */
@@ -74,8 +83,8 @@ export const isAvailable = (variant: Pick<PricedVariant, "price" | "stock">): bo
  * A product in a list: its lowest price (and whether its variants differ, so the page says
  * "from"), the crossed-out price of that variant, and whether any variant can be bought.
  */
-export function listPrice(variants: readonly PricedVariant[]): { price: number | null; compareAt: number | null; from: boolean; available: boolean } {
-  const shown = variants.flatMap((variant) => shownPrice(variant) ?? []);
+export function listPrice(variants: readonly PricedVariant[], off?: PageOff): { price: number | null; compareAt: number | null; from: boolean; available: boolean } {
+  const shown = variants.flatMap((variant) => shownPrice(variant, off) ?? []);
   if (shown.length === 0) return { price: null, compareAt: null, from: false, available: false };
   const lowest = shown.reduce((least, next) => (next.price < least.price ? next : least));
   return { price: lowest.price, compareAt: lowest.compareAt, from: shown.some((next) => next.price !== lowest.price), available: variants.some(isAvailable) };

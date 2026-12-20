@@ -142,12 +142,16 @@ export class Sales {
     return row ?? {};
   }
 
+  /** The lines' totals less their cost, less what discounts took off the orders (commerce/discounts.md). */
   private async kept(storeId: string, span: Span): Promise<Row> {
-    const [row] = await this.prisma.$queryRaw<Row[]>`
+    const [[row], [discounts]] = await Promise.all([
+      this.prisma.$queryRaw<Row[]>`
       SELECT coalesce(sum(l.line_total - l.unit_cost * l.quantity) FILTER (WHERE l.unit_cost IS NOT NULL), 0)::bigint AS kept, count(*) FILTER (WHERE l.unit_cost IS NULL)::int AS without
       FROM order_lines l JOIN orders o ON o.id = l.order_id
-      WHERE ${placedIn(storeId, span)} AND ${good}`;
-    return row ?? {};
+      WHERE ${placedIn(storeId, span)} AND ${good}`,
+      this.prisma.$queryRaw<Row[]>`SELECT coalesce(sum(o.discount), 0)::bigint AS given FROM orders o WHERE ${placedIn(storeId, span)} AND ${good}`,
+    ]);
+    return { ...row, kept: int(row?.kept) - int(discounts?.given) };
   }
 
   private byDay(storeId: string, span: Span, zone: string): Promise<Row[]> {

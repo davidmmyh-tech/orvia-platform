@@ -5432,6 +5432,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's discounts, newest first
+         * @description Each with its state worked out now (`scheduled`, `active`, `ended`, `used_up`) and its uses.
+         */
+        get: operations["discounts_list"];
+        put?: never;
+        /**
+         * Add a discount
+         * @description A code or automatic, a percent or an amount, on the order or on products; from now or a day of the store's, for whole days or with no end.
+         */
+        post: operations["discounts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/discounts/{discountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a discount
+         * @description Not once it ended. A start that has passed is kept when `startsOn` is left out. Orders that used it keep their own copy.
+         */
+        put: operations["discounts_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/discounts/{discountId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a discount now
+         * @description Nothing is deleted; orders that used it keep it. Ending one that ended answers it as it is.
+         */
+        post: operations["discounts_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -5804,6 +5868,30 @@ export interface paths {
          * @description The sites app only. 0 removes the line. A larger number only as far as the stock goes.
          */
         patch: operations["storefront_changeCartLine"];
+        trace?: never;
+    };
+    "/v1/storefront/cart/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a discount code in the shopper's cart
+         * @description The sites app only. Kept upper case; it replaces the code there. Only a code a running discount has, with uses left. Whether it is the discount applied is the cart's `code.state`: only the one that saves the most applies.
+         */
+        put: operations["storefront_applyCode"];
+        post?: never;
+        /**
+         * Take the code out of the shopper's cart
+         * @description The sites app only.
+         */
+        delete: operations["storefront_removeCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/storefront/orders": {
@@ -13726,6 +13814,15 @@ export interface components {
             unitCost: number | null;
         };
         /** @enum {string} */
+        DiscountKind: "code" | "automatic";
+        OrderDiscountDto: {
+            kind: components["schemas"]["DiscountKind"];
+            code: string | null;
+            name: components["schemas"]["LocalTextDto"];
+            /** @description What it took off, minor units. */
+            amount: number;
+        };
+        /** @enum {string} */
         OrderEventKind: "placed" | "status" | "payment" | "edited" | "courier";
         OrderEventDto: {
             kind: components["schemas"]["OrderEventKind"];
@@ -13772,6 +13869,8 @@ export interface components {
             lines: components["schemas"]["OrderLineDto"][];
             /** @description In the store's currency, whole minor units. */
             subtotal: number;
+            /** @description The discount it was placed with, and what it takes off now. */
+            discount: components["schemas"]["OrderDiscountDto"] | null;
             /** @description In the store's currency, whole minor units. */
             shipping: number;
             courier: string | null;
@@ -14072,6 +14171,88 @@ export interface components {
             /** @example EGP */
             currency: string | null;
             minorUnits: number;
+        };
+        /** @enum {string} */
+        DiscountValueKind: "percent" | "fixed";
+        /** @enum {string} */
+        DiscountTarget: "order" | "products";
+        DiscountProductDto: {
+            id: string;
+            title: components["schemas"]["LocalTextDto"];
+        };
+        /** @enum {string} */
+        DiscountState: "scheduled" | "active" | "ended" | "used_up";
+        DiscountDto: {
+            id: string;
+            kind: components["schemas"]["DiscountKind"];
+            /** @description Upper case. Null for an automatic discount. */
+            code: string | null;
+            /** @description What the cart calls it; empty where not written. */
+            name: components["schemas"]["LocalTextDto"];
+            valueKind: components["schemas"]["DiscountValueKind"];
+            /** @description A percent (1 to 100), or an amount in the store's minor units: off each piece on products, once on the order. */
+            value: number;
+            target: components["schemas"]["DiscountTarget"];
+            /** @description The products it is on; empty for the order. */
+            products: components["schemas"]["DiscountProductDto"][];
+            /** @description Minor units the cart's products must reach. */
+            minimumSubtotal: number | null;
+            usageLimit: number | null;
+            /** @description Orders that used it and did not give the use back. */
+            used: number;
+            oncePerShopper: boolean;
+            /** Format: date-time */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description Null: no end.
+             */
+            endsAt: string | null;
+            /**
+             * Format: date-time
+             * @description When it was ended by hand.
+             */
+            endedAt: string | null;
+            /** @description The store's day it starts on, `YYYY-MM-DD`. */
+            startsOn: string;
+            /** @description Whole days it runs; null: no end. */
+            days: number | null;
+            state: components["schemas"]["DiscountState"];
+        };
+        DiscountsDto: {
+            /** @description Newest first. */
+            items: components["schemas"]["DiscountDto"][];
+            /** @description The store's currency; a fixed amount needs one. */
+            currency: string | null;
+            minorUnits: number;
+            /** @description The store's day now, `YYYY-MM-DD`, on its clock: a discount starts on it or later. */
+            today: string;
+            /** @description Whether another can be added (up to the store's limit). */
+            canAdd: boolean;
+        };
+        DiscountNameInputDto: {
+            en?: string;
+            ar?: string;
+        };
+        DiscountInputDto: {
+            kind: components["schemas"]["DiscountKind"];
+            /** @description Needed for a code: 3 to 32 letters, digits, `-` or `_`; kept upper case. */
+            code?: string;
+            /** @description Needed in at least one language for an automatic discount. */
+            name: components["schemas"]["DiscountNameInputDto"];
+            valueKind: components["schemas"]["DiscountValueKind"];
+            value: number;
+            target: components["schemas"]["DiscountTarget"];
+            /** @description Needed on products: 1 to 100 of the store's products. */
+            productIds?: string[];
+            minimumSubtotal?: number | null;
+            usageLimit?: number | null;
+            /** @description One use per shopper's phone. Codes only. */
+            oncePerShopper?: boolean;
+            /** @description The store's day it starts, `YYYY-MM-DD`, today or later. Left out or null: now (an edit keeps a start that has passed). */
+            startsOn?: string | null;
+            /** @description Whole days it runs, ending at midnight the store's time. Null or left out: no end. */
+            days?: number | null;
         };
         LivenessDto: {
             /**
@@ -14487,6 +14668,24 @@ export interface components {
             /** @description `unitPrice` × `counted`. */
             lineTotal: number;
         };
+        CartDiscountDto: {
+            kind: components["schemas"]["DiscountKind"];
+            code: string | null;
+            name: components["schemas"]["LocalTextDto"];
+            /** @description What it takes off, minor units. */
+            amount: number;
+        };
+        /**
+         * @description `applied`; `beaten` (another discount saves more); `minimum` (the cart is under `minimumSubtotal`); `no_products` (none of its products are in the cart); `used_up` (its last use went to another order since it was added); `unavailable` (ended since it was added).
+         * @enum {string}
+         */
+        CartCodeState: "applied" | "beaten" | "minimum" | "no_products" | "used_up" | "unavailable";
+        CartCodeDto: {
+            code: string;
+            /** @description `applied`; `beaten` (another discount saves more); `minimum` (the cart is under `minimumSubtotal`); `no_products` (none of its products are in the cart); `used_up` (its last use went to another order since it was added); `unavailable` (ended since it was added). */
+            state: components["schemas"]["CartCodeState"];
+            minimumSubtotal: number | null;
+        };
         CartDto: {
             /** @description Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash. */
             token: string | null;
@@ -14499,7 +14698,11 @@ export interface components {
             count: number;
             /** @description In the store's currency, whole minor units. */
             subtotal: number;
-            /** @description The ways that reach `zone`, in the merchant's order, priced for this cart. Without a zone, the ways that reach everyone. */
+            /** @description The one discount that applies: of those that fit, the one that saves the most. Null: none. */
+            discount: components["schemas"]["CartDiscountDto"] | null;
+            /** @description The code the shopper added, and whether it is the one applied. Null: none added. */
+            code: components["schemas"]["CartCodeDto"] | null;
+            /** @description The ways that reach `zone`, in the merchant's order, priced for this cart after its discount. Without a zone, the ways that reach everyone. */
             ways: components["schemas"]["CartWayDto"][];
             /**
              * Format: uuid
@@ -14508,7 +14711,7 @@ export interface components {
             way: string | null;
             /** @description In the store's currency, whole minor units. */
             shipping: number;
-            /** @description In the store's currency, whole minor units. */
+            /** @description The subtotal less the discount, plus shipping; in minor units. */
             total: number;
             /**
              * @description Why it cannot be ordered now. Null: it can.
@@ -14534,6 +14737,9 @@ export interface components {
         ChangeCartLineDto: {
             /** @description 0 removes the line. */
             quantity: number;
+        };
+        ApplyCodeDto: {
+            code: string;
         };
         PlacedOrderDto: {
             /** @example K7M2Q9XA */
@@ -14597,6 +14803,7 @@ export interface components {
             lines: components["schemas"]["OrderLineSummaryDto"][];
             /** @description In the store's currency, whole minor units. */
             subtotal: number;
+            discount: components["schemas"]["OrderDiscountDto"] | null;
             /** @description In the store's currency, whole minor units. */
             shipping: number;
             /** @description In the store's currency, whole minor units. */
@@ -33397,6 +33604,298 @@ export interface operations {
             };
         };
     };
+    discounts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discounts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountInputDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `discount_code_taken` (details: `code`), `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discounts_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discountId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `code` (`required`, `invalid`), `name` (`required`: an automatic discount needs a name), `value` (`too_large`: over 100 percent; `currency_needed`), `minimumSubtotal` (`currency_needed`), `productIds` (`required`, `unknown`), `oncePerShopper` (`codes_only`), `startsOn` (`past`), `days` (`past`) or `discounts` (`too_many`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such discount in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `discount_code_taken`, `discount_ended`, `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discounts_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discountId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such discount in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_live: {
         parameters: {
             query?: never;
@@ -34275,6 +34774,126 @@ export interface operations {
             };
         };
     };
+    storefront_applyCode: {
+        parameters: {
+            query?: {
+                /** @description A governorate key, in a country with a place list: the ways are those that reach it. */
+                zone?: string;
+                /** @description The way the shopper chose. */
+                way?: string;
+            };
+            header: {
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                "x-orvistra-cart"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyCodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the shopper has no cart. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `discount_code_unknown` (no running discount has it), `discount_used_up`, `store_not_open`: the store is not public now (a draft, unavailable, suspended, or publishing closed). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_removeCode: {
+        parameters: {
+            query?: {
+                /** @description A governorate key, in a country with a place list: the ways are those that reach it. */
+                zone?: string;
+                /** @description The way the shopper chose. */
+                way?: string;
+            };
+            header: {
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                "x-orvistra-cart"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CartDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the shopper has no cart. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     storefront_placeOrder: {
         parameters: {
             query?: never;
@@ -34321,7 +34940,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `store_not_open`. */
+            /** @description `order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `discount_used_up` (the last use went to another order; read the cart again), `discount_already_used` (a code once per shopper this phone used: take it out), `store_not_open`. */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -34,7 +34,7 @@ export class OrdersController {
   })
   @ApiConflictResponse({
     type: ErrorResponse,
-    description: "`order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `store_not_open`.",
+    description: "`order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `discount_used_up` (the last use went to another order; read the cart again), `discount_already_used` (a code once per shopper this phone used: take it out), `store_not_open`.",
   })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
   place(@CurrentStore() scope: StoreScope, @Headers(CART_TOKEN_HEADER) token: string | undefined, @Body() body: PlaceOrderDto): Promise<PlacedOrderDto> {

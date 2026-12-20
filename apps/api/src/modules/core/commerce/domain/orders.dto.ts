@@ -4,6 +4,7 @@ import { Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { LocalTextDto } from "./catalog.dto";
 import { AddressInputDto, CartAnswerDto, CartOptionDto, CartWayDto, ShopperInputDto } from "./checkout.dto";
+import { OrderDiscountDto } from "./discounts.dto";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "./order-rules";
 
 /** A shopper who called or wrote may give no email: the order is then not emailed to them. */
@@ -208,6 +209,9 @@ export class MerchantOrderDto extends OrderRowDto {
 
   @ApiProperty(money)
   subtotal!: number;
+
+  @ApiProperty({ type: OrderDiscountDto, nullable: true, description: "The discount it was placed with, and what it takes off now." })
+  discount!: OrderDiscountDto | null;
 
   @ApiProperty(money)
   shipping!: number;

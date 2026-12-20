@@ -1,11 +1,11 @@
 /** A shopper's cart, for the stores app (docs/features/commerce/checkout.md). */
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiHeader, ApiNotFoundResponse, ApiOperation, ApiSecurity, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, STORE_ID_HEADER } from "@/common/security/internal-key";
-import { AddToCartDto, CART_CHANGES_PER_MINUTE, CartDto, CartQueryDto, Carts, ChangeCartLineDto } from "@/modules/core/commerce/commerce.module";
+import { AddToCartDto, ApplyCodeDto, CART_CHANGES_PER_MINUTE, CartDto, CartQueryDto, Carts, ChangeCartLineDto } from "@/modules/core/commerce/commerce.module";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
 import { CurrentStore } from "@/modules/storefront/access/access.module";
 
@@ -55,5 +55,28 @@ export class CartController {
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
   change(@CurrentStore() scope: StoreScope, @Headers(CART_TOKEN_HEADER) token: string | undefined, @Param("lineId", ParseUUIDPipe) lineId: string, @Body() body: ChangeCartLineDto, @Query() query: CartQueryDto): Promise<CartDto> {
     return this.carts.change(scope, token, lineId, body.quantity, query);
+  }
+
+  @Put("code")
+  @Throttle({ default: { limit: CART_CHANGES_PER_MINUTE, ttl: 60_000 } })
+  @ApiOperation({
+    operationId: "storefront_applyCode",
+    summary: "Put a discount code in the shopper's cart",
+    description: "The sites app only. Kept upper case; it replaces the code there. Only a code a running discount has, with uses left. Whether it is the discount applied is the cart's `code.state`: only the one that saves the most applies.",
+  })
+  @ApiDataResponse(CartDto)
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: the shopper has no cart." })
+  @ApiConflictResponse({ type: ErrorResponse, description: `\`discount_code_unknown\` (no running discount has it), \`discount_used_up\`, ${notOpen}` })
+  @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
+  applyCode(@CurrentStore() scope: StoreScope, @Headers(CART_TOKEN_HEADER) token: string | undefined, @Body() body: ApplyCodeDto, @Query() query: CartQueryDto): Promise<CartDto> {
+    return this.carts.applyCode(scope, token, body.code, query);
+  }
+
+  @Delete("code")
+  @ApiOperation({ operationId: "storefront_removeCode", summary: "Take the code out of the shopper's cart", description: "The sites app only." })
+  @ApiDataResponse(CartDto)
+  @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`: the shopper has no cart." })
+  removeCode(@CurrentStore() scope: StoreScope, @Headers(CART_TOKEN_HEADER) token: string | undefined, @Query() query: CartQueryDto): Promise<CartDto> {
+    return this.carts.removeCode(scope, token, query);
   }
 }

@@ -55,6 +55,7 @@ model Product {
   buyerFields ProductBuyerField[]
   sections    ProductSection[]
   drafts      ProductDraft[]
+  discounts   DiscountProduct[]
 
   @@unique([storeId, slug])
   @@index([storeId, archivedAt, createdAt, id])

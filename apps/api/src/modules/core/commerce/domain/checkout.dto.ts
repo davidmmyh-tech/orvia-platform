@@ -7,6 +7,7 @@ import { StorePictureDto } from "@/modules/core/sites/sites.module";
 import { LocalTextDto, textInput } from "./catalog.dto";
 import { MONEY_MAX } from "./catalog-rules";
 import { DELIVERY_TIME_MAX, MAX_SHIPPING_WAYS, PICKUP_ADDRESS_MAX, REFERENCE_LENGTH, WAY_NAME_MAX } from "./checkout-rules";
+import { CartCodeDto, CartDiscountDto, OrderDiscountDto } from "./discounts.dto";
 
 const money = { description: "In the store's currency, whole minor units." } as const;
 const SHIPPING_KINDS = ["delivery", "pickup"] as const;
@@ -234,7 +235,13 @@ export class CartDto {
   @ApiProperty(money)
   subtotal!: number;
 
-  @ApiProperty({ type: [CartWayDto], description: "The ways that reach `zone`, in the merchant's order, priced for this cart. Without a zone, the ways that reach everyone." })
+  @ApiProperty({ type: CartDiscountDto, nullable: true, description: "The one discount that applies: of those that fit, the one that saves the most. Null: none." })
+  discount!: CartDiscountDto | null;
+
+  @ApiProperty({ type: CartCodeDto, nullable: true, description: "The code the shopper added, and whether it is the one applied. Null: none added." })
+  code!: CartCodeDto | null;
+
+  @ApiProperty({ type: [CartWayDto], description: "The ways that reach `zone`, in the merchant's order, priced for this cart after its discount. Without a zone, the ways that reach everyone." })
   ways!: CartWayDto[];
 
   @ApiProperty({ type: String, nullable: true, format: "uuid", description: "The way the total uses: the one asked for when it fits, else the cheapest." })
@@ -243,7 +250,7 @@ export class CartDto {
   @ApiProperty(money)
   shipping!: number;
 
-  @ApiProperty(money)
+  @ApiProperty({ description: "The subtotal less the discount, plus shipping; in minor units." })
   total!: number;
 
   @ApiProperty({ type: String, nullable: true, enum: BLOCKS, enumName: "CheckoutBlock", description: "Why it cannot be ordered now. Null: it can." })
@@ -443,6 +450,9 @@ export class OrderSummaryDto {
 
   @ApiProperty(money)
   subtotal!: number;
+
+  @ApiProperty({ type: OrderDiscountDto, nullable: true })
+  discount!: OrderDiscountDto | null;
 
   @ApiProperty(money)
   shipping!: number;

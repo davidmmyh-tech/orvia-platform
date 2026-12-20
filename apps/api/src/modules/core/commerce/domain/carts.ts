@@ -11,6 +11,8 @@ import { minorUnits, textOf } from "./catalog-rules";
 import type { AddToCartDto, CartDto, CartLineDto, CartQueryDto, CheckoutBlock } from "./checkout.dto";
 import { canAdd, lineNow, readAnswers, sameAnswers, waysFor } from "./checkout-rules";
 import { CommerceEvent } from "./commerce.events";
+import type { DiscountLine } from "./discount-rules";
+import { Discounts } from "./discounts";
 import { refused } from "./errors";
 import { hashSecret, isSecret, newSecret } from "./secrets";
 import { productKey } from "./store-catalog-rules";
@@ -92,6 +94,7 @@ export class Carts {
     private readonly prisma: PrismaService,
     private readonly stores: Stores,
     private readonly sites: StoreSites,
+    private readonly discounts: Discounts,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -99,9 +102,9 @@ export class Carts {
   }
 
   /** The cart a token opens in this store, or null: a token of another store's cart opens nothing here. */
-  async find(scope: StoreScope, token: string | null | undefined, db: Db = this.prisma): Promise<{ id: string } | null> {
+  async find(scope: StoreScope, token: string | null | undefined, db: Db = this.prisma): Promise<{ id: string; discountCode: string | null } | null> {
     if (!isSecret(token)) return null;
-    return db.cart.findFirst({ where: { tokenHash: hashSecret(token), storeId: scope.storeId }, select: { id: true } });
+    return db.cart.findFirst({ where: { tokenHash: hashSecret(token), storeId: scope.storeId }, select: { id: true, discountCode: true } });
   }
 
   /** The cart priced now, with the ways that reach `zone` and the total for the chosen one. No cart is the empty cart. */
@@ -115,7 +118,10 @@ export class Carts {
     const lines = rows.map(priceLine);
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
     const count = lines.reduce((sum, line) => sum + line.counted, 0);
-    const { fitting, chosen } = waysFor(ways, query.zone ?? null, subtotal, query.way ?? null);
+    const pricing = await this.discounts.price(scope.storeId, discountLines(rows), subtotal, cart?.discountCode ?? null);
+    const discount = pricing.best?.amount ?? 0;
+    // Free shipping over an amount is measured after the discount.
+    const { fitting, chosen } = waysFor(ways, query.zone ?? null, subtotal - discount, query.way ?? null);
     const shipping = chosen?.cost ?? 0;
     const blocked: CheckoutBlock | null = lines.length === 0 ? "empty" : count === 0 || !store.currency ? "nothing_available" : chosen === null ? "no_way" : null;
     const pictures = await this.sites.pictureFacts(scope, lines.flatMap((line) => (line.picture ? [line.picture] : [])));
@@ -126,13 +132,15 @@ export class Carts {
       lines: lines.map((line) => ({ ...line, picture: line.picture && pictures[line.picture] ? line.picture : null })),
       count,
       subtotal,
+      discount: pricing.best ? this.discounts.cartDiscountOf(pricing.best) : null,
+      code: pricing.code,
       ways: fitting.map((way) => {
         const shown = toWay(way);
         return { id: shown.id, kind: shown.kind, name: shown.name, cost: way.cost, freeOver: shown.freeOver, deliveryTime: shown.deliveryTime, pickupAddress: shown.pickupAddress };
       }),
       way: chosen?.id ?? null,
       shipping,
-      total: subtotal + shipping,
+      total: subtotal - discount + shipping,
       blocked,
       chatOffered: store.orderChatPhone !== null,
       pictureFacts: pictures,
@@ -157,7 +165,7 @@ export class Carts {
       let fresh: string | null = null;
       if (!cart) {
         fresh = newSecret();
-        cart = await tx.cart.create({ data: { storeId: scope.storeId, tokenHash: hashSecret(fresh), createdAt: now, touchedAt: now }, select: { id: true } });
+        cart = await tx.cart.create({ data: { storeId: scope.storeId, tokenHash: hashSecret(fresh), createdAt: now, touchedAt: now }, select: { id: true, discountCode: true } });
       } else await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cart.id}::uuid FOR UPDATE`;
       const lines = await tx.cartLine.findMany({ where: { cartId: cart.id }, select: { id: true, variantId: true, quantity: true, answers: true } });
       const same = lines.find((line) => line.variantId === variant.id && sameAnswers(line.answers as Record<string, string>, read.answers));
@@ -176,6 +184,24 @@ export class Carts {
     });
     if (made) this.logger.info({ event: CommerceEvent.cartCreated, storeId: scope.storeId }, "Cart made");
     return this.view(scope, token, {}, made);
+  }
+
+  /** Puts a code in the cart, checked first: one a running discount has, with uses left. It replaces the one there. */
+  async applyCode(scope: StoreScope, token: string | null | undefined, typed: string, query: CartQueryDto = {}): Promise<CartDto> {
+    if (!(await this.stores.isPublic(scope))) throw notOpen();
+    const cart = await this.find(scope, token);
+    if (!cart) throw cartNotFound();
+    const code = await this.discounts.checkCode(scope.storeId, typed);
+    await this.prisma.cart.update({ where: { id: cart.id }, data: { discountCode: code, touchedAt: this.clock.now() } });
+    return this.view(scope, token, query);
+  }
+
+  /** Takes the code out of the cart. A cart with none is answered as it is. */
+  async removeCode(scope: StoreScope, token: string | null | undefined, query: CartQueryDto = {}): Promise<CartDto> {
+    const cart = await this.find(scope, token);
+    if (!cart) throw cartNotFound();
+    await this.prisma.cart.update({ where: { id: cart.id }, data: { discountCode: null, touchedAt: this.clock.now() } });
+    return this.view(scope, token, query);
   }
 
   /** Sets a line's number; 0 removes it. A smaller number is always taken; a larger one only as far as the stock goes. */
@@ -199,3 +225,10 @@ export class Carts {
     return this.view(scope, token, query);
   }
 }
+
+/** A cart's lines as a discount sees them: what each counts for now. */
+export const discountLines = (rows: readonly LineRow[]): DiscountLine[] =>
+  rows.flatMap((row) => {
+    const line = priceLine(row);
+    return line.unitPrice !== null && line.counted > 0 ? [{ productId: row.variant.product.id, unitPrice: line.unitPrice, quantity: line.counted }] : [];
+  });

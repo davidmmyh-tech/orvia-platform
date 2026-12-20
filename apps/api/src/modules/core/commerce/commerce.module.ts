@@ -23,6 +23,7 @@ import { OrderEmails } from "./domain/order-emails";
 import { OrderFlow } from "./domain/order-flow";
 import { Orders } from "./domain/orders";
 import { Sales } from "./domain/sales";
+import { Discounts } from "./domain/discounts";
 import { StoreVisits } from "./domain/store-visits";
 import { Shipping } from "./domain/shipping";
 
@@ -67,6 +68,8 @@ export { Shipping } from "./domain/shipping";
 export { MerchantOrders } from "./domain/merchant-orders";
 export { OrderFlow } from "./domain/order-flow";
 export { OrderEdits } from "./domain/order-edits";
+export { Discounts } from "./domain/discounts";
+export { ApplyCodeDto, DiscountDto, DiscountInputDto, DiscountsDto } from "./domain/discounts.dto";
 export { Sales } from "./domain/sales";
 export { StoreVisits } from "./domain/store-visits";
 export { CountVisitDto, SalesDto, SalesQueryDto } from "./domain/sales.dto";
@@ -108,7 +111,7 @@ export {
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales],
-  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts],
+  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts],
 })
 export class CommerceModule {}

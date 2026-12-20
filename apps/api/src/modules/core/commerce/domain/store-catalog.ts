@@ -2,6 +2,7 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { picturesInRichText, type RichText, richTextOf } from "@orvistra/templates";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
+import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { inStore, type PictureSource, StoreChanges, StorePictureSources, type StoreScope, StoreSites } from "@/modules/core/sites/sites.module";
 import { minorUnits, textOf } from "./catalog-rules";
@@ -9,7 +10,8 @@ import { CommerceEvent } from "./commerce.events";
 import { documentsOf } from "./product-view";
 import { choicesOf, type SpecType, specValuesOf } from "./spec-rules";
 import type { ListStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductCardDto, StoreProductDto, StoreProductsDto } from "./store-catalog.dto";
-import { isAvailable, isProductKey, keyRange, likePattern, listPrice, OTHERS_SHOWN, pagesOf, productKey, shownPrice, SITEMAP_PRODUCTS, specFilters, STORE_LIST_PAGE } from "./store-catalog-rules";
+import { pageDiscount, runningWhere } from "./discount-rules";
+import { isAvailable, isProductKey, keyRange, likePattern, listPrice, OTHERS_SHOWN, type PageOff, pagesOf, productKey, shownPrice, SITEMAP_PRODUCTS, specFilters, STORE_LIST_PAGE } from "./store-catalog-rules";
 
 const live = { archivedAt: null } as const;
 /** A product a store shows: published, and not archived. Every read here starts from this and the request's store. */
@@ -37,10 +39,10 @@ const productSelect = {
   buyerFields: { orderBy: { position: "asc" }, select: { id: true, label: true, required: true, maxLength: true } },
 } satisfies Prisma.ProductSelect;
 
-/** `ready`: the files that are still pictures of the workspace. A cover that is gone gives way to the next picture. */
-function toCard(row: CardRow, ready: ReadonlySet<string>): StoreProductCardDto {
+/** `ready`: the files that are still pictures of the workspace. A cover that is gone gives way to the next picture. `offFor`: a product's page discount. */
+function toCard(row: CardRow, ready: ReadonlySet<string>, offFor: (productId: string) => PageOff): StoreProductCardDto {
   const picture = row.pictures.find((item) => ready.has(item.fileId));
-  return { id: row.id, key: productKey(row.id), slug: row.slug, title: textOf(row.title), coverFileId: picture?.fileId ?? null, coverAlt: textOf(picture?.alt), ...listPrice(row.variants), featured: row.featured };
+  return { id: row.id, key: productKey(row.id), slug: row.slug, title: textOf(row.title), coverFileId: picture?.fileId ?? null, coverAlt: textOf(picture?.alt), ...listPrice(row.variants, offFor(row.id)), featured: row.featured };
 }
 
 /**
@@ -56,6 +58,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     private readonly sites: StoreSites,
     private readonly sources: StorePictureSources,
     private readonly changes: StoreChanges,
+    private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(StoreCatalog.name);
@@ -151,6 +154,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     const ready = new Set(Object.keys(pictureFacts));
     // A variant's values in the order of the product's options, whatever order the rows came in.
     const position = new Map(row.options.map((option, at) => [option.id, at]));
+    const offFor = await this.pageOffs(scope);
     return {
       id: row.id,
       key: productKey(row.id),
@@ -160,7 +164,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
       categories: row.categories.map((item) => ({ slug: item.category.slug, name: textOf(item.category.name) })),
       options: row.options.map((option) => ({ id: option.id, name: textOf(option.name), values: option.values.map((value) => ({ id: value.id, label: textOf(value.label) })) })),
       variants: row.variants.flatMap((variant) => {
-        const price = shownPrice(variant);
+        const price = shownPrice(variant, offFor(row.id));
         if (!price) return [];
         const valueIds = [...variant.values].sort((a, b) => (position.get(a.optionId) ?? 0) - (position.get(b.optionId) ?? 0)).map((value) => value.valueId);
         return [{ id: variant.id, valueIds, ...price, available: isAvailable(variant), pictureFileId: variant.pictureFileId && ready.has(variant.pictureFileId) ? variant.pictureFileId : null }];
@@ -172,7 +176,7 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
       }),
       sections: sections as unknown as StoreProductDto["sections"],
       buyerFields: row.buyerFields.map((field) => ({ id: field.id, label: textOf(field.label), required: field.required, maxLength: field.maxLength })),
-      others: others.map((other) => toCard(other, ready)),
+      others: others.map((other) => toCard(other, ready, offFor)),
       updatedAt: row.updatedAt.toISOString(),
       pictureFacts,
     };
@@ -224,6 +228,20 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     return sections.some((section) => sectionPictures(section.content).includes(fileId));
   }
 
+  /**
+   * The automatic discounts on products a store runs now, as what each takes off a product's piece
+   * (commerce/discounts.md). Read for each answer: the pages are kept by the sites app, which the
+   * worker's sweep tells when one starts or ends.
+   */
+  private async pageOffs(scope: StoreScope): Promise<(productId: string) => PageOff> {
+    const rows = await this.prisma.discount.findMany({
+      where: { ...runningWhere(scope.storeId, this.clock.now()), kind: "automatic", target: "products", minimumSubtotal: null },
+      select: { id: true, kind: true, valueKind: true, value: true, target: true, minimumSubtotal: true, usageLimit: true, used: true, products: { select: { productId: true } } },
+    });
+    const rules = rows.filter((row) => row.usageLimit === null || row.used < row.usageLimit).map((row) => ({ ...row, productIds: row.products.map((item) => item.productId) }));
+    return (productId) => (unitPrice) => pageDiscount(rules, productId, unitPrice);
+  }
+
   /** Cards for these ids, in their order, with their covers' facts. */
   private async cards(scope: StoreScope, ids: string[]): Promise<{ items: StoreProductCardDto[]; pictureFacts: StoreProductsDto["pictureFacts"] }> {
     if (ids.length === 0) return { items: [], pictureFacts: {} };
@@ -232,7 +250,8 @@ export class StoreCatalog implements PictureSource, OnModuleInit {
     const ordered = ids.flatMap((id) => byId.get(id) ?? []);
     // Every picture is asked about, so a cover that is gone gives way to the next; only the covers shown are answered.
     const facts = await this.sites.pictureFacts(scope, ordered.flatMap((row) => row.pictures.map((picture) => picture.fileId)));
-    const items = ordered.map((row) => toCard(row, new Set(Object.keys(facts))));
+    const offFor = await this.pageOffs(scope);
+    const items = ordered.map((row) => toCard(row, new Set(Object.keys(facts)), offFor));
     const covers = new Set(items.flatMap((item) => item.coverFileId ?? []));
     return { items, pictureFacts: Object.fromEntries(Object.entries(facts).filter(([id]) => covers.has(id))) };
   }

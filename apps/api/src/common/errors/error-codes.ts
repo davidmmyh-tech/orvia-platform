@@ -134,6 +134,12 @@ export const ErrorCode = {
   order_move_not_allowed: "order_move_not_allowed",
   order_not_editable: "order_not_editable",
   order_payment_not_allowed: "order_payment_not_allowed",
+  // Discounts (docs/features/commerce/discounts.md)
+  discount_code_taken: "discount_code_taken",
+  discount_code_unknown: "discount_code_unknown",
+  discount_used_up: "discount_used_up",
+  discount_already_used: "discount_already_used",
+  discount_ended: "discount_ended",
   // Social publishing (docs/features/social-publishing.md)
   social_closed: "social_closed",
   social_unavailable: "social_unavailable",
