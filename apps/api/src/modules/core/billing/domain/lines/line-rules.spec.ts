@@ -50,6 +50,7 @@ describe("line rules", () => {
     expect(lineRefusal({ status: "pending_payment", cancelAtPeriodEnd: false }, 500)).toBe("no_subscription");
     expect(lineRefusal({ status: "past_due", cancelAtPeriodEnd: false }, 500)).toBe("past_due");
     expect(lineRefusal({ status: "active", cancelAtPeriodEnd: true }, 500)).toBe("ending");
+    expect(lineRefusal({ status: "active", cancelAtPeriodEnd: false, nextPeriodPaid: true }, 500)).toBe("next_period_paid");
     expect(lineRefusal({ status: "active", cancelAtPeriodEnd: false }, null)).toBe("not_sold");
     expect(lineRefusal({ status: "active", cancelAtPeriodEnd: false }, 500)).toBeNull();
     expect(lineRefusal({ status: "active", cancelAtPeriodEnd: false }, 500, true)).toBe("unlimited");

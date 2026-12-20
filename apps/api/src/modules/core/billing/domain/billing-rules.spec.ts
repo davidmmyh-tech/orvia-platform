@@ -1,5 +1,5 @@
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
-import { canMove, cardFitsRegion, nextRetryAt, periodEnd, periodUsed, receiptNumber, refundable, regionOf, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
+import { canMove, periodEnd, periodUsed, receiptNumber, refundable, regionOf, reminderDue, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
 
 const ALL: SubscriptionStatus[] = ["pending_payment", "active", "past_due", "canceled"];
 
@@ -9,8 +9,7 @@ describe("subscription transitions", () => {
     ["activate", ["pending_payment"]],
     ["firstPaymentFailed", ["pending_payment"]],
     ["renew", ["active", "past_due"]],
-    ["renewalFailed", ["active", "past_due"]],
-    ["retriesExhausted", ["past_due"]],
+    ["renewalUnpaid", ["active"]],
     ["endAtPeriodEnd", ["active"]],
     ["cancelNow", ["pending_payment", "active", "past_due"]],
     ["scheduleChange", ["active"]],
@@ -42,27 +41,28 @@ describe("periodEnd", () => {
   });
 });
 
-describe("nextRetryAt", () => {
-  const ended = new Date("2026-03-01T00:00:00Z");
-  it("retries on days 1, 3 and 7 after the period ended, then gives up", () => {
-    expect(nextRetryAt(ended, 0)?.toISOString()).toBe("2026-03-02T00:00:00.000Z");
-    expect(nextRetryAt(ended, 1)?.toISOString()).toBe("2026-03-04T00:00:00.000Z");
-    expect(nextRetryAt(ended, 2)?.toISOString()).toBe("2026-03-08T00:00:00.000Z");
-    expect(nextRetryAt(ended, 3)).toBeNull();
+describe("reminderDue", () => {
+  const endsAt = new Date("2026-03-10T00:00:00Z");
+  const at = (iso: string) => new Date(iso);
+  it("reminds 7 days and then 1 day before the end, once each", () => {
+    expect(reminderDue(endsAt, at("2026-03-02T23:59:59Z"), 0)).toBeNull();
+    expect(reminderDue(endsAt, at("2026-03-03T00:00:00Z"), 0)).toBe(0);
+    expect(reminderDue(endsAt, at("2026-03-05T00:00:00Z"), 1)).toBeNull();
+    expect(reminderDue(endsAt, at("2026-03-09T00:00:00Z"), 1)).toBe(1);
+    expect(reminderDue(endsAt, at("2026-03-09T12:00:00Z"), 2)).toBeNull();
+  });
+
+  it("sends only the last one when the job runs late, and none once the period ended", () => {
+    expect(reminderDue(endsAt, at("2026-03-09T06:00:00Z"), 0)).toBe(1);
+    expect(reminderDue(endsAt, endsAt, 0)).toBeNull();
   });
 });
 
-describe("regions and cards", () => {
+describe("regions", () => {
   it("puts Egypt in the egypt region and every other country in global", () => {
     expect(regionOf("EG")).toBe("egypt");
     expect(regionOf("eg")).toBe("egypt");
     expect(regionOf("SA")).toBe("global");
-  });
-
-  it("refuses a foreign card only on an Egypt payment", () => {
-    expect(cardFitsRegion("egypt", "EG")).toBe(true);
-    expect(cardFitsRegion("egypt", "US")).toBe(false);
-    expect(cardFitsRegion("global", "EG")).toBe(true);
   });
 });
 

@@ -42,7 +42,7 @@ export class LinesController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed` (flag add_ons off); `forbidden` (not the owner)." })
   @ApiConflictResponse({ type: ErrorResponse, description: "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region." })
-  @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`." })
+  @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged or added; try again with a new `purchaseKey`." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
   buy(@CurrentMember() caller: Membership, @Body() body: BuyLineDto): Promise<LinePurchaseDto> {
     return this.lines.buy(caller.accountId, body);

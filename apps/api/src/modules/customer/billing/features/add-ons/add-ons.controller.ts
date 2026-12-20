@@ -34,7 +34,7 @@ export class AddOnsController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed` (flag add_ons off); `forbidden` (not the owner)." })
   @ApiConflictResponse({ type: ErrorResponse, description: "`add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region." })
-  @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`." })
+  @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged or added; try again with a new `purchaseKey`." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
   buy(@CurrentMember() caller: Membership, @Body() body: BuyAddOnDto): Promise<AddOnPurchaseDto> {
     return this.addOns.buy(caller.accountId, body);

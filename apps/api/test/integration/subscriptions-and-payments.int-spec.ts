@@ -120,9 +120,10 @@ describe("Subscriptions and payments (integration)", () => {
       // The period starts when the payment is confirmed, and runs one calendar month.
       expect(a.subscription.currentPeriod.startsAt).toBe(payment!.settledAt!.toISOString());
       expect(a.subscription.currentPeriod.endsAt).toBe(periodEnd(payment!.settledAt!, "month_1").toISOString());
-      expect(payment).toMatchObject({ kind: "charge", purpose: "subscription_start", slot: "egypt", provider: "simulated", status: "succeeded", amount: 34_900, currency: "EGP", simulated: true, receiptNumber: "2026-000001", cardLast4: "4242", cardCountry: "EG" });
+      expect(payment).toMatchObject({ kind: "charge", purpose: "subscription_start", slot: "egypt", provider: "simulated", status: "succeeded", amount: 34_900, currency: "EGP", simulated: true, receiptNumber: "2026-000001" });
+      // Nothing about the card is kept: only the provider's ids (plan 13).
+      expect(Object.keys(payment!).filter((key) => /card/i.test(key))).toEqual([]);
       expect(egypt.calls.at(-1)).toMatchObject({ operation: "checkout", paymentId: payment!.id });
-      expect(await t.prisma.savedCard.findUnique({ where: { accountId_slot: { accountId: a.accountId, slot: "egypt" } } })).toMatchObject({ provider: "simulated", last4: "4242" });
       expect(await templates()).toContain("subscription_started");
 
       const me = (await a.browser.get("/v1/auth/me").expect(200)).body.data;
@@ -183,17 +184,6 @@ describe("Subscriptions and payments (integration)", () => {
       expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "canceled", endReason: "payment_failed" });
       expect(await t.prisma.payment.findFirst()).toMatchObject({ status: "failed", failureCode: "card_declined", receiptNumber: null });
       await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: startKey() }).expect(201);
-    });
-
-    it("refuses a card from outside Egypt on an Egypt payment, and gives the money back", async () => {
-      const a = await fx.account();
-      const pkg = await activePackage("starter", starterPrices);
-      egypt.willAnswer("foreign_card");
-      expect((await a.browser.post(sub(a.accountId), { packageId: pkg.id, period: "month_1", startKey: startKey() }).expect(402)).body.errorCode).toBe("card_region_mismatch");
-      const payment = await t.prisma.payment.findFirstOrThrow();
-      expect(payment).toMatchObject({ status: "failed", failureCode: "card_region_mismatch", cardCountry: "US" });
-      expect(egypt.calls.at(-1)).toMatchObject({ operation: "refund", amount: 34_900 });
-      expect(await t.prisma.savedCard.count()).toBe(0);
     });
 
     it("keeps billing open while staff suspend the account", async () => {
@@ -267,80 +257,147 @@ describe("Subscriptions and payments (integration)", () => {
     });
   });
 
-  describe("renewals", () => {
-    it("charges the saved card at period end, at the price in force then; the paid period keeps its own", async () => {
+  describe("paying each period", () => {
+    const next = (accountId: string) => `${sub(accountId)}/next-period`;
+
+    it("pays the next period ahead at the price in force then; it starts when the current one ends", async () => {
       const a = await subscribed();
       await newVersion(a.pkg.id, [{ region: "egypt", period: "month_1", amount: 39_900 }]);
-      t.clock.advance(31 * DAY);
+      t.clock.advance(10 * DAY);
+      await again(a);
+      const paid = (await a.browser.post(next(a.accountId)).expect(200)).body.data;
+      expect(paid).toMatchObject({ status: "active", nextPeriod: "paid", currentPeriod: { number: 1, amount: 34_900 } });
+      expect(egypt.calls.at(-1)).toMatchObject({ operation: "checkout", amount: 39_900 });
+      expect(await t.prisma.payment.findFirst({ where: { purpose: "renewal" } })).toMatchObject({ status: "succeeded", amount: 39_900, receiptNumber: "2026-000002" });
+      const receipt = (await t.emails()).find((e) => e.template === "payment_received")!;
+      expect(receipt.params).toMatchObject({ startsOn: a.endsAt.toISOString(), endsOn: periodEnd(a.endsAt, "month_1").toISOString(), amount: 39_900 });
+
+      // Its terms are fixed until it starts: no second payment, no change, no cancelling.
+      for (const refused of [a.browser.post(next(a.accountId)), a.browser.post(`${sub(a.accountId)}/cancel`), a.browser.put(`${sub(a.accountId)}/scheduled-change`, { packageId: a.pkg.id, period: "month_1" })]) {
+        expect((await refused.expect(409)).body.errorCode).toBe("subscription_state_invalid");
+      }
+      expect(await renewals()).toMatchObject({ renewed: 0, ended: 0 });
+      expect(await t.prisma.subscriptionPeriod.count()).toBe(1);
+
+      t.clock.advance(a.endsAt.getTime() - t.clock.now().getTime());
       expect(await renewals()).toMatchObject({ renewed: 1 });
-      const card = await t.prisma.savedCard.findFirstOrThrow();
-      expect(egypt.calls.at(-1)).toMatchObject({ operation: "charge", token: card.token, amount: 39_900 });
       const periods = await t.prisma.subscriptionPeriod.findMany({ orderBy: { number: "asc" } });
       expect(periods.map((p) => [p.number, p.amount])).toEqual([
         [1, 34_900],
         [2, 39_900],
       ]);
-      // The next period starts where the paid one ended, whenever the job ran.
       expect(periods[1]!.startsAt).toEqual(a.endsAt);
-      expect(await templates()).toContain("payment_received");
+      expect((await (await again(a)).get(sub(a.accountId)).expect(200)).body.data.subscription).toMatchObject({ nextPeriod: null, currentPeriod: { number: 2 } });
       expect(await renewals()).toMatchObject({ renewed: 0 });
     });
 
-    it("emails the owner 7 days before a renewal that costs more, once", async () => {
+    it("ends the plan when the next period was not paid by the end, with no grace", async () => {
       const a = await subscribed();
-      await newVersion(a.pkg.id, [{ region: "egypt", period: "month_1", amount: 39_900 }]);
-      t.clock.advance(25 * DAY);
-      await renewals();
-      await renewals();
-      expect((await templates()).filter((x) => x === "renewal_changing")).toHaveLength(1);
+      t.clock.advance(a.endsAt.getTime() - t.clock.now().getTime());
+      expect(await renewals()).toMatchObject({ ended: 1, renewed: 0 });
+      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "canceled", endReason: "renewal_unpaid" });
+      expect((await t.emails()).find((e) => e.template === "subscription_canceled")?.params).toMatchObject({ reason: "renewal_unpaid" });
+      expect(await t.prisma.payment.count({ where: { purpose: "renewal" } })).toBe(0);
     });
 
-    it("retries a failed renewal on days 1, 3 and 7, keeping access, then ends it", async () => {
+    it("reminds the owner 7 days and 1 day before the end, once each, with the amount; not once it is paid", async () => {
       const a = await subscribed();
-      const after = (days: number) => new Date(a.endsAt.getTime() + days * DAY);
-      egypt.willAnswer("fail", "fail", "fail", "fail");
-      t.clock.advance(31 * DAY);
+      const reminders = async () => (await t.emails()).filter((e) => e.template === "renewal_due");
+      t.clock.advance(a.endsAt.getTime() - 8 * DAY - t.clock.now().getTime());
       await renewals();
-      const pastDue = await t.prisma.subscription.findFirstOrThrow();
-      expect(pastDue).toMatchObject({ status: "past_due", retries: 1, nextRetryAt: after(1) });
-      for (const day of [1, 3, 7]) {
-        t.clock.advance(after(day).getTime() - t.clock.now().getTime());
-        await renewals();
-      }
-      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "canceled", endReason: "renewal_failed" });
-      expect(await t.prisma.payment.count({ where: { purpose: "renewal", status: "failed" } })).toBe(4);
-      const failed = (await t.emails()).filter((e) => e.template === "payment_failed");
-      expect(failed.map((e) => (e.params as { retryOn: string | null }).retryOn)).toEqual([after(1).toISOString(), after(3).toISOString(), after(7).toISOString(), null]);
+      expect(await reminders()).toHaveLength(0);
+      t.clock.advance(DAY + 60_000);
+      await renewals();
+      await renewals();
+      expect((await reminders()).map((e) => e.params)).toEqual([expect.objectContaining({ last: false, total: 34_900, endsOn: a.endsAt.toISOString() })]);
+      t.clock.advance(6 * DAY);
+      await renewals();
+      await renewals();
+      expect((await reminders()).map((e) => (e.params as { last: boolean }).last)).toEqual([false, true]);
+
+      const b = await fx.account("owner-2@example.test");
+      await b.browser.post(sub(b.accountId), { packageId: a.pkg.id, period: "month_1", startKey: startKey() }).expect(201);
+      await b.browser.post(next(b.accountId)).expect(200);
+      const bEnds = new Date((await t.prisma.subscription.findFirstOrThrow({ where: { accountId: b.accountId } })).periodEndsAt!);
+      t.clock.advance(bEnds.getTime() - DAY / 2 - t.clock.now().getTime());
+      await renewals();
+      expect(await reminders()).toHaveLength(2);
     });
 
-    it("recovers a past-due subscription when a retry is paid", async () => {
+    it("changes nothing when a payment for the next period fails: the owner pays again", async () => {
       const a = await subscribed();
       egypt.willAnswer("fail");
-      t.clock.advance(31 * DAY);
-      await renewals();
-      t.clock.advance(DAY);
-      await renewals();
-      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "active", retries: 0, nextRetryAt: null, periodEndsAt: periodEnd(a.endsAt, "month_1") });
+      expect((await a.browser.post(next(a.accountId)).expect(402)).body.errorCode).toBe("payment_failed");
+      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "active" });
+      expect((await a.browser.post(next(a.accountId)).expect(200)).body.data.nextPeriod).toBe("paid");
     });
 
-    it("applies a scheduled change at renewal, and the new package's limits with it", async () => {
+    it("answers a payment still pending again instead of paying twice; confirmed after the end, it starts then", async () => {
+      const a = await subscribed();
+      t.clock.advance(a.endsAt.getTime() - 60 * 60_000 - t.clock.now().getTime());
+      const browser = await again(a);
+      egypt.willAnswer("pending");
+      expect((await browser.post(next(a.accountId)).expect(200)).body.data.nextPeriod).toBe("pending");
+      expect((await browser.post(next(a.accountId)).expect(200)).body.data.nextPeriod).toBe("pending");
+      expect(egypt.calls.filter((c) => c.operation === "checkout")).toHaveLength(2);
+      const payment = await t.prisma.payment.findFirstOrThrow({ where: { purpose: "renewal" } });
+
+      t.clock.advance(a.endsAt.getTime() + 60_000 - t.clock.now().getTime());
+      expect(await renewals()).toMatchObject({ waiting: 1, ended: 0 });
+      egypt.settle(payment.providerPaymentId!, "succeeded");
+      await t.app.get(Subscriptions).settleAndApply(payment.id, { status: "succeeded", providerPaymentId: payment.providerPaymentId! });
+      const periods = await t.prisma.subscriptionPeriod.findMany({ orderBy: { number: "asc" } });
+      expect(periods).toHaveLength(2);
+      expect(periods[1]!.startsAt).toEqual(a.endsAt);
+    });
+
+    it("ends the plan when a pending payment for the next period is never confirmed", async () => {
+      const a = await subscribed();
+      t.clock.advance(a.endsAt.getTime() - DAY / 2 - t.clock.now().getTime());
+      egypt.willAnswer("pending");
+      await (await again(a)).post(next(a.accountId)).expect(200);
+      t.clock.advance(DAY / 2 + 60 * 60_000);
+      expect(await renewals()).toMatchObject({ waiting: 1 });
+      t.clock.advance(DAY / 2);
+      expect(await renewals()).toMatchObject({ ended: 1 });
+      expect(await t.prisma.payment.findFirst({ where: { purpose: "renewal" } })).toMatchObject({ status: "failed", failureCode: "not_confirmed" });
+      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "canceled", endReason: "renewal_unpaid" });
+    });
+
+    it("refunding a period paid ahead only voids it: the current period runs on", async () => {
+      const a = await subscribed();
+      await a.browser.post(next(a.accountId)).expect(200);
+      const payment = await t.prisma.payment.findFirstOrThrow({ where: { purpose: "renewal" } });
+      const asked = (await a.browser.post(`${pays(a.accountId)}/${payment.id}/refund-request`, { reason: "Paid too early." }).expect(201)).body.data;
+      const admin = await staffAdmin();
+      await admin.post(`/v1/admin/refund-requests/${asked.id}/approve`, { amount: payment.amount }).expect(200);
+      expect((await a.browser.get(sub(a.accountId)).expect(200)).body.data.subscription).toMatchObject({ status: "active", nextPeriod: null });
+      t.clock.advance(a.endsAt.getTime() - t.clock.now().getTime());
+      expect(await renewals()).toMatchObject({ ended: 1 });
+      expect(await t.prisma.subscription.findFirst()).toMatchObject({ endReason: "renewal_unpaid" });
+    });
+
+    it("applies a scheduled change when the next period is paid, and the new package's limits with it", async () => {
       const a = await subscribed();
       const pro = await activePackage("pro", [{ region: "egypt", period: "month_12", amount: 900_000 }], { ...LIMITS, workspaces: { unlimited: true } });
       const changed = (await a.browser.put(`${sub(a.accountId)}/scheduled-change`, { packageId: pro.id, period: "month_12" }).expect(200)).body.data;
       expect(changed.scheduledChange).toMatchObject({ package: { key: "pro" }, period: "month_12" });
+      await a.browser.post(next(a.accountId)).expect(200);
+      expect(egypt.calls.at(-1)).toMatchObject({ operation: "checkout", amount: 900_000 });
       t.clock.advance(31 * DAY);
       await renewals();
       const after = (await (await again(a)).get(sub(a.accountId)).expect(200)).body.data.subscription;
       expect(after).toMatchObject({ package: { key: "pro" }, period: "month_12", scheduledChange: null, currentPeriod: { number: 2, amount: 900_000, limits: { workspaces: { unlimited: true } } } });
     });
 
-    it("ends at period end when canceled; resuming undoes it before then", async () => {
+    it("ends at period end when canceled; resuming undoes it before then; an ending plan cannot be paid ahead", async () => {
       const a = await subscribed();
       const pro = await activePackage("pro", [{ region: "egypt", period: "month_1", amount: 90_000 }]);
       await a.browser.put(`${sub(a.accountId)}/scheduled-change`, { packageId: pro.id, period: "month_1" }).expect(200);
       const canceled = (await a.browser.post(`${sub(a.accountId)}/cancel`).expect(200)).body.data;
       expect(canceled).toMatchObject({ status: "active", cancelAtPeriodEnd: true, scheduledChange: null });
       expect((await a.browser.put(`${sub(a.accountId)}/scheduled-change`, { packageId: pro.id, period: "month_1" }).expect(409)).body.errorCode).toBe("subscription_state_invalid");
+      expect((await a.browser.post(next(a.accountId)).expect(409)).body.errorCode).toBe("subscription_state_invalid");
       expect((await a.browser.post(`${sub(a.accountId)}/resume`).expect(200)).body.data.cancelAtPeriodEnd).toBe(false);
       expect((await a.browser.post(`${sub(a.accountId)}/resume`).expect(409)).body.errorCode).toBe("subscription_state_invalid");
       await a.browser.post(`${sub(a.accountId)}/cancel`).expect(200);
@@ -350,15 +407,18 @@ describe("Subscriptions and payments (integration)", () => {
       expect(await templates()).toContain("subscription_canceled");
     });
 
-    it("moves to the replacement of an archived package, and ends when there is none, telling the owner first", async () => {
+    it("pays into the replacement of an archived package, and ends when there is none, telling the owner first", async () => {
       const a = await subscribed();
-      const next = await activePackage("next", [{ region: "egypt", period: "month_1", amount: 44_900 }]);
-      await t.prisma.package.update({ where: { id: a.pkg.id }, data: { status: "archived", archivedAt: t.clock.now(), replacementId: next.id } });
+      const replacement = await activePackage("next", [{ region: "egypt", period: "month_1", amount: 44_900 }]);
+      await t.prisma.package.update({ where: { id: a.pkg.id }, data: { status: "archived", archivedAt: t.clock.now(), replacementId: replacement.id } });
+      await a.browser.post(next(a.accountId)).expect(200);
       t.clock.advance(31 * DAY);
       await renewals();
-      expect((await (await again(a)).get(sub(a.accountId))).body.data.subscription).toMatchObject({ status: "active", package: { key: "next" }, currentPeriod: { amount: 44_900 } });
+      const browser = await again(a);
+      expect((await browser.get(sub(a.accountId))).body.data.subscription).toMatchObject({ status: "active", package: { key: "next" }, currentPeriod: { amount: 44_900 } });
 
-      await t.prisma.package.update({ where: { id: next.id }, data: { status: "archived", archivedAt: t.clock.now() } });
+      await t.prisma.package.update({ where: { id: replacement.id }, data: { status: "archived", archivedAt: t.clock.now() } });
+      expect((await browser.post(next(a.accountId)).expect(409)).body.errorCode).toBe("package_unavailable");
       t.clock.advance(24 * DAY);
       await renewals();
       expect(await templates()).toContain("subscription_ending");
@@ -367,16 +427,18 @@ describe("Subscriptions and payments (integration)", () => {
       expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "canceled", endReason: "package_ended" });
     });
 
-    it("renews in the new region after staff change the billing country; without a card there, it goes past due", async () => {
+    it("charges the next period in the new region after staff change the billing country", async () => {
       const a = await subscribed();
       const admin = await staffAdmin();
       const res = await admin.put(`/v1/admin/customer-accounts/${a.accountId}/billing-country`, { country: "SA", reason: "The business moved." }).expect(200);
       expect(res.body.data).toMatchObject({ billingCountry: "SA", region: "global", subscription: { currentPeriod: { region: "egypt" } } });
       const audit = await t.prisma.auditEvent.findFirstOrThrow({ where: { action: "account.billing_country_changed" } });
       expect(audit).toMatchObject({ before: { billingCountry: "EG" }, after: { billingCountry: "SA", reason: "The business moved." } });
+      await a.browser.post(next(a.accountId)).expect(200);
+      expect(global.calls.at(-1)).toMatchObject({ operation: "checkout", amount: 4_900 });
       t.clock.advance(31 * DAY);
       await renewals();
-      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "past_due" });
+      expect((await (await again(a)).get(sub(a.accountId))).body.data.subscription.currentPeriod).toMatchObject({ number: 2, region: "global", currency: "USD" });
     });
 
     it("cancels the subscription at once when the owner deletes the account", async () => {
@@ -395,7 +457,7 @@ describe("Subscriptions and payments (integration)", () => {
       await t.prisma.vatNote.create({ data: { region: "egypt", note: { en: "Prices include VAT.", ar: "الأسعار شاملة الضريبة." }, updatedAt: t.clock.now() } });
       const [payment] = (await a.browser.get(pays(a.accountId)).expect(200)).body.data;
       const receipt = (await a.browser.get(`${pays(a.accountId)}/${payment.id}`).expect(200)).body.data;
-      expect(receipt).toMatchObject({ receiptNumber: "2026-000001", amount: 34_900, simulated: true, packageName: { en: "Test starter" }, period: "month_1", card: { brand: "test", last4: "4242" }, vatNote: { en: "Prices include VAT." } });
+      expect(receipt).toMatchObject({ receiptNumber: `${t.clock.now().getUTCFullYear()}-000001`, amount: 34_900, simulated: true, packageName: { en: "Test starter" }, period: "month_1", vatNote: { en: "Prices include VAT." } });
       const other = await fx.account("owner-2@example.test");
       await other.browser.get(`${pays(other.accountId)}/${payment.id}`).expect(404);
     });
@@ -420,7 +482,7 @@ describe("Subscriptions and payments (integration)", () => {
       const done = (await admin.post(`/v1/admin/refund-requests/${asked.id}/approve`, { amount: 20_000 }).expect(200)).body.data;
       expect(done).toMatchObject({ status: "refunded", amount: 20_000, refundable: 14_900, subscriptionStatus: "canceled" });
       expect(egypt.calls.at(-1)).toMatchObject({ operation: "refund", paymentId: payment.providerPaymentId, amount: 20_000 });
-      expect(await t.prisma.payment.findFirst({ where: { kind: "refund" } })).toMatchObject({ refundOfId: payment.id, amount: 20_000, receiptNumber: "2026-000002" });
+      expect(await t.prisma.payment.findFirst({ where: { kind: "refund" } })).toMatchObject({ refundOfId: payment.id, amount: 20_000, receiptNumber: `${t.clock.now().getUTCFullYear()}-000002` });
       expect(await t.prisma.auditEvent.findFirst({ where: { action: "refund_request.approved" } })).toMatchObject({ targetId: asked.id, after: { amount: 20_000, currency: "EGP" } });
       expect(await templates()).toEqual(expect.arrayContaining(["refund_refunded", "subscription_canceled"]));
       expect((await admin.post(`/v1/admin/refund-requests/${asked.id}/refuse`, { reason: "Late." }).expect(409)).body.errorCode).toBe("conflict");
@@ -465,7 +527,8 @@ describe("Subscriptions and payments (integration)", () => {
       ]);
       expect(overview.series.find((s: { name: string }) => s.name === "payments_succeeded_global").values.at(-1)).toBe(1);
       const billing = (await admin.get(`/v1/admin/customer-accounts/${other.accountId}/billing`).expect(200)).body.data;
-      expect(billing).toMatchObject({ region: "global", subscription: { status: "active" }, savedCards: [{ slot: "global", last4: "4242", country: "US" }] });
+      expect(billing).toMatchObject({ region: "global", subscription: { status: "active" } });
+      expect(billing).not.toHaveProperty("savedCards");
     });
   });
 });

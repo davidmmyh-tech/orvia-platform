@@ -29,59 +29,25 @@ export const billingEmails = {
   subscription_started: {
     en: (p) => ({
       subject: `You're subscribed to Orvistra ${p.packageName}`,
-      paragraphs: [`Hi ${p.name},`, `Your account is on ${p.packageName} for ${PERIOD_NAME.en[p.period]}, paid until ${day(p.endsOn, "en")}. It renews then, unless you cancel.`, `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`, ...(p.test ? [TEST_EN] : [])],
+      paragraphs: [`Hi ${p.name},`, `Your account is on ${p.packageName} for ${PERIOD_NAME.en[p.period]}, paid until ${day(p.endsOn, "en")}. Pay the next period before then to keep it; we'll remind you.`, `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`, ...(p.test ? [TEST_EN] : [])],
       button: { label: "See billing", link: p.link },
     }),
     ar: (p) => ({
       subject: `اشتركت في أورفيسترا ${p.packageName}`,
-      paragraphs: [`مرحبًا ${p.name}،`, `حسابك الآن على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}، مدفوعة حتى ${day(p.endsOn, "ar")}. يتجدد حينها ما لم تلغه.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
+      paragraphs: [`مرحبًا ${p.name}،`, `حسابك الآن على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}، مدفوعة حتى ${day(p.endsOn, "ar")}. ادفع المدة التالية قبل ذلك للإبقاء عليها، وسنذكّرك.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
       button: { label: "عرض الفوترة", link: p.link },
     }),
   },
   payment_received: {
     en: (p) => ({
-      subject: "Your Orvistra plan renewed",
-      paragraphs: [`Hi ${p.name},`, `We renewed ${p.packageName} for ${PERIOD_NAME.en[p.period]}. It's paid until ${day(p.endsOn, "en")}.`, `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`, ...(p.test ? [TEST_EN] : [])],
+      subject: "Your next Orvistra period is paid",
+      paragraphs: [`Hi ${p.name},`, `Thank you. Your next ${PERIOD_NAME.en[p.period]} of ${p.packageName} is paid: it starts on ${day(p.startsOn, "en")} and runs until ${day(p.endsOn, "en")}.`, `Receipt ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "en")}.`, ...(p.test ? [TEST_EN] : [])],
       button: { label: "See the receipt", link: p.link },
     }),
     ar: (p) => ({
-      subject: "تجددت خطتك في أورفيسترا",
-      paragraphs: [`مرحبًا ${p.name}،`, `جددنا ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]}. وهي مدفوعة حتى ${day(p.endsOn, "ar")}.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
+      subject: "مدتك التالية في أورفيسترا مدفوعة",
+      paragraphs: [`مرحبًا ${p.name}،`, `شكرًا لك. مدتك التالية من ${p.packageName} (${PERIOD_NAME.ar[p.period]}) مدفوعة: تبدأ في ${day(p.startsOn, "ar")} وتستمر حتى ${day(p.endsOn, "ar")}.`, `الإيصال ${p.receiptNumber}: ${formatMoney(p.amount, p.currency, "ar")}.`, ...(p.test ? [TEST_AR] : [])],
       button: { label: "عرض الإيصال", link: p.link },
-    }),
-  },
-  payment_failed: {
-    en: (p) => ({
-      subject: "We couldn't renew your Orvistra plan",
-      paragraphs: [
-        `Hi ${p.name},`,
-        p.retryOn
-          ? `The renewal payment for ${p.packageName} didn't go through. Your team keeps working, and we'll try again on ${day(p.retryOn, "en")}.`
-          : `The renewal payment for ${p.packageName} didn't go through after several tries, so the plan has ended.`,
-      ],
-      button: { label: "See billing", link: p.link },
-    }),
-    ar: (p) => ({
-      subject: "لم نتمكن من تجديد خطتك في أورفيسترا",
-      paragraphs: [
-        `مرحبًا ${p.name}،`,
-        p.retryOn
-          ? `لم تتم دفعة تجديد ${p.packageName}. يواصل فريقك العمل، وسنحاول مرة أخرى في ${day(p.retryOn, "ar")}.`
-          : `لم تتم دفعة تجديد ${p.packageName} بعد عدة محاولات، لذلك انتهت الخطة.`,
-      ],
-      button: { label: "عرض الفوترة", link: p.link },
-    }),
-  },
-  renewal_changing: {
-    en: (p) => ({
-      subject: "Your Orvistra plan changes at renewal",
-      paragraphs: [`Hi ${p.name},`, `On ${day(p.renewsOn, "en")}, your plan renews as ${p.packageName} for ${PERIOD_NAME.en[p.period]} at ${formatMoney(p.amount, p.currency, "en")}. Its price or limits differ from your current period. You can change or cancel it before then.`],
-      button: { label: "See billing", link: p.link },
-    }),
-    ar: (p) => ({
-      subject: "تتغير خطتك في أورفيسترا عند التجديد",
-      paragraphs: [`مرحبًا ${p.name}،`, `في ${day(p.renewsOn, "ar")}، تتجدد خطتك على ${p.packageName} لمدة ${PERIOD_NAME.ar[p.period]} بسعر ${formatMoney(p.amount, p.currency, "ar")}. يختلف سعرها أو حدودها عن مدتك الحالية. يمكنك تغييرها أو إلغاؤها قبل ذلك.`],
-      button: { label: "عرض الفوترة", link: p.link },
     }),
   },
   subscription_ending: {
@@ -204,30 +170,30 @@ export const billingEmails = {
       button: { label: "عرض الإيصال", link: p.link },
     }),
   },
-  renewal_lines: {
+  renewal_due: {
     en: (p) => ({
-      subject: "Your Orvistra renewal, line by line",
+      subject: p.last ? "Your Orvistra plan ends tomorrow unless you pay" : "Pay for your next Orvistra period",
       paragraphs: [
         `Hi ${p.name},`,
-        `On ${day(p.renewsOn, "en")}, your plan renews for ${PERIOD_NAME.en[p.period]} in one payment of ${formatMoney(p.total, p.currency, "en")}:`,
+        `Your plan's paid period ends on ${day(p.endsOn, "en")}. To keep it, pay the next ${PERIOD_NAME.en[p.period]} before then, in one payment of ${formatMoney(p.total, p.currency, "en")}:`,
         `${p.packageName}: ${formatMoney(p.planAmount, p.currency, "en")}`,
         ...p.lines.map((line) => `${LINE.en[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (not in use yet)"}: ${formatMoney(line.amount, p.currency, "en")}`),
-        ...(p.locking > 0 ? [`${count(p.locking, "en")} ${p.locking === 1 ? "workspace is" : "workspaces are"} not in this renewal and will be locked then. Nothing is deleted, and you can unlock later.`] : []),
-        "You can choose what renews under Billing before then.",
+        ...(p.locking > 0 ? [`${count(p.locking, "en")} ${p.locking === 1 ? "workspace is" : "workspaces are"} not in this payment and will be locked when the new period starts. Nothing is deleted, and you can unlock later.`] : []),
+        "If it isn't paid by then, the plan ends and your workspaces are locked. Nothing is deleted.",
       ],
-      button: { label: "See billing", link: p.link },
+      button: { label: "Pay now", link: p.link },
     }),
     ar: (p) => ({
-      subject: "تجديد خطتك في أورفيسترا، بندًا بندًا",
+      subject: p.last ? "تنتهي خطتك في أورفيسترا غدًا ما لم تدفع" : "ادفع مدتك التالية في أورفيسترا",
       paragraphs: [
         `مرحبًا ${p.name}،`,
-        `في ${day(p.renewsOn, "ar")}، تتجدد خطتك لمدة ${PERIOD_NAME.ar[p.period]} بدفعة واحدة قدرها ${formatMoney(p.total, p.currency, "ar")}:`,
+        `تنتهي المدة المدفوعة لخطتك في ${day(p.endsOn, "ar")}. للإبقاء عليها، ادفع المدة التالية (${PERIOD_NAME.ar[p.period]}) قبل ذلك بدفعة واحدة قدرها ${formatMoney(p.total, p.currency, "ar")}:`,
         `${p.packageName}: ${formatMoney(p.planAmount, p.currency, "ar")}`,
         ...p.lines.map((line) => `${LINE.ar[line.feature]}${line.workspaceName ? ` (${line.workspaceName})` : " (غير مستخدمة بعد)"}: ${formatMoney(line.amount, p.currency, "ar")}`),
-        ...(p.locking > 0 ? [`مساحات عمل خارج هذا التجديد وستُقفل حينها: ${count(p.locking, "ar")}. لا يُحذف شيء، ويمكنك فتحها لاحقًا.`] : []),
-        "يمكنك اختيار ما يتجدد من صفحة الفوترة قبل ذلك.",
+        ...(p.locking > 0 ? [`مساحات عمل خارج هذه الدفعة وستُقفل عند بدء المدة الجديدة: ${count(p.locking, "ar")}. لا يُحذف شيء، ويمكنك فتحها لاحقًا.`] : []),
+        "إن لم تُدفع حتى ذلك الحين، تنتهي الخطة وتُقفل مساحات العمل. لا يُحذف شيء.",
       ],
-      button: { label: "عرض الفوترة", link: p.link },
+      button: { label: "ادفع الآن", link: p.link },
     }),
   },
   line_bought: {

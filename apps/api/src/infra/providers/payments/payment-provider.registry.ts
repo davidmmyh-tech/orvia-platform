@@ -6,23 +6,20 @@ import type { PaymentAdapterName, PaymentProvider, PaymentSlot, PaymentSlots } f
 
 export type PaymentsConfig = Pick<Env, "SIMULATIONS_ENABLED" | "PAYMENTS_PROVIDER_SIMULATION_ENABLED" | "PAYMENTS_EGYPT_PROVIDER" | "PAYMENTS_GLOBAL_PROVIDER" | "PAYMENTS_SIMULATOR_SECRET"> & { SIMULATIONS_DELAY_MS?: number };
 
-/** The country of the cards each slot's simulator reports. */
-const SIMULATED_CARD_COUNTRY: Record<PaymentSlot, string> = { egypt: "EG", global: "US" };
-
 /** Fills each slot from config. A simulator needs SIMULATIONS_ENABLED, which production refuses. */
 export function createPaymentSlots(config: PaymentsConfig, log: ProviderLog): PaymentSlots {
-  const build = (slot: PaymentSlot, name: PaymentAdapterName): PaymentProvider | null => {
+  const build = (name: PaymentAdapterName): PaymentProvider | null => {
     switch (name) {
       case "disabled":
         return null;
       case "simulated":
         assertSimulationsEnabled(config, "PAYMENTS_PROVIDER_SIMULATION_ENABLED", "payments");
-        return new SimulatedPaymentsProvider({ log, callDelayMs: config.SIMULATIONS_DELAY_MS, cardCountry: SIMULATED_CARD_COUNTRY[slot], eventSecret: config.PAYMENTS_SIMULATOR_SECRET });
+        return new SimulatedPaymentsProvider({ log, callDelayMs: config.SIMULATIONS_DELAY_MS, eventSecret: config.PAYMENTS_SIMULATOR_SECRET });
     }
   };
   const slots: Record<PaymentSlot, PaymentProvider | null> = {
-    egypt: build("egypt", config.PAYMENTS_EGYPT_PROVIDER),
-    global: build("global", config.PAYMENTS_GLOBAL_PROVIDER),
+    egypt: build(config.PAYMENTS_EGYPT_PROVIDER),
+    global: build(config.PAYMENTS_GLOBAL_PROVIDER),
   };
   return {
     forSlot: (slot) => slots[slot],

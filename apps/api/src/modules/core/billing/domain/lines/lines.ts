@@ -12,7 +12,7 @@ import { ADD_ON_SETTING_ID } from "../add-ons/add-on-rules";
 import type { BuyLineDto, LineOfferDto, LinePurchaseDto, LinesDto, LineSlotDto, RenewalDto } from "../billing.dto";
 import { LinesEvent } from "../billing.events";
 import { LIVE_STATUSES, REGION_CURRENCY, regionOf } from "../billing-rules";
-import { addOnsClosed, cardRegionMismatch, lineUnavailable, paymentFailed, sitesClosed } from "../errors";
+import { addOnsClosed, lineUnavailable, paymentFailed, sitesClosed } from "../errors";
 import { failureOf, Payments } from "../payments/payments";
 import { Subscriptions } from "../subscriptions";
 import { daysLeftCharge, LINE_FEATURES, lineRefusal, parseLinePrices, slotUsers } from "./line-rules";
@@ -137,12 +137,12 @@ export class Lines {
 
     let outcome: PaymentOutcome;
     try {
-      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvistra: 1 × ${body.feature}, ${days} day(s)`, saveCard: false });
+      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvistra: 1 × ${body.feature}, ${days} day(s)` });
     } catch (error) {
       outcome = failureOf(error);
     }
     const settled = await this.subscriptions.settleAndApply(payment.id, outcome);
-    if (settled.status === "failed") throw settled.failureCode === "card_region_mismatch" ? cardRegionMismatch() : paymentFailed();
+    if (settled.status === "failed") throw paymentFailed();
     return this.view(settled, outcome.status === "pending" ? (outcome.checkoutUrl ?? null) : null);
   }
 
@@ -163,7 +163,8 @@ export class Lines {
         },
       }),
     ]);
-    return { region: regionOf(account.billingCountry), prices: parseLinePrices(setting?.linePrices), plan, subscription, slots: plan.source === "subscription" ? (subscription?.lines ?? []) : [], now: this.clock.now() };
+    const nextPeriodPaid = subscription ? (await this.payments.paidRenewal(subscription.id)) !== null : false;
+    return { region: regionOf(account.billingCountry), prices: parseLinePrices(setting?.linePrices), plan, subscription: subscription && { ...subscription, nextPeriodPaid }, slots: plan.source === "subscription" ? (subscription?.lines ?? []) : [], now: this.clock.now() };
   }
 
   /** Whether the account can buy one more slot now, and what it costs for the days left. */

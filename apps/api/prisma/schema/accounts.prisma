@@ -94,7 +94,6 @@ model Account {
   credits        CreditBalance?
   creditEntries  CreditEntry[]
   aiCalls        AiCall[]
-  savedCards     SavedCard[]
 
   @@map("accounts")
 }

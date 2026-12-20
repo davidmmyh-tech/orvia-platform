@@ -8,7 +8,7 @@ import { PrismaService } from "@/infra/database/prisma.service";
 import { PAYMENT_SLOTS, type PaymentOutcome, type PaymentProvider, type PaymentSlots } from "@/infra/providers/payments/payment-provider.port";
 import { ProviderError } from "@/infra/providers/provider-error";
 import { PaymentsEvent } from "../billing.events";
-import { cardFitsRegion, receiptNumber } from "../billing-rules";
+import { receiptNumber } from "../billing-rules";
 import { paymentsUnavailable } from "../errors";
 
 type Tx = Prisma.TransactionClient;
@@ -63,12 +63,12 @@ export class Payments {
     this.logger.setContext(Payments.name);
   }
 
-  /** The adapter in the region's slot. Refused (`payments_unavailable`) when the slot is disabled. */
   /** The slot's adapter, or null while the slot is disabled. */
   slotAdapter(slot: PriceRegion): PaymentProvider | null {
     return this.slots.forSlot(slot);
   }
 
+  /** The adapter in the region's slot. Refused (`payments_unavailable`) when the slot is disabled. */
   adapter(slot: PriceRegion): PaymentProvider {
     const adapter = this.slots.forSlot(slot);
     if (!adapter) throw paymentsUnavailable();
@@ -84,6 +84,19 @@ export class Payments {
   /** The adapter that reads events sent to POST /v1/payments/events/{name}. */
   eventReader(name: string): PaymentProvider | null {
     return this.slots.byName(name);
+  }
+
+  /**
+   * The next period, paid ahead (plan 13): a succeeded renewal that has not started its period yet
+   * and was not refunded (a refund voids it). Null when the next period is not paid.
+   */
+  paidRenewal(subscriptionId: string, db: Tx = this.prisma): Promise<Payment | null> {
+    return db.payment.findFirst({ where: { subscriptionId, kind: "charge", purpose: "renewal", status: "succeeded", period: { is: null }, refunds: { none: {} } }, orderBy: { createdAt: "asc" } });
+  }
+
+  /** A renewal still waiting for its provider: paying again opens the same checkout. */
+  pendingRenewal(subscriptionId: string): Promise<Payment | null> {
+    return this.prisma.payment.findFirst({ where: { subscriptionId, kind: "charge", purpose: "renewal", status: "pending" }, orderBy: { createdAt: "desc" } });
   }
 
   /** A pending charge, written before the provider is called, so a crash never loses a payment. */
@@ -114,47 +127,35 @@ export class Payments {
   /**
    * Records what the provider said about a pending payment. Returns the row and whether this call
    * settled it: only that caller applies the result, so an event and the reconciliation job racing
-   * for the same payment change the subscription once. A first payment's card must fit its region
-   * (`checkCard`); a misfit is voided and fails as `card_region_mismatch`.
+   * for the same payment change the subscription once. Only the provider's ids are kept, never
+   * anything about the card (plan 13); a pending payment keeps its checkout page to give again.
    */
-  async settle(paymentId: string, outcome: PaymentOutcome, { checkCard }: { checkCard: boolean }): Promise<{ payment: Payment; changed: boolean }> {
+  async settle(paymentId: string, outcome: PaymentOutcome): Promise<{ payment: Payment; changed: boolean }> {
     const current = await this.prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
     if (current.status !== "pending") return { payment: current, changed: false };
     const providerPaymentId = outcome.providerPaymentId || current.providerPaymentId;
 
     if (outcome.status === "pending") {
-      if (providerPaymentId && !current.providerPaymentId) {
-        const payment = await this.prisma.payment.update({ where: { id: paymentId }, data: { providerPaymentId } });
-        return { payment, changed: false };
+      const checkoutUrl = outcome.checkoutUrl ?? current.checkoutUrl;
+      if (providerPaymentId !== current.providerPaymentId || checkoutUrl !== current.checkoutUrl) {
+        const { count } = await this.prisma.payment.updateMany({ where: { id: paymentId, status: "pending" }, data: { providerPaymentId: providerPaymentId || null, checkoutUrl } });
+        if (count) return { payment: await this.prisma.payment.findUniqueOrThrow({ where: { id: paymentId } }), changed: false };
       }
       return { payment: current, changed: false };
     }
 
-    if (outcome.status === "succeeded" && checkCard && !cardFitsRegion(current.slot, outcome.card.country)) {
-      await this.void(current, outcome.providerPaymentId);
-      this.logger.warn({ event: PaymentsEvent.cardRegionRefused, paymentId, slot: current.slot, provider: current.provider }, "Card issued outside the payment's region refused");
-      return this.settle(paymentId, { status: "failed", providerPaymentId: outcome.providerPaymentId, failureCode: "card_region_mismatch", card: outcome.card }, { checkCard: false });
-    }
-
     const now = this.clock.now();
     const result = await this.prisma.$transaction(async (tx) => {
-      const card = outcome.status === "succeeded" ? outcome.card : outcome.card;
       const data: Prisma.PaymentUpdateManyMutationInput = {
         status: outcome.status,
         providerPaymentId: providerPaymentId || null,
         settledAt: now,
-        cardBrand: card?.brand ?? null,
-        cardLast4: card?.last4 ?? null,
-        cardCountry: card?.country.toUpperCase() ?? null,
+        checkoutUrl: null,
         failureCode: outcome.status === "failed" ? outcome.failureCode : null,
         receiptNumber: outcome.status === "succeeded" ? await this.nextReceipt(tx, now) : null,
       };
       const { count } = await tx.payment.updateMany({ where: { id: paymentId, status: "pending" }, data });
       if (count === 0) return null;
-      if (outcome.status === "succeeded" && outcome.savedCardToken && current.accountId) {
-        const saved = { provider: current.provider, token: outcome.savedCardToken, brand: outcome.card.brand, last4: outcome.card.last4, country: outcome.card.country.toUpperCase(), savedAt: now };
-        await tx.savedCard.upsert({ where: { accountId_slot: { accountId: current.accountId, slot: current.slot } }, create: { accountId: current.accountId, slot: current.slot, ...saved }, update: saved });
-      }
       return tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
     });
     if (!result) return { payment: await this.prisma.payment.findUniqueOrThrow({ where: { id: paymentId } }), changed: false };
@@ -198,14 +199,4 @@ export class Payments {
     return receiptNumber(year, row!.last);
   }
 
-  /** Gives back a payment taken with a card that does not fit its region. Best effort: logged when it fails. */
-  private async void(payment: Payment, providerPaymentId: string): Promise<void> {
-    const adapter = this.adapterOf(payment);
-    try {
-      if (!adapter) throw new Error("No adapter for the payment's provider");
-      await adapter.refund(providerPaymentId, payment.amount, `void-${payment.id}`);
-    } catch (error) {
-      this.logger.error({ event: PaymentsEvent.voidFailed, paymentId: payment.id, provider: payment.provider, errorCode: error instanceof ProviderError ? error.errorCode : "unknown" }, "Could not give back a refused card's payment");
-    }
-  }
 }

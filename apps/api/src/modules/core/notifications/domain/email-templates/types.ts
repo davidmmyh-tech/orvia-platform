@@ -49,10 +49,8 @@ export type EmailParams = {
    * language; amounts in the smallest unit; dates ISO. `test`: simulated money, labelled as such.
    */
   subscription_started: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; endsOn: string; test: boolean; link: string };
-  payment_received: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; endsOn: string; test: boolean; link: string };
+  payment_received: { name: string; packageName: string; period: BillingPeriod; amount: number; currency: Currency; receiptNumber: string; startsOn: string; endsOn: string; test: boolean; link: string };
   /** `retryOn`: the next try, or null after the last one (the subscription then ends). */
-  payment_failed: { name: string; packageName: string; retryOn: string | null; link: string };
-  renewal_changing: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; amount: number; currency: Currency; link: string };
   subscription_ending: { name: string; packageName: string; endsOn: string; link: string };
   // Trial (docs/features/billing/trial-and-limits.md)
   /** To the owner: staff gave the account something on top of its plan (gifts.md). `message`: staff's words, as written. */
@@ -69,7 +67,8 @@ export type EmailParams = {
   // Add-ons (docs/features/billing/add-ons-and-credits.md). `credits`: a pack's credits in all.
   add_on_bought: { name: string; feature: LimitFeature; quantity: number; credits: number | null; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
   // A renewal that charges slots (docs/features/billing/renewing-lines.md): the list, 7 days ahead. `locking`: workspaces it would lock.
-  renewal_lines: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; planAmount: number; lines: { feature: LineFeature; workspaceName: string | null; amount: number }[]; locking: number; total: number; currency: Currency; link: string };
+  /** A reminder to pay the next period; `last`: the one the day before the end. */
+  renewal_due: { name: string; packageName: string; period: BillingPeriod; endsOn: string; last: boolean; planAmount: number; lines: { feature: LineFeature; workspaceName: string | null; amount: number }[]; locking: number; total: number; currency: Currency; link: string };
   // A renewing line bought inside a period (docs/features/billing/renewing-lines.md). `days`: the days charged, to `endsOn`.
   line_bought: { name: string; feature: LineFeature; days: number; endsOn: string; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
   // Sent for a store about an order (docs/features/commerce/orders.md). Amounts written in the reader's language; `link`: the order's page for the shopper, the dashboard's for the owner.

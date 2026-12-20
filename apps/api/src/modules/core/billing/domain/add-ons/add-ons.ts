@@ -11,7 +11,7 @@ import { ADD_ON_FEATURES, ADD_ON_SETTING_ID, type AddOnFeature, addOnTotal, type
 import { AddOnsEvent } from "../billing.events";
 import type { AddOnOfferDto, AddOnPurchaseDto, AddOnsDto, BuyAddOnDto } from "../billing.dto";
 import { REGION_CURRENCY, regionOf } from "../billing-rules";
-import { addOnsClosed, addOnUnavailable, cardRegionMismatch, paymentFailed } from "../errors";
+import { addOnsClosed, addOnUnavailable, paymentFailed } from "../errors";
 import { failureOf, Payments } from "../payments/payments";
 import { Subscriptions } from "../subscriptions";
 
@@ -106,12 +106,12 @@ export class AddOns {
 
     let outcome: PaymentOutcome;
     try {
-      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvistra add-on: ${body.quantity} × ${body.feature}`, saveCard: false });
+      outcome = await adapter.createCheckout({ paymentId: payment.id, amount, currency: offer.currency as "EGP" | "USD", description: `Orvistra add-on: ${body.quantity} × ${body.feature}` });
     } catch (error) {
       outcome = failureOf(error);
     }
     const settled = await this.subscriptions.settleAndApply(payment.id, outcome);
-    if (settled.status === "failed") throw settled.failureCode === "card_region_mismatch" ? cardRegionMismatch() : paymentFailed();
+    if (settled.status === "failed") throw paymentFailed();
     return this.view(settled, outcome.status === "pending" ? (outcome.checkoutUrl ?? null) : null);
   }
 

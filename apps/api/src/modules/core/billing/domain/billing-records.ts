@@ -66,12 +66,11 @@ export class BillingRecords {
   async account(accountId: string): Promise<AccountBillingDto> {
     const account = await this.prisma.account.findUnique({ where: { id: accountId }, select: { billingCountry: true } });
     if (!account) throw notFound("No such account");
-    const [live, last, periods, payments, cards, refundRequests] = await Promise.all([
+    const [live, last, periods, payments, refundRequests] = await Promise.all([
       this.prisma.subscription.findFirst({ where: { accountId, status: { in: [...LIVE_STATUSES] } }, include: SUBSCRIPTION_VIEW }),
       this.prisma.subscription.findFirst({ where: { accountId }, orderBy: { createdAt: "desc" }, include: SUBSCRIPTION_VIEW }),
       this.prisma.subscriptionPeriod.findMany({ where: { subscription: { accountId } }, orderBy: { startsAt: "desc" } }),
       this.prisma.payment.findMany({ where: { accountId }, orderBy: { createdAt: "desc" }, include: PAYMENT_VIEW }),
-      this.prisma.savedCard.findMany({ where: { accountId }, orderBy: { slot: "asc" } }),
       this.refunds.forAccount(accountId),
     ]);
     const subscription = live ?? last;
@@ -81,7 +80,6 @@ export class BillingRecords {
       subscription: subscription ? toSubscriptionDto(subscription) : null,
       periods: periods.map(toPeriodDto),
       payments: payments.map(toAdminPaymentDto),
-      savedCards: cards.map((c) => ({ slot: c.slot, brand: c.brand, last4: c.last4, country: c.country, savedAt: c.savedAt.toISOString() })),
       refundRequests,
     };
   }

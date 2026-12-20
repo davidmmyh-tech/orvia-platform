@@ -53,18 +53,20 @@ export const MAX_FIRST_SLOTS = 50;
  */
 export const firstLineRefusal = (monthlyPrice: number | null, unlimited: boolean): Extract<LineRefusal, "unlimited" | "not_sold"> | null => (unlimited ? "unlimited" : monthlyPrice === null ? "not_sold" : null);
 
-export const LINE_REFUSALS = ["no_subscription", "past_due", "ending", "unlimited", "not_sold"] as const;
+export const LINE_REFUSALS = ["no_subscription", "past_due", "ending", "next_period_paid", "unlimited", "not_sold"] as const;
 export type LineRefusal = (typeof LINE_REFUSALS)[number];
 
 /**
  * A line is bought only on a healthy subscription: a renewal that is failing, or a subscription set
  * to end, would sell days that may never be honoured. A trial buys nothing: its limits are the
- * trial setting's. `unlimited`: the plan already has no bound on what the line adds to.
+ * trial setting's. Once the next period is paid its list is fixed, so nothing is added until it
+ * starts. `unlimited`: the plan already has no bound on what the line adds to.
  */
-export function lineRefusal(subscription: { status: SubscriptionStatus; cancelAtPeriodEnd: boolean } | null, monthlyPrice: number | null, unlimited = false): LineRefusal | null {
+export function lineRefusal(subscription: { status: SubscriptionStatus; cancelAtPeriodEnd: boolean; nextPeriodPaid?: boolean } | null, monthlyPrice: number | null, unlimited = false): LineRefusal | null {
   if (!subscription || subscription.status === "pending_payment" || subscription.status === "canceled") return "no_subscription";
   if (subscription.status === "past_due") return "past_due";
   if (subscription.cancelAtPeriodEnd) return "ending";
+  if (subscription.nextPeriodPaid) return "next_period_paid";
   if (unlimited) return "unlimited";
   return monthlyPrice === null ? "not_sold" : null;
 }

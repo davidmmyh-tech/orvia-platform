@@ -12333,7 +12333,7 @@
             }
           },
           "402": {
-            "description": "`payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`.",
+            "description": "`payment_failed`: nothing was charged and the subscription ended; start again with a new `startKey`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12502,7 +12502,7 @@
     },
     "/v1/accounts/{accountId}/subscription/scheduled-change": {
       "put": {
-        "description": "The owner only, while active and not ending. Replaces an earlier change; choosing the current package and period clears it. No proration.",
+        "description": "The owner only, while active, not ending, and before the next period is paid. Replaces an earlier change; choosing the current package and period clears it. No proration.",
         "operationId": "subscriptions_scheduleChange",
         "parameters": [
           {
@@ -12682,7 +12682,7 @@
     },
     "/v1/accounts/{accountId}/subscription/cancel": {
       "post": {
-        "description": "The owner only, while active. It stays active until then; clears any scheduled change. Nothing is refunded.",
+        "description": "The owner only, while active and before the next period is paid. It stays active until then; clears any scheduled change. Nothing is refunded.",
         "operationId": "subscriptions_cancel",
         "parameters": [
           {
@@ -12847,6 +12847,112 @@
           }
         ],
         "summary": "Keep renewing",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/subscription/next-period": {
+      "post": {
+        "description": "The owner only, at any time while active and not ending. Nothing renews by itself: unpaid when the period ends, the plan ends. Charges the renewal as `lines_get` shows it (the plan to renew into and every slot that renews); paid, it starts when the current period ends, and `nextPeriod` is `paid`. With the simulator the payment is confirmed in this request; a real provider answers `nextPeriod: pending` with a `checkoutUrl`. While one is pending, calling again answers it again rather than paying twice.",
+        "operationId": "subscriptions_payNext",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "description": "An account the caller belongs to.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`payment_failed`: nothing was charged; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such account, or the caller is not in it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`package_unavailable`: the plan is no longer offered and has no replacement, so it ends with its period; `subscription_state_invalid`: not allowed in the subscription's state. The next period may already be paid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Pay for the next period",
         "tags": [
           "billing"
         ]
@@ -13538,7 +13644,7 @@
             }
           },
           "402": {
-            "description": "`payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`.",
+            "description": "`payment_failed`: nothing was charged or added; try again with a new `purchaseKey`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13738,7 +13844,7 @@
             }
           },
           "402": {
-            "description": "`payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`.",
+            "description": "`payment_failed`: nothing was charged or added; try again with a new `purchaseKey`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32841,7 +32947,6 @@
           "pendingInvites",
           "lastInvited",
           "lastPayment",
-          "card",
           "lastInvoice",
           "lastSignIn",
           "lastWorkspaceChange",
@@ -34361,23 +34466,6 @@
           "failed"
         ]
       },
-      "CardDto": {
-        "type": "object",
-        "properties": {
-          "brand": {
-            "type": "string",
-            "example": "visa"
-          },
-          "last4": {
-            "type": "string",
-            "example": "4242"
-          }
-        },
-        "required": [
-          "brand",
-          "last4"
-        ]
-      },
       "LocalizedTextDto": {
         "type": "object",
         "properties": {
@@ -34562,19 +34650,10 @@
             "type": "boolean",
             "description": "Simulated money: label it \"test\"."
           },
-          "card": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CardDto"
-              }
-            ]
-          },
           "failureCode": {
             "type": "string",
             "nullable": true,
-            "description": "Failed: the provider's reason, such as card_declined or card_region_mismatch."
+            "description": "Failed: the provider's reason, such as card_declined."
           },
           "packageName": {
             "nullable": true,
@@ -34679,7 +34758,6 @@
           "createdAt",
           "settledAt",
           "simulated",
-          "card",
           "failureCode",
           "packageName",
           "addOn",
@@ -35142,10 +35220,11 @@
           "no_subscription",
           "past_due",
           "ending",
+          "next_period_paid",
           "unlimited",
           "not_sold"
         ],
-        "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can."
+        "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can."
       },
       "LineOfferDto": {
         "type": "object",
@@ -35188,7 +35267,7 @@
           },
           "unavailable": {
             "nullable": true,
-            "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can.",
+            "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/LineUnavailableReason"
@@ -35590,12 +35669,21 @@
           "period"
         ]
       },
+      "NextPeriodPayment": {
+        "type": "string",
+        "enum": [
+          "paid",
+          "pending"
+        ],
+        "description": "The next period's payment: `paid` ahead (it starts when this one ends; nothing about the plan can change until then), or `pending` with its provider. Null: not paid yet, and the plan ends with its period unless it is."
+      },
       "SubscriptionEndReason": {
         "type": "string",
         "enum": [
           "payment_failed",
           "canceled_by_owner",
           "renewal_failed",
+          "renewal_unpaid",
           "package_ended",
           "refunded",
           "chargeback",
@@ -35655,11 +35743,14 @@
               }
             ]
           },
-          "nextRetryAt": {
-            "type": "string",
-            "format": "date-time",
+          "nextPeriod": {
             "nullable": true,
-            "description": "past_due: when the renewal charge is tried again."
+            "description": "The next period's payment: `paid` ahead (it starts when this one ends; nothing about the plan can change until then), or `pending` with its provider. Null: not paid yet, and the plan ends with its period unless it is.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextPeriodPayment"
+              }
+            ]
           },
           "simulated": {
             "type": "boolean",
@@ -35668,7 +35759,7 @@
           "checkoutUrl": {
             "type": "string",
             "nullable": true,
-            "description": "pending_payment with a real provider: where the owner pays. Always null with the simulator."
+            "description": "A payment waiting with a real provider (a first period, or the next one): where the owner pays. Always null with the simulator."
           },
           "createdAt": {
             "type": "string",
@@ -35696,47 +35787,12 @@
           "currentPeriod",
           "cancelAtPeriodEnd",
           "scheduledChange",
-          "nextRetryAt",
+          "nextPeriod",
           "simulated",
           "checkoutUrl",
           "createdAt",
           "canceledAt",
           "endReason"
-        ]
-      },
-      "SavedCardDto": {
-        "type": "object",
-        "properties": {
-          "slot": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
-          "brand": {
-            "type": "string",
-            "example": "visa"
-          },
-          "last4": {
-            "type": "string",
-            "example": "4242"
-          },
-          "country": {
-            "type": "string",
-            "example": "EG"
-          },
-          "savedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "slot",
-          "brand",
-          "last4",
-          "country",
-          "savedAt"
         ]
       },
       "AccountBillingDto": {
@@ -35777,12 +35833,6 @@
               "$ref": "#/components/schemas/AdminPaymentDto"
             }
           },
-          "savedCards": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SavedCardDto"
-            }
-          },
           "refundRequests": {
             "type": "array",
             "items": {
@@ -35796,7 +35846,6 @@
           "subscription",
           "periods",
           "payments",
-          "savedCards",
           "refundRequests"
         ]
       },
@@ -40920,14 +40969,6 @@
             "minLength": 1,
             "maxLength": 500
           },
-          "card": {
-            "type": "string",
-            "nullable": true,
-            "description": "Card brand and last four digits. Null: \"I don't remember\".",
-            "example": "Test Business 1",
-            "minLength": 1,
-            "maxLength": 500
-          },
           "lastInvoice": {
             "type": "string",
             "nullable": true,
@@ -40999,7 +41040,6 @@
           "pendingInvites",
           "lastInvited",
           "lastPayment",
-          "card",
           "lastInvoice",
           "lastSignIn",
           "lastWorkspaceChange",
@@ -41438,19 +41478,10 @@
             "type": "boolean",
             "description": "Simulated money: label it \"test\"."
           },
-          "card": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CardDto"
-              }
-            ]
-          },
           "failureCode": {
             "type": "string",
             "nullable": true,
-            "description": "Failed: the provider's reason, such as card_declined or card_region_mismatch."
+            "description": "Failed: the provider's reason, such as card_declined."
           },
           "packageName": {
             "nullable": true,
@@ -41530,7 +41561,6 @@
           "createdAt",
           "settledAt",
           "simulated",
-          "card",
           "failureCode",
           "packageName",
           "addOn",
@@ -41594,19 +41624,10 @@
             "type": "boolean",
             "description": "Simulated money: label it \"test\"."
           },
-          "card": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CardDto"
-              }
-            ]
-          },
           "failureCode": {
             "type": "string",
             "nullable": true,
-            "description": "Failed: the provider's reason, such as card_declined or card_region_mismatch."
+            "description": "Failed: the provider's reason, such as card_declined."
           },
           "packageName": {
             "nullable": true,
@@ -41696,7 +41717,6 @@
           "createdAt",
           "settledAt",
           "simulated",
-          "card",
           "failureCode",
           "packageName",
           "addOn",

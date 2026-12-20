@@ -2950,7 +2950,7 @@ export interface paths {
         get?: never;
         /**
          * Change the plan from the next renewal
-         * @description The owner only, while active and not ending. Replaces an earlier change; choosing the current package and period clears it. No proration.
+         * @description The owner only, while active, not ending, and before the next period is paid. Replaces an earlier change; choosing the current package and period clears it. No proration.
          */
         put: operations["subscriptions_scheduleChange"];
         post?: never;
@@ -2975,7 +2975,7 @@ export interface paths {
         put?: never;
         /**
          * End the plan when its paid period ends
-         * @description The owner only, while active. It stays active until then; clears any scheduled change. Nothing is refunded.
+         * @description The owner only, while active and before the next period is paid. It stays active until then; clears any scheduled change. Nothing is refunded.
          */
         post: operations["subscriptions_cancel"];
         delete?: never;
@@ -2998,6 +2998,26 @@ export interface paths {
          * @description The owner only, before the period ends: undoes cancel.
          */
         post: operations["subscriptions_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{accountId}/subscription/next-period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay for the next period
+         * @description The owner only, at any time while active and not ending. Nothing renews by itself: unpaid when the period ends, the plan ends. Charges the renewal as `lines_get` shows it (the plan to renew into and every slot that renews); paid, it starts when the current period ends, and `nextPeriod` is `paid`. With the simulator the payment is confirmed in this request; a real provider answers `nextPeriod: pending` with a `checkoutUrl`. While one is pending, calling again answers it again rather than paying twice.
+         */
+        post: operations["subscriptions_payNext"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7193,7 +7213,7 @@ export interface components {
             nextCursor: string | null;
         };
         /** @enum {string} */
-        RecoveryQuestion: "businessName" | "signUpDate" | "billingCountry" | "billingCurrency" | "subscription" | "workspaceCount" | "workspaceNames" | "workspaceBrands" | "memberCount" | "memberNames" | "pendingInvites" | "lastInvited" | "lastPayment" | "card" | "lastInvoice" | "lastSignIn" | "lastWorkspaceChange" | "lastInviteSent" | "lastMemberChange" | "lastExport" | "lastBillingChange";
+        RecoveryQuestion: "businessName" | "signUpDate" | "billingCountry" | "billingCurrency" | "subscription" | "workspaceCount" | "workspaceNames" | "workspaceBrands" | "memberCount" | "memberNames" | "pendingInvites" | "lastInvited" | "lastPayment" | "lastInvoice" | "lastSignIn" | "lastWorkspaceChange" | "lastInviteSent" | "lastMemberChange" | "lastExport" | "lastBillingChange";
         RecoveryAnswerDto: {
             /** @example businessName */
             question: components["schemas"]["RecoveryQuestion"];
@@ -7744,12 +7764,6 @@ export interface components {
         PaymentKind: "charge" | "refund";
         /** @enum {string} */
         PaymentStatus: "pending" | "succeeded" | "failed";
-        CardDto: {
-            /** @example visa */
-            brand: string;
-            /** @example 4242 */
-            last4: string;
-        };
         LocalizedTextDto: {
             /** @example Test starter */
             en: string;
@@ -7810,8 +7824,7 @@ export interface components {
             settledAt: string | null;
             /** @description Simulated money: label it "test". */
             simulated: boolean;
-            card: components["schemas"]["CardDto"] | null;
-            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            /** @description Failed: the provider's reason, such as card_declined. */
             failureCode: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
@@ -8004,10 +8017,10 @@ export interface components {
             ofDays: number;
         };
         /**
-         * @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can.
+         * @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can.
          * @enum {string}
          */
-        LineUnavailableReason: "no_subscription" | "past_due" | "ending" | "unlimited" | "not_sold";
+        LineUnavailableReason: "no_subscription" | "past_due" | "ending" | "next_period_paid" | "unlimited" | "not_sold";
         LineOfferDto: {
             feature: components["schemas"]["LineFeature"];
             /**
@@ -8023,7 +8036,7 @@ export interface components {
              * @description What that charge pays until: the paid period's end, when the line renews with the plan.
              */
             paidUntil: string | null;
-            /** @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. Null: it can. */
+            /** @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can. */
             unavailable: components["schemas"]["LineUnavailableReason"] | null;
         };
         LineSlotDto: {
@@ -8165,8 +8178,13 @@ export interface components {
             package: components["schemas"]["PackageRefDto"];
             period: components["schemas"]["BillingPeriod"];
         };
+        /**
+         * @description The next period's payment: `paid` ahead (it starts when this one ends; nothing about the plan can change until then), or `pending` with its provider. Null: not paid yet, and the plan ends with its period unless it is.
+         * @enum {string}
+         */
+        NextPeriodPayment: "paid" | "pending";
         /** @enum {string} */
-        SubscriptionEndReason: "payment_failed" | "canceled_by_owner" | "renewal_failed" | "package_ended" | "refunded" | "chargeback" | "account_deleted";
+        SubscriptionEndReason: "payment_failed" | "canceled_by_owner" | "renewal_failed" | "renewal_unpaid" | "package_ended" | "refunded" | "chargeback" | "account_deleted";
         SubscriptionDto: {
             /** Format: uuid */
             id: string;
@@ -8180,31 +8198,17 @@ export interface components {
             cancelAtPeriodEnd: boolean;
             /** @description Applied at the next renewal. */
             scheduledChange: components["schemas"]["ScheduledChangeDto"] | null;
-            /**
-             * Format: date-time
-             * @description past_due: when the renewal charge is tried again.
-             */
-            nextRetryAt: string | null;
+            /** @description The next period's payment: `paid` ahead (it starts when this one ends; nothing about the plan can change until then), or `pending` with its provider. Null: not paid yet, and the plan ends with its period unless it is. */
+            nextPeriod: components["schemas"]["NextPeriodPayment"] | null;
             /** @description Paid with simulated money: label it "test". */
             simulated: boolean;
-            /** @description pending_payment with a real provider: where the owner pays. Always null with the simulator. */
+            /** @description A payment waiting with a real provider (a first period, or the next one): where the owner pays. Always null with the simulator. */
             checkoutUrl: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             canceledAt: string | null;
             endReason: components["schemas"]["SubscriptionEndReason"] | null;
-        };
-        SavedCardDto: {
-            slot: components["schemas"]["PriceRegion"];
-            /** @example visa */
-            brand: string;
-            /** @example 4242 */
-            last4: string;
-            /** @example EG */
-            country: string;
-            /** Format: date-time */
-            savedAt: string;
         };
         AccountBillingDto: {
             /** @example EG */
@@ -8216,7 +8220,6 @@ export interface components {
             periods: components["schemas"]["SubscriptionPeriodDto"][];
             /** @description Newest first. */
             payments: components["schemas"]["AdminPaymentDto"][];
-            savedCards: components["schemas"]["SavedCardDto"][];
             refundRequests: components["schemas"]["RefundRequestSummaryDto"][];
         };
         SetBillingCountryDto: {
@@ -10567,11 +10570,6 @@ export interface components {
              */
             lastPayment: string | null;
             /**
-             * @description Card brand and last four digits. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            card: string | null;
-            /**
              * @description Last invoice number. Null: "I don't remember".
              * @example Test Business 1
              */
@@ -10775,8 +10773,7 @@ export interface components {
             settledAt: string | null;
             /** @description Simulated money: label it "test". */
             simulated: boolean;
-            card: components["schemas"]["CardDto"] | null;
-            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            /** @description Failed: the provider's reason, such as card_declined. */
             failureCode: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
@@ -10824,8 +10821,7 @@ export interface components {
             settledAt: string | null;
             /** @description Simulated money: label it "test". */
             simulated: boolean;
-            card: components["schemas"]["CardDto"] | null;
-            /** @description Failed: the provider's reason, such as card_declined or card_region_mismatch. */
+            /** @description Failed: the provider's reason, such as card_declined. */
             failureCode: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
@@ -23733,7 +23729,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`. */
+            /** @description `payment_failed`: nothing was charged and the subscription ended; start again with a new `startKey`. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -24092,6 +24088,84 @@ export interface operations {
             };
             /** @description `subscription_state_invalid`: not allowed in the subscription's state. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    subscriptions_payNext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An account the caller belongs to. */
+                accountId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubscriptionDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payment_failed`: nothing was charged; try again. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden` (not the owner), `account_pending_deletion`, `account_suspended` or `csrf_invalid` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such account, or the caller is not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `package_unavailable`: the plan is no longer offered and has no replacement, so it ends with its period; `subscription_state_invalid`: not allowed in the subscription's state. The next period may already be paid. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24571,7 +24645,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`. */
+            /** @description `payment_failed`: nothing was charged or added; try again with a new `purchaseKey`. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -24717,7 +24791,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payment_failed` or `card_region_mismatch`: nothing was charged or added; try again with a new `purchaseKey`. */
+            /** @description `payment_failed`: nothing was charged or added; try again with a new `purchaseKey`. */
             402: {
                 headers: {
                     [name: string]: unknown;

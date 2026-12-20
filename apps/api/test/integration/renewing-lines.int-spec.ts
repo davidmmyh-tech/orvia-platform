@@ -101,9 +101,14 @@ describe("Renewing lines (integration)", () => {
   };
   const templates = async () => (await t.emails()).map((e) => e.template);
   const renewals = () => t.app.get(Subscriptions).runRenewals();
-  /** Moves past the period's end, runs the renewal job, and signs the owner in again. */
-  async function renew(a: Account) {
+  /**
+   * The owner pays the next period (plan 13: nothing renews by itself) unless the plan is ending or
+   * `pay` is false, then the clock moves past the period's end, the renewal job runs, and the owner
+   * signs in again.
+   */
+  async function renew(a: Account, { pay = true } = {}) {
     const sub = await t.prisma.subscription.findFirstOrThrow({ where: { accountId: a.accountId } });
+    if (pay && sub.status === "active" && !sub.cancelAtPeriodEnd) await a.browser.post(`/v1/accounts/${a.accountId}/subscription/next-period`).expect(200);
     t.clock.advance(sub.periodEndsAt!.getTime() - t.clock.now().getTime() + 60 * 1000);
     const summary = await renewals();
     await a.browser.signInCustomer(a.owner.email);
@@ -217,7 +222,7 @@ describe("Renewing lines (integration)", () => {
       expect(await t.prisma.payment.count({ where: { purpose: "line" } })).toBe(0);
     });
 
-    it("is sold only on a healthy subscription: not without one, not while it is set to end, not while a renewal is failing", async () => {
+    it("is sold only on a healthy subscription: not without one, not while it is set to end, not once the next period is paid", async () => {
       await setPrices();
       const none = await fx.account("owner-2@example.test", ["Test Business 9"]);
       expect((await list(none.browser, none.accountId)).offers[0]).toMatchObject({ unavailable: "no_subscription", charge: null });
@@ -230,11 +235,9 @@ describe("Renewing lines (integration)", () => {
       await a.browser.post(`/v1/accounts/${a.accountId}/subscription/resume`).expect(200);
       expect((await list(a.browser, a.accountId)).offers[0]).toMatchObject({ unavailable: null });
 
-      egypt.willAnswer("fail");
-      await later(a, 31);
-      await t.app.get(Subscriptions).runRenewals();
-      expect(await t.prisma.subscription.findFirstOrThrow({ where: { accountId: a.accountId } })).toMatchObject({ status: "past_due" });
-      expect((await list(a.browser, a.accountId)).offers[0]).toMatchObject({ unavailable: "past_due", charge: null });
+      // The next period's list is fixed once it is paid: nothing is added until it starts.
+      await a.browser.post(`/v1/accounts/${a.accountId}/subscription/next-period`).expect(200);
+      expect((await list(a.browser, a.accountId)).offers[0]).toMatchObject({ unavailable: "next_period_paid", charge: null });
       expect((await buy(a.browser, a.accountId).expect(409)).body.errorCode).toBe("line_unavailable");
       expect(await t.prisma.payment.count({ where: { purpose: "line" } })).toBe(0);
     });
@@ -305,7 +308,7 @@ describe("Renewing lines (integration)", () => {
       const sub = await t.prisma.subscription.findFirstOrThrow();
       expect(renewal.renewsAt).toBe(sub.periodEndsAt!.toISOString());
 
-      expect(await renew(a)).toMatchObject({ renewed: 1, failed: 0 });
+      expect(await renew(a)).toMatchObject({ renewed: 1, ended: 0 });
       const payment = await lastRenewal();
       expect(payment).toMatchObject({ status: "succeeded", amount: 54_800 });
       expect(egypt.calls.at(-1)).toMatchObject({ amount: 54_800 });
@@ -446,31 +449,19 @@ describe("Renewing lines (integration)", () => {
       expect(await workspaceNamed("Test Business 2")).toMatchObject({ lockedAt: expect.any(Date) });
     });
 
-    it("a failed renewal keeps the slot and the workspace through the retries; they end with the subscription", async () => {
+    it("an unpaid next period ends the slot with the subscription, and locks what it made room for", async () => {
       await setPrices();
       const a = await subscribed();
       await buy(a.browser, a.accountId).expect(201);
       await addWorkspace(a, "Second shop").expect(201);
-      const sub = await t.prisma.subscription.findFirstOrThrow();
-      const after = (days: number) => new Date(sub.periodEndsAt!.getTime() + days * DAY);
-      egypt.willAnswer("fail", "fail", "fail", "fail");
-      await renew(a);
-      expect(await t.prisma.subscription.findFirstOrThrow()).toMatchObject({ status: "past_due" });
-      expect(await lastRenewal()).toMatchObject({ status: "failed", amount: 54_800 });
-      expect(await t.prisma.subscriptionLine.findFirstOrThrow()).toMatchObject({ endedAt: null });
-      expect(await workspacesRow(a)).toMatchObject({ limit: { max: 2 }, used: 2 });
-
-      for (const day of [1, 3, 7]) {
-        t.clock.advance(after(day).getTime() - t.clock.now().getTime());
-        await renewals();
-      }
-      expect(await t.prisma.subscription.findFirstOrThrow()).toMatchObject({ status: "canceled", endReason: "renewal_failed" });
+      expect(await renew(a, { pay: false })).toMatchObject({ ended: 1 });
+      expect(await t.prisma.subscription.findFirstOrThrow()).toMatchObject({ status: "canceled", endReason: "renewal_unpaid" });
       expect(await t.prisma.subscriptionLine.findFirstOrThrow()).toMatchObject({ endedAt: expect.any(Date) });
       // With no plan one workspace stays in use, the oldest; the other waits, locked, for a plan.
       expect((await t.prisma.workspace.findMany({ where: { accountId: a.accountId, lockedAt: null } })).map((w) => w.name)).toEqual(["Test Business 1"]);
     });
 
-    it("emails the owner the list 7 days before a renewal that charges a slot, once", async () => {
+    it("reminds the owner to pay 7 days before the end, with the list: the plan and each slot by its workspace's name", async () => {
       await setPrices();
       const a = await subscribed();
       await buy(a.browser, a.accountId).expect(201);
@@ -479,20 +470,19 @@ describe("Renewing lines (integration)", () => {
       t.clock.advance(sub.periodEndsAt!.getTime() - t.clock.now().getTime() - 6 * DAY);
       await renewals();
       await renewals();
-      const notices = (await t.emails()).filter((e) => e.template === "renewal_lines");
+      const notices = (await t.emails()).filter((e) => e.template === "renewal_due");
       expect(notices).toHaveLength(1);
       expect(notices[0]!.params).toMatchObject({
         packageName: "Test Starter",
         period: "month_1",
-        renewsOn: sub.periodEndsAt!.toISOString(),
+        endsOn: sub.periodEndsAt!.toISOString(),
+        last: false,
         planAmount: 34_900,
         lines: [{ feature: "workspaces", workspaceName: "Second shop", amount: 19_900 }],
         locking: 0,
         total: 54_800,
         currency: "EGP",
       });
-      // A renewal with no slot in it sends no list.
-      expect(await templates()).not.toContain("renewal_changing");
     });
 
     it("the renewal list is the owner's: members cannot set it, and it names only workspaces in use", async () => {

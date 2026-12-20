@@ -113,7 +113,7 @@ export class Refunds {
     const row = await this.prisma.refundRequest.findUnique({ where: { id: requestId } });
     if (!row) throw notFound("No such refund request");
     if (row.status !== "requested") throw alreadyDecided();
-    const payment = await this.prisma.payment.findUniqueOrThrow({ where: { id: row.paymentId }, include: { refunds: { where: { status: "succeeded" }, select: { amount: true } } } });
+    const payment = await this.prisma.payment.findUniqueOrThrow({ where: { id: row.paymentId }, include: { refunds: { where: { status: "succeeded" }, select: { amount: true } }, period: { select: { id: true } } } });
     if (amount > refundable(payment.amount, payment.refunds.map((r) => r.amount))) throw refundTooLarge();
     const adapter = this.payments.adapterOf(payment);
     if (!adapter || !payment.providerPaymentId) throw paymentsUnavailable();
@@ -137,8 +137,9 @@ export class Refunds {
       return refund;
     });
     // A line's refund ends its slot and leaves the plan; a period's refund cancels the subscription, and its slots with it.
+    // A next period paid ahead and not started is only voided: the current one runs to its end (plan 13).
     if (payment.purpose === "line") await this.linePurchases.endByRefund(payment.id);
-    else if (payment.subscriptionId) await this.subscriptions.cancelNow(payment.subscriptionId, "refunded");
+    else if (payment.subscriptionId && !(payment.purpose === "renewal" && !payment.period)) await this.subscriptions.cancelNow(payment.subscriptionId, "refunded");
     // An add-on's refund removes it; a credit pack takes back what is left of it.
     if (payment.purpose === "add_on") await this.addOnPurchases.remove(payment.id);
     this.logger.info({ event: RefundsEvent.decided, requestId: row.id, paymentId: payment.id, outcome: "refunded", amount, currency: payment.currency, actorId: staffId }, "Refund request decided");

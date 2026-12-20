@@ -55,7 +55,7 @@ export class SubscriptionController {
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiConflictResponse({ type: ErrorResponse, description: "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region), `line_unavailable` (a slot asked for that cannot be bought)." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed`: slots were asked for while lines are off; `forbidden` (not the owner)." })
-  @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed` or `card_region_mismatch`: nothing was charged and the subscription ended; start again with a new `startKey`." })
+  @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged and the subscription ended; start again with a new `startKey`." })
   @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
   start(@CurrentMember() caller: Membership, @Body() body: StartSubscriptionDto): Promise<SubscriptionDto> {
     return this.subscriptions.start(caller.accountId, body);
@@ -64,7 +64,7 @@ export class SubscriptionController {
   @Put("scheduled-change")
   @AccountAccess("owner")
   @WhenSuspended()
-  @ApiOperation({ operationId: "subscriptions_scheduleChange", summary: "Change the plan from the next renewal", description: "The owner only, while active and not ending. Replaces an earlier change; choosing the current package and period clears it. No proration." })
+  @ApiOperation({ operationId: "subscriptions_scheduleChange", summary: "Change the plan from the next renewal", description: "The owner only, while active, not ending, and before the next period is paid. Replaces an earlier change; choosing the current package and period clears it. No proration." })
   @ApiDataResponse(SubscriptionDto)
   @ApiConflictResponse({ type: ErrorResponse, description: `\`package_unavailable\`, ${stateInvalid}` })
   scheduleChange(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership, @Body() body: ScheduleChangeDto): Promise<SubscriptionDto> {
@@ -85,7 +85,7 @@ export class SubscriptionController {
   @HttpCode(200)
   @AccountAccess("owner")
   @WhenSuspended()
-  @ApiOperation({ operationId: "subscriptions_cancel", summary: "End the plan when its paid period ends", description: "The owner only, while active. It stays active until then; clears any scheduled change. Nothing is refunded." })
+  @ApiOperation({ operationId: "subscriptions_cancel", summary: "End the plan when its paid period ends", description: "The owner only, while active and before the next period is paid. It stays active until then; clears any scheduled change. Nothing is refunded." })
   @ApiDataResponse(SubscriptionDto)
   @ApiConflictResponse({ type: ErrorResponse, description: stateInvalid })
   cancel(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<SubscriptionDto> {
@@ -101,5 +101,23 @@ export class SubscriptionController {
   @ApiConflictResponse({ type: ErrorResponse, description: stateInvalid })
   resume(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<SubscriptionDto> {
     return this.subscriptions.resume(caller.accountId, user.id);
+  }
+
+  @Post("next-period")
+  @HttpCode(200)
+  @AccountAccess("owner")
+  @WhenSuspended()
+  @ApiOperation({
+    operationId: "subscriptions_payNext",
+    summary: "Pay for the next period",
+    description:
+      "The owner only, at any time while active and not ending. Nothing renews by itself: unpaid when the period ends, the plan ends. Charges the renewal as `lines_get` shows it (the plan to renew into and every slot that renews); paid, it starts when the current period ends, and `nextPeriod` is `paid`. With the simulator the payment is confirmed in this request; a real provider answers `nextPeriod: pending` with a `checkoutUrl`. While one is pending, calling again answers it again rather than paying twice.",
+  })
+  @ApiDataResponse(SubscriptionDto)
+  @ApiConflictResponse({ type: ErrorResponse, description: `\`package_unavailable\`: the plan is no longer offered and has no replacement, so it ends with its period; ${stateInvalid} The next period may already be paid.` })
+  @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged; try again." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
+  payNext(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<SubscriptionDto> {
+    return this.subscriptions.payNext(caller.accountId, user.id);
   }
 }

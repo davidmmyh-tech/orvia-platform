@@ -15,8 +15,6 @@ export const subscriptionStateInvalid = (message = "Not allowed in the subscript
 /** The package is not active, or does not sell that period in the account's region. */
 export const packageUnavailable = () => new AppException(ErrorCode.package_unavailable, HttpStatus.CONFLICT, "Package or period not offered in the account's region");
 
-/** An Egypt payment with a card issued elsewhere. */
-export const cardRegionMismatch = () => new AppException(ErrorCode.card_region_mismatch, HttpStatus.PAYMENT_REQUIRED, "Card issued outside the account's region");
 
 export const paymentFailed = () => new AppException(ErrorCode.payment_failed, HttpStatus.PAYMENT_REQUIRED, "Payment failed");
 

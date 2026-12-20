@@ -12,12 +12,10 @@ export const TRANSITIONS = {
   activate: { from: ["pending_payment"], to: "active" },
   /** The first payment failed, or was not confirmed in 24 hours. */
   firstPaymentFailed: { from: ["pending_payment"], to: "canceled" },
-  /** A renewal (or a retry of one) was paid: the next period starts. */
+  /** The next period was paid and the current one ended: the next period starts. */
   renew: { from: ["active", "past_due"], to: "active" },
-  /** A renewal charge failed: retries follow. */
-  renewalFailed: { from: ["active", "past_due"], to: "past_due" },
-  /** The last retry failed. */
-  retriesExhausted: { from: ["past_due"], to: "canceled" },
+  /** The period ended and the next one was not paid (plan 13: no grace). */
+  renewalUnpaid: { from: ["active"], to: "canceled" },
   /** The period ended with cancel-at-period-end, or its package ended with no replacement. */
   endAtPeriodEnd: { from: ["active"], to: "canceled" },
   /** A refund, a lost chargeback or the account's deletion. */
@@ -52,25 +50,27 @@ export function periodEnd(start: Date, period: BillingPeriod): Date {
   return end;
 }
 
-/** Days after a failed renewal's period end on which it is charged again; after the last, it is canceled. */
-export const RETRY_DAYS = [1, 3, 7] as const;
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * After a failed renewal charge: when to try again, or null when the failure was the last try.
- * `retriesSoFar`: failed tries before this one, the first renewal charge included.
- */
-export function nextRetryAt(periodEndedAt: Date, retriesSoFar: number): Date | null {
-  const day = RETRY_DAYS[retriesSoFar];
-  return day === undefined ? null : new Date(periodEndedAt.getTime() + day * DAY_MS);
-}
-
-/** How long a first payment may stay pending before the subscription is canceled. */
+/** How long a payment may stay pending before it fails (a first one cancels its subscription). The provider's checkout lasts as long. */
 export const PENDING_LIMIT_MS = DAY_MS;
 /** A payment pending this long is checked with its provider (Reconciliation). */
 export const RECONCILE_AFTER_MS = 30 * 60 * 1000;
-/** The owner is told this long before a renewal that changes. */
-export const NOTICE_BEFORE_MS = 7 * DAY_MS;
+/** Days before a period ends on which the owner is reminded to pay the next one, earliest first (plan 13). */
+export const REMINDER_DAYS = [7, 1] as const;
+
+/**
+ * The reminder due now for a period ending at `endsAt`, given how many were sent during it: its
+ * index in REMINDER_DAYS, or null. Only the latest due one is sent, so a late job never sends two.
+ */
+export function reminderDue(endsAt: Date, now: Date, sent: number): number | null {
+  if (now >= endsAt) return null;
+  let due: number | null = null;
+  REMINDER_DAYS.forEach((days, index) => {
+    if (now.getTime() >= endsAt.getTime() - days * DAY_MS) due = index;
+  });
+  return due !== null && due >= sent ? due : null;
+}
 
 /** The billing country picks the region, and so the currency, the price and the payment slot. */
 export function regionOf(billingCountry: string): PriceRegion {
@@ -78,11 +78,6 @@ export function regionOf(billingCountry: string): PriceRegion {
 }
 
 export const REGION_CURRENCY: Record<PriceRegion, Currency> = { egypt: "EGP", global: "USD" };
-
-/** On an Egypt payment, a card issued elsewhere is refused (Regional pricing protection). */
-export function cardFitsRegion(region: PriceRegion, cardCountry: string): boolean {
-  return region !== "egypt" || cardCountry.toUpperCase() === "EG";
-}
 
 /** Receipt numbers run in sequence per year: 2026-000001. */
 export function receiptNumber(year: number, sequence: number): string {

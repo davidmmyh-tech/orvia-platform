@@ -151,7 +151,7 @@ describe("Deleting accounts and users (integration)", () => {
       const a = await account();
       const now = t.clock.now();
       const payment = await t.prisma.payment.create({
-        data: { accountId: a.accountId, kind: "charge", purpose: "add_on", addOnFeature: "aiCredits", addOnQuantity: 1, purchaseKey: "test-purchase-1", slot: "egypt", provider: "simulator", amount: 5000, currency: "EGP", status: "succeeded", simulated: true, cardBrand: "visa", cardLast4: "4242", cardCountry: "EG", receiptNumber: "2026-000001", createdAt: now },
+        data: { accountId: a.accountId, kind: "charge", purpose: "add_on", addOnFeature: "aiCredits", addOnQuantity: 1, purchaseKey: "test-purchase-1", slot: "egypt", provider: "simulator", amount: 5000, currency: "EGP", status: "succeeded", simulated: true, receiptNumber: "2026-000001", createdAt: now },
       });
       await t.prisma.creditEntry.create({ data: { accountId: a.accountId, at: now, kind: "pack_bought", monthlyDelta: 0, packsDelta: 100, monthlyAfter: 0, packsAfter: 100, paymentId: payment.id } });
       await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(201);
@@ -159,8 +159,8 @@ describe("Deleting accounts and users (integration)", () => {
 
       expect(await daily()).toMatchObject({ failed: 0 });
       expect(await t.prisma.account.count()).toBe(0);
-      expect(await t.prisma.payment.findMany({ select: { accountId: true, amount: true, receiptNumber: true, cardBrand: true, cardLast4: true, cardCountry: true } })).toEqual([
-        { accountId: null, amount: 5000, receiptNumber: "2026-000001", cardBrand: null, cardLast4: null, cardCountry: "EG" },
+      expect(await t.prisma.payment.findMany({ select: { accountId: true, amount: true, receiptNumber: true } })).toEqual([
+        { accountId: null, amount: 5000, receiptNumber: "2026-000001" },
       ]);
       expect(await t.prisma.creditEntry.findMany({ select: { accountId: true, packsDelta: true, paymentId: true } })).toEqual([{ accountId: null, packsDelta: 100, paymentId: payment.id }]);
       expect(await t.prisma.creditBalance.count()).toBe(0);

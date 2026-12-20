@@ -90,12 +90,13 @@ describe("renderEmail", () => {
     }
   });
 
-  it("renders the renewal's list: the plan, each slot with its workspace's name, the total, and what it would lock", () => {
+  it("reminds the owner to pay the next period: the plan, each slot with its workspace's name, the total, and what it would lock", () => {
     const params = {
       name: "Test Owner",
       packageName: "Test starter",
       period: "month_1",
-      renewsOn: "2026-04-05T09:00:00.000Z",
+      endsOn: "2026-04-05T09:00:00.000Z",
+      last: false,
       planAmount: 34_900,
       lines: [
         { feature: "workspaces", workspaceName: "Second shop", amount: 19_900 },
@@ -106,18 +107,20 @@ describe("renderEmail", () => {
       currency: "EGP",
       link: "http://dashboard.test/l",
     };
-    const notice = (locale: "en" | "ar", extra: object = {}) => renderEmail({ template: "renewal_lines", to: "owner@example.test", locale, params: { ...params, ...extra } } as unknown as EmailMessage);
+    const notice = (locale: "en" | "ar", extra: object = {}) => renderEmail({ template: "renewal_due", to: "owner@example.test", locale, params: { ...params, ...extra } } as unknown as EmailMessage);
     const { text } = notice("en");
-    expect(text).toContain("On April 5, 2026, your plan renews for 1 month in one payment of");
+    expect(text).toContain("Your plan's paid period ends on April 5, 2026. To keep it, pay the next 1 month before then, in one payment of");
+    expect(text).toContain("the plan ends");
     expect(text).toContain("847");
     expect(text).toContain("Test starter:");
     expect(text).toContain("Extra workspace (Second shop):");
     expect(text).toContain("Website (not in use yet):");
-    expect(text).not.toContain("locked");
-    expect(notice("en", { locking: 1 }).text).toContain("1 workspace is not in this renewal and will be locked then. Nothing is deleted");
-    expect(notice("en", { locking: 2 }).text).toContain("2 workspaces are not in this renewal");
+    expect(text).not.toContain("not in this payment");
+    expect(notice("en", { locking: 1 }).text).toContain("1 workspace is not in this payment and will be locked when the new period starts. Nothing is deleted");
+    expect(notice("en", { locking: 2 }).text).toContain("2 workspaces are not in this payment");
+    expect(notice("en", { last: true }).subject).toBe("Your Orvistra plan ends tomorrow unless you pay");
     const arabic = notice("ar", { locking: 1 });
-    expect(arabic.subject).toBe("تجديد خطتك في أورفيسترا، بندًا بندًا");
+    expect(arabic.subject).toBe("ادفع مدتك التالية في أورفيسترا");
     expect(arabic.text).toContain("Test Owner");
     expect(arabic.text).toContain("مساحة عمل إضافية (Second shop)");
     expect(arabic.text).toContain("لا يُحذف شيء");
@@ -131,14 +134,13 @@ describe("renderEmail", () => {
       amount: 34_900,
       currency: "EGP",
       receiptNumber: "2026-000001",
+      startsOn: "2026-01-05T09:00:00.000Z",
       endsOn: "2026-04-05T09:00:00.000Z",
-      renewsOn: "2026-04-05T09:00:00.000Z",
-      retryOn: "2026-04-06T09:00:00.000Z",
-      reason: "renewal_failed",
+      reason: "renewal_unpaid",
       test: true,
       link: "http://dashboard.test/l",
     };
-    const templates = ["subscription_started", "payment_received", "payment_failed", "renewal_changing", "subscription_ending", "subscription_canceled", "refund_requested", "refund_refunded", "refund_refused"] as const;
+    const templates = ["subscription_started", "payment_received", "subscription_ending", "subscription_canceled", "refund_requested", "refund_refunded", "refund_refused"] as const;
     for (const template of templates) {
       for (const locale of ["en", "ar"] as const) {
         const { subject, text } = renderEmail({ template, to: "owner@example.test", locale, params } as unknown as EmailMessage);
@@ -150,6 +152,6 @@ describe("renderEmail", () => {
     expect(started).toContain("EGP");
     expect(started).toContain("349");
     expect(started).toContain("TEST: no money was taken");
-    expect(renderEmail({ template: "payment_failed", to: "o@example.test", locale: "en", params: { ...params, retryOn: null } } as unknown as EmailMessage).text).toContain("plan has ended");
+    expect(renderEmail({ template: "subscription_canceled", to: "o@example.test", locale: "en", params } as unknown as EmailMessage).text).toContain("the next period wasn't paid before this one ended");
   });
 });

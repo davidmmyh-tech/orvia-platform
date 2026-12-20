@@ -24,7 +24,6 @@ export const RECOVERY_QUESTIONS = [
   "lastInvited",
   // Payments
   "lastPayment",
-  "card",
   "lastInvoice",
   // Last actions on the account
   "lastSignIn",
@@ -54,7 +53,6 @@ const describe: Record<RecoveryQuestion, string> = {
   pendingInvites: "How many invites are waiting.",
   lastInvited: "The name of the last person invited.",
   lastPayment: "Last payment date and amount.",
-  card: "Card brand and last four digits.",
   lastInvoice: "Last invoice number.",
   lastSignIn: "Last sign-in date.",
   lastWorkspaceChange: "Last workspace created or renamed (name and date).",
@@ -89,7 +87,6 @@ export class RecoveryAnswersDto implements RecoveryAnswers {
   @Answer("pendingInvites") pendingInvites: string | null;
   @Answer("lastInvited") lastInvited: string | null;
   @Answer("lastPayment") lastPayment: string | null;
-  @Answer("card") card: string | null;
   @Answer("lastInvoice") lastInvoice: string | null;
   @Answer("lastSignIn") lastSignIn: string | null;
   @Answer("lastWorkspaceChange") lastWorkspaceChange: string | null;

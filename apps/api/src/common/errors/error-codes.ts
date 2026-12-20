@@ -59,7 +59,6 @@ export const ErrorCode = {
   subscription_exists: "subscription_exists",
   subscription_state_invalid: "subscription_state_invalid",
   package_unavailable: "package_unavailable",
-  card_region_mismatch: "card_region_mismatch",
   payment_failed: "payment_failed",
   payments_unavailable: "payments_unavailable",
   refund_request_open: "refund_request_open",

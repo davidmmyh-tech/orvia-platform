@@ -4,7 +4,6 @@ const OPEN = "Which law applies and for how long is still open (docs/later-decis
 
 /** Billing's rows: what goes with the account, and the money records that stay after it. */
 export const billingRules = moduleRules("billing", [
-  withParent({ id: "billing.saved_cards", model: "SavedCard", parent: "Account", personalData: true, description: "A saved card (the provider's token, brand, last 4 digits, country) goes with the account, or when the card is removed." }),
   withParent({ id: "billing.subscriptions", model: "Subscription", parent: "Account", personalData: false, description: "A subscription goes with its account. What was paid for stays on the payment." }),
   withParent({ id: "billing.subscription_periods", model: "SubscriptionPeriod", parent: "Subscription", personalData: false, description: "A subscription's paid periods go with the subscription." }),
   keep({
@@ -15,14 +14,6 @@ export const billingRules = moduleRules("billing", [
     reason: `The record of money received and refunded, and the receipt numbers given. ${OPEN}`,
     legalBasis: `An accounting record. ${OPEN}`,
     reviewBy: "2027-12-01",
-  }),
-  anonymise({
-    id: "billing.payment_cards",
-    model: "Payment",
-    personalData: true,
-    fields: ["cardBrand", "cardLast4"],
-    trigger: { type: "account-deleted" },
-    description: "The card's brand and last 4 digits are cleared from a payment when its account is purged. The card country stays: the region check and the tax note depend on it.",
   }),
   keep({
     id: "billing.refund_requests",

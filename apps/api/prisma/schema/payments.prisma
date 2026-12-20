@@ -15,8 +15,10 @@ enum SubscriptionEndReason {
   payment_failed
   /// The owner canceled at period end, and the period ended.
   canceled_by_owner
-  /// The last renewal retry failed.
+  /// A provider that renews by itself gave up after its own retries (plan 13, stage 4).
   renewal_failed
+  /// The period ended and the next one had not been paid (a slot the owner pays each period).
+  renewal_unpaid
   /// Its package was archived with no replacement.
   package_ended
   /// Staff refunded a payment of it.
@@ -74,11 +76,8 @@ model Subscription {
   cancelAtPeriodEnd  Boolean                @default(false) @map("cancel_at_period_end")
   scheduledPackageId String?                @map("scheduled_package_id") @db.Uuid
   scheduledPeriod    BillingPeriod?         @map("scheduled_period")
-  /// past_due: failed renewal charges so far, and when the next one runs.
-  retries            Int                    @default(0)
-  nextRetryAt        DateTime?              @map("next_retry_at")
-  /// The period whose 7-day renewal notice was sent.
-  noticeSentFor      Int?                   @map("notice_sent_for")
+  /// Reminders to pay the next period sent during this one (7 days, then 1 day before its end).
+  remindersSent      Int                    @default(0) @map("reminders_sent")
   /// The client's key for the start request: a repeat answers the same subscription.
   startKey           String                 @map("start_key") @db.Uuid
   createdAt          DateTime               @map("created_at")
@@ -100,26 +99,26 @@ model Subscription {
 
 /// One paid period: what was bought, copied from the package version at that moment (the snapshot).
 model SubscriptionPeriod {
-  id               String        @id @default(uuid()) @db.Uuid
-  subscriptionId   String        @map("subscription_id") @db.Uuid
-  number           Int
-  startsAt         DateTime      @map("starts_at")
-  endsAt           DateTime      @map("ends_at")
-  packageVersionId String        @map("package_version_id") @db.Uuid
-  period           BillingPeriod
-  region           PriceRegion
-  currency         Currency
-  amount           Int
-  name             Json
-  limits           Json
-  rolloverEnabled  Boolean       @map("rollover_enabled")
-  rolloverCap      Int?          @map("rollover_cap")
+  id                String        @id @default(uuid()) @db.Uuid
+  subscriptionId    String        @map("subscription_id") @db.Uuid
+  number            Int
+  startsAt          DateTime      @map("starts_at")
+  endsAt            DateTime      @map("ends_at")
+  packageVersionId  String        @map("package_version_id") @db.Uuid
+  period            BillingPeriod
+  region            PriceRegion
+  currency          Currency
+  amount            Int
+  name              Json
+  limits            Json
+  rolloverEnabled   Boolean       @map("rollover_enabled")
+  rolloverCap       Int?          @map("rollover_cap")
   /// Copied from the package version, like the limits.
-  websitesCovered  Int           @default(0) @map("websites_covered")
+  websitesCovered   Int           @default(0) @map("websites_covered")
   /// Copied from the package version, like the limits.
-  includesMarketing Boolean      @default(true) @map("includes_marketing")
+  includesMarketing Boolean       @default(true) @map("includes_marketing")
   /// The charge that paid for it.
-  paymentId        String        @unique @map("payment_id") @db.Uuid
+  paymentId         String        @unique @map("payment_id") @db.Uuid
 
   subscription   Subscription   @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
   packageVersion PackageVersion @relation(fields: [packageVersionId], references: [id], onDelete: Restrict)
@@ -155,9 +154,8 @@ model Payment {
   addOnCredits      Int?            @map("add_on_credits")
   /// The owner's key for one add-on purchase: a repeated request buys once.
   purchaseKey       String?         @map("purchase_key")
-  cardBrand         String?         @map("card_brand")
-  cardLast4         String?         @map("card_last4")
-  cardCountry       String?         @map("card_country") @db.Char(2)
+  /// Pending: the provider's page to pay on, given again while it is open.
+  checkoutUrl       String?         @map("checkout_url")
   simulated         Boolean
   /// Succeeded charges and refunds: YYYY-NNNNNN, in sequence per year.
   receiptNumber     String?         @unique @map("receipt_number")
@@ -180,23 +178,6 @@ model Payment {
   @@index([accountId, createdAt])
   @@index([status, createdAt])
   @@map("payments")
-}
-
-/// The card kept for renewals: one per account and slot. Never card numbers.
-model SavedCard {
-  accountId String      @map("account_id") @db.Uuid
-  slot      PriceRegion
-  provider  String
-  token     String
-  brand     String
-  last4     String
-  country   String      @db.Char(2)
-  savedAt   DateTime    @map("saved_at")
-
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
-
-  @@id([accountId, slot])
-  @@map("saved_cards")
 }
 
 /// Each provider event handled, so a repeat changes nothing.

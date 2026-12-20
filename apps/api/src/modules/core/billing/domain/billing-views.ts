@@ -6,12 +6,18 @@ import type { AdminPaymentDto, LocalizedTextDto, PackageRefDto, PaymentDto, Subs
 export const SUBSCRIPTION_VIEW = {
   package: { select: { id: true, key: true, currentVersion: true, versions: { select: { version: true, name: true } } } },
   scheduledPackage: { select: { id: true, key: true, currentVersion: true, versions: { select: { version: true, name: true } } } },
-  periods: { orderBy: { number: "desc" }, take: 1 },
-  payments: { where: { kind: "charge" }, orderBy: { createdAt: "desc" }, take: 1, select: { simulated: true } },
+  periods: { orderBy: { number: "desc" }, take: 1, include: { payment: { select: { simulated: true } } } },
+  // The next period's payment, if any: paid ahead (not started, not refunded) or waiting for its provider.
+  payments: { where: { kind: "charge", purpose: "renewal", status: { not: "failed" }, period: { is: null }, refunds: { none: {} } }, orderBy: { createdAt: "desc" }, take: 1, select: { simulated: true, status: true } },
 } as const;
 
 type PackageRow = { id: string; key: string; currentVersion: number; versions: { version: number; name: unknown }[] };
-export type SubscriptionRow = Subscription & { package: PackageRow; scheduledPackage: PackageRow | null; periods: SubscriptionPeriod[]; payments: { simulated: boolean }[] };
+export type SubscriptionRow = Subscription & {
+  package: PackageRow;
+  scheduledPackage: PackageRow | null;
+  periods: (SubscriptionPeriod & { payment: { simulated: boolean } })[];
+  payments: Pick<Payment, "simulated" | "status">[];
+};
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
@@ -47,8 +53,8 @@ export function toSubscriptionDto(row: SubscriptionRow, checkoutUrl: string | nu
     currentPeriod: current ? toPeriodDto(current) : null,
     cancelAtPeriodEnd: row.cancelAtPeriodEnd,
     scheduledChange: row.scheduledPackage && row.scheduledPeriod ? { package: packageRef(row.scheduledPackage), period: row.scheduledPeriod } : null,
-    nextRetryAt: iso(row.nextRetryAt),
-    simulated: row.payments[0]?.simulated ?? false,
+    nextPeriod: row.payments[0] ? (row.payments[0].status === "succeeded" ? "paid" : "pending") : null,
+    simulated: row.periods[0]?.payment.simulated ?? row.payments[0]?.simulated ?? false,
     checkoutUrl,
     createdAt: row.createdAt.toISOString(),
     canceledAt: iso(row.canceledAt),
@@ -90,7 +96,6 @@ export function toPaymentDto(row: PaymentRow): PaymentDto {
     createdAt: row.createdAt.toISOString(),
     settledAt: iso(row.settledAt),
     simulated: row.simulated,
-    card: row.cardBrand && row.cardLast4 ? { brand: row.cardBrand, last4: row.cardLast4 } : null,
     failureCode: row.failureCode,
     packageName: (row.packageVersion?.name as LocalizedTextDto | undefined) ?? null,
     addOn: row.addOnFeature && row.addOnQuantity ? { feature: row.addOnFeature as BoughtAddOnFeature, quantity: row.addOnQuantity, credits: row.addOnCredits } : null,

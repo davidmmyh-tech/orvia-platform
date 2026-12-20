@@ -18,7 +18,6 @@ export type PaymentCurrency = "EGP" | "USD";
 /** Operation names in provider logs. */
 export const PaymentOperation = {
   checkout: "payments.checkout",
-  charge: "payments.charge",
   refund: "payments.refund",
   getPayment: "payments.get",
 } as const;
@@ -33,15 +32,7 @@ export const PaymentErrorCode = {
   refundTooLarge: "payments_refund_too_large",
 } as const;
 
-/** The card as the provider reports it. Never its number. */
-export interface CardInfo {
-  brand: string;
-  last4: string;
-  /** Issuing country, ISO 3166-1 alpha-2, upper case. */
-  country: string;
-}
-
-/** One thing to pay for: a subscription period (later, an add-on). */
+/** One thing to pay for: a subscription's period, a renewing line or an add-on. */
 export interface Purchase {
   /** Our payment id: the provider's idempotency key, so a retried call never charges twice. */
   paymentId: string;
@@ -49,17 +40,15 @@ export interface Purchase {
   currency: PaymentCurrency;
   /** Shown on the provider's side, for example `Orvistra: Starter, 1 month`. No personal details. */
   description: string;
-  /** Keep the card for renewals (our renewal job charges it). */
-  saveCard: boolean;
 }
 
 /**
- * Where a payment stands. `succeeded` with a saved card carries its token when one was asked for.
- * `failureCode` is the provider's reason in our words, for logs and the owner (`card_declined`, …).
+ * Where a payment stands: only the provider's ids, never anything about the card (plan 13, no card
+ * data). `failureCode` is the provider's reason in our words, for logs and the owner (`card_declined`, …).
  */
 export type PaymentOutcome =
-  | { status: "succeeded"; providerPaymentId: string; card: CardInfo; savedCardToken?: string }
-  | { status: "failed"; providerPaymentId: string; failureCode: string; card?: CardInfo }
+  | { status: "succeeded"; providerPaymentId: string }
+  | { status: "failed"; providerPaymentId: string; failureCode: string }
   | { status: "pending"; providerPaymentId: string; checkoutUrl?: string };
 
 /** A provider event request as it arrived: the exact bytes (signatures cover them) and headers, lower-cased. */
@@ -80,12 +69,11 @@ export interface PaymentProvider {
   /** Simulated money: labelled "test" everywhere. */
   readonly simulated: boolean;
   /**
-   * Starts paying for a purchase with a new card. A real provider answers `pending` with a hosted
-   * checkout URL and confirms later by event; the simulator answers at once.
+   * Starts paying for a purchase on the provider's page; nothing is kept for a later charge. A real
+   * provider answers `pending` with a hosted checkout URL and confirms later by event; the simulator
+   * answers at once.
    */
   createCheckout(purchase: Purchase): Promise<PaymentOutcome>;
-  /** Charges a saved card without the customer present (renewals). */
-  chargeSavedPaymentMethod(token: string, purchase: Purchase): Promise<PaymentOutcome>;
   /** Refunds part or all of a succeeded payment. `key`: idempotency, one per refund. */
   refund(providerPaymentId: string, amount: number, key: string): Promise<{ providerRefundId: string }>;
   /**

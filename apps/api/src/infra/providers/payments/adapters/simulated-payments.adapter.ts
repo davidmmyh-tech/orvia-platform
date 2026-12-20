@@ -3,7 +3,6 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { callProvider, type ProviderLog } from "../../call-provider";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import {
-  type CardInfo,
   type IncomingPaymentEvent,
   type PaymentEvent,
   PaymentErrorCode,
@@ -14,7 +13,7 @@ import {
 } from "../payment-provider.port";
 
 /** What the next payment does. Tests set it; locally every payment succeeds. */
-export type SimulatedOutcome = "succeed" | "fail" | "pending" | "foreign_card" | "unavailable";
+export type SimulatedOutcome = "succeed" | "fail" | "pending" | "unavailable";
 
 /** The simulator's own event body: what a test (or a developer) sends to POST /v1/payments/events/simulated. */
 export type SimulatedEventBody =
@@ -24,8 +23,6 @@ export type SimulatedEventBody =
 
 export interface SimulatedPaymentsOptions {
   log: ProviderLog;
-  /** The country of the cards it reports: EG in the egypt slot, US in the global one. */
-  cardCountry: string;
   /** Signs and checks simulated events. Unset: every event is refused. */
   eventSecret?: string;
   now?: () => number;
@@ -54,7 +51,7 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
   private readonly payments = new Map<string, Stored>();
   private readonly byPurchase = new Map<string, string>();
   /** Calls made, for tests: operation and our payment id. */
-  readonly calls: { operation: string; paymentId?: string; token?: string; amount?: number }[] = [];
+  readonly calls: { operation: string; paymentId?: string; amount?: number }[] = [];
 
   constructor(private readonly options: SimulatedPaymentsOptions) {}
 
@@ -72,11 +69,6 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
   createCheckout(purchase: Purchase): Promise<PaymentOutcome> {
     this.calls.push({ operation: "checkout", paymentId: purchase.paymentId, amount: purchase.amount });
     return this.pay(PaymentOperation.checkout, purchase);
-  }
-
-  chargeSavedPaymentMethod(token: string, purchase: Purchase): Promise<PaymentOutcome> {
-    this.calls.push({ operation: "charge", paymentId: purchase.paymentId, token, amount: purchase.amount });
-    return this.pay(PaymentOperation.charge, purchase, token);
   }
 
   refund(providerPaymentId: string, amount: number, key: string): Promise<{ providerRefundId: string }> {
@@ -105,7 +97,7 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
   settle(providerPaymentId: string, result: "succeeded" | "failed"): PaymentOutcome {
     const stored = this.payments.get(providerPaymentId);
     if (!stored) throw new Error(`No simulated payment ${providerPaymentId}`);
-    stored.outcome = result === "succeeded" ? { status: "succeeded", providerPaymentId, card: this.card(), savedCardToken: `sim_card_${randomUUID()}` } : { status: "failed", providerPaymentId, failureCode: "card_declined" };
+    stored.outcome = result === "succeeded" ? { status: "succeeded", providerPaymentId } : { status: "failed", providerPaymentId, failureCode: "card_declined" };
     return stored.outcome;
   }
 
@@ -136,7 +128,7 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
     return { rawBody: Buffer.from(raw), headers: { [H.id]: id, [H.time]: time, [H.signature]: sign(secret, id, time, raw) } };
   }
 
-  private pay(operation: string, purchase: Purchase, token?: string): Promise<PaymentOutcome> {
+  private pay(operation: string, purchase: Purchase): Promise<PaymentOutcome> {
     return this.call(operation, async () => {
       // The same purchase twice answers the first result: the provider's idempotency.
       const known = this.byPurchase.get(purchase.paymentId);
@@ -150,20 +142,11 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
           ? { status: "failed", providerPaymentId, failureCode: "card_declined" }
           : next === "pending"
             ? { status: "pending", providerPaymentId }
-            : {
-                status: "succeeded",
-                providerPaymentId,
-                card: next === "foreign_card" ? { ...this.card(), country: this.options.cardCountry === "US" ? "EG" : "US" } : this.card(),
-                ...(purchase.saveCard && !token ? { savedCardToken: `sim_card_${randomUUID()}` } : {}),
-              };
+            : { status: "succeeded", providerPaymentId };
       this.payments.set(providerPaymentId, { outcome, amount: purchase.amount, refunded: 0 });
       this.byPurchase.set(purchase.paymentId, providerPaymentId);
       return outcome;
     });
-  }
-
-  private card(): CardInfo {
-    return { brand: "test", last4: "4242", country: this.options.cardCountry };
   }
 
   private call<T>(operation: string, attempt: () => Promise<T>): Promise<T> {
