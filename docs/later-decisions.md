@@ -6,12 +6,12 @@ Rows that wait for a lawyer or an accountant have their question in [legal-quest
 
 | Decision left for later | For now | Decide when | Raised |
 | --- | --- | --- | --- |
-| Which payment providers: one for Egypt (EGP), one global (USD). A local gateway, or a global one that needs no company documents, if possible | Both slots run the simulator, which activates the plan at once; production refuses it | Before real money | 2026-12-11, 2026-12-12 |
+| Switching xPay on (Egypt only, EGP, decided 2026-12-20: Paddle and the global slot are dropped) | The adapter is built and switched on nowhere; the simulator activates the plan at once and production refuses it | After xPay's live checks (plan 13, stage 6), before real money | 2026-12-11, 2026-12-12, 2026-12-20 |
 | Refund rule: how time used and resources used set the amount, and whether any of it can be automatic | By request only; staff type the amount or refuse | Once the system work is done | 2026-12-12 |
 | Local wallets as a payment method | Cards only | Once a gateway is chosen and offers them | 2026-12-12 |
 | Zero Data Retention at Runware | Not used (decided 2026-12-13): it would block the Claude text models and the 3D picks. Runware does not train on API data; requests set a short `ttl` | If a customer or the privacy review asks for it, or Runware's covered models come to include the ones in use | 2026-12-13 |
 | Real package names, prices and limits, priced against the chosen provider's constraints | Placeholders entered by staff, never shipped as real | Once a provider is set and reviewed | 2026-12-11 |
-| VAT | A note per region, never calculated; prices typed by hand as the total | With the providers and an accountant | 2026-12-11 |
+| VAT | One note, never calculated; prices typed by hand as the total | With the providers and an accountant | 2026-12-11 |
 | Receipt numbering and legal invoices (Egyptian e-invoicing) | A sequential number per year | Before real money, with an accountant | 2026-12-12 |
 | Features a package can limit | Users, workspaces, AI credits, storage in MB | When new features need limits | 2026-12-11 |
 | Real storage limits per package | Placeholders in the seed content (1 GB, 5 GB, 20 GB); staff set the real ones | With the real packages and prices | 2026-12-14 |
@@ -124,7 +124,7 @@ Rows that wait for a lawyer or an accountant have their question in [legal-quest
 | A count of proposals waiting, for staff | The stores page counts runs, not what became of them (plan 10, stage 6) | If proposals are left unanswered often | 2026-12-19 |
 | Trying a failed run of the fill action again by itself | It ends with its reason and the person asks again (plan 10, stage 6) | If runs fail for passing reasons often | 2026-12-19 |
 | A merchant's own font files on their store | Fonts are chosen from a set list (plan 10, stage 5) | When asked for: a public copy in the storage's public folder, like a picture's (`docs/features/sites/pictures.md`) | 2026-12-19 |
-| A time zone for the workspace, shared with its store | The store has its own, set from its country; posts still follow the approver's clock (plan 10) | With the workspace's own time zone, already listed above | 2026-12-18 |
+| A time zone for the workspace, shared with its store | The store has its own, Cairo's (every store is in Egypt); posts still follow the approver's clock (plan 10) | With the workspace's own time zone, already listed above | 2026-12-18 |
 | Related products chosen by the merchant, "tell me when it is back", a wishlist and recently viewed on a store | A product page shows others from its categories; an out-of-stock product is only marked (plan 10, stage 13) | When merchants ask; the back-in-stock notice needs a list of addresses, consent and a retention rule | 2026-12-19 |
 | A 3D viewer on a store's product page | Pictures only; a template may ask for one through its own settings (owner, plan 10, stage 13) | With a template that wants it | 2026-12-19 |
 | The Store manager and the Web designer on the landing | The landing lists five roles and neither of the two that work on a store; its roles section holds five at most | When the owner decides how the landing presents stores (copy in both languages, and room for more roles) | 2026-12-19 |
@@ -140,7 +140,7 @@ Rows that wait for a lawyer or an accountant have their question in [legal-quest
 | The store's logo in the emails to its shoppers | The store's name, and the owner's email to reply to (plan 10, stage 16) | When a merchant asks, or with the emails' next design | 2026-12-20 |
 | Exporting orders and shoppers as a file | Read in the dashboard only (plan 10, stage 16) | When merchants ask | 2026-12-20 |
 | A reminder for orders left waiting | None: the dashboard shows how long the oldest has waited (plan 10, stage 16) | When merchants miss orders | 2026-12-20 |
-| A store's time zone chosen by the merchant | Its country's, UTC where the country is not listed (plan 10, stage 16) | When a store sells across zones | 2026-12-20 |
+| A store's time zone chosen by the merchant | Cairo's: every store is in Egypt (plan 14) | If stores ever sell outside Egypt | 2026-12-20 |
 | A discount on an order the merchant types in | None: a typed order is priced from the catalog with no discount (plan 10, stage 17) | When merchants ask | 2026-12-20 |
 | Discounts beyond one per order: buy X get Y, free shipping as a discount, stacking | One per order, the one that saves the most (plan 10, stage 17) | When merchants ask | 2026-12-20 |
 | A shopper account nobody uses | Kept until the shopper or staff delete it, or the store goes (plan 10, stage 18) | Legal 7.3 to 7.5 answered | 2026-12-20 |

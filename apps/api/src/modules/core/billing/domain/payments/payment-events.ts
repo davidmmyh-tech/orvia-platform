@@ -17,7 +17,7 @@ export type EventResult = "handled" | "duplicate" | "ignored" | "refused" | "unk
 const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
 /**
- * What providers tell us (subscriptions-and-payments.md, The port and its slots): signed events,
+ * What providers tell us (subscriptions-and-payments.md, The port): signed events,
  * each handled once, and the reconciliation job for events that never came.
  */
 @Injectable()

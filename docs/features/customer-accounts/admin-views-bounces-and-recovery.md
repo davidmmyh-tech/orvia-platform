@@ -50,7 +50,7 @@ Every question must be answered. Each takes free text (dates too: a person rarel
 | Group | Questions |
 | --- | --- |
 | You | your name; the new email you want to use; the email you signed up with (or "I don't remember") |
-| Your business | business or workspace name; roughly when the account was created; billing country; billing currency; subscription plan |
+| Your business | business or workspace name; roughly when the account was created; subscription plan |
 | Workspaces | how many; their names; the brands or products marketed in them |
 | Your team | how many people; their names or emails; invites not accepted yet; the last person invited |
 | Billing | last payment (date and amount); last invoice number |

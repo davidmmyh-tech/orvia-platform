@@ -23,7 +23,7 @@ export class ListPackagesController {
     operationId: "packages_listPublic",
     summary: "The packages on sale",
     description:
-      "Public: active packages in order at their current version (names, limits, every region's prices), and each region's VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.",
+      "Public: active packages in order at their current version (names, limits, prices in EGP), and the VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.",
   })
   @ApiDataResponse(PublicPackagesDto)
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })

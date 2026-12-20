@@ -11,7 +11,7 @@ An owner can buy more than the plan gives: extra people, or a pack of AI credits
 
 ```mermaid
 flowchart TD
-    U[Usage row at its limit] --> A{Owner, add-on price in the region, feature limited?}
+    U[Usage row at its limit] --> A{Owner, add-on price set, feature limited?}
     A -- no --> X[no Add more]
     A -- yes --> D[Add more: quantity, price]
     D --> P[pay: payment purpose add_on]
@@ -21,9 +21,9 @@ flowchart TD
     P -- failed --> F[nothing added, try again]
 ```
 
-- **Prices are shared by all packages**, per region (EGP for `egypt`, USD for `global`), set by staff: a price per extra person, and per credit pack with its size (the same size in both regions). A feature without a price in the account's region shows no **Add more**.
+- **Prices are shared by all packages**, in EGP, set by staff: a price per extra person, and per credit pack with its size. A feature without a price shows no **Add more**.
 - **Only when the feature is limited** for the account: never on an unlimited feature, nor bought while the account has no plan (it chooses a plan first).
-- **Only the owner buys**, in the account's region, at the price in force then; later price changes never touch it.
+- **Only the owner buys**, at the price in force then; later price changes never touch it.
 - **For good:** extra people add to whatever the plan allows (3 people + 2 bought = 5), across renewals, package changes and cancellations. They count with no plan too (decided 2026-12-15: people never expire). They end only when the account is deleted, or a refund removes them.
 - **A workspace bought once, before 2026-12-18,** stays in the list and on its payment as history and no longer adds to the limit (owner, 2026-12-18).
 - **Lower limits never delete anything** (as part B): a refunded add-on leaves the account above its limit; it keeps everything and cannot add more until it is under it.
@@ -54,7 +54,7 @@ stateDiagram-v2
 | dashboard | `/accounts/{accountId}/billing`: credits (monthly and packs, next reset), add-ons bought, **Add more** on limited rows. `?buy=users\|aiCredits` opens that add-on's dialog | members; buying: owner | not a member: home |
 | dashboard | every signed-in page: the top bar shows the current account's AI credits left | members | |
 | dashboard | `/accounts/{accountId}/billing/payments`: add-on payments listed with the others | owner | as part C |
-| admin | `/packages/add-ons`: add-on prices per region, and the pack size | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
+| admin | `/packages/add-ons`: add-on prices, and the pack size | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/accounts/{accountId}` Plan limits section gains add-ons, credit balances and the ledger | staff, `admin` | as part B |
 
 **API**
@@ -67,7 +67,7 @@ stateDiagram-v2
 | `PUT /v1/admin/add-on-prices` | `addOnPrices_update` | staff, `admin` |
 | `GET /v1/admin/customer-accounts/{accountId}/credit-ledger` | `customerAccounts_listCreditLedger` | staff, `admin` |
 
-`addOns_list` returns what the account bought and what it can buy in its region. `usage_get` adds the two credit balances and the next reset. `customerAccounts_getLimits` adds the add-ons and balances. Buying pays through the payment port as part C does (`add_on` purpose), with the same pending, confirmed and failed outcomes and the "test" label on the simulator.
+`addOns_list` returns what the account bought and what it can buy. `usage_get` adds the two credit balances and the next reset. `customerAccounts_getLimits` adds the add-ons and balances. Buying pays through the payment port as part C does (`add_on` purpose), with the same pending, confirmed and failed outcomes and the "test" label on the simulator.
 
 ## Actions
 
@@ -76,7 +76,7 @@ stateDiagram-v2
 | Add more | billing page, "Add to your plan" (shown while `add_ons` is on and a price is set) → dialog: quantity, total, pay; owner | `addOns_buy` | waits | added, usage updates; `add_on_unavailable`, `plan_required`, `payment_failed`, `add_ons_closed` |
 | See credits | billing page, stat cards, with a line that each action uses credits for what it costs; and the top bar ("AI credits: 820", a tooltip splits month and packs); members | `usage_get`, `auth_me` | loading | "320 left of 500", resets on its day; packs, which never expire. In the top bar the owner opens credit packs (`?buy=aiCredits`), others billing |
 | Buy more | at a limit, where the add button was (trial-and-limits.md); owner | none: billing with the dialog open | none | as Add more |
-| Set add-on prices | admin `/packages/add-ons`, one Prices section (each feature in both regions, and the pack size) from a locked summary; `admin` | `addOnPrices_update` | waits | saved, applies to purchases from now; `validation_failed`, `conflict` |
+| Set add-on prices | admin `/packages/add-ons`, one Prices section (each feature's price, and the pack size) from a locked summary; `admin` | `addOnPrices_update` | waits | saved, applies to purchases from now; `validation_failed`, `conflict` |
 | Read the credit ledger | admin account page, "Show the credit ledger", then "Load older entries"; `admin` | `customerAccounts_listCreditLedger` | loading rows | every change, newest first, 100 at a time |
 
 A refund of an add-on payment (part C's request and staff decision) removes the add-on: for a credit pack, the part not yet spent.
@@ -97,7 +97,7 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 
 - **Flag `add_ons`** (off by default): off, nothing can be bought; add-ons already bought keep counting. The kill switch for add-on payments.
 - **Credits are always enforced**, like limits: with none left, new AI work is refused (`credits_exhausted`; with no plan, `plan_required`).
-- **Monitoring** (on `/packages/add-ons`): add-ons bought in the last 30 days per feature and region, totals per currency (never summed across currencies), credits spent per day, accounts at 0 credits.
+- **Monitoring** (on `/packages/add-ons`): add-ons bought in the last 30 days per feature, totals in EGP, credits spent per day, accounts at 0 credits.
 
 ## Audit and log events
 
@@ -106,7 +106,7 @@ A refund of an add-on payment (part C's request and staff decision) removes the 
 
 ## Decided
 
-From plan 05 (2026-12-12): add-on prices shared by all packages and set per region; bought by the owner, for good; credit packs never expire and are spent after the monthly balance; the monthly balance resets (never adds) on the start day, with optional rollover up to a cap; credits charged by each action's real cost (plan 06); spending checked and recorded together; refunds remove the add-on.
+From plan 05 (2026-12-12): add-on prices shared by all packages and set per region (one EGP list since plan 14, 2026-12-20); bought by the owner, for good; credit packs never expire and are spent after the monthly balance; the monthly balance resets (never adds) on the start day, with optional rollover up to a cap; credits charged by each action's real cost (plan 06); spending checked and recorded together; refunds remove the add-on.
 
 ## Open questions
 
@@ -187,7 +187,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | File | What it is for | Writes |
 | --- | --- | --- |
 | `add-on-prices.dto.ts` | Each add-on's unit price. |  |
-| `add-on-prices.ts` | Add-on prices for every package (add-ons-and-credits.md): a unit price per region for an extra person and a credit pack, and the pack's size. Applies to purchases from now; nothing bought before changes. | `AddOnSetting` |
+| `add-on-prices.ts` | Add-on prices for every package (add-ons-and-credits.md): a unit price in EGP for an extra person and a credit pack, and the pack's size. Applies to purchases from now; nothing bought before changes. | `AddOnSetting` |
 
 **`apps/api/src/modules/customer/billing/features/`**
 

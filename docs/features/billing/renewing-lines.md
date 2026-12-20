@@ -73,7 +73,7 @@ Dashboard pages: the billing page (`/billing`) gains the lines, the renewal list
 
 ## Rules and edge cases
 
-- **Price:** one monthly price per region and feature. A period costs it times the period's months.
+- **Price:** one monthly price per feature, in EGP. A period costs it times the period's months.
 - **The days left:** `ceil(monthly x months x days left / days in the period)`, in whole minor units, never less than one day's worth. One pure function.
 - **Today's price** for a purchase; a running line keeps the price it was charged at until the renewal, which takes the price in force then.
 - **Healthy subscription only:** buying is refused (`line_unavailable`) with no subscription, on a trial, while `past_due`, with cancel-at-period-end set, or once the next period is paid (its list is fixed until it starts). On a trial nothing is bought: its limits come from the trial setting. A plan with no bound on workspaces has nothing to add to, so that line is not offered either. The list says which (`no_subscription`, `past_due`, `ending`, `next_period_paid`, `unlimited`, `not_sold`).
@@ -100,7 +100,7 @@ Dashboard pages: the billing page (`/billing`) gains the lines, the renewal list
 
 ## Admin controls
 
-- Monthly prices per region for each kind of line, with the other add-on prices.
+- Monthly prices for each kind of line, with the other add-on prices.
 - The account's billing tab lists its slots, what uses each, and the renewal list.
 - Staff can still give workspaces as gifts and override the workspaces limit. Giving one workspace its website without a slot comes with stores (plan 10, stage 2).
 - The flag `add_ons` stops new purchases; lines already paid keep counting and keep renewing.
@@ -138,7 +138,6 @@ Each is built, tested and reported before the next.
 
 ## Open questions
 
-- A provider that runs renewals itself must be able to charge a plan with lines whose set changes each period: answered for Paddle in plans/13-payment-providers.md (the item list sent before each renewal), to be proven in its sandbox (stage 4). The Egypt slot pays each period by checkout (built).
 - Whether a receipt for a renewal with lines needs anything beyond the list (legal question 4.10).
 
 ## Links

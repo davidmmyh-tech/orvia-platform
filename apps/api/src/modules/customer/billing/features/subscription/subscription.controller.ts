@@ -19,7 +19,7 @@ export class SubscriptionController {
   @Get()
   @AccountAccess("member")
   @DuringDeletion()
-  @ApiOperation({ operationId: "subscriptions_get", summary: "The account's plan", description: "Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with the account's region and whether new subscriptions are open." })
+  @ApiOperation({ operationId: "subscriptions_get", summary: "The account's plan", description: "Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with whether new subscriptions are open." })
   @ApiDataResponse(SubscriptionStateDto)
   get(@CurrentMember() caller: Membership): Promise<SubscriptionStateDto> {
     return this.subscriptions.state(caller.accountId);
@@ -37,7 +37,7 @@ export class SubscriptionController {
   })
   @ApiDataResponse(SubscriptionQuoteDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`package_unavailable`; `line_unavailable`: a slot was asked for that is not sold in the region, or that a package with no bound on workspaces has no use for." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`package_unavailable`; `line_unavailable`: a slot was asked for that is not sold, or that a package with no bound on workspaces has no use for." })
   quote(@CurrentMember() caller: Membership, @Body() body: SubscriptionChoiceDto): Promise<SubscriptionQuoteDto> {
     return this.subscriptions.quote(caller.accountId, body);
   }
@@ -49,14 +49,14 @@ export class SubscriptionController {
     operationId: "subscriptions_start",
     summary: "Subscribe and pay",
     description:
-      "The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.",
+      "The owner only. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.",
   })
   @ApiDataResponse(SubscriptionDto, { status: HttpStatus.CREATED })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region), `line_unavailable` (a slot asked for that cannot be bought)." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold), `line_unavailable` (a slot asked for that cannot be bought)." })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed`: slots were asked for while lines are off; `forbidden` (not the owner)." })
   @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged and the subscription ended; start again with a new `startKey`." })
-  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the payments provider is off, or down." })
   start(@CurrentMember() caller: Membership, @Body() body: StartSubscriptionDto): Promise<SubscriptionDto> {
     return this.subscriptions.start(caller.accountId, body);
   }
@@ -116,7 +116,7 @@ export class SubscriptionController {
   @ApiDataResponse(SubscriptionDto)
   @ApiConflictResponse({ type: ErrorResponse, description: `\`package_unavailable\`: the plan is no longer offered and has no replacement, so it ends with its period; ${stateInvalid} The next period may already be paid.` })
   @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged; try again." })
-  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the payments provider is off, or down." })
   payNext(@CurrentUser() user: AuthenticatedUser, @CurrentMember() caller: Membership): Promise<SubscriptionDto> {
     return this.subscriptions.payNext(caller.accountId, user.id);
   }

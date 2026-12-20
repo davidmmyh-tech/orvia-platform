@@ -29,7 +29,7 @@ export class AddOnPricesController {
     description: "Staff admins. Applies to purchases from now; add-ons bought keep what they were bought at. Recorded as `add_on_prices.updated` with the fields changed.",
   })
   @ApiDataResponse(AddOnPricesStateDto)
-  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`prices.users.egypt`, `creditPackSize`: `required` when a pack has a price)" })
+  @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`prices.users`, `creditPackSize`: `required` when a pack has a price)" })
   @ApiConflictResponse({ type: ErrorResponse, description: "`conflict`: saved by someone else since `revision`." })
   update(@Body() body: SetAddOnPricesDto, @CurrentStaff() actor: AuthenticatedStaff): Promise<AddOnPricesStateDto> {
     return this.prices.save(body, actor.id);

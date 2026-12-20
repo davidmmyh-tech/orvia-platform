@@ -13,7 +13,7 @@ import { SubscribeDialog } from "./subscribe.dialog";
 import { usePlans } from "./use-plans";
 
 /**
- * Choosing a package and period, at the account's region prices (the API picks the region).
+ * Choosing a package and period, at the prices the API answers (EGP).
  * With a live plan, a choice switches at renewal. The owner only. UI only; see usePlans.
  */
 export function PlansPage({

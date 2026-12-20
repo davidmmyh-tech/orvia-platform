@@ -17,7 +17,7 @@ import { ArchivePackageDto, CreatePackageDto, PackageDto, Packages, ReorderPacka
 
 const adminOnly = "`forbidden`: editors cannot change packages or prices.";
 const versionConflict = "`package_version_conflict`: someone saved since `revision`; reload.";
-const notPublishable = "`package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`).";
+const notPublishable = "`package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`).";
 
 /**
  * Packages, prices and landing cards (billing/packages-and-prices.md). Any staff member reads
@@ -107,12 +107,12 @@ export class ManagePackagesController {
     operationId: "packages_setPrices",
     summary: "Set a package's prices",
     description:
-      "Staff admins. Every region and period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.",
+      "Staff admins. Every period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.",
   })
   @ApiDataResponse(PackageDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed` (`prices.<n>.amount`, a cell twice: `duplicate`)" })
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })
-  @ApiConflictResponse({ type: ErrorResponse, description: `${versionConflict} ${notPublishable} (an active package keeps a price in each region). \`conflict\`: archived.` })
+  @ApiConflictResponse({ type: ErrorResponse, description: `${versionConflict} ${notPublishable} (an active package keeps a price). \`conflict\`: archived.` })
   @ApiForbiddenResponse({ type: ErrorResponse, description: `${adminOnly} Or \`csrf_invalid\`.` })
   setPrices(@Param("packageId", new ParseUUIDPipe()) packageId: string, @Body() body: SetPricesDto, @CurrentStaff() actor: AuthenticatedStaff): Promise<PackageDto> {
     return this.packages.setPrices(packageId, body, actor.id);
@@ -124,7 +124,7 @@ export class ManagePackagesController {
   @ApiOperation({
     operationId: "packages_publish",
     summary: "Publish a draft",
-    description: "Staff admins. Needs names and descriptions in both languages, every limit, a price in each region, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.",
+    description: "Staff admins. Needs names and descriptions in both languages, every limit, a price, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.",
   })
   @ApiDataResponse(PackageDto)
   @ApiNotFoundResponse({ type: ErrorResponse, description: "`not_found`" })

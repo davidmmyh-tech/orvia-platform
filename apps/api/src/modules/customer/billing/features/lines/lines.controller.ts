@@ -23,7 +23,7 @@ export class LinesController {
   @ApiOperation({
     operationId: "lines_list",
     summary: "Paid slots, and what one more costs",
-    description: "Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price in the account's region and the charge for the days left of the paid period, or why it cannot be bought.",
+    description: "Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price and the charge for the days left of the paid period, or why it cannot be bought.",
   })
   @ApiDataResponse(LinesDto)
   list(@CurrentMember() caller: Membership): Promise<LinesDto> {
@@ -36,14 +36,14 @@ export class LinesController {
     operationId: "lines_buy",
     summary: "Buy one slot",
     description:
-      "The owner only. One slot, charged for the days left of the paid period at the region's monthly price now (rounded up); it then renews with the plan. Price, currency and payment slot come from the account, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.",
+      "The owner only. One slot, charged for the days left of the paid period at the monthly price now (rounded up); it then renews with the plan. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.",
   })
   @ApiDataResponse(LinePurchaseDto, { status: HttpStatus.CREATED })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed` (flag add_ons off); `forbidden` (not the owner)." })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price." })
   @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged or added; try again with a new `purchaseKey`." })
-  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the payments provider is off, or down." })
   buy(@CurrentMember() caller: Membership, @Body() body: BuyLineDto): Promise<LinePurchaseDto> {
     return this.lines.buy(caller.accountId, body);
   }

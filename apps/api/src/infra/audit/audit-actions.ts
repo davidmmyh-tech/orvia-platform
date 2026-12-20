@@ -148,7 +148,7 @@ export const AuditTarget = {
   package: "package",
   /** The order of all packages (target id `packages`). */
   packageOrder: "package_order",
-  /** A region's VAT note (target id: the region). */
+  /** The VAT note. */
   vatNote: "vat_note",
   /** The landing pricing section's text (target id `landing`). */
   pricingText: "pricing_text",

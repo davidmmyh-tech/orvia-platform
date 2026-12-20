@@ -8,7 +8,7 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 
 | # | Question | What it changes | Who | When |
 | --- | --- | --- | --- | --- |
-| 1.1 | Does Orvistra need a registered company to charge customers, and of which kind? | Which payment providers can be used (the provider choice is open in `later-decisions.md`) | L, A | Before real money |
+| 1.1 | Does Orvistra need a registered company to charge customers, and of which kind? | Which payment providers can be used (xPay is chosen; switching it on is open in `later-decisions.md`) | L, A | Before real money |
 | 1.2 | Is "Orvistra" free to use and register as a trademark in Egypt and in the other markets it sells to? | The name, the domains | L | Before launch |
 | 1.3 | Does a stores domain with "orvistra" in its name create any problem or duty? | The stores domain's final name (plan 10) | L | Before the domain is bought |
 | 1.4 | The legal facts still in `[brackets]` on the landing's legal pages (company name, address, contact, governing law) | The legal pages | L | Before launch |
@@ -17,12 +17,12 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 
 | # | Question | What it changes | Who | When |
 | --- | --- | --- | --- | --- |
-| 2.1 | VAT on Orvistra's packages and add-ons, in Egypt (EGP) and for customers abroad (USD): is it owed, at what rate, and must prices show it separately? | Today: a note per region, never calculated, prices typed as the total | A | Before real money |
+| 2.1 | VAT on Orvistra's packages and add-ons, sold in Egypt in EGP: is it owed, at what rate, and must prices show it separately? | Today: one note, never calculated, prices typed as the total | A | Before real money |
 | 2.2 | Receipt numbering and legal invoices: does Egyptian e-invoicing apply to Orvistra's sales? | Today: a sequential number per year | A | Before real money |
 | 2.3 | Which country's record-keeping law applies to payments, and how long must payment records be kept? | Today: payments, refund requests and the credit ledger are kept with no end date. The answer becomes a period on those retention rules | A | Before real money |
 | 2.4 | Refunds: is there a legal minimum (a cooling-off period, a right to cancel a subscription) that the refund rule must respect? | The refund rule, open in `later-decisions.md` | L | Before real money |
 | 2.5 | A renewing subscription and a renewing add-on: what must the customer be told, and agree to, before being charged again? | The checkout wording, renewal emails | L | Before real money |
-| 2.6 | Egypt prices go by the billing country, set only by staff; no card country is checked, since no card data is kept (owner, 2026-12-20). Must the pricing page say Egypt prices are for businesses in Egypt? | The pricing page wording | L | When the Egypt gateway is integrated |
+| 2.6 | Withdrawn 2026-12-20 (plan 14): there is no billing country and no second price; sign-up is from Egypt only and everyone sees EGP. | — | — | — |
 | 2.7 | Local wallets as a way to pay Orvistra: any rule beyond what the gateway covers? | Whether wallets are offered | A | When a gateway offers them |
 
 ## 3. Orvistra's customers' personal data
@@ -101,9 +101,8 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 
 | Later decision | Question here |
 | --- | --- |
-| Which payment providers (a gateway that needs no company documents, if possible) | 1.1 |
+| Switching xPay on | 1.1 |
 | Refund rule | 2.4 |
-| How the pricing page words the Egypt price | 2.6 |
 | Local wallets as a payment method | 2.7 |
 | VAT | 2.1 |
 | Receipt numbering and legal invoices | 2.2 |

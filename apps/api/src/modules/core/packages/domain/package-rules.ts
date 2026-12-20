@@ -160,7 +160,7 @@ export function changedPrices(before: PriceInput[], after: PriceInput[]): { befo
 
 type Flat = Record<string, string | number | boolean | null>;
 
-/** Nested values as flat audit fields: `name.en`, `limits.users.max`, `prices.egypt.month_1`. */
+/** Nested values as flat audit fields: `name.en`, `limits.users.max`; a list is joined into one value. */
 export function flatten(value: Record<string, unknown>, prefix = ""): Flat {
   const result: Flat = {};
   for (const [key, item] of Object.entries(value)) {

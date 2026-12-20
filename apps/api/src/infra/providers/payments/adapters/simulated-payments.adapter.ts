@@ -40,7 +40,7 @@ interface Stored {
 }
 
 /**
- * Takes no money: a function, not a page (subscriptions-and-payments.md, The port and its slots).
+ * Takes no money: a function, not a page (subscriptions-and-payments.md, The port).
  * Confirms every payment at once unless a test queued another outcome with `willAnswer`. Used
  * locally and in tests; production refuses it at start-up.
  */

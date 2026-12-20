@@ -10,8 +10,7 @@ import { Public } from "@/common/security/public";
 import { PaymentEvents } from "@/modules/core/billing/billing.module";
 
 /**
- * Payment providers tell us about payments (subscriptions-and-payments.md, The port and its
- * slots). Called by the provider's servers: no session and no CSRF, but each provider has its own
+ * Payment providers tell us about payments (subscriptions-and-payments.md, The port). Called by the provider's servers: no session and no CSRF, but each provider has its own
  * endpoint and signature check over the exact bytes, and each event id is handled once.
  */
 @ApiTags("webhooks")

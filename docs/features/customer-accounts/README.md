@@ -34,7 +34,7 @@ erDiagram
 
 - **Roles** (agreed 2026-12-12): each account has exactly one **owner**, the person who signed up, and a user owns at most one account (unique indexes on `account_members` where `role = 'owner'`, by account and by user). Ownership never moves. **Admins** (any number) help run the account; **members** work in the workspaces they are given. See [members-and-workspaces.md](members-and-workspaces.md#roles).
 - **`users` holds only verified people.** A sign-up waits in `pending_signups` until its link is opened (see part A for why).
-- **Billing country and currency** are set at sign-up: Egypt pays in EGP, every other country in USD. Only staff change them (plan 05).
+- **Egypt only** (plan 14, 2026-12-20): an account has no billing country or currency; every account pays in EGP, and sign-up is from Egypt only.
 - **The owner and admins open every workspace**; a member opens those in `workspace_access`.
 
 ## Staff and customer isolation

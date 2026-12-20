@@ -27,7 +27,7 @@ C comes before B on purpose: paying is the base, and limits read what was paid f
 ```mermaid
 erDiagram
     packages ||--o{ package_versions : "each edit of what an active package sells"
-    package_versions ||--o{ package_prices : "region x period"
+    package_versions ||--o{ package_prices : "per period"
     accounts ||--o{ subscriptions : "one live at a time"
     subscriptions ||--o{ subscription_periods : "snapshot per paid period"
     package_versions ||--o{ subscription_periods : "copied from"
@@ -42,13 +42,13 @@ erDiagram
 ## Shared rules
 
 - **Prices have one source:** the packages module. Nothing else stores "the price". A payment records the amount it charged, and a subscription period records the price it was bought at; neither is read back as the price.
-- **Two regions, fixed in code:** `egypt` (EGP, billing country Egypt) and `global` (USD, every other country). Only prices differ by region. Each region pays through its own provider slot.
-- **Money** is an integer in the smallest unit (piastres, cents) with its currency. Never floats; never a sum across currencies; never a conversion.
-- **VAT is never calculated.** The price staff type is the total the customer pays; a per-region VAT note says what it includes.
+- **Egypt only** (decided 2026-12-20, plan 14): one price list in EGP and one payment provider. Sign-up is from Egypt only ([sign-up-and-sign-in.md](../customer-accounts/sign-up-and-sign-in.md)).
+- **Money** is an integer in the smallest unit (piastres) with its currency, EGP, stored with every amount so a record describes itself. Never floats.
+- **VAT is never calculated.** The price staff type is the total the customer pays; one VAT note says what it includes.
 - **No invented prices:** packages and prices are entered by staff, as placeholders until real ones exist, and are never shipped to production as real.
 
 ## Links
 
 - Plan: `plans/05-packages-and-subscriptions.md` (local)
-- Accounts, owners and billing country: [customer-accounts/](../customer-accounts/README.md)
+- Accounts and owners: [customer-accounts/](../customer-accounts/README.md)
 - The CMS and the landing refresh: [landing-cms.md](../landing-cms.md)

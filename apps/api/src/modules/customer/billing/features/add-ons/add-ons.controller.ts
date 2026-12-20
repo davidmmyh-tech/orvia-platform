@@ -16,7 +16,7 @@ export class AddOnsController {
   @Get()
   @AccountAccess("member")
   @DuringDeletion()
-  @ApiOperation({ operationId: "addOns_list", summary: "Add-ons bought, and what can be bought", description: "Every member, read-only. Each add-on with its price in the account's region now, or why it cannot be bought (no plan, unlimited, not sold)." })
+  @ApiOperation({ operationId: "addOns_list", summary: "Add-ons bought, and what can be bought", description: "Every member, read-only. Each add-on with its price now, or why it cannot be bought (no plan, unlimited, not sold)." })
   @ApiDataResponse(AddOnsDto)
   list(@CurrentMember() caller: Membership): Promise<AddOnsDto> {
     return this.addOns.list(caller.accountId);
@@ -28,14 +28,14 @@ export class AddOnsController {
     operationId: "addOns_buy",
     summary: "Buy an add-on",
     description:
-      "The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.",
+      "The owner only. Price and currency come from the price list, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.",
   })
   @ApiDataResponse(AddOnPurchaseDto, { status: HttpStatus.CREATED })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiForbiddenResponse({ type: ErrorResponse, description: "`add_ons_closed` (flag add_ons off); `forbidden` (not the owner)." })
-  @ApiConflictResponse({ type: ErrorResponse, description: "`add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region." })
+  @ApiConflictResponse({ type: ErrorResponse, description: "`add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size)." })
   @ApiPaymentRequiredResponse({ type: ErrorResponse, description: "`payment_failed`: nothing was charged or added; try again with a new `purchaseKey`." })
-  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the region's payment slot is off, or its provider is down." })
+  @ApiServiceUnavailableResponse({ type: ErrorResponse, description: "`payments_unavailable`: the payments provider is off, or down." })
   buy(@CurrentMember() caller: Membership, @Body() body: BuyAddOnDto): Promise<AddOnPurchaseDto> {
     return this.addOns.buy(caller.accountId, body);
   }

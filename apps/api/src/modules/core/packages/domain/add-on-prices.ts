@@ -17,7 +17,7 @@ import { PackagesEvent } from "./packages.events";
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * Add-on prices for every package (add-ons-and-credits.md): a unit price per region for an extra
+ * Add-on prices for every package (add-ons-and-credits.md): a unit price in EGP for an extra
  * person and a credit pack, and the pack's size. Applies to purchases from now;
  * nothing bought before changes. Also the monthly prices of the renewing lines (renewing-lines.md):
  * a purchase from now and the next renewal use them; a line already paid keeps its price until then.
@@ -114,6 +114,6 @@ export class AddOnPrices {
   }
 }
 
-/** The prices as flat audit fields: `prices.users.egypt`, `creditPackSize`. */
+/** The prices as flat audit fields: `prices.users`, `linePrices.workspaces`, `creditPackSize`. */
 const audited = (row: AddOnSetting) =>
   flatten({ prices: parseAddOnPrices(row.prices) as unknown as Record<string, unknown>, linePrices: parseLinePrices(row.linePrices) as unknown as Record<string, unknown>, creditPackSize: row.creditPackSize });

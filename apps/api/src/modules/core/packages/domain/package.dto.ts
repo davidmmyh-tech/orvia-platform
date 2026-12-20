@@ -354,7 +354,7 @@ export class PackageDto {
   @ApiProperty({ type: PackageCardDto })
   card: PackageCardDto;
 
-  @ApiProperty({ type: [String], description: "What publishing still needs (`name.ar`, `prices.global`, `card.cta.en`). Empty: ready.", example: [] })
+  @ApiProperty({ type: [String], description: "What publishing still needs (`name.ar`, `prices`, `card.cta.en`). Empty: ready.", example: [] })
   missing: string[];
 
   @ApiProperty({ type: [PackageVersionSummaryDto], description: "Newest first." })

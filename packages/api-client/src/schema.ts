@@ -840,7 +840,7 @@ export interface paths {
         get?: never;
         /**
          * Set a package's prices
-         * @description Staff admins. Every region and period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.
+         * @description Staff admins. Every period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.
          */
         put: operations["packages_setPrices"];
         post?: never;
@@ -861,7 +861,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a draft
-         * @description Staff admins. Needs names and descriptions in both languages, every limit, a price in each region, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.
+         * @description Staff admins. Needs names and descriptions in both languages, every limit, a price, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.
          */
         post: operations["packages_publish"];
         delete?: never;
@@ -2885,13 +2885,13 @@ export interface paths {
         };
         /**
          * The account's plan
-         * @description Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with the account's region and whether new subscriptions are open.
+         * @description Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with whether new subscriptions are open.
          */
         get: operations["subscriptions_get"];
         put?: never;
         /**
          * Subscribe and pay
-         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.
+         * @description The owner only. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.
          */
         post: operations["subscriptions_start"];
         delete?: never;
@@ -3033,7 +3033,7 @@ export interface paths {
         };
         /**
          * One payment's receipt
-         * @description The owner only, with the region's VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result.
+         * @description The owner only, with the VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result.
          */
         get: operations["payments_get"];
         put?: never;
@@ -3153,13 +3153,13 @@ export interface paths {
         };
         /**
          * Add-ons bought, and what can be bought
-         * @description Every member, read-only. Each add-on with its price in the account's region now, or why it cannot be bought (no plan, unlimited, not sold).
+         * @description Every member, read-only. Each add-on with its price now, or why it cannot be bought (no plan, unlimited, not sold).
          */
         get: operations["addOns_list"];
         put?: never;
         /**
          * Buy an add-on
-         * @description The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.
+         * @description The owner only. Price and currency come from the price list, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.
          */
         post: operations["addOns_buy"];
         delete?: never;
@@ -3177,13 +3177,13 @@ export interface paths {
         };
         /**
          * Paid slots, and what one more costs
-         * @description Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price in the account's region and the charge for the days left of the paid period, or why it cannot be bought.
+         * @description Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price and the charge for the days left of the paid period, or why it cannot be bought.
          */
         get: operations["lines_list"];
         put?: never;
         /**
          * Buy one slot
-         * @description The owner only. One slot, charged for the days left of the paid period at the region's monthly price now (rounded up); it then renews with the plan. Price, currency and payment slot come from the account, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.
+         * @description The owner only. One slot, charged for the days left of the paid period at the monthly price now (rounded up); it then renews with the plan. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.
          */
         post: operations["lines_buy"];
         delete?: never;
@@ -5667,7 +5667,7 @@ export interface paths {
         };
         /**
          * The packages on sale
-         * @description Public: active packages in order at their current version (names, limits, every region's prices), and each region's VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.
+         * @description Public: active packages in order at their current version (names, limits, prices in EGP), and the VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.
          */
         get: operations["packages_listPublic"];
         put?: never;
@@ -7413,7 +7413,7 @@ export interface components {
             prices: components["schemas"]["PriceDto"][];
             card: components["schemas"]["PackageCardDto"];
             /**
-             * @description What publishing still needs (`name.ar`, `prices.global`, `card.cta.en`). Empty: ready.
+             * @description What publishing still needs (`name.ar`, `prices`, `card.cta.en`). Empty: ready.
              * @example []
              */
             missing: string[];
@@ -7843,7 +7843,7 @@ export interface components {
         BillingOverviewDto: {
             /** @description The last 30 days, oldest first (YYYY-MM-DD, UTC). */
             days: string[];
-            /** @description Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded_egypt, payments_failed_egypt, payments_succeeded_global, payments_failed_global, refunds_requested, refunds_decided. */
+            /** @description Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded, payments_failed, refunds_requested, refunds_decided. */
             series: components["schemas"]["BillingSeriesDto"][];
             /** @description One series per currency (and real or simulated). */
             revenue: components["schemas"]["RevenueSeriesDto"][];
@@ -17595,7 +17595,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package cannot lose what it has). `conflict`: archived. */
+            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). (an active package cannot lose what it has). `conflict`: archived. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17667,7 +17667,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a feature and the button text). `conflict`: archived. */
+            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). (an active package keeps a feature and the button text). `conflict`: archived. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17739,7 +17739,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a price in each region). `conflict`: archived. */
+            /** @description `package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). (an active package keeps a price). `conflict`: archived. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17798,7 +17798,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). `conflict`: not a draft. */
+            /** @description `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). `conflict`: not a draft. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18266,7 +18266,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description `validation_failed` (`prices.users.egypt`, `creditPackSize`: `required` when a pack has a price) */
+            /** @description `validation_failed` (`prices.users`, `creditPackSize`: `required` when a pack has a price) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -23621,7 +23621,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region), `line_unavailable` (a slot asked for that cannot be bought). */
+            /** @description `subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold), `line_unavailable` (a slot asked for that cannot be bought). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -23630,7 +23630,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            /** @description `payments_unavailable`: the payments provider is off, or down. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -23703,7 +23703,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `package_unavailable`; `line_unavailable`: a slot was asked for that is not sold in the region, or that a package with no bound on workspaces has no use for. */
+            /** @description `package_unavailable`; `line_unavailable`: a slot was asked for that is not sold, or that a package with no bound on workspaces has no use for. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24025,7 +24025,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            /** @description `payments_unavailable`: the payments provider is off, or down. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -24537,7 +24537,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region. */
+            /** @description `add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24546,7 +24546,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            /** @description `payments_unavailable`: the payments provider is off, or down. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -24683,7 +24683,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region. */
+            /** @description `line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24692,7 +24692,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `payments_unavailable`: the region's payment slot is off, or its provider is down. */
+            /** @description `payments_unavailable`: the payments provider is off, or down. */
             503: {
                 headers: {
                     [name: string]: unknown;

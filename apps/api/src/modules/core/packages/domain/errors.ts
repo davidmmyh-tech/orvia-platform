@@ -12,7 +12,7 @@ export const keyTaken = () => new AppException(ErrorCode.package_key_taken, Http
 /** Someone saved since the editor loaded the package. */
 export const versionConflict = () => new AppException(ErrorCode.package_version_conflict, HttpStatus.CONFLICT, "The package changed since it was loaded");
 
-/** `details` lists what is missing (`name.ar`, `prices.global`), each with rule `required`. */
+/** `details` lists what is missing (`name.ar`, `prices`), each with rule `required`. */
 export const notPublishable = (missing: string[]) =>
   new AppException(ErrorCode.package_not_publishable, HttpStatus.CONFLICT, "The package is missing what publishing needs", missingDetails(missing));
 

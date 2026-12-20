@@ -5,7 +5,7 @@
 
 ## Purpose
 
-Staff define the packages Orvistra sells: their names, prices per region and billing period, limits, and the card each one gets on the landing. Everything the landing's pricing section shows is edited under Packages in the admin, not in the CMS: each package's own page holds its card, and a Landing text page holds the section's own words. The landing reads it all from one API read, so the page can never show a price that differs from what checkout charges (part C).
+Staff define the packages Orvistra sells: their names, prices per billing period (in EGP), limits, and the card each one gets on the landing. Everything the landing's pricing section shows is edited under Packages in the admin, not in the CMS: each package's own page holds its card, and a Landing text page holds the section's own words. The landing reads it all from one API read, so the page can never show a price that differs from what checkout charges (part C).
 
 Nothing customer-facing changes until a package is published. Every active package shows on the landing, in the packages' order. Limits are stored here and enforced by part B ([trial-and-limits.md](trial-and-limits.md)).
 
@@ -36,7 +36,7 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> draft: packages_create
-    draft --> active: packages_publish (complete: names, limits, card, a price in each region)
+    draft --> active: packages_publish (complete: names, limits, card, a price)
     draft --> [*]: packages_delete
     active --> archived: packages_archive (optional replacement)
     archived --> active: packages_restore
@@ -49,12 +49,12 @@ stateDiagram-v2
 - **Draft:** edited in place (one version, changed until publish), and may be incomplete. Can be deleted; nothing refers to it.
 - **Active:** each save creates the next version. A save cannot take away anything publishing needs (`package_not_publishable`). A package published before it had a card can still save its other sections; the page lists what it is still missing.
 - **Archived:** no new subscribers; existing ones keep it until renewal, when they move to the replacement staff named, if any (part C). Read-only (`conflict`) until restored. Never deleted. Restoring makes it active again, with no replacement.
-- **Publish needs** a name and description in both languages, every limit, a landing card (at least one feature, every feature and the button text in both languages) and, in **each region**, at least one billing period with a price (`package_not_publishable`; `details` lists what is missing, and the admin shows it on the package's page).
+- **Publish needs** a name and description in both languages, every limit, a landing card (at least one feature, every feature and the button text in both languages) and at least one billing period with a price (`package_not_publishable`; `details` lists what is missing, and the admin shows it on the package's page).
 
 ### Prices
 
-- **One row per region and billing period:** `egypt` or `global` × `month_1`, `month_3`, `month_6`, `month_12`, in the region's currency (EGP or USD). An empty cell means that period is not sold in that region.
-- **Typed by staff as the final amount**, in the currency's main unit with up to 2 decimals; stored as an integer in the smallest unit. No conversion between currencies, no VAT added, nothing derived from a discount.
+- **One row per billing period:** `month_1`, `month_3`, `month_6`, `month_12`, in EGP, the one currency (decided 2026-12-20, plan 14). An empty cell means that period is not sold.
+- **Typed by staff as the final amount**, in the currency's main unit with up to 2 decimals; stored as an integer in the smallest unit. No VAT added, nothing derived from a discount.
 - Bounds: greater than 0, at most 1,000,000.00. Shown everywhere with `Intl.NumberFormat` in the reader's language.
 
 ### Limits (enforced by part B)
@@ -81,30 +81,29 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 
 - **A card's storage line** (decided 2026-12-15) is its first line and is written from the package's own storage limit, in MB, with the section's storage text (`{mb}`, or the unlimited text). It is never typed into the card's features, so the card cannot say a different number from the limit.
 - **No card sells a number of roles** (decided 2026-12-13): every package includes every role (team-roles.md).
-- The section's own words, around the cards: title, subtitle, badge, region and period names, the text after a price, the switches' names for screen readers, and the saving line (`{percent}` and `{amount}` are filled in). One row, edited at `/packages/landing-text`, one section at a time.
+- The section's own words, around the cards: title, subtitle, badge, period names, the text after a price, the switches' names for screen readers, and the saving line (`{percent}` and `{amount}` are filled in). One row, edited at `/packages/landing-text`, one section at a time.
 - **Live once saved,** so every field is filled in both languages (`validation_failed`, `required`). Not versioned; the audit record keeps each change's before and after.
 - **Seeded** from the repo's copy in `@orvistra/content` by `content:seed`, once, like the CMS entries. With no text, the landing shows no pricing section.
 
-### VAT notes
+### VAT note
 
-- One note per region, in English and Arabic (for example "Prices include VAT"), edited on `/packages`. Stored in the packages module with the prices; shown under prices on the landing, and in part C at checkout and on receipts.
+- One note, in English and Arabic (for example "Prices include VAT"), edited on `/packages`. Stored in the packages module with the prices; shown under prices on the landing, and in part C at checkout and on receipts.
 - Never a rate: the system does not calculate or split VAT.
 
 ## The landing
 
-- **One read:** `packages_listPublic` answers the section's text, the active packages in order with their cards and prices, and the VAT notes. The landing caches it with the CMS content under one tag, so one refresh updates both.
+- **One read:** `packages_listPublic` answers the section's text, the active packages in order with their cards and prices, and the VAT note. The landing caches it with the CMS content under one tag, so one refresh updates both.
 - **Every active package gets a card,** in the packages' order. Drafts and archived packages never show. A card with no button text yet (published before cards existed) shows without a button.
 - **Placeholder text and packages** in `@orvistra/content` (`localPackages`) are used when the landing runs without the API. Nothing seeds packages into the database: staff create them.
-- **Region, one per visitor, with no switch** (decided 2026-12-20): a visitor in Egypt sees EGP only, anyone else USD only, in either language. The country comes from Cloudflare, in front of the server, in the `CF-IPCountry` header on every request, read while rendering (`apps/landing/lib/region.ts`, which also picks the visitor's language: landing-cms.md, Who sees what). `EG` is `egypt`, any other country `global`; no header (Cloudflare unsure: `XX`, `T1`) is `global`. Locally, `LANDING_DEV_COUNTRY` stands in for the header (never in production). It is display only and never sets what anyone pays; the header is read, never stored or logged. Only the visitor's region's prices are in the page. The pricing text's region switch labels are no longer shown.
+- **EGP for everyone,** in either language (decided 2026-12-20, plan 14): there is one price list, so the visitor's country decides nothing.
 - **Period:** a switch between the billing periods the shown cards offer; the shortest first. A card without the chosen period shows its shortest one, labelled.
 - **The period switch changes only what is shown,** in the browser, with no new request: the page carries every period's price.
 
 ### Discount per period
 
-- **Every package shows what each longer period saves,** as a percentage and an amount, worked out from its own prices in the same region: `saving = 1-month price × months − period price`, and the percentage `saving ÷ (1-month price × months)`. For example, a 12-month price against twelve 1-month prices.
+- **Every package shows what each longer period saves,** as a percentage and an amount, worked out from its own prices: `saving = 1-month price × months − period price`, and the percentage `saving ÷ (1-month price × months)`. For example, a 12-month price against twelve 1-month prices.
 - **Shown, never stored:** the discount is display only, computed where prices are shown (the landing, the admin's price grid, the dashboard's plan page) by one shared function in `@orvistra/content`, so every place shows the same number. Prices stay typed by hand; nothing is derived from a discount.
-- **Rounded down** to a whole percent, so a saving is never overstated. No 1-month price in that region, or a saving under 1%: no discount is shown for that period.
-- Same region and currency only: EGP prices are never compared with USD ones.
+- **Rounded down** to a whole percent, so a saving is never overstated. No 1-month price, or a saving under 1%: no discount is shown for that period.
 
 ## Routes
 
@@ -157,18 +156,18 @@ flowchart LR
 | Create a package | `/packages`, New package dialog (key, name in both languages); `admin` | `packages_create` | waits; dialog cannot close | opens the new draft; `package_key_taken`, `validation_failed` under the fields |
 | Edit details, limits, credits, rollover | `/packages/{id}`, one section at a time (Details; Limits and AI credits) from locked summaries, Save or Cancel; `admin` | `packages_update` | waits | saved (draft) or a new version (active); `package_version_conflict` (reload), `package_not_publishable` (active), `validation_failed`, `conflict` (archived) |
 | Edit the landing card | `/packages/{id}`, Landing card section: features are summary rows (Add, Edit one line at a time with Done, Remove, move up or down), button text, Most popular; Save or Cancel; `admin` | `packages_setCard` | waits | saved in place, landing refreshed (active); `package_version_conflict` (reload), `package_not_publishable` (active: keeps a feature and the button text), `validation_failed`, `conflict` (archived) |
-| Edit prices | `/packages/{id}`, Edit prices: grid of region × period, empty = not sold; `admin` | `packages_setPrices` | waits; dialog cannot close | saved or a new version, landing refreshed; each period's discount shows beside its cell as it is typed; `package_version_conflict`, `validation_failed` under the cells |
+| Edit prices | `/packages/{id}`, Edit prices: one row per period, empty = not sold; `admin` | `packages_setPrices` | waits; dialog cannot close | saved or a new version, landing refreshed; each period's discount shows beside its cell as it is typed; `package_version_conflict`, `validation_failed` under the cells |
 | Publish | `/packages/{id}`, confirm; `admin` | `packages_publish` | waits | active; `package_not_publishable` (lists what is missing) |
 | Archive | `/packages/{id}`, dialog: replacement (an active package, optional); `admin` | `packages_archive` | waits | archived, left off the landing; `validation_failed` (replacement not active, or itself) |
 | Restore | `/packages/{id}`; `admin` | `packages_restore` | waits | active again |
 | Delete a draft | `/packages/{id}`, confirm; `admin` | `packages_delete` | waits | gone, back to `/packages`; `conflict` (not a draft) |
 | Reorder | `/packages`, move up / down; `admin` | `packages_reorder` | optimistic: moves at once, goes back on refusal | order saved (the dashboard's plan page uses it) |
 | Edit the VAT note | `/packages`, VAT note dialog (both languages); `admin` | `vatNote_update` | waits; dialog cannot close | saved, landing refreshed |
-| Edit the landing text | `/packages/landing-text`, one section at a time (Heading; Region and period switches; Billing periods; Saving), Save or Cancel; `admin` | `pricingText_update` | waits | saved, live, landing refreshed; `validation_failed` (an empty field) |
+| Edit the landing text | `/packages/landing-text`, one section at a time (Heading; Period switch; Billing periods; Saving), Save or Cancel; `admin` | `pricingText_update` | waits | saved, live, landing refreshed; `validation_failed` (an empty field) |
 
 ## Rules and edge cases
 
-- **The database keeps the rules too,** not only the API: an amount above 0 and at most 1,000,000.00; a region's prices in its own currency; rollover on only with a cap, off only without one; a package never its own replacement; a package's current version exists (checked at commit); one row of landing text.
+- **The database keeps the rules too,** not only the API: an amount above 0 and at most 1,000,000.00; every price in EGP; rollover on only with a cap, off only without one; a package never its own replacement; a package's current version exists (checked at commit); one row of landing text.
 
 - **Editors** cannot open Packages (sent to `/cms`); the API refuses them on every package and pricing text write (`forbidden`).
 - **A package key never changes**, so subscriptions keep pointing at it. A renamed package is a new name on the same key.
@@ -180,11 +179,11 @@ flowchart LR
 ## Admin controls
 
 - **No feature flag:** packages are staff-only, and nothing reaches customers until a package is published.
-- **Monitoring:** `/packages` shows each package's status, versions and (from part C) subscribers per region.
+- **Monitoring:** `/packages` shows each package's status, versions and (from part C) subscribers.
 
 ## Audit and log events
 
-- **Audit (staff):** `package.created`, `package.updated` (version, changed fields), `package.prices_changed` (version, the cells changed as `prices.<region>.<period>`), `package.card_updated` (the fields changed, such as `card.highlighted`), `package.published`, `package.archived` (replacement), `package.restored`, `package.deleted`, `package.reordered` (the keys in order), `vat_note.updated` (per region), `pricing_text.updated` (the fields changed, such as `badge.en`).
+- **Audit (staff):** `package.created`, `package.updated` (version, changed fields), `package.prices_changed` (version, the prices before and after, the changed periods only), `package.card_updated` (the fields changed, such as `card.highlighted`), `package.published`, `package.archived` (replacement), `package.restored`, `package.deleted`, `package.reordered` (the keys in order), `vat_note.updated`, `pricing_text.updated` (the fields changed, such as `badge.en`).
 - **Log:** `packages.created`, `packages.saved` (draft), `packages.version_created` (active), `packages.card_saved`, `packages.status_changed`, `packages.deleted`, `packages.reordered`, `packages.vat_note_saved`, `packages.pricing_text_saved`, `packages.landing_refresh_queued`. Ids and versions only.
 
 ## Decided
@@ -192,10 +191,10 @@ flowchart LR
 Agreed 2026-12-12:
 
 1. Prices have one source, the packages module. Everything the landing's pricing shows is edited under Packages, not in the CMS: each package's card on its page, the section's words on Landing text (decided 2026-12-12, replacing the CMS pricing entry).
-2. Prices are typed by staff as the final amount per region and period; VAT is a note, never calculated.
-3. Two regions, Egypt (EGP) and global (USD); only prices differ.
+2. Prices are typed by staff as the final amount per period; VAT is a note, never calculated.
+3. One price list in EGP; the two regions (Egypt EGP, global USD) went with plan 14 (2026-12-20).
 4. Editing an active package makes a new version, live at once for new subscribers.
-5. The landing shows one region, from Cloudflare's `CF-IPCountry` header (Egypt EGP, elsewhere USD), with no switch between regions (2026-12-20), and a switch to each billing period, the shortest first.
+5. The landing shows EGP to everyone (2026-12-20), with a switch to each billing period, the shortest first.
 6. Every package shows the discount of each longer period against its 1-month price, as a percentage and an amount, computed for display, never stored.
 7. A package says what it includes (marketing, websites): a Website package has no marketing team, and social posting and the AI team need one that does (2026-12-20, plan 12).
 

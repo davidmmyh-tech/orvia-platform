@@ -5,7 +5,7 @@
 
 ## Purpose
 
-The account's owner subscribes it to a package (part A) for a billing period and pays; the subscription renews each period until canceled. Payments go through a payment port with two provider slots, one for Egypt (EGP) and one for every other country (USD). **Until a real provider is integrated, both slots run a simulator that confirms every payment at once**, so subscribing activates the package directly. Payments are append-only records; the owner can ask for a refund, and staff decide it by hand.
+The account's owner subscribes it to a package (part A) for a billing period and pays; the subscription renews each period until canceled. Payments go through a payment port with one provider, in EGP: xPay is built and not yet switched on, so **the simulator confirms every payment at once** wherever simulations are on, and subscribing activates the package directly. Payments are append-only records; the owner can ask for a refund, and staff decide it by hand.
 
 The trial and enforcing limits are part B ([trial-and-limits.md](trial-and-limits.md)); add-ons and credits part D.
 
@@ -15,22 +15,22 @@ The trial and enforcing limits are part B ([trial-and-limits.md](trial-and-limit
 sequenceDiagram
     participant O as Owner (dashboard)
     participant API
-    participant Port as Payment port (slot by region)
+    participant Port as Payment port
     participant Sim as Simulator
     O->>API: subscribe (package, period)
-    API->>API: price from the package's current version, account's region
+    API->>API: price from the package's current version
     API->>API: subscription pending_payment, payment pending
     API->>Port: createCheckout(purchase)
-    Port->>Sim: egypt or global slot
+    Port->>Sim: createCheckout
     Sim-->>Port: confirmed now (test)
     Port-->>API: confirmed
     API->>API: payment succeeded, period snapshot, subscription active
     API-->>O: active (labelled test)
 ```
 
-- **The region picks the slot:** the account's billing country gives its region (`egypt` or `global`), which gives the currency, the price row and the provider slot. The browser sends only the package and the period.
+- **The browser sends only the package and the period.** There is one price list in EGP and one provider (plan 14).
 - **The price is read at that moment** from the package's current version (part A) and copied onto the period with the package's limits, monthly credits and rollover (the snapshot). Edits after that never touch the paid period.
-- **With a real provider** (the Egypt slot's xPay, plan 13): `createCheckout` answers its hosted page instead, open for `CHECKOUT_MINUTES` (an hour less than we wait); the payment waits `pending` until the provider's signed event, or a check, says how it ended. The page sends the owner back to the payment's own page in the dashboard, which asks the API again every 5 seconds for 3 minutes; each read of a pending payment asks its provider first, so the result shows with no event. The rest is unchanged.
+- **With a real provider** (xPay, plan 13): `createCheckout` answers its hosted page instead, open for `CHECKOUT_MINUTES` (an hour less than we wait); the payment waits `pending` until the provider's signed event, or a check, says how it ended. The page sends the owner back to the payment's own page in the dashboard, which asks the API again every 5 seconds for 3 minutes; each read of a pending payment asks its provider first, so the result shows with no event. The rest is unchanged.
 
 ## States
 
@@ -82,26 +82,25 @@ flowchart TD
 
 ## Payments
 
-### The port and its slots
+### The port
 
 - **Port** (`infra/providers/payments/`, plan 04's layout): `createCheckout`, `refund`, `parseEvent`, `getPayment`. An outcome carries the provider's ids only, never anything about the card. Only adapters touch a vendor (lint-enforced); every adapter, the simulator included, passes the payment contract tests.
-- **Two fixed slots:** `egypt` and `global`. Config sets each slot's adapter: `simulated`, `disabled`, or later a real provider's name. **`simulated` needs `SIMULATIONS_ENABLED=true`**, the one switch for every simulator, which is off by default and refused in production; with it off an unset slot is `disabled`, so production runs with `disabled` until a provider is integrated; a disabled slot refuses to start payments (`payments_unavailable`) and the rest of the app works.
+- **One provider:** `PAYMENTS_PROVIDER` is `simulated`, `disabled` or `xpay`, with `PAYMENTS_PROVIDER_API_KEY` and `PAYMENTS_PROVIDER_WEBHOOK_SECRET`. **`simulated` needs `SIMULATIONS_ENABLED=true`** and `PAYMENTS_PROVIDER_SIMULATION_ENABLED=true`, off by default and refused in production; unset with them off it is `disabled`, so production runs with `disabled` until a provider is integrated; disabled, starting a payment is refused (`payments_unavailable`) and the rest of the app works.
 - **The simulator is a function, not a page:** it confirms at once. Tests set it to fail, stay pending or be down.
-- **The adapters:** `simulated`, `disabled`, and `xpay` in the Egypt slot ([docs/providers/xpay](../../providers/xpay/README.md)). The global slot has no real provider yet (Paddle, plan 13, stage 4).
+- **The adapters:** `simulated`, `disabled`, and `xpay` ([docs/providers/xpay](../../providers/xpay/README.md)).
 - **Events:** each provider has its own endpoint, `POST /v1/payments/events/{provider}`, with its own signature check. The simulator signs its events too, so tests go through the same path. Events are matched to the payment by provider and payment id, and each provider event id is handled once.
 
 ### Records
 
-- **`payments` are append-only:** the account, subscription and period, slot, provider and its payment id, kind (`charge` or `refund`), amount (integer, smallest unit) and currency, status (`pending`, `succeeded`, `failed`), the checkout page while pending, `simulated` (yes or no), and dates. **No card data:** no number, brand, last four, country or token (owner, 2026-12-20). A refund is a new row pointing at the payment it refunds.
-- **Receipts** are views of succeeded payments: a number (sequential per year), date, package and period, amount and currency, the region's VAT note (part A), and **TEST: no money was taken** on simulated ones.
+- **`payments` are append-only:** the account, subscription and period, provider and its payment id, kind (`charge` or `refund`), amount (integer, smallest unit) and currency, status (`pending`, `succeeded`, `failed`), the checkout page while pending, `simulated` (yes or no), and dates. **No card data:** no number, brand, last four, country or token (owner, 2026-12-20). A refund is a new row pointing at the payment it refunds.
+- **Receipts** are views of succeeded payments: a number (sequential per year), date, package and period, amount and currency, the VAT note (part A), and **TEST: no money was taken** on simulated ones.
 - On account deletion (plan 01, part C) personal details are removed from payments; the records stay.
 
 ### Rules
 
 - **Pending never activates.** Only a confirmed payment moves a subscription to `active`.
 - **Reconciliation:** a job asks the provider (`getPayment`) about any payment pending for 30 minutes, so a lost event never leaves a subscription stuck.
-- **Billing country** is changed only by staff, with a reason; the region decides the slot, the currency and the price. It takes effect on the next payment. With no card data there is no card country check: the region is the billing country alone.
-- **Money never mixes:** reports show totals per currency; nothing converts.
+- **One currency:** every price and payment is in EGP; reports still say the currency with each total.
 - **Cards only** for now; wallets come with a chosen gateway.
 
 ## Refunds
@@ -129,9 +128,9 @@ stateDiagram-v2
 | dashboard | `/accounts/{accountId}/billing` (package, period, renewal date, state) | members of the account; actions for the owner | not a member: home |
 | dashboard | `/accounts/{accountId}/billing/plans` (choose package and period, subscribe or schedule a change) | the owner | others: `/accounts/{accountId}/billing` |
 | dashboard | `/accounts/{accountId}/billing/payments` and `…/payments/{paymentId}` (receipt, Request a refund) | the owner | others: `/accounts/{accountId}/billing` |
-| admin | `/billing/payments` (the billing numbers, then all payments, by slot and state) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
+| admin | `/billing/payments` (the billing numbers, then all payments, by provider and state) | staff, `admin` | signed out: `/login?redirect=…`; `editor`: `/cms` |
 | admin | `/billing/refunds` (requests waiting first) and `/billing/refunds/{requestId}` | staff, `admin` | as above |
-| admin | `/accounts/{accountId}` (part D page) gains a Billing section: subscription (with its next period's payment), periods, payments, refund requests, billing country | staff, `admin` | as part D |
+| admin | `/accounts/{accountId}` (part D page) gains a Billing section: subscription (with its next period's payment), periods, payments, refund requests | staff, `admin` | as part D |
 
 **API**
 
@@ -154,9 +153,8 @@ stateDiagram-v2
 | `GET /v1/admin/refund-requests/{requestId}` | `refundRequests_get` | staff, `admin` |
 | `POST /v1/admin/refund-requests/{requestId}/approve` | `refundRequests_approve` | staff, `admin` |
 | `POST /v1/admin/refund-requests/{requestId}/refuse` | `refundRequests_refuse` | staff, `admin` |
-| `PUT /v1/admin/customer-accounts/{accountId}/billing-country` | `customerAccounts_setBillingCountry` | staff, `admin` |
 
-The account's billing is its own call (`customerAccounts_getBilling`), so the part D account page loads without it. `auth_me` adds, on each account, its subscription's state and package key, so the dashboard knows what to show without another call. `subscriptions_get` also says whether new subscriptions are open, whether the region can take payments, and whether its slot is the simulator (the plan page labels the payment "test" before it is made).
+The account's billing is its own call (`customerAccounts_getBilling`), so the part D account page loads without it. `auth_me` adds, on each account, its subscription's state and package key, so the dashboard knows what to show without another call. `subscriptions_get` also says whether new subscriptions are open, whether payments can be taken, and whether the provider is the simulator (the plan page labels the payment "test" before it is made).
 
 ## Actions
 
@@ -174,7 +172,7 @@ flowchart LR
 
 | Action | Where, who | Calls | While waiting | Result, errors |
 | --- | --- | --- | --- | --- |
-| Subscribe | `…/billing/plans`, pick package and period (each period with its discount), confirm dialog (price, region, VAT note, "test payment"); owner | `subscriptions_start` | waits; dialog cannot close | active, receipt; `subscriptions_closed`, `subscription_exists`, `package_unavailable` (not active, or period not sold in the region), `payment_failed`, `payments_unavailable` |
+| Subscribe | `…/billing/plans`, pick package and period (each period with its discount), confirm dialog (price, VAT note, "test payment"); owner | `subscriptions_start` | waits; dialog cannot close | active, receipt; `subscriptions_closed`, `subscription_exists`, `package_unavailable` (not active, or period not sold), `payment_failed`, `payments_unavailable` |
 | Change plan | `…/billing/plans` while active, confirm; owner | `subscriptions_scheduleChange` | waits | "From {date}: {package}, {period}"; `package_unavailable`, `subscription_state_invalid` |
 | Undo a change | `…/billing`, scheduled change row; owner | `subscriptions_clearScheduledChange` | waits | cleared |
 | Pay for the next period | `…/billing`, plan card, while active and not ending, until it is paid ("Continue paying" while one is pending); owner | `subscriptions_payNext` | button busy | "Your next period is paid. It starts on {date}.", or the provider's page; `package_unavailable`, `payment_failed`, `payments_unavailable`, `subscription_state_invalid` |
@@ -183,8 +181,7 @@ flowchart LR
 | Read receipts | `…/billing/payments`; owner | `payments_list`, `payments_get` | loading rows | list, receipt with the VAT note and the test label |
 | Request a refund | receipt, dialog: reason; owner | `refunds_request` | waits; dialog cannot close | "We received your request"; `refund_request_open` |
 | Decide a refund | admin `/billing/refunds/{id}`, Approve (amount) or Refuse (reason) dialog; `admin` | `refundRequests_approve` / `_refuse` | waits; dialog cannot close | refunded (subscription canceled) or refused, owner emailed; `refund_too_large`, `conflict` (already decided), `payments_unavailable` |
-| Change billing country | admin `/accounts/{id}`, dialog: country, reason; `admin` | `customerAccounts_setBillingCountry` | waits | takes effect at the next renewal; `validation_failed` |
-| Watch payments | admin `/billing/payments`, slot and state filters, pages; `admin` | `billingOverview_get`, `adminPayments_list` | loading rows | numbers, then payments newest first |
+| Watch payments | admin `/billing/payments`, provider and state filters, pages; `admin` | `billingOverview_get`, `adminPayments_list` | loading rows | numbers, then payments newest first |
 
 ## Rules and edge cases
 
@@ -200,13 +197,13 @@ flowchart LR
 ## Admin controls
 
 - **Flag `customer_subscriptions`** (off by default): off, starting a subscription answers `subscriptions_closed`; existing subscriptions keep renewing.
-- **Kill switch per slot:** set a slot's provider to `disabled` (config); paying in that region is refused (`payments_unavailable`) and the plan page says so.
-- **Monitoring** (top of `/billing/payments`, per day for 30 days): subscriptions started, renewed, and canceled; payments succeeded and failed per slot; refunds requested and decided; revenue **per currency**, marked when it includes test payments; live counts by state; payments pending over 30 minutes; refund requests waiting; when the renewal and reconciliation jobs last ran.
+- **Kill switch:** set `PAYMENTS_PROVIDER=disabled` (config); paying is refused (`payments_unavailable`) and the plan page says so.
+- **Monitoring** (top of `/billing/payments`, per day for 30 days): subscriptions started, renewed, and canceled; payments succeeded and failed; refunds requested and decided; revenue **per currency**, marked when it includes test payments; live counts by state; payments pending over 30 minutes; refund requests waiting; when the renewal and reconciliation jobs last ran.
 - **Recovery:** stuck payments are reconciled every 10 minutes and failed after 24 hours; an unpaid period ends its plan at its end. Refunds are decided by hand from `/billing/refunds`.
 
 ## Audit and log events
 
-- **Audit:** `refund_request.approved` (staff; amount), `refund_request.refused` (staff), `account.billing_country_changed` (staff; before, after, reason). Subscriptions and payments are their own append-only history.
+- **Audit:** `refund_request.approved` (staff; amount), `refund_request.refused` (staff). Subscriptions and payments are their own append-only history.
 - **Log:** `payments.checkout_started`, `payments.confirmed`, `payments.failed`, `payments.event_received`, `payments.event_refused`, `payments.event_duplicate`, `payments.reconciled`, `subscriptions.activated`, `subscriptions.renewed`, `subscriptions.pay_started`, `subscriptions.renewal_paid`, `subscriptions.reminder_sent`, `subscriptions.canceled`, `refunds.requested`, `refunds.decided`.
 
 ## Emails (to the owner, English and Arabic)
@@ -222,13 +219,13 @@ flowchart LR
 
 ## Decided
 
-Agreed 2026-12-20 (plan 13): no card data in our database; nothing renews by itself in either slot until Paddle runs the global renewals (stage 4); the next period can be paid at any time; unpaid at the end, the plan ends with no grace; a period paid ahead fixes the plan's terms until it starts, and refunding it voids it.
+Agreed 2026-12-20 (plan 13): no card data in our database; nothing renews by itself: the owner pays each period through an xPay checkout; the next period can be paid at any time; unpaid at the end, the plan ends with no grace; a period paid ahead fixes the plan's terms until it starts, and refunding it voids it.
 
 Agreed 2026-12-12:
 
 1. The owner pays; admins and members see the plan read-only.
 2. Until a provider is integrated, a simulated function confirms every payment at once and activates the package directly.
-3. Two provider slots: Egypt (EGP) and global (USD).
+3. Two provider slots: Egypt (EGP) and global (USD). Replaced 2026-12-20 (plan 14): one provider, xPay, in EGP; Paddle and the global slot are dropped.
 4. Refunds by request only; staff decide the amount by hand. No calculated or automatic refunds for now.
 5. Cards only for now.
 6. Subscriptions come before the trial and limits (part B).
@@ -336,8 +333,8 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `simulated-payments.adapter.ts` | Takes no money: a function, not a page (subscriptions-and-payments.md, The port and its slots). Confirms every payment at once unless a test queued another outcome with `willAnswer`. |
-| `xpay.adapter.ts` | xPay over its HTTP API (https://docs.xpay.app/en/api-reference), the Egypt slot (plan 13, stage 3). The only file that talks to xPay. |
+| `simulated-payments.adapter.ts` | Takes no money: a function, not a page (subscriptions-and-payments.md, The port). Confirms every payment at once unless a test queued another outcome with `willAnswer`. |
+| `xpay.adapter.ts` | xPay over its HTTP API (https://docs.xpay.app/en/api-reference), the one payments provider (plan 13, stage 3; plan 14). The only file that talks to xPay. |
 
 **`apps/api/src/infra/providers/payments/contract/`**
 
@@ -390,7 +387,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for | Writes |
 | --- | --- | --- |
-| `payment-events.ts` | What providers tell us (subscriptions-and-payments.md, The port and its slots): signed events, each handled once, and the reconciliation job for events that never came. | `PaymentEventReceipt` |
+| `payment-events.ts` | What providers tell us (subscriptions-and-payments.md, The port): signed events, each handled once, and the reconciliation job for events that never came. | `PaymentEventReceipt` |
 | `payments.ts` | Payment rows and the payment adapter (subscriptions-and-payments.md, Payments). Rows are append-only: a pending row settles once, to succeeded or failed, and never changes again. | `Payment` |
 | `refunds.ts` | Refunds by request only (subscriptions-and-payments.md, Refunds): the owner asks, staff decide the amount by hand. Nothing is refunded by itself, and no amount is worked out. | `RefundRequest` |
 
@@ -411,7 +408,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 
 | File | What it is for |
 | --- | --- |
-| `payment-events/payment-events.controller.ts` | Payment providers tell us about payments (subscriptions-and-payments.md, The port and its slots). |
+| `payment-events/payment-events.controller.ts` | Payment providers tell us about payments (subscriptions-and-payments.md, The port). |
 | `payments/payments.controller.ts` | The owner's payments, receipts and refund requests (subscriptions-and-payments.md, Payments). |
 | `subscription/subscription.controller.ts` | The account's plan (subscriptions-and-payments.md). Everyone in the account sees it; the owner, who pays, changes it. |
 
@@ -432,7 +429,7 @@ _Generated by `docs/scripts/code-map.mjs` from each file's header comment. Chang
 | `overview/use-billing-overview.ts` | The account's plan and usage, and the owner's actions on it: pay the next period, cancel, resume, undo a scheduled change. Each waits for the API. |
 | `payments/payments.page.tsx` | Every payment and refund of the account, newest first, each opening its receipt. The owner only. |
 | `plans/first-purchase.rules.ts` | The request for a package, a period and the extras. Nothing extra is sent when none was chosen. |
-| `plans/plans.page.tsx` | Choosing a package and period, at the account's region prices (the API picks the region). With a live plan, a choice switches at renewal. |
+| `plans/plans.page.tsx` | Choosing a package and period, at the prices the API answers (EGP). With a live plan, a choice switches at renewal. |
 | `plans/subscribe.dialog.tsx` | Confirms the price and period before paying, or before switching at renewal. Cannot close while it waits. |
 | `plans/use-first-purchase.ts` | What a first purchase comes to (billing/renewing-lines.md): the plan and the slots the owner adds, as the API quotes it, and which workspaces keep their place. Asked only while the dialog is open. |
 | `plans/use-plans.ts` | The packages on sale, and the period being looked at. No markup. |

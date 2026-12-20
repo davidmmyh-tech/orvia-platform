@@ -1,7 +1,7 @@
 # Landing CMS
 
 **Apps:** api, admin, landing
-**Status:** built (2026-12-11), with audit events; without flag and kill switch (see Prerequisites). Changed 2026-12-20: the home page's words left the CMS (The home page), and the visitor's country picks the language and the currency (Who sees what).
+**Status:** built (2026-12-11), with audit events; without flag and kill switch (see Prerequisites). Changed 2026-12-20: the home page's words left the CMS (The home page), and the landing opens in the browser's language with the switch for everyone, in EGP (Which language opens, plan 14).
 
 ## Purpose
 

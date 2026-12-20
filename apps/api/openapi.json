@@ -3454,7 +3454,7 @@
             }
           },
           "409": {
-            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package cannot lose what it has). `conflict`: archived.",
+            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). (an active package cannot lose what it has). `conflict`: archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3629,7 +3629,7 @@
             }
           },
           "409": {
-            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a feature and the button text). `conflict`: archived.",
+            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). (an active package keeps a feature and the button text). `conflict`: archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3653,7 +3653,7 @@
     },
     "/v1/admin/packages/{packageId}/prices": {
       "put": {
-        "description": "Staff admins. Every region and period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.",
+        "description": "Staff admins. Every period at once; one left out is not sold. Amounts are final (VAT is a note, never added). Versions and refresh as packages_update. Recorded as `package.prices_changed`.",
         "operationId": "packages_setPrices",
         "parameters": [
           {
@@ -3735,7 +3735,7 @@
             }
           },
           "409": {
-            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). (an active package keeps a price in each region). `conflict`: archived.",
+            "description": "`package_version_conflict`: someone saved since `revision`; reload. `package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). (an active package keeps a price). `conflict`: archived.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3759,7 +3759,7 @@
     },
     "/v1/admin/packages/{packageId}/publish": {
       "post": {
-        "description": "Staff admins. Needs names and descriptions in both languages, every limit, a price in each region, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.",
+        "description": "Staff admins. Needs names and descriptions in both languages, every limit, a price, and a landing card (a feature and the button text). Shown on the landing in the packages' order. Recorded as `package.published`.",
         "operationId": "packages_publish",
         "parameters": [
           {
@@ -3821,7 +3821,7 @@
             }
           },
           "409": {
-            "description": "`package_not_publishable`: `details` lists what is missing (`name.ar`, `prices.global`, each `required`). `conflict`: not a draft.",
+            "description": "`package_not_publishable`: `details` lists what is missing (`name.ar`, `prices`, each `required`). `conflict`: not a draft.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4511,7 +4511,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed` (`prices.users.egypt`, `creditPackSize`: `required` when a pack has a price)",
+            "description": "`validation_failed` (`prices.users`, `creditPackSize`: `required` when a pack has a price)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12091,7 +12091,7 @@
     },
     "/v1/accounts/{accountId}/subscription": {
       "get": {
-        "description": "Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with the account's region and whether new subscriptions are open.",
+        "description": "Every member, read-only; also while the account is suspended or being deleted. The live subscription, else the last that ended, with whether new subscriptions are open.",
         "operationId": "subscriptions_get",
         "parameters": [
           {
@@ -12165,7 +12165,7 @@
         ]
       },
       "post": {
-        "description": "The owner only. Price, currency and payment slot come from the account's billing country, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.",
+        "description": "The owner only. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the answer is `active`, labelled `simulated`. The same `startKey` again answers the same subscription. `lines` adds slots to the same payment (`subscriptions_quote` says what it comes to); when the payment is confirmed, workspaces beyond what the plan and the slots make room for are locked, and nothing is deleted.",
         "operationId": "subscriptions_start",
         "parameters": [
           {
@@ -12258,7 +12258,7 @@
             }
           },
           "409": {
-            "description": "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold in the region), `line_unavailable` (a slot asked for that cannot be bought).",
+            "description": "`subscription_exists` (one live per account), `package_unavailable` (not active, or the period is not sold), `line_unavailable` (a slot asked for that cannot be bought).",
             "content": {
               "application/json": {
                 "schema": {
@@ -12268,7 +12268,7 @@
             }
           },
           "503": {
-            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "description": "`payments_unavailable`: the payments provider is off, or down.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12374,7 +12374,7 @@
             }
           },
           "409": {
-            "description": "`package_unavailable`; `line_unavailable`: a slot was asked for that is not sold in the region, or that a package with no bound on workspaces has no use for.",
+            "description": "`package_unavailable`; `line_unavailable`: a slot was asked for that is not sold, or that a package with no bound on workspaces has no use for.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12832,7 +12832,7 @@
             }
           },
           "503": {
-            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "description": "`payments_unavailable`: the payments provider is off, or down.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12934,7 +12934,7 @@
     },
     "/v1/accounts/{accountId}/payments/{paymentId}": {
       "get": {
-        "description": "The owner only, with the region's VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result.",
+        "description": "The owner only, with the VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result.",
         "operationId": "payments_get",
         "parameters": [
           {
@@ -13402,7 +13402,7 @@
     },
     "/v1/accounts/{accountId}/add-ons": {
       "get": {
-        "description": "Every member, read-only. Each add-on with its price in the account's region now, or why it cannot be bought (no plan, unlimited, not sold).",
+        "description": "Every member, read-only. Each add-on with its price now, or why it cannot be bought (no plan, unlimited, not sold).",
         "operationId": "addOns_list",
         "parameters": [
           {
@@ -13476,7 +13476,7 @@
         ]
       },
       "post": {
-        "description": "The owner only. Price, currency and payment slot come from the account's billing country, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.",
+        "description": "The owner only. Price and currency come from the price list, never the request; the total is quantity × the unit price now. With the simulator the payment is confirmed in this request and the add-on counts at once. The same `purchaseKey` again answers the same purchase.",
         "operationId": "addOns_buy",
         "parameters": [
           {
@@ -13569,7 +13569,7 @@
             }
           },
           "409": {
-            "description": "`add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size) in its region.",
+            "description": "`add_on_unavailable`: no plan, the feature is unlimited for the account, or no price (or pack size).",
             "content": {
               "application/json": {
                 "schema": {
@@ -13579,7 +13579,7 @@
             }
           },
           "503": {
-            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "description": "`payments_unavailable`: the payments provider is off, or down.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13602,7 +13602,7 @@
     },
     "/v1/accounts/{accountId}/lines": {
       "get": {
-        "description": "Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price in the account's region and the charge for the days left of the paid period, or why it cannot be bought.",
+        "description": "Every member, read-only. Each slot with the workspace using it by name (or free), and each kind of line with its monthly price and the charge for the days left of the paid period, or why it cannot be bought.",
         "operationId": "lines_list",
         "parameters": [
           {
@@ -13676,7 +13676,7 @@
         ]
       },
       "post": {
-        "description": "The owner only. One slot, charged for the days left of the paid period at the region's monthly price now (rounded up); it then renews with the plan. Price, currency and payment slot come from the account, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.",
+        "description": "The owner only. One slot, charged for the days left of the paid period at the monthly price now (rounded up); it then renews with the plan. Price and currency come from the price list, never the request. With the simulator the payment is confirmed in this request and the slot counts at once. The same `purchaseKey` again answers the same purchase.",
         "operationId": "lines_buy",
         "parameters": [
           {
@@ -13769,7 +13769,7 @@
             }
           },
           "409": {
-            "description": "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price in the region.",
+            "description": "`line_unavailable`: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the plan has no bound on workspaces, or no price.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13779,7 +13779,7 @@
             }
           },
           "503": {
-            "description": "`payments_unavailable`: the region's payment slot is off, or its provider is down.",
+            "description": "`payments_unavailable`: the payments provider is off, or down.",
             "content": {
               "application/json": {
                 "schema": {
@@ -28169,7 +28169,7 @@
     },
     "/v1/packages": {
       "get": {
-        "description": "Public: active packages in order at their current version (names, limits, every region's prices), and each region's VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.",
+        "description": "Public: active packages in order at their current version (names, limits, prices in EGP), and the VAT note. Read by the landing with the CMS content. Cached for a minute; a change clears it.",
         "operationId": "packages_listPublic",
         "parameters": [],
         "responses": {
@@ -33461,7 +33461,7 @@
             "$ref": "#/components/schemas/PackageCardDto"
           },
           "missing": {
-            "description": "What publishing still needs (`name.ar`, `prices.global`, `card.cta.en`). Empty: ready.",
+            "description": "What publishing still needs (`name.ar`, `prices`, `card.cta.en`). Empty: ready.",
             "example": [],
             "type": "array",
             "items": {
@@ -34648,7 +34648,7 @@
             }
           },
           "series": {
-            "description": "Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded_egypt, payments_failed_egypt, payments_succeeded_global, payments_failed_global, refunds_requested, refunds_decided.",
+            "description": "Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded, payments_failed, refunds_requested, refunds_decided.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BillingSeriesDto"

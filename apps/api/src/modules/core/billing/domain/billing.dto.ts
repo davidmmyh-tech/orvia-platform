@@ -503,7 +503,7 @@ export class BillingOverviewDto {
   @ApiProperty({
     type: [BillingSeriesDto],
     description:
-      "Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded_egypt, payments_failed_egypt, payments_succeeded_global, payments_failed_global, refunds_requested, refunds_decided.",
+      "Per day: subscriptions_started, subscriptions_renewed, subscriptions_past_due, subscriptions_canceled, payments_succeeded, payments_failed, refunds_requested, refunds_decided.",
   })
   series: BillingSeriesDto[];
   @ApiProperty({ type: [RevenueSeriesDto], description: "One series per currency (and real or simulated)." }) revenue: RevenueSeriesDto[];

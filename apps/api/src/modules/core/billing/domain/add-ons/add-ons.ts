@@ -20,7 +20,7 @@ const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClie
 
 /**
  * Add-ons (add-ons-and-credits.md): what an account can buy on top of its plan, and buying it.
- * Paid like a subscription's first period, in the account's region; applied once the payment is
+ * Paid like a subscription's first period; applied once the payment is
  * confirmed (AddOnPurchases, through the subscription service's one settle path).
  */
 @Injectable()

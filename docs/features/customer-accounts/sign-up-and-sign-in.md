@@ -117,7 +117,7 @@ Every write first gets a CSRF cookie (`GET /v1/csrf`) and can fail with `csrf_in
 
 ## Rules and edge cases
 
-- **Sign-up fields:** name, email, password, business name (the first workspace), country (the billing country, fixed afterwards). The language is the one the page is in. Passwords follow the staff rules: 12 to 128 characters, argon2id.
+- **Sign-up fields:** name, email, password, business name (the first workspace). No country is asked: sign-up is from Egypt only (below). The language is the one the page is in. Passwords follow the staff rules: 12 to 128 characters, argon2id.
 - **Emails are stored lowercase and trimmed**, and compared that way.
 - **Registering a taken email** answers exactly like a new sign-up and stores nothing; the owner gets "someone tried to register with your email". Registering an email that only has pending sign-ups adds another pending sign-up.
 - **Signing in before verifying** answers `invalid_credentials`, unless the password matches a pending sign-up for that email: then `email_not_verified`, which only someone who knows that password can see.

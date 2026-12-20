@@ -65,8 +65,7 @@ Media (images, 3D) is priced per output, from the same published prices.
 | Media: images and 3D | Runware | decided 2026-12-13, not built | [runware](runware/README.md) |
 | Social: connecting accounts and publishing posts | Zernio first, Outstand planned after it | port, simulator and adapter built 2026-12-15; not yet run against the live service (`docs/features/social-publishing.md`) | [zernio](zernio/README.md) |
 | Email | Resend | built (plan 04) | `apps/api/src/infra/providers/email/` |
-| Payments, Egypt slot (EGP) | xPay | adapter built 2026-12-20 (plan 13, stage 3); checkout created and read in test mode, a full payment not yet run | [xpay](xpay/README.md) |
-| Payments, global slot (USD) | Paddle | decided 2026-12-18, not built (plan 13, stages 4–5); the simulator until then | `apps/api/src/infra/providers/payments/` |
+| Payments (EGP) | xPay | adapter built 2026-12-20 (plan 13, stage 3); checkout created and read in test mode, a full payment not yet run | [xpay](xpay/README.md) |
 | File storage | Local disk | planned (plan 07, part B) | not yet |
 
 Decisions and open items for each provider live in its own README and in `docs/later-decisions.md`.

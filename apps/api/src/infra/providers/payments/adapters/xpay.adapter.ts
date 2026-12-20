@@ -38,7 +38,7 @@ interface XPayErrorBody {
 const refused = () => new ProviderRejected(PaymentErrorCode.eventRefused);
 
 /**
- * xPay over its HTTP API (https://docs.xpay.app/en/api-reference), the Egypt slot (plan 13, stage 3).
+ * xPay over its HTTP API (https://docs.xpay.app/en/api-reference), the one payments provider (plan 13, stage 3; plan 14).
  * The only file that talks to xPay. A payment is a hosted checkout session: we send the owner to its
  * page and learn the result by signed event, or by asking (reconciliation). Card only, so every
  * payment is decided on that page; nothing about the card ever reaches us (plan 13).

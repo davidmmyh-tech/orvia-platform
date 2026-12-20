@@ -511,7 +511,7 @@ export function PackageDetailPage({ packageId, back, statusActions }: Props) {
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            The final amounts customers pay, per region and billing period.
+            The final amounts customers pay, in EGP, per billing period.
           </p>
           <PriceTable prices={data.prices} caption="Prices" />
         </CardContent>

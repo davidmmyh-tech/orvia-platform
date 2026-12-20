@@ -30,7 +30,7 @@ export class PaymentsController {
   @Get(":paymentId")
   @AccountAccess("owner")
   @DuringDeletion()
-  @ApiOperation({ operationId: "payments_get", summary: "One payment's receipt", description: "The owner only, with the region's VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result." })
+  @ApiOperation({ operationId: "payments_get", summary: "One payment's receipt", description: "The owner only, with the VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result." })
   @ApiDataResponse(ReceiptDto)
   async get(@CurrentMember() caller: Membership, @Param("paymentId", ParseUUIDPipe) paymentId: string): Promise<ReceiptDto> {
     await this.events.check(caller.accountId, paymentId);
