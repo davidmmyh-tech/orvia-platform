@@ -779,3 +779,4 @@ export const catalogMessages = defineMessages("catalog", {
     "problem.phone.invalid": "اكتب رقم موبايل مستخدمًا في دولة متجرك.",
   },
 });
+export { ordersMessages } from "./orders-messages";

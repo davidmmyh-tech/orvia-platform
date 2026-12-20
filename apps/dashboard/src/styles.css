@@ -16,3 +16,10 @@
   --font-display-face: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-arabic-face: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 }
+
+/* A packing sheet prints alone: everything else on the page stays on screen (commerce/orders.md). */
+@media print {
+  body:has(> [data-print-sheet]) > :not([data-print-sheet]) {
+    display: none !important;
+  }
+}

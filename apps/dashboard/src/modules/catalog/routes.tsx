@@ -1,10 +1,14 @@
-/** The dashboard's catalog pages, under `/w/$workspaceId/products` (commerce/catalog.md, Routes). */
+/** The dashboard's catalog pages, under `/w/$workspaceId/products` (commerce/catalog.md, Routes), and the store's orders, shoppers and sales (commerce/orders.md, sales.md). */
 import { Button } from "@orvistra/ui/ui/button";
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
 import { workspaceLeftBytes } from "@/lib/limits";
 import { signedInRoute, useMe } from "@/root-route";
 import { DraftsCard } from "./features/drafts/drafts.card";
+import { OrderPage } from "./features/order/order.page";
+import { OrdersPage } from "./features/orders/orders.page";
+import { SalesPage } from "./features/sales/sales.page";
+import { ShoppersPage } from "./features/shoppers/shoppers.page";
 import { ProductPage } from "./features/product/product.page";
 import { ProductsPage } from "./features/products/products.page";
 import { CatalogSettingsPage } from "./features/settings/settings.page";
@@ -135,4 +139,83 @@ const productRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, productRoute] as const;
+const backToOrders = (workspaceId: string) => (label: string) => (
+  <Button asChild variant="ghost" size="sm">
+    <Link to="/w/$workspaceId/orders" params={{ workspaceId }}>
+      {label}
+    </Link>
+  </Button>
+);
+
+/** The store's orders (commerce/orders.md). */
+const ordersRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/orders",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function OrdersRoute() {
+    const { workspaceId } = ordersRoute.useParams();
+    const navigate = useNavigate();
+    return (
+      <FlagClosed flag="sites">
+        <OrdersPage
+          key={workspaceId}
+          workspaceId={workspaceId}
+          orderLink={(orderId, label) => (
+            <Link to="/w/$workspaceId/orders/$orderId" params={{ workspaceId, orderId }} className="underline-offset-4 hover:underline">
+              {label}
+            </Link>
+          )}
+          websiteLink={websiteLink(workspaceId)}
+          onTyped={(orderId) => void navigate({ to: "/w/$workspaceId/orders/$orderId", params: { workspaceId, orderId } })}
+        />
+      </FlagClosed>
+    );
+  },
+});
+
+/** One order. */
+const orderRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/orders/$orderId",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function OrderRoute() {
+    const { workspaceId, orderId } = orderRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <OrderPage key={orderId} workspaceId={workspaceId} orderId={orderId} back={backToOrders(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+/** The store's shoppers, for the owner and admins. */
+const shoppersRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/shoppers",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function ShoppersRoute() {
+    const { workspaceId } = shoppersRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <ShoppersPage key={workspaceId} workspaceId={workspaceId} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+/** The store's sales (commerce/sales.md). */
+const salesRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/sales",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function SalesRoute() {
+    const { workspaceId } = salesRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <SalesPage key={workspaceId} workspaceId={workspaceId} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute] as const;

@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Files, Globe, House, Megaphone, Package, Palette, Share2, Store, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Contact, Files, Globe, House, Megaphone, Package, Palette, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -31,6 +31,7 @@ import { LockedBanner } from "./lib/locked-banner";
 import { PlanBanner } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
+import { OrdersBadge } from "./modules/catalog";
 
 /** The root renders pages only. Signed-in pages sit under signedInRoute; sign-in and sign-up under the root. */
 export const rootRoute = createRootRoute({ component: Outlet });
@@ -191,6 +192,25 @@ function AppShell() {
             >
               <Package aria-hidden />
               {t("nav.products")}
+            </Link>
+          )}
+          {workspaceId && sitesOpen && (
+            <Link to="/w/$workspaceId/orders" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <Receipt aria-hidden />
+              {t("nav.orders")}
+              <OrdersBadge workspaceId={workspaceId} />
+            </Link>
+          )}
+          {workspaceId && sitesOpen && (
+            <Link to="/w/$workspaceId/sales" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <TrendingUp aria-hidden />
+              {t("nav.sales")}
+            </Link>
+          )}
+          {workspaceId && sitesOpen && (role === "owner" || role === "admin") && (
+            <Link to="/w/$workspaceId/shoppers" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <Contact aria-hidden />
+              {t("nav.shoppers")}
             </Link>
           )}
           {workspaceId && brandOpen && (
