@@ -2,13 +2,33 @@ import { execFileSync } from "node:child_process";
 import { resetE2eStores } from "@orvistra/testing/e2e";
 import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 
+/** The same simulators the e2e API runs on (playwright.config.ts): a CI runner has no apps/api/.env to supply them. */
+const SIMULATED_PROVIDERS = {
+  SIMULATIONS_ENABLED: "true",
+  EMAIL_PROVIDER_SIMULATION_ENABLED: "true",
+  PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",
+  AI_PROVIDER_SIMULATION_ENABLED: "true",
+  EMAIL_PROVIDER: "simulated",
+  AI_TEXT_PROVIDER: "simulated",
+  AI_ACCOUNT_PROVIDER: "simulated",
+  AI_MEDIA_PROVIDER: "simulated",
+  SOCIAL_PROVIDER: "simulated",
+  SOCIAL_PROVIDER_SIMULATION_ENABLED: "true",
+  SOCIAL_PROVIDER_API_KEY: "",
+  STORAGE_PROVIDER: "local",
+  STORAGE_PROVIDER_SIMULATION_ENABLED: "false",
+  STORAGE_LOCAL_DIR: ".storage-e2e-admin",
+  AI_PROVIDER_API_KEY: "",
+  EMAIL_PROVIDER_API_KEY: "",
+};
+
 /** Stores the repo's landing content as version 1 of every CMS entry, as on a new server (content:seed). */
 function seedContent(): void {
   // From the suite's own build (playwright.config.ts starts its API first): dist/ exists only
   // where `pnpm dev` has run, never on CI.
   execFileSync("node", ["dist-e2e-admin/scripts/content-seed.js"], {
     cwd: API_DIR,
-    env: { ...process.env, APP_ENV: "local", DATABASE_URL: E2E_DATABASE_URL, REDIS_URL: E2E_REDIS_URL, CACHE_REDIS_URL: E2E_REDIS_URL, TELEMETRY_OTLP_ENDPOINT: "", LOG_LEVEL: "warn" },
+    env: { ...process.env, APP_ENV: "local", DATABASE_URL: E2E_DATABASE_URL, REDIS_URL: E2E_REDIS_URL, CACHE_REDIS_URL: E2E_REDIS_URL, TELEMETRY_OTLP_ENDPOINT: "", LOG_LEVEL: "warn", ...SIMULATED_PROVIDERS },
     stdio: "pipe",
   });
 }
