@@ -13,3 +13,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sto
   const found = await resolveStore(slug);
   return servePicture(found.kind === "store" ? found.id : null, fileId, PICTURE_CACHE);
 }
+
+/** Read per request: the build has no settings and no API (a store is known only at its first visit). */
+export const dynamic = "force-dynamic";

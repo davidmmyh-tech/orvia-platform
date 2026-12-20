@@ -12,3 +12,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sto
   const found = await resolveStore(slug);
   return servePublicCopy(settings().publicFilesDir, found.kind === "store" ? found.id : null, fileId, version, name);
 }
+
+/** Read per request: the build has no settings and no API (a store is known only at its first visit). */
+export const dynamic = "force-dynamic";
