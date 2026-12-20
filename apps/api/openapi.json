@@ -25987,6 +25987,1092 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/orders": {
+      "get": {
+        "description": "Thirty a page. `q` finds a reference, a phone (four digits or more) or part of a name. With the counts of what waits.",
+        "operationId": "orders_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/OrderStatus"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "A reference, a phone or part of a name.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrdersPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's orders, the newest first",
+        "tags": [
+          "orders"
+        ]
+      },
+      "post": {
+        "description": "For a shopper who called or wrote. Priced from the catalog now; it is received and waits to be approved like any other, and the shopper is emailed when an address is given. Writes an audit event.",
+        "operationId": "orders_type",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TypedOrderDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `shopper.{field}` (`required`, `invalid`), `way` (`unknown`), `address.{field}`, `lines.{n}.variantId` (`unknown`, `unavailable`), `lines.{n}.quantity` (`not_enough_stock`), or `lines` (`no_currency`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Type an order in for a shopper",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/orders/counts": {
+      "get": {
+        "description": "Orders received and not approved, approved and not shipped, shipped and not delivered; and since when the oldest received has waited. For the dashboard's menu.",
+        "operationId": "orders_counts",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderCountsDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "What waits on the store",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/orders/{orderId}": {
+      "get": {
+        "operationId": "orders_get",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantOrderDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such order in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "One order, with what it can do next and its history",
+        "tags": [
+          "orders"
+        ]
+      },
+      "put": {
+        "description": "Until it ships. A quantity of 0 takes the line away; at least one line stays. Totals are worked out again from the order's own prices, and an approved order's stock follows. The shopper is emailed. Writes an audit event.",
+        "operationId": "orders_edit",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`validation_failed`: details name `lines` (`empty`), `lines.{n}.id` (`unknown`), `address` (`not_taken`: a pick-up), or `address.{field}`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such order in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`order_not_editable`: it shipped or ended; `not_enough_stock`: an approved order needs more than is left; `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Change an order's quantities or address",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/move": {
+      "post": {
+        "description": "Only to a status in the order's `next`. Approving takes its lines from stock; cancelling an approved order gives them back; a refusal at delivery or a return gives them back when `restock` is true. Delivering marks a cash order paid. The shopper is emailed. Writes an audit event.",
+        "operationId": "orders_move",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`validation_failed`: details name `restock` (`required`: a refusal or a return).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such order in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`order_move_not_allowed`: not a move from where it is (details name `to`, with the status it is in); `not_enough_stock`: approving needs more than is left (details name `variants.{id}`); `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Move an order to its next status",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/payment": {
+      "put": {
+        "description": "Unpaid to paid; paid back to unpaid, or to refunded; refunded back to paid. Writes an audit event.",
+        "operationId": "orders_setPayment",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such order in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`order_payment_not_allowed`: not a change from where it is; `store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Mark what was paid",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/courier": {
+      "put": {
+        "description": "Shown on the shopper's page once it ships. Empty takes one away. Writes an audit event.",
+        "operationId": "orders_setCourier",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCourierDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such order in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "Say who carries it, and its number",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/note": {
+      "put": {
+        "description": "The shopper never sees it.",
+        "operationId": "orders_setNote",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMerchantNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such order in this store.\n\n`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's own note on the order",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/sales": {
+      "get": {
+        "description": "In the store's time zone (its country's). For a member every money number is null.",
+        "operationId": "sales_get",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/SalesPeriod"
+            }
+          },
+          {
+            "name": "first",
+            "required": false,
+            "in": "query",
+            "description": "For `range`: the first of the store's days.",
+            "schema": {
+              "example": "2027-03-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "last",
+            "required": false,
+            "in": "query",
+            "description": "For `range`: the last, included. After today: today.",
+            "schema": {
+              "example": "2027-03-31",
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SalesDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `last` (`invalid_range`: a range that ends before it starts, or longer than 366 days).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's numbers for a period, beside the period before",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/shoppers": {
+      "get": {
+        "description": "One per phone, the latest first, with what their orders that did not end badly came to. Thirty a page.",
+        "operationId": "sales_shoppers",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "A phone or part of a name.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "required": true,
+            "in": "path",
+            "description": "A workspace the caller can open.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShoppersPageDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.\n\n`forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workspace, or the caller cannot open it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_set_up`: the store has no address yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_customer_session": []
+          }
+        ],
+        "summary": "The store's shoppers, from its orders",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_live",
@@ -27076,6 +28162,67 @@
           }
         ],
         "summary": "One product, by the key in its address",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/visits": {
+      "post": {
+        "description": "The sites app only, after it drew a public store's page for a person (not a robot, not a preview). Nothing about the visitor is sent or kept: only the kind of page, and whether they came from outside the store.",
+        "operationId": "storefront_countVisit",
+        "parameters": [
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountVisitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "`validation_failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Count a page a visitor saw",
         "tags": [
           "storefront"
         ]
@@ -46155,6 +47302,1728 @@
           "phone"
         ]
       },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "received",
+          "approved",
+          "shipped",
+          "delivered",
+          "cancelled",
+          "declined",
+          "refused_at_delivery",
+          "returned"
+        ]
+      },
+      "OrderPaymentStatus": {
+        "type": "string",
+        "enum": [
+          "unpaid",
+          "paid",
+          "refunded"
+        ]
+      },
+      "OrderSource": {
+        "type": "string",
+        "enum": [
+          "website",
+          "chat",
+          "typed"
+        ]
+      },
+      "OrderRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "paymentStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPaymentStatus"
+              }
+            ]
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderSource"
+              }
+            ]
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shopperName": {
+            "type": "string"
+          },
+          "shopperPhone": {
+            "type": "string",
+            "description": "`+` and digits."
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Pieces in it."
+          },
+          "total": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "currency": {
+            "type": "string",
+            "example": "EGP"
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "wayKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShippingKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "paymentStatus",
+          "channel",
+          "placedAt",
+          "shopperName",
+          "shopperPhone",
+          "pieces",
+          "total",
+          "currency",
+          "minorUnits",
+          "wayKind"
+        ]
+      },
+      "OrderCountsDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "number",
+            "description": "Waiting for the merchant to approve or decline."
+          },
+          "oldestReceivedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the oldest of those was placed."
+          },
+          "approved": {
+            "type": "number",
+            "description": "Approved and not shipped yet."
+          },
+          "shipped": {
+            "type": "number",
+            "description": "Shipped and not delivered yet."
+          }
+        },
+        "required": [
+          "received",
+          "oldestReceivedAt",
+          "approved",
+          "shipped"
+        ]
+      },
+      "OrdersPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderRowDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page. Null: this is the last."
+          },
+          "counts": {
+            "$ref": "#/components/schemas/OrderCountsDto"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "counts"
+        ]
+      },
+      "TypedOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference"
+        ]
+      },
+      "TypedShopperDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "A phone the store's country takes."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "Empty or left out: the shopper is not emailed."
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "TypedLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 999
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "AddressInputDto": {
+        "type": "object",
+        "properties": {
+          "governorate": {
+            "type": "string",
+            "description": "A governorate key, in a country with a place list."
+          },
+          "area": {
+            "type": "string",
+            "description": "An area key of that governorate, or `other` with `areaText`."
+          },
+          "areaText": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "In a country with no place list."
+          },
+          "line": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "TypeOrderDto": {
+        "type": "object",
+        "properties": {
+          "shopper": {
+            "$ref": "#/components/schemas/TypedShopperDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypedLineDto"
+            }
+          },
+          "way": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "address": {
+            "description": "Required for a delivery.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInputDto"
+              }
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "description": "The language the shopper's emails are in."
+          }
+        },
+        "required": [
+          "shopper",
+          "lines",
+          "way",
+          "language"
+        ]
+      },
+      "PlaceDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
+      "OrderAddressDto": {
+        "type": "object",
+        "properties": {
+          "governorate": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlaceDto"
+              }
+            ]
+          },
+          "area": {
+            "nullable": true,
+            "description": "The listed area, or the typed one (`key` is `other`).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlaceDto"
+              }
+            ]
+          },
+          "city": {
+            "type": "string",
+            "nullable": true,
+            "description": "In a country with no place list."
+          },
+          "line": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "governorate",
+          "area",
+          "city",
+          "line"
+        ]
+      },
+      "CartWayDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShippingKind"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "cost": {
+            "type": "number",
+            "description": "For this cart: 0 when free over its amount."
+          },
+          "freeOver": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units."
+          },
+          "deliveryTime": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "pickupAddress": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "cost",
+          "freeOver",
+          "deliveryTime",
+          "pickupAddress"
+        ]
+      },
+      "CartOptionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "value": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      },
+      "CartAnswerDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "description": "The question, as the product asks it now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalTextDto"
+              }
+            ]
+          },
+          "answer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "answer"
+        ]
+      },
+      "OrderLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartOptionDto"
+            }
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartAnswerDto"
+            }
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "lineTotal": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "unitCost": {
+            "type": "number",
+            "nullable": true,
+            "description": "What one cost the merchant to make, as it was when ordered. Only for the owner and admins; null for a member."
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "variantId",
+          "title",
+          "options",
+          "answers",
+          "sku",
+          "quantity",
+          "unitPrice",
+          "lineTotal",
+          "unitCost"
+        ]
+      },
+      "OrderEventKind": {
+        "type": "string",
+        "enum": [
+          "placed",
+          "status",
+          "payment",
+          "edited",
+          "courier"
+        ]
+      },
+      "OrderEventDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderEventKind"
+              }
+            ]
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "description": "For `status` and `payment`: the value before."
+          },
+          "to": {
+            "type": "string",
+            "nullable": true,
+            "description": "For `status` and `payment`: the value after."
+          },
+          "byName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who did it. Null: the shopper, or a person since deleted."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "from",
+          "to",
+          "byName",
+          "at"
+        ]
+      },
+      "MerchantOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "paymentStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPaymentStatus"
+              }
+            ]
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderSource"
+              }
+            ]
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shopperName": {
+            "type": "string"
+          },
+          "shopperPhone": {
+            "type": "string",
+            "description": "`+` and digits."
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Pieces in it."
+          },
+          "total": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "currency": {
+            "type": "string",
+            "example": "EGP"
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "wayKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShippingKind"
+              }
+            ]
+          },
+          "shopperEmail": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What the shopper wrote with it."
+          },
+          "merchantNote": {
+            "type": "string",
+            "description": "The merchant's own words; never shown to the shopper."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ]
+          },
+          "address": {
+            "nullable": true,
+            "description": "Null for a pick-up.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderAddressDto"
+              }
+            ]
+          },
+          "way": {
+            "description": "The way it goes with, as it was when ordered.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CartWayDto"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineDto"
+            }
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "shipping": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "courier": {
+            "type": "string",
+            "nullable": true
+          },
+          "trackingNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "restocked": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "For a return or a refusal at delivery: whether the items went back into stock."
+          },
+          "next": {
+            "type": "array",
+            "description": "Where it can go from here.",
+            "items": {
+              "$ref": "#/components/schemas/OrderStatus"
+            }
+          },
+          "paymentNext": {
+            "type": "array",
+            "description": "The payment changes the merchant can make now.",
+            "items": {
+              "$ref": "#/components/schemas/OrderPaymentStatus"
+            }
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Its lines and address can still change: until it ships."
+          },
+          "events": {
+            "description": "What happened to it, the oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderEventDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "paymentStatus",
+          "channel",
+          "placedAt",
+          "shopperName",
+          "shopperPhone",
+          "pieces",
+          "total",
+          "currency",
+          "minorUnits",
+          "wayKind",
+          "shopperEmail",
+          "note",
+          "merchantNote",
+          "language",
+          "address",
+          "way",
+          "lines",
+          "subtotal",
+          "shipping",
+          "courier",
+          "trackingNumber",
+          "restocked",
+          "next",
+          "paymentNext",
+          "editable",
+          "events"
+        ]
+      },
+      "MoveOrderDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "restock": {
+            "type": "boolean",
+            "description": "For `refused_at_delivery` and `returned`, required: whether the items go back into stock."
+          },
+          "courier": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "For `shipped`: who carries it."
+          },
+          "trackingNumber": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "For `shipped`: its number with the courier."
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "SetPaymentDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPaymentStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "SetCourierDto": {
+        "type": "object",
+        "properties": {
+          "courier": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Empty: none."
+          },
+          "trackingNumber": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Empty: none."
+          }
+        },
+        "required": [
+          "courier",
+          "trackingNumber"
+        ]
+      },
+      "SetMerchantNoteDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "EditLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A line of the order."
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999,
+            "description": "0 takes the line away."
+          }
+        },
+        "required": [
+          "id",
+          "quantity"
+        ]
+      },
+      "EditOrderDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "The lines to change. A line left out stays. At least one line must be left.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EditLineDto"
+            }
+          },
+          "address": {
+            "description": "The corrected address, for a delivery.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInputDto"
+              }
+            ]
+          }
+        }
+      },
+      "SalesPeriodDto": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "type": "string",
+            "example": "2027-03-01"
+          },
+          "last": {
+            "type": "string",
+            "example": "2027-03-15"
+          },
+          "previousFirst": {
+            "type": "string"
+          },
+          "previousLast": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Africa/Cairo",
+            "description": "The time zone the store's days are counted in."
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "previousFirst",
+          "previousLast",
+          "timeZone"
+        ]
+      },
+      "CompareDto": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "number"
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "now",
+          "before"
+        ]
+      },
+      "MaybeCompareDto": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "number",
+            "nullable": true
+          },
+          "before": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "now",
+          "before"
+        ]
+      },
+      "SalesMoneyDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "description": "Orders placed in the period that did not end badly.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "delivered": {
+            "description": "Orders delivered in the period.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "paid": {
+            "description": "Orders marked paid in the period.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "averageOrder": {
+            "description": "Received over the orders that make it up. Null: no order.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaybeCompareDto"
+              }
+            ]
+          },
+          "shipping": {
+            "description": "Shipping in the received orders.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "kept": {
+            "description": "What the merchant keeps: the lines received, less what making them cost, for the lines that have a cost.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "linesWithoutCost": {
+            "type": "number",
+            "description": "Lines received in the period with no cost: left out of `kept`."
+          }
+        },
+        "required": [
+          "received",
+          "delivered",
+          "paid",
+          "averageOrder",
+          "shipping",
+          "kept",
+          "linesWithoutCost"
+        ]
+      },
+      "SalesDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2027-03-01"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "sales": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units. Null for a member."
+          },
+          "visits": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "orders",
+          "sales",
+          "visits"
+        ]
+      },
+      "SalesHourDto": {
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 is Sunday."
+          },
+          "hour": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "orders": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "weekday",
+          "hour",
+          "orders"
+        ]
+      },
+      "SalesSourceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderSource"
+              }
+            ]
+          },
+          "orders": {
+            "type": "number"
+          },
+          "sales": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units. Null for a member."
+          }
+        },
+        "required": [
+          "source",
+          "orders",
+          "sales"
+        ]
+      },
+      "SalesOrdersDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "description": "Every order placed in the period, however it ended.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "byDay": {
+            "description": "Every day of the period, with none left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesDayDto"
+            }
+          },
+          "byHour": {
+            "description": "Only the hours that had an order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesHourDto"
+            }
+          },
+          "bySource": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesSourceDto"
+            }
+          },
+          "cash": {
+            "type": "number",
+            "description": "Paid in cash. Online payment comes with the merchant's own gateway."
+          }
+        },
+        "required": [
+          "count",
+          "byDay",
+          "byHour",
+          "bySource",
+          "cash"
+        ]
+      },
+      "SalesEndDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "orders": {
+            "type": "number",
+            "description": "Orders placed in the period that are in this status now."
+          },
+          "share": {
+            "type": "number",
+            "nullable": true,
+            "description": "Their share of the period's orders, 0 to 1."
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units. Null for a member."
+          }
+        },
+        "required": [
+          "status",
+          "orders",
+          "share",
+          "total"
+        ]
+      },
+      "SalesTimesDto": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "description": "Hours from placed to approved, on average, for orders approved in the period.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaybeCompareDto"
+              }
+            ]
+          },
+          "ship": {
+            "description": "Hours from approved to shipped.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaybeCompareDto"
+              }
+            ]
+          },
+          "deliver": {
+            "description": "Hours from shipped to delivered.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaybeCompareDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "approve",
+          "ship",
+          "deliver"
+        ]
+      },
+      "SalesProductDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Null in a list by product."
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartOptionDto"
+            }
+          },
+          "pieces": {
+            "type": "number"
+          },
+          "sales": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units. Null for a member."
+          },
+          "orders": {
+            "type": "number",
+            "description": "For the list of orders that ended badly: how many it was in."
+          }
+        },
+        "required": [
+          "productId",
+          "variantId",
+          "title",
+          "options",
+          "pieces",
+          "sales",
+          "orders"
+        ]
+      },
+      "SalesCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "pieces": {
+            "type": "number"
+          },
+          "sales": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units. Null for a member."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "pieces",
+          "sales"
+        ]
+      },
+      "SalesProductsDto": {
+        "type": "object",
+        "properties": {
+          "byMoney": {
+            "description": "Variants, the most money first. Ten at most.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesProductDto"
+            }
+          },
+          "byPieces": {
+            "description": "Variants, the most pieces first. Ten at most.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesProductDto"
+            }
+          },
+          "byCategory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesCategoryDto"
+            }
+          },
+          "soldNothing": {
+            "type": "number",
+            "description": "Products on the store that sold nothing in the period."
+          },
+          "soldNothingSome": {
+            "description": "Some of them, ten at most.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesProductDto"
+            }
+          },
+          "endedBadly": {
+            "description": "Products most often in orders of the period that ended badly. Five at most.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesProductDto"
+            }
+          }
+        },
+        "required": [
+          "byMoney",
+          "byPieces",
+          "byCategory",
+          "soldNothing",
+          "soldNothingSome",
+          "endedBadly"
+        ]
+      },
+      "SalesLastingDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid",
+            "description": "Null in a list by product."
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartOptionDto"
+            }
+          },
+          "pieces": {
+            "type": "number"
+          },
+          "sales": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the store's currency, whole minor units. Null for a member."
+          },
+          "orders": {
+            "type": "number",
+            "description": "For the list of orders that ended badly: how many it was in."
+          },
+          "stock": {
+            "type": "number",
+            "description": "In stock now."
+          },
+          "days": {
+            "type": "number",
+            "nullable": true,
+            "description": "Days it lasts at the period's pace. Null: it did not sell."
+          }
+        },
+        "required": [
+          "productId",
+          "variantId",
+          "title",
+          "options",
+          "pieces",
+          "sales",
+          "orders",
+          "stock",
+          "days"
+        ]
+      },
+      "SalesStockDto": {
+        "type": "object",
+        "properties": {
+          "outOfStock": {
+            "type": "number",
+            "description": "Variants on the store with none left."
+          },
+          "low": {
+            "type": "number",
+            "description": "Variants at or under the store's low-stock number, and not out."
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Pieces in stock on the store."
+          },
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "description": "Those pieces at the price they sell at now. Null for a member."
+          },
+          "lasting": {
+            "description": "The best sellers by pieces, and how long they last.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesLastingDto"
+            }
+          }
+        },
+        "required": [
+          "outOfStock",
+          "low",
+          "pieces",
+          "value",
+          "lasting"
+        ]
+      },
+      "SalesShopperDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units. Null for a member."
+          }
+        },
+        "required": [
+          "name",
+          "orders",
+          "total"
+        ]
+      },
+      "SalesPlaceDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "A governorate key, or the city as typed."
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalTextDto"
+          },
+          "orders": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "orders"
+        ]
+      },
+      "SalesShoppersDto": {
+        "type": "object",
+        "properties": {
+          "new": {
+            "type": "number",
+            "description": "Shoppers whose first order was in the period. A shopper is known by their phone."
+          },
+          "returning": {
+            "type": "number",
+            "description": "Shoppers in the period who had ordered before it."
+          },
+          "orderedAgain": {
+            "type": "number",
+            "nullable": true,
+            "description": "The share of the period's shoppers who have ordered more than once, 0 to 1."
+          },
+          "best": {
+            "nullable": true,
+            "description": "The five who spent most in the period. Null for a member.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesShopperDto"
+            }
+          },
+          "byPlace": {
+            "description": "Where deliveries went, the most first. Ten at most.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesPlaceDto"
+            }
+          }
+        },
+        "required": [
+          "new",
+          "returning",
+          "orderedAgain",
+          "best",
+          "byPlace"
+        ]
+      },
+      "SalesWaitingDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "oldestSince": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Since when the oldest has waited."
+          }
+        },
+        "required": [
+          "count",
+          "oldestSince"
+        ]
+      },
+      "SalesWaitingAllDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "description": "Not approved yet.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesWaitingDto"
+              }
+            ]
+          },
+          "approved": {
+            "description": "Approved and not shipped.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesWaitingDto"
+              }
+            ]
+          },
+          "shipped": {
+            "description": "Shipped and not delivered.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesWaitingDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "received",
+          "approved",
+          "shipped"
+        ]
+      },
+      "VisitPage": {
+        "type": "string",
+        "enum": [
+          "home",
+          "products",
+          "category",
+          "product",
+          "search",
+          "page",
+          "cart",
+          "checkout",
+          "order"
+        ]
+      },
+      "SalesLandingDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VisitPage"
+              }
+            ]
+          },
+          "visits": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "page",
+          "visits"
+        ]
+      },
+      "SalesVisitsDto": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "description": "Pages reached from outside the store. An estimate: nothing tells one person from another.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "views": {
+            "description": "Every page drawn.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompareDto"
+              }
+            ]
+          },
+          "ordered": {
+            "description": "Orders over visits, 0 to 1. Null: no visit.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaybeCompareDto"
+              }
+            ]
+          },
+          "landings": {
+            "description": "The kinds of page visits started on, the most first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesLandingDto"
+            }
+          }
+        },
+        "required": [
+          "visits",
+          "views",
+          "ordered",
+          "landings"
+        ]
+      },
+      "SalesDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SalesPeriodDto"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "EGP"
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "money": {
+            "nullable": true,
+            "description": "Null for a member.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesMoneyDto"
+              }
+            ]
+          },
+          "orders": {
+            "$ref": "#/components/schemas/SalesOrdersDto"
+          },
+          "ends": {
+            "description": "Every status, for the orders placed in the period.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesEndDto"
+            }
+          },
+          "times": {
+            "$ref": "#/components/schemas/SalesTimesDto"
+          },
+          "products": {
+            "$ref": "#/components/schemas/SalesProductsDto"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/SalesStockDto"
+          },
+          "shoppers": {
+            "$ref": "#/components/schemas/SalesShoppersDto"
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/SalesWaitingAllDto"
+          },
+          "visits": {
+            "$ref": "#/components/schemas/SalesVisitsDto"
+          }
+        },
+        "required": [
+          "period",
+          "currency",
+          "minorUnits",
+          "money",
+          "orders",
+          "ends",
+          "times",
+          "products",
+          "stock",
+          "shoppers",
+          "waiting",
+          "visits"
+        ]
+      },
+      "SalesPeriod": {
+        "type": "string",
+        "enum": [
+          "today",
+          "7d",
+          "30d",
+          "month",
+          "range"
+        ]
+      },
+      "ShopperRowDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "`+` and digits: a shopper is known by their phone."
+          },
+          "email": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "number",
+            "description": "Orders that did not end badly."
+          },
+          "total": {
+            "type": "number",
+            "description": "In the store's currency, whole minor units."
+          },
+          "firstAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "email",
+          "orders",
+          "total",
+          "firstAt",
+          "lastAt"
+        ]
+      },
+      "ShoppersPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopperRowDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "EGP"
+          },
+          "minorUnits": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "currency",
+          "minorUnits"
+        ]
+      },
       "LivenessDto": {
         "type": "object",
         "properties": {
@@ -47175,39 +50044,24 @@
           "pictureFacts"
         ]
       },
-      "CartOptionDto": {
+      "CountVisitDto": {
         "type": "object",
         "properties": {
-          "name": {
-            "$ref": "#/components/schemas/LocalTextDto"
-          },
-          "value": {
-            "$ref": "#/components/schemas/LocalTextDto"
-          }
-        },
-        "required": [
-          "name",
-          "value"
-        ]
-      },
-      "CartAnswerDto": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "description": "The question, as the product asks it now.",
+          "page": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LocalTextDto"
+                "$ref": "#/components/schemas/VisitPage"
               }
             ]
           },
-          "answer": {
-            "type": "string"
+          "entry": {
+            "type": "boolean",
+            "description": "True when the visitor came from outside the store: the first page of a visit."
           }
         },
         "required": [
-          "label",
-          "answer"
+          "page",
+          "entry"
         ]
       },
       "CartLineState": {
@@ -47299,55 +50153,6 @@
           "counted",
           "unitPrice",
           "lineTotal"
-        ]
-      },
-      "CartWayDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ShippingKind"
-              }
-            ]
-          },
-          "name": {
-            "$ref": "#/components/schemas/LocalTextDto"
-          },
-          "cost": {
-            "type": "number",
-            "description": "For this cart: 0 when free over its amount."
-          },
-          "freeOver": {
-            "type": "number",
-            "nullable": true,
-            "description": "In the store's currency, whole minor units."
-          },
-          "deliveryTime": {
-            "$ref": "#/components/schemas/LocalTextDto"
-          },
-          "pickupAddress": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LocalTextDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "name",
-          "cost",
-          "freeOver",
-          "deliveryTime",
-          "pickupAddress"
         ]
       },
       "CartDto": {
@@ -47531,32 +50336,6 @@
           "email"
         ]
       },
-      "AddressInputDto": {
-        "type": "object",
-        "properties": {
-          "governorate": {
-            "type": "string",
-            "description": "A governorate key, in a country with a place list."
-          },
-          "area": {
-            "type": "string",
-            "description": "An area key of that governorate, or `other` with `areaText`."
-          },
-          "areaText": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "city": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "In a country with no place list."
-          },
-          "line": {
-            "type": "string",
-            "maxLength": 200
-          }
-        }
-      },
       "OrderChannel": {
         "type": "string",
         "enum": [
@@ -47617,19 +50396,6 @@
           "language"
         ]
       },
-      "OrderStatus": {
-        "type": "string",
-        "enum": [
-          "received",
-          "approved",
-          "shipped",
-          "delivered",
-          "cancelled",
-          "declined",
-          "refused_at_delivery",
-          "returned"
-        ]
-      },
       "OrderLineSummaryDto": {
         "type": "object",
         "properties": {
@@ -47669,6 +50435,26 @@
           "lineTotal"
         ]
       },
+      "OrderStepSummaryDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ]
+      },
       "OrderSummaryDto": {
         "type": "object",
         "properties": {
@@ -47683,9 +50469,10 @@
             ]
           },
           "channel": {
+            "description": "`typed`: the store typed it in for the shopper.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/OrderChannel"
+                "$ref": "#/components/schemas/OrderSource"
               }
             ]
           },
@@ -47734,6 +50521,23 @@
             "type": "string",
             "nullable": true,
             "description": "For an order placed through chat: the store's number, to open WhatsApp again."
+          },
+          "steps": {
+            "description": "The steps it reached, the first first: placed (`received`), approved, shipped, delivered, or how it ended.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderStepSummaryDto"
+            }
+          },
+          "courier": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who carries it, once it ships."
+          },
+          "trackingNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its number with the courier."
           }
         },
         "required": [
@@ -47749,7 +50553,10 @@
           "total",
           "way",
           "shopperName",
-          "chatPhone"
+          "chatPhone",
+          "steps",
+          "courier",
+          "trackingNumber"
         ]
       }
     }

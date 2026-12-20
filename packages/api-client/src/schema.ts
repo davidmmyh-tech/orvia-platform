@@ -5247,6 +5247,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspaceId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's orders, the newest first
+         * @description Thirty a page. `q` finds a reference, a phone (four digits or more) or part of a name. With the counts of what waits.
+         */
+        get: operations["orders_list"];
+        put?: never;
+        /**
+         * Type an order in for a shopper
+         * @description For a shopper who called or wrote. Priced from the catalog now; it is received and waits to be approved like any other, and the shopper is emailed when an address is given. Writes an audit event.
+         */
+        post: operations["orders_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/orders/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What waits on the store
+         * @description Orders received and not approved, approved and not shipped, shipped and not delivered; and since when the oldest received has waited. For the dashboard's menu.
+         */
+        get: operations["orders_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One order, with what it can do next and its history */
+        get: operations["orders_get"];
+        /**
+         * Change an order's quantities or address
+         * @description Until it ships. A quantity of 0 takes the line away; at least one line stays. Totals are worked out again from the order's own prices, and an approved order's stock follows. The shopper is emailed. Writes an audit event.
+         */
+        put: operations["orders_edit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an order to its next status
+         * @description Only to a status in the order's `next`. Approving takes its lines from stock; cancelling an approved order gives them back; a refusal at delivery or a return gives them back when `restock` is true. Delivering marks a cash order paid. The shopper is emailed. Writes an audit event.
+         */
+        post: operations["orders_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark what was paid
+         * @description Unpaid to paid; paid back to unpaid, or to refunded; refunded back to paid. Writes an audit event.
+         */
+        put: operations["orders_setPayment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/courier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say who carries it, and its number
+         * @description Shown on the shopper's page once it ships. Empty takes one away. Writes an audit event.
+         */
+        put: operations["orders_setCourier"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/orders/{orderId}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The store's own note on the order
+         * @description The shopper never sees it.
+         */
+        put: operations["orders_setNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's numbers for a period, beside the period before
+         * @description In the store's time zone (its country's). For a member every money number is null.
+         */
+        get: operations["sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspaceId}/shoppers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's shoppers, from its orders
+         * @description One per phone, the latest first, with what their orders that did not end badly came to. Thirty a page.
+         */
+        get: operations["sales_shoppers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -5535,6 +5720,26 @@ export interface paths {
         get: operations["storefront_product"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a page a visitor saw
+         * @description The sites app only, after it drew a public store's page for a person (not a robot, not a preview). Nothing about the visitor is sent or kept: only the kind of page, and whether they came from outside the store.
+         */
+        post: operations["storefront_countVisit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13353,6 +13558,493 @@ export interface components {
             /** @description A phone the store's country takes (`phoneOf` of `@orvistra/templates`). Null: "Order on WhatsApp" is not offered. */
             phone: string | null;
         };
+        /** @enum {string} */
+        OrderStatus: "received" | "approved" | "shipped" | "delivered" | "cancelled" | "declined" | "refused_at_delivery" | "returned";
+        /** @enum {string} */
+        OrderPaymentStatus: "unpaid" | "paid" | "refunded";
+        /** @enum {string} */
+        OrderSource: "website" | "chat" | "typed";
+        OrderRowDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components["schemas"]["OrderStatus"];
+            paymentStatus: components["schemas"]["OrderPaymentStatus"];
+            channel: components["schemas"]["OrderSource"];
+            /** Format: date-time */
+            placedAt: string;
+            shopperName: string;
+            /** @description `+` and digits. */
+            shopperPhone: string;
+            /** @description Pieces in it. */
+            pieces: number;
+            /** @description In the store's currency, whole minor units. */
+            total: number;
+            /** @example EGP */
+            currency: string;
+            minorUnits: number;
+            wayKind: components["schemas"]["ShippingKind"];
+        };
+        OrderCountsDto: {
+            /** @description Waiting for the merchant to approve or decline. */
+            received: number;
+            /**
+             * Format: date-time
+             * @description When the oldest of those was placed.
+             */
+            oldestReceivedAt: string | null;
+            /** @description Approved and not shipped yet. */
+            approved: number;
+            /** @description Shipped and not delivered yet. */
+            shipped: number;
+        };
+        OrdersPageDto: {
+            items: components["schemas"]["OrderRowDto"][];
+            /** @description Pass as `cursor` for the next page. Null: this is the last. */
+            nextCursor: string | null;
+            counts: components["schemas"]["OrderCountsDto"];
+        };
+        TypedOrderDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+        };
+        TypedShopperDto: {
+            name: string;
+            /** @description A phone the store's country takes. */
+            phone: string;
+            note?: string;
+            /** @description Empty or left out: the shopper is not emailed. */
+            email?: string;
+        };
+        TypedLineDto: {
+            /** Format: uuid */
+            variantId: string;
+            quantity: number;
+        };
+        AddressInputDto: {
+            /** @description A governorate key, in a country with a place list. */
+            governorate?: string;
+            /** @description An area key of that governorate, or `other` with `areaText`. */
+            area?: string;
+            areaText?: string;
+            /** @description In a country with no place list. */
+            city?: string;
+            line?: string;
+        };
+        TypeOrderDto: {
+            shopper: components["schemas"]["TypedShopperDto"];
+            lines: components["schemas"]["TypedLineDto"][];
+            /** Format: uuid */
+            way: string;
+            /** @description Required for a delivery. */
+            address?: components["schemas"]["AddressInputDto"];
+            /**
+             * @description The language the shopper's emails are in.
+             * @enum {string}
+             */
+            language: "en" | "ar";
+        };
+        PlaceDto: {
+            key: string;
+            name: components["schemas"]["LocalTextDto"];
+        };
+        OrderAddressDto: {
+            governorate: components["schemas"]["PlaceDto"] | null;
+            /** @description The listed area, or the typed one (`key` is `other`). */
+            area: components["schemas"]["PlaceDto"] | null;
+            /** @description In a country with no place list. */
+            city: string | null;
+            line: string;
+        };
+        CartWayDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ShippingKind"];
+            name: components["schemas"]["LocalTextDto"];
+            /** @description For this cart: 0 when free over its amount. */
+            cost: number;
+            /** @description In the store's currency, whole minor units. */
+            freeOver: number | null;
+            deliveryTime: components["schemas"]["LocalTextDto"];
+            pickupAddress: components["schemas"]["LocalTextDto"] | null;
+        };
+        CartOptionDto: {
+            name: components["schemas"]["LocalTextDto"];
+            value: components["schemas"]["LocalTextDto"];
+        };
+        CartAnswerDto: {
+            /** @description The question, as the product asks it now. */
+            label: components["schemas"]["LocalTextDto"];
+            answer: string;
+        };
+        OrderLineDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            variantId: string;
+            title: components["schemas"]["LocalTextDto"];
+            options: components["schemas"]["CartOptionDto"][];
+            answers: components["schemas"]["CartAnswerDto"][];
+            sku: string | null;
+            quantity: number;
+            /** @description In the store's currency, whole minor units. */
+            unitPrice: number;
+            /** @description In the store's currency, whole minor units. */
+            lineTotal: number;
+            /** @description What one cost the merchant to make, as it was when ordered. Only for the owner and admins; null for a member. */
+            unitCost: number | null;
+        };
+        /** @enum {string} */
+        OrderEventKind: "placed" | "status" | "payment" | "edited" | "courier";
+        OrderEventDto: {
+            kind: components["schemas"]["OrderEventKind"];
+            /** @description For `status` and `payment`: the value before. */
+            from: string | null;
+            /** @description For `status` and `payment`: the value after. */
+            to: string | null;
+            /** @description Who did it. Null: the shopper, or a person since deleted. */
+            byName: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        MerchantOrderDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            status: components["schemas"]["OrderStatus"];
+            paymentStatus: components["schemas"]["OrderPaymentStatus"];
+            channel: components["schemas"]["OrderSource"];
+            /** Format: date-time */
+            placedAt: string;
+            shopperName: string;
+            /** @description `+` and digits. */
+            shopperPhone: string;
+            /** @description Pieces in it. */
+            pieces: number;
+            /** @description In the store's currency, whole minor units. */
+            total: number;
+            /** @example EGP */
+            currency: string;
+            minorUnits: number;
+            wayKind: components["schemas"]["ShippingKind"];
+            shopperEmail: string;
+            /** @description What the shopper wrote with it. */
+            note: string;
+            /** @description The merchant's own words; never shown to the shopper. */
+            merchantNote: string;
+            /** @enum {string} */
+            language: "en" | "ar";
+            /** @description Null for a pick-up. */
+            address: components["schemas"]["OrderAddressDto"] | null;
+            /** @description The way it goes with, as it was when ordered. */
+            way: components["schemas"]["CartWayDto"];
+            lines: components["schemas"]["OrderLineDto"][];
+            /** @description In the store's currency, whole minor units. */
+            subtotal: number;
+            /** @description In the store's currency, whole minor units. */
+            shipping: number;
+            courier: string | null;
+            trackingNumber: string | null;
+            /** @description For a return or a refusal at delivery: whether the items went back into stock. */
+            restocked: boolean | null;
+            /** @description Where it can go from here. */
+            next: components["schemas"]["OrderStatus"][];
+            /** @description The payment changes the merchant can make now. */
+            paymentNext: components["schemas"]["OrderPaymentStatus"][];
+            /** @description Its lines and address can still change: until it ships. */
+            editable: boolean;
+            /** @description What happened to it, the oldest first. */
+            events: components["schemas"]["OrderEventDto"][];
+        };
+        MoveOrderDto: {
+            to: components["schemas"]["OrderStatus"];
+            /** @description For `refused_at_delivery` and `returned`, required: whether the items go back into stock. */
+            restock?: boolean;
+            /** @description For `shipped`: who carries it. */
+            courier?: string;
+            /** @description For `shipped`: its number with the courier. */
+            trackingNumber?: string;
+        };
+        SetPaymentDto: {
+            to: components["schemas"]["OrderPaymentStatus"];
+        };
+        SetCourierDto: {
+            /** @description Empty: none. */
+            courier: string;
+            /** @description Empty: none. */
+            trackingNumber: string;
+        };
+        SetMerchantNoteDto: {
+            note: string;
+        };
+        EditLineDto: {
+            /**
+             * Format: uuid
+             * @description A line of the order.
+             */
+            id: string;
+            /** @description 0 takes the line away. */
+            quantity: number;
+        };
+        EditOrderDto: {
+            /** @description The lines to change. A line left out stays. At least one line must be left. */
+            lines?: components["schemas"]["EditLineDto"][];
+            /** @description The corrected address, for a delivery. */
+            address?: components["schemas"]["AddressInputDto"];
+        };
+        SalesPeriodDto: {
+            /** @example 2027-03-01 */
+            first: string;
+            /** @example 2027-03-15 */
+            last: string;
+            previousFirst: string;
+            previousLast: string;
+            /**
+             * @description The time zone the store's days are counted in.
+             * @example Africa/Cairo
+             */
+            timeZone: string;
+        };
+        CompareDto: {
+            now: number;
+            before: number;
+        };
+        MaybeCompareDto: {
+            now: number | null;
+            before: number | null;
+        };
+        SalesMoneyDto: {
+            /** @description Orders placed in the period that did not end badly. */
+            received: components["schemas"]["CompareDto"];
+            /** @description Orders delivered in the period. */
+            delivered: components["schemas"]["CompareDto"];
+            /** @description Orders marked paid in the period. */
+            paid: components["schemas"]["CompareDto"];
+            /** @description Received over the orders that make it up. Null: no order. */
+            averageOrder: components["schemas"]["MaybeCompareDto"];
+            /** @description Shipping in the received orders. */
+            shipping: components["schemas"]["CompareDto"];
+            /** @description What the merchant keeps: the lines received, less what making them cost, for the lines that have a cost. */
+            kept: components["schemas"]["CompareDto"];
+            /** @description Lines received in the period with no cost: left out of `kept`. */
+            linesWithoutCost: number;
+        };
+        SalesDayDto: {
+            /** @example 2027-03-01 */
+            day: string;
+            orders: number;
+            /** @description In the store's currency, whole minor units. Null for a member. */
+            sales: number | null;
+            visits: number;
+        };
+        SalesHourDto: {
+            /** @description 0 is Sunday. */
+            weekday: number;
+            hour: number;
+            orders: number;
+        };
+        SalesSourceDto: {
+            source: components["schemas"]["OrderSource"];
+            orders: number;
+            /** @description In the store's currency, whole minor units. Null for a member. */
+            sales: number | null;
+        };
+        SalesOrdersDto: {
+            /** @description Every order placed in the period, however it ended. */
+            count: components["schemas"]["CompareDto"];
+            /** @description Every day of the period, with none left out. */
+            byDay: components["schemas"]["SalesDayDto"][];
+            /** @description Only the hours that had an order. */
+            byHour: components["schemas"]["SalesHourDto"][];
+            bySource: components["schemas"]["SalesSourceDto"][];
+            /** @description Paid in cash. Online payment comes with the merchant's own gateway. */
+            cash: number;
+        };
+        SalesEndDto: {
+            status: components["schemas"]["OrderStatus"];
+            /** @description Orders placed in the period that are in this status now. */
+            orders: number;
+            /** @description Their share of the period's orders, 0 to 1. */
+            share: number | null;
+            /** @description In the store's currency, whole minor units. Null for a member. */
+            total: number | null;
+        };
+        SalesTimesDto: {
+            /** @description Hours from placed to approved, on average, for orders approved in the period. */
+            approve: components["schemas"]["MaybeCompareDto"];
+            /** @description Hours from approved to shipped. */
+            ship: components["schemas"]["MaybeCompareDto"];
+            /** @description Hours from shipped to delivered. */
+            deliver: components["schemas"]["MaybeCompareDto"];
+        };
+        SalesProductDto: {
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: uuid
+             * @description Null in a list by product.
+             */
+            variantId: string | null;
+            title: components["schemas"]["LocalTextDto"];
+            options: components["schemas"]["CartOptionDto"][];
+            pieces: number;
+            /** @description In the store's currency, whole minor units. Null for a member. */
+            sales: number | null;
+            /** @description For the list of orders that ended badly: how many it was in. */
+            orders: number;
+        };
+        SalesCategoryDto: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["LocalTextDto"];
+            pieces: number;
+            /** @description In the store's currency, whole minor units. Null for a member. */
+            sales: number | null;
+        };
+        SalesProductsDto: {
+            /** @description Variants, the most money first. Ten at most. */
+            byMoney: components["schemas"]["SalesProductDto"][];
+            /** @description Variants, the most pieces first. Ten at most. */
+            byPieces: components["schemas"]["SalesProductDto"][];
+            byCategory: components["schemas"]["SalesCategoryDto"][];
+            /** @description Products on the store that sold nothing in the period. */
+            soldNothing: number;
+            /** @description Some of them, ten at most. */
+            soldNothingSome: components["schemas"]["SalesProductDto"][];
+            /** @description Products most often in orders of the period that ended badly. Five at most. */
+            endedBadly: components["schemas"]["SalesProductDto"][];
+        };
+        SalesLastingDto: {
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: uuid
+             * @description Null in a list by product.
+             */
+            variantId: string | null;
+            title: components["schemas"]["LocalTextDto"];
+            options: components["schemas"]["CartOptionDto"][];
+            pieces: number;
+            /** @description In the store's currency, whole minor units. Null for a member. */
+            sales: number | null;
+            /** @description For the list of orders that ended badly: how many it was in. */
+            orders: number;
+            /** @description In stock now. */
+            stock: number;
+            /** @description Days it lasts at the period's pace. Null: it did not sell. */
+            days: number | null;
+        };
+        SalesStockDto: {
+            /** @description Variants on the store with none left. */
+            outOfStock: number;
+            /** @description Variants at or under the store's low-stock number, and not out. */
+            low: number;
+            /** @description Pieces in stock on the store. */
+            pieces: number;
+            /** @description Those pieces at the price they sell at now. Null for a member. */
+            value: number | null;
+            /** @description The best sellers by pieces, and how long they last. */
+            lasting: components["schemas"]["SalesLastingDto"][];
+        };
+        SalesShopperDto: {
+            name: string;
+            orders: number;
+            /** @description In the store's currency, whole minor units. Null for a member. */
+            total: number;
+        };
+        SalesPlaceDto: {
+            /** @description A governorate key, or the city as typed. */
+            key: string;
+            name: components["schemas"]["LocalTextDto"];
+            orders: number;
+        };
+        SalesShoppersDto: {
+            /** @description Shoppers whose first order was in the period. A shopper is known by their phone. */
+            new: number;
+            /** @description Shoppers in the period who had ordered before it. */
+            returning: number;
+            /** @description The share of the period's shoppers who have ordered more than once, 0 to 1. */
+            orderedAgain: number | null;
+            /** @description The five who spent most in the period. Null for a member. */
+            best: components["schemas"]["SalesShopperDto"][] | null;
+            /** @description Where deliveries went, the most first. Ten at most. */
+            byPlace: components["schemas"]["SalesPlaceDto"][];
+        };
+        SalesWaitingDto: {
+            count: number;
+            /**
+             * Format: date-time
+             * @description Since when the oldest has waited.
+             */
+            oldestSince: string | null;
+        };
+        SalesWaitingAllDto: {
+            /** @description Not approved yet. */
+            received: components["schemas"]["SalesWaitingDto"];
+            /** @description Approved and not shipped. */
+            approved: components["schemas"]["SalesWaitingDto"];
+            /** @description Shipped and not delivered. */
+            shipped: components["schemas"]["SalesWaitingDto"];
+        };
+        /** @enum {string} */
+        VisitPage: "home" | "products" | "category" | "product" | "search" | "page" | "cart" | "checkout" | "order";
+        SalesLandingDto: {
+            page: components["schemas"]["VisitPage"];
+            visits: number;
+        };
+        SalesVisitsDto: {
+            /** @description Pages reached from outside the store. An estimate: nothing tells one person from another. */
+            visits: components["schemas"]["CompareDto"];
+            /** @description Every page drawn. */
+            views: components["schemas"]["CompareDto"];
+            /** @description Orders over visits, 0 to 1. Null: no visit. */
+            ordered: components["schemas"]["MaybeCompareDto"];
+            /** @description The kinds of page visits started on, the most first. */
+            landings: components["schemas"]["SalesLandingDto"][];
+        };
+        SalesDto: {
+            period: components["schemas"]["SalesPeriodDto"];
+            /** @example EGP */
+            currency: string | null;
+            minorUnits: number;
+            /** @description Null for a member. */
+            money: components["schemas"]["SalesMoneyDto"] | null;
+            orders: components["schemas"]["SalesOrdersDto"];
+            /** @description Every status, for the orders placed in the period. */
+            ends: components["schemas"]["SalesEndDto"][];
+            times: components["schemas"]["SalesTimesDto"];
+            products: components["schemas"]["SalesProductsDto"];
+            stock: components["schemas"]["SalesStockDto"];
+            shoppers: components["schemas"]["SalesShoppersDto"];
+            waiting: components["schemas"]["SalesWaitingAllDto"];
+            visits: components["schemas"]["SalesVisitsDto"];
+        };
+        /** @enum {string} */
+        SalesPeriod: "today" | "7d" | "30d" | "month" | "range";
+        ShopperRowDto: {
+            name: string;
+            /** @description `+` and digits: a shopper is known by their phone. */
+            phone: string;
+            email: string;
+            /** @description Orders that did not end badly. */
+            orders: number;
+            /** @description In the store's currency, whole minor units. */
+            total: number;
+            /** Format: date-time */
+            firstAt: string;
+            /** Format: date-time */
+            lastAt: string;
+        };
+        ShoppersPageDto: {
+            items: components["schemas"]["ShopperRowDto"][];
+            nextCursor: string | null;
+            /** @example EGP */
+            currency: string | null;
+            minorUnits: number;
+        };
         LivenessDto: {
             /**
              * @example ok
@@ -13716,14 +14408,10 @@ export interface components {
                 [key: string]: components["schemas"]["StorePictureDto"];
             };
         };
-        CartOptionDto: {
-            name: components["schemas"]["LocalTextDto"];
-            value: components["schemas"]["LocalTextDto"];
-        };
-        CartAnswerDto: {
-            /** @description The question, as the product asks it now. */
-            label: components["schemas"]["LocalTextDto"];
-            answer: string;
+        CountVisitDto: {
+            page: components["schemas"]["VisitPage"];
+            /** @description True when the visitor came from outside the store: the first page of a visit. */
+            entry: boolean;
         };
         /**
          * @description `fewer_left`: counted at `counted`, what is left. `unavailable`: shown and not counted (taken off the store, or none left).
@@ -13759,18 +14447,6 @@ export interface components {
             unitPrice: number | null;
             /** @description `unitPrice` × `counted`. */
             lineTotal: number;
-        };
-        CartWayDto: {
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["ShippingKind"];
-            name: components["schemas"]["LocalTextDto"];
-            /** @description For this cart: 0 when free over its amount. */
-            cost: number;
-            /** @description In the store's currency, whole minor units. */
-            freeOver: number | null;
-            deliveryTime: components["schemas"]["LocalTextDto"];
-            pickupAddress: components["schemas"]["LocalTextDto"] | null;
         };
         CartDto: {
             /** @description Given once, when this answer made the cart: the sites app keeps it in the shopper's cookie. The API keeps only its hash. */
@@ -13835,16 +14511,6 @@ export interface components {
             email: string;
             note?: string;
         };
-        AddressInputDto: {
-            /** @description A governorate key, in a country with a place list. */
-            governorate?: string;
-            /** @description An area key of that governorate, or `other` with `areaText`. */
-            area?: string;
-            areaText?: string;
-            /** @description In a country with no place list. */
-            city?: string;
-            line?: string;
-        };
         /** @enum {string} */
         OrderChannel: "website" | "chat";
         PlaceOrderDto: {
@@ -13864,8 +14530,6 @@ export interface components {
              */
             language: "en" | "ar";
         };
-        /** @enum {string} */
-        OrderStatus: "received" | "approved" | "shipped" | "delivered" | "cancelled" | "declined" | "refused_at_delivery" | "returned";
         OrderLineSummaryDto: {
             title: components["schemas"]["LocalTextDto"];
             options: components["schemas"]["CartOptionDto"][];
@@ -13876,10 +14540,16 @@ export interface components {
             /** @description In the store's currency, whole minor units. */
             lineTotal: number;
         };
+        OrderStepSummaryDto: {
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            at: string;
+        };
         OrderSummaryDto: {
             reference: string;
             status: components["schemas"]["OrderStatus"];
-            channel: components["schemas"]["OrderChannel"];
+            /** @description `typed`: the store typed it in for the shopper. */
+            channel: components["schemas"]["OrderSource"];
             /** Format: date-time */
             placedAt: string;
             /** @example EGP */
@@ -13898,6 +14568,12 @@ export interface components {
             shopperName: string;
             /** @description For an order placed through chat: the store's number, to open WhatsApp again. */
             chatPhone: string | null;
+            /** @description The steps it reached, the first first: placed (`received`), approved, shipped, delivered, or how it ended. */
+            steps: components["schemas"]["OrderStepSummaryDto"][];
+            /** @description Who carries it, once it ships. */
+            courier: string | null;
+            /** @description Its number with the courier. */
+            trackingNumber: string | null;
         };
     };
     responses: never;
@@ -31893,6 +32569,795 @@ export interface operations {
             };
         };
     };
+    orders_list: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrderStatus"];
+                /** @description A reference, a phone or part of a name. */
+                q?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrdersPageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypeOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TypedOrderDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `shopper.{field}` (`required`, `invalid`), `way` (`unknown`), `address.{field}`, `lines.{n}.variantId` (`unknown`, `unavailable`), `lines.{n}.quantity` (`not_enough_stock`), or `lines` (`no_currency`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderCountsDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MerchantOrderDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such order in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditOrderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed`: details name `lines` (`empty`), `lines.{n}.id` (`unknown`), `address` (`not_taken`: a pick-up), or `address.{field}`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such order in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `order_not_editable`: it shipped or ended; `not_enough_stock`: an approved order needs more than is left; `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOrderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed`: details name `restock` (`required`: a refusal or a return). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such order in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `order_move_not_allowed`: not a move from where it is (details name `to`, with the status it is in); `not_enough_stock`: approving needs more than is left (details name `variants.{id}`); `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_setPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPaymentDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such order in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `order_payment_not_allowed`: not a change from where it is; `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_setCourier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCourierDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such order in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    orders_setNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMerchantNoteDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), `workspace_locked`, or the workspace refusals: `account_pending_deletion`, `account_suspended`, `csrf_invalid`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `not_found`: no such order in this store.
+             *
+             *     `not_found`: no such workspace, or the caller cannot open it.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sales_get: {
+        parameters: {
+            query: {
+                period: components["schemas"]["SalesPeriod"];
+                /** @description For `range`: the first of the store's days. */
+                first?: string;
+                /** @description For `range`: the last, included. After today: today. */
+                last?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `last` (`invalid_range`: a range that ends before it starts, or longer than 366 days). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sales_shoppers: {
+        parameters: {
+            query?: {
+                /** @description A phone or part of a name. */
+                q?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A workspace the caller can open. */
+                workspaceId: unknown;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShoppersPageDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /**
+             * @description `forbidden` (a member: only the owner and admins), `sites_closed` (flag `sites` off), or the workspace refusals: `account_pending_deletion`, `account_suspended`.
+             *
+             *     `forbidden` (a member: not the owner or an admin), `account_pending_deletion`, `account_suspended` or `csrf_invalid`. A change in a locked workspace: `workspace_locked` (reading still works)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such workspace, or the caller cannot open it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_set_up`: the store has no address yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_live: {
         parameters: {
             query?: never;
@@ -32541,6 +34006,48 @@ export interface operations {
             };
             /** @description `not_found`: the store shows no product with this key. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_countVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountVisitDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
