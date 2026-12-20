@@ -11,7 +11,7 @@ import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { BillingMail, localized } from "./billing-mail";
 import { LinesEvent, SubscriptionsEvent } from "./billing.events";
 import type { ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, SubscriptionStateDto } from "./billing.dto";
-import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, CURRENCY, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
+import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, paidAheadDates, CURRENCY, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
 import { addOnsClosed, sitesClosed, lineUnavailable, notFound, packageUnavailable, paymentFailed, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
 import { Credits, Trials } from "@/modules/core/entitlements/entitlements.module";
@@ -321,7 +321,7 @@ export class Subscriptions {
       this.logger.error({ event: SubscriptionsEvent.renewalPaid, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, status: sub.status }, "Next period paid for a subscription that is no longer active");
       return;
     }
-    const startsAt = sub.periodEndsAt;
+    const { startsAt, endsAt } = paidAheadDates(sub.periodEndsAt, payment.billingPeriod!)!;
     this.logger.info({ event: SubscriptionsEvent.renewalPaid, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, simulated: payment.simulated }, "Next period paid");
     const version = await this.prisma.packageVersion.findUniqueOrThrow({ where: { id: payment.packageVersionId! }, select: { name: true } });
     await this.mail.toOwner(sub.accountId, `payment-received-${payment.id}`, (owner) => ({
@@ -336,7 +336,7 @@ export class Subscriptions {
         currency: payment.currency,
         receiptNumber: payment.receiptNumber ?? "",
         startsOn: startsAt.toISOString(),
-        endsOn: periodEnd(startsAt, payment.billingPeriod!).toISOString(),
+        endsOn: endsAt.toISOString(),
         test: payment.simulated,
         link: this.mail.links.receipt(sub.accountId, payment.id),
       },

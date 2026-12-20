@@ -6,7 +6,7 @@ test.describe("a store's shipping and orders (docs/features/commerce/checkout.md
   test("an owner adds a delivery and the number for orders through chat, and sees them in Arabic", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 81");
 
-    // A store's address and currency come first.
+    // A store's address comes first (every store sells in EGP).
     await page.getByRole("link", { name: "Products" }).click();
     await page.getByRole("link", { name: "Set up your website" }).click();
     await page.getByLabel("Address", { exact: true }).fill("test-store-81");
@@ -14,15 +14,9 @@ test.describe("a store's shipping and orders (docs/features/commerce/checkout.md
     const storeSaved = page.waitForResponse((response) => response.request().method() === "PUT" && response.url().endsWith("/store"));
     await page.getByRole("button", { name: "Save" }).click();
     expect((await storeSaved).status()).toBe(200);
-    await page.getByRole("link", { name: "Products" }).click();
-    await page.getByRole("link", { name: "Choose the currency" }).click();
-    const store = page.getByRole("region", { name: "Currency and stock" });
-    await expect(store.getByRole("combobox", { name: "Currency" })).toContainText("Egyptian Pound (EGP)");
-    await store.getByRole("button", { name: "Done" }).click();
-    await expect(store.getByRole("button", { name: "Edit" })).toBeVisible();
 
     // With no way, the store takes no orders, and the page says so.
-    await page.getByRole("link", { name: "All products" }).click();
+    await page.getByRole("link", { name: "Products" }).click();
     await page.getByRole("link", { name: "Shipping" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Shipping and orders" })).toBeVisible();
     await expect(page.getByText("Your store takes no orders until it has a way to reach shoppers.", { exact: false })).toBeVisible();

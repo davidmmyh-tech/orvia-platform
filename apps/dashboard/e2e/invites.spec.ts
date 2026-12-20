@@ -93,8 +93,6 @@ async function startOwnAccount(page: Page, locale: "en" | "ar", business: string
   await page.getByRole("button", { name: s.open }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(l.business).fill(business);
-  await dialog.getByRole("combobox", { name: l.country }).click();
-  await page.getByRole("option", { name: l.egypt }).click();
   await dialog.getByRole("button", { name: s.submit }).click();
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: business })).toBeVisible();

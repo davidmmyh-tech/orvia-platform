@@ -283,6 +283,9 @@ describe("Subscriptions and payments (integration)", () => {
       expect(await t.prisma.payment.findFirst({ where: { purpose: "renewal" } })).toMatchObject({ status: "succeeded", amount: 39_900, receiptNumber: "2026-000002" });
       const receipt = (await t.emails()).find((e) => e.template === "payment_received")!;
       expect(receipt.params).toMatchObject({ startsOn: a.endsAt.toISOString(), endsOn: periodEnd(a.endsAt, "month_1").toISOString(), amount: 39_900 });
+      // The receipt says the same dates before the period has its own row.
+      const renewal = await t.prisma.payment.findFirstOrThrow({ where: { purpose: "renewal" } });
+      expect((await a.browser.get(`${pays(a.accountId)}/${renewal.id}`).expect(200)).body.data).toMatchObject({ periodStartsAt: a.endsAt.toISOString(), periodEndsAt: periodEnd(a.endsAt, "month_1").toISOString() });
 
       // Its terms are fixed until it starts: no second payment, no change, no cancelling.
       for (const refused of [a.browser.post(next(a.accountId)), a.browser.post(`${sub(a.accountId)}/cancel`), a.browser.put(`${sub(a.accountId)}/scheduled-change`, { packageId: a.pkg.id, period: "month_1" })]) {

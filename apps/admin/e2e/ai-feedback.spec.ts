@@ -16,7 +16,7 @@ const CAMPAIGN = "00000000-0000-4000-8000-0000000000a7";
 
 /** A reported chat reply, as the dashboard would leave it (its own e2e covers giving it). */
 const SEED = `
-INSERT INTO accounts (id, billing_country, currency, created_at) VALUES ('${ACCOUNT}', 'EG', 'EGP', now()) ON CONFLICT DO NOTHING;
+INSERT INTO accounts (id, created_at) VALUES ('${ACCOUNT}', now()) ON CONFLICT DO NOTHING;
 INSERT INTO workspaces (id, account_id, name, created_at) VALUES ('${WORKSPACE}', '${ACCOUNT}', 'Test Business 60', now()) ON CONFLICT DO NOTHING;
 INSERT INTO campaigns (id, workspace_id, goal, title, created_at, updated_at) VALUES ('${CAMPAIGN}', '${WORKSPACE}', 'A caption', 'A caption', now(), now()) ON CONFLICT DO NOTHING;
 INSERT INTO chat_conversations (id, workspace_id, campaign_id, title, created_at, updated_at) VALUES ('${CONVERSATION}', '${WORKSPACE}', '${CAMPAIGN}', 'A caption', now(), now()) ON CONFLICT DO NOTHING;

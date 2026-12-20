@@ -6,7 +6,7 @@ test.describe("a store's orders and sales (docs/features/commerce/orders.md, sal
   test("an owner types in an order, approves and ships it, sees it in the sales, and reads it all in Arabic", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 82");
 
-    // A store with an address, a currency, a pick-up and one priced, published product.
+    // A store with an address, a pick-up and one priced, published product.
     await page.getByRole("link", { name: "Products", exact: true }).click();
     await page.getByRole("link", { name: "Set up your website" }).click();
     await page.getByLabel("Address", { exact: true }).fill("test-store-82");
@@ -15,13 +15,7 @@ test.describe("a store's orders and sales (docs/features/commerce/orders.md, sal
     await page.getByRole("button", { name: "Save" }).click();
     expect((await storeSaved).status()).toBe(200);
     await page.getByRole("link", { name: "Products", exact: true }).click();
-    await page.getByRole("link", { name: "Choose the currency" }).click();
-    const store = page.getByRole("region", { name: "Currency and stock" });
-    await expect(store.getByRole("combobox", { name: "Currency" })).toContainText("Egyptian Pound (EGP)");
-    await store.getByRole("button", { name: "Done" }).click();
-    await expect(store.getByRole("button", { name: "Edit" })).toBeVisible();
 
-    await page.getByRole("link", { name: "All products" }).click();
     await page.getByRole("link", { name: "Shipping" }).click();
     const ways = page.getByRole("region", { name: "Ways to get an order" });
     await ways.getByRole("button", { name: "Add a pick-up" }).click();

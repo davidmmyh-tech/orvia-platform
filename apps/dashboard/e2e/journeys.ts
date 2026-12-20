@@ -12,8 +12,6 @@ export const LABELS = {
     password: "Password",
     confirm: "Confirm password",
     business: "Business name",
-    country: "Country",
-    egypt: "Egypt",
     create: "Create account",
     checkEmail: "Check your email",
   },
@@ -23,8 +21,6 @@ export const LABELS = {
     password: "كلمة المرور",
     confirm: "تأكيد كلمة المرور",
     business: "اسم النشاط التجاري",
-    country: "الدولة",
-    egypt: "مصر",
     create: "إنشاء الحساب",
     checkEmail: "تحقق من بريدك",
   },
@@ -44,8 +40,6 @@ export async function signUp(page: Page, email: string, business: string, locale
   await page.getByLabel(l.password, { exact: true }).fill(PASSWORD);
   await page.getByLabel(l.confirm).fill(PASSWORD);
   await page.getByLabel(l.business).fill(business);
-  await page.getByRole("combobox", { name: l.country }).click();
-  await page.getByRole("option", { name: l.egypt }).click();
   await page.getByRole("button", { name: l.create }).click();
   await expect(page.getByRole("heading", { name: l.checkEmail })).toBeVisible();
 }

@@ -53,6 +53,14 @@ export function periodEnd(start: Date, period: BillingPeriod): Date {
   return end;
 }
 
+/**
+ * The dates a period paid ahead will cover (plan 13): it starts when the current period ends.
+ * Null once its subscription has no current period to follow.
+ */
+export function paidAheadDates(currentEndsAt: Date | null, period: BillingPeriod): { startsAt: Date; endsAt: Date } | null {
+  return currentEndsAt ? { startsAt: currentEndsAt, endsAt: periodEnd(currentEndsAt, period) } : null;
+}
+
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** How long a payment may stay pending before it fails (a first one cancels its subscription). */

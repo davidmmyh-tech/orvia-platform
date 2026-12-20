@@ -6,7 +6,7 @@ test.describe("a store's discounts (docs/features/commerce/discounts.md)", () =>
   test("an owner adds a code, sees it running, ends it, and reads the list in Arabic", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 83");
 
-    // A store with an address and a currency.
+    // A store with an address.
     await page.getByRole("link", { name: "Products", exact: true }).click();
     await page.getByRole("link", { name: "Set up your website" }).click();
     await page.getByLabel("Address", { exact: true }).fill("test-store-83");
@@ -15,10 +15,6 @@ test.describe("a store's discounts (docs/features/commerce/discounts.md)", () =>
     await page.getByRole("button", { name: "Save" }).click();
     expect((await storeSaved).status()).toBe(200);
     await page.getByRole("link", { name: "Products", exact: true }).click();
-    await page.getByRole("link", { name: "Choose the currency" }).click();
-    const store = page.getByRole("region", { name: "Currency and stock" });
-    await store.getByRole("button", { name: "Done" }).click();
-    await expect(store.getByRole("button", { name: "Edit" })).toBeVisible();
 
     await page.getByRole("link", { name: "Discounts", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Discounts" })).toBeVisible();

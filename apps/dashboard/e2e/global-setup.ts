@@ -21,9 +21,8 @@ INSERT INTO package_versions (id, package_id, version, name, description, limits
   VALUES ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000e1', 1,
   '{"en":"Test Starter","ar":"باقة الاختبار"}', '{"en":"A test package.","ar":"باقة اختبار."}',
   '{"users":{"unlimited":false,"max":3},"workspaces":{"unlimited":false,"max":1},"aiCredits":{"unlimited":false,"max":500},"storageMb":{"unlimited":false,"max":1024}}', now());
-INSERT INTO package_prices (version_id, region, period, amount, currency) VALUES
-  ('00000000-0000-4000-8000-0000000000e2', 'egypt', 'month_1', 34900, 'EGP'),
-  ('00000000-0000-4000-8000-0000000000e2', 'global', 'month_1', 4900, 'USD');
+INSERT INTO package_prices (version_id, period, amount, currency) VALUES
+  ('00000000-0000-4000-8000-0000000000e2', 'month_1', 34900, 'EGP');
 COMMIT;`;
 
 /**
@@ -31,8 +30,8 @@ COMMIT;`;
  * And the monthly prices of the renewing lines (billing/renewing-lines.md): an extra workspace, a website.
  */
 const TEST_ADD_ONS = `INSERT INTO add_on_settings (id, prices, credit_pack_size, line_prices, updated_at) VALUES ('product',
-  '{"users":{"egypt":9900,"global":300},"workspaces":{"egypt":null,"global":null},"aiCredits":{"egypt":4900,"global":200}}', 100,
-  '{"workspaces":{"egypt":19900,"global":600},"websites":{"egypt":9900,"global":300}}', now());`;
+  '{"users":9900,"workspaces":null,"aiCredits":4900}', 100,
+  '{"workspaces":19900,"websites":9900}', now());`;
 
 /** AI prices (ai-and-chat.md, Cost): $1 per million tokens both ways, one credit covers $0.0001; a daily cap of $50, so the gate is open. */
 const TEST_AI = `INSERT INTO ai_settings (id, credit_micro_usd, daily_cap_micro_usd, updated_at) VALUES ('product', 100, 50000000, now());`;

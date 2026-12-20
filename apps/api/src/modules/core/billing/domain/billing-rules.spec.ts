@@ -1,5 +1,5 @@
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
-import { canMove, periodEnd, periodUsed, receiptNumber, refundable, reminderDue, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
+import { canMove, paidAheadDates, periodEnd, periodUsed, receiptNumber, refundable, reminderDue, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
 
 const ALL: SubscriptionStatus[] = ["pending_payment", "active", "past_due", "canceled"];
 
@@ -24,6 +24,14 @@ describe("subscription transitions", () => {
   it("covers every transition, and nothing leaves canceled", () => {
     expect(cases.map(([name]) => name).sort()).toEqual(Object.keys(TRANSITIONS).sort());
     for (const [name] of cases) expect(canMove(name, "canceled")).toBe(false);
+  });
+});
+
+describe("paidAheadDates", () => {
+  it("follows the current period, for the paid period's length, and is nothing without one", () => {
+    const end = new Date("2027-01-20T10:00:00Z");
+    expect(paidAheadDates(end, "month_3")).toEqual({ startsAt: end, endsAt: new Date("2027-04-20T10:00:00Z") });
+    expect(paidAheadDates(null, "month_1")).toBeNull();
   });
 });
 

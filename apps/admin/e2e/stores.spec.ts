@@ -13,10 +13,10 @@ const SLUG = "test-store-90";
 
 /** A store with one open report, as a visitor would leave it (the sites app's own e2e covers sending it). Put back as it was on a second run. */
 const SEED = `
-INSERT INTO accounts (id, billing_country, currency, created_at) VALUES ('${ACCOUNT}', 'EG', 'EGP', now()) ON CONFLICT DO NOTHING;
+INSERT INTO accounts (id, created_at) VALUES ('${ACCOUNT}', now()) ON CONFLICT DO NOTHING;
 INSERT INTO workspaces (id, account_id, name, created_at) VALUES ('${WORKSPACE}', '${ACCOUNT}', 'Test Business 90', now()) ON CONFLICT DO NOTHING;
-INSERT INTO stores (id, workspace_id, slug, country, languages, default_language, set_up_at, created_at, updated_at) VALUES
-  ('${STORE}', '${WORKSPACE}', '${SLUG}', 'EG', ARRAY['en'], 'en', now(), now(), now())
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, created_at, updated_at) VALUES
+  ('${STORE}', '${WORKSPACE}', '${SLUG}', ARRAY['en'], 'en', now(), now(), now())
   ON CONFLICT (id) DO UPDATE SET slug = EXCLUDED.slug, suspended_at = NULL, updated_at = now();
 INSERT INTO store_reports (id, store_id, reason, note, contact_email, created_at) VALUES
   ('${REPORT}', '${STORE}', 'counterfeit', 'Copies a known name.', 'visitor-90@example.test', now())

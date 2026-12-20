@@ -92,7 +92,7 @@ export class Refunds {
   async get(requestId: string): Promise<RefundRequestDetailDto> {
     const row = await this.prisma.refundRequest.findUnique({ where: { id: requestId }, include: { ...SUMMARY } });
     if (!row) throw notFound("No such refund request");
-    const payment = await this.prisma.payment.findUniqueOrThrow({ where: { id: row.paymentId }, include: { ...PAYMENT_VIEW, subscription: { select: { status: true } } } });
+    const payment = await this.prisma.payment.findUniqueOrThrow({ where: { id: row.paymentId }, include: PAYMENT_VIEW });
     const decider = row.decidedById ? await this.prisma.staffUser.findUnique({ where: { id: row.decidedById }, select: { displayName: true } }) : null;
     return {
       ...toSummary(row),

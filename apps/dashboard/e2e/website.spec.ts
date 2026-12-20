@@ -30,7 +30,7 @@ test.describe("a workspace's website (docs/features/sites/store.md)", () => {
     await page.getByRole("link", { name: "Your website" }).click();
     await expect(page.getByRole("heading", { name: "Your website" })).toBeVisible();
     await expect(page.getByLabel("Status: Draft")).toBeVisible();
-    await expect(page.getByText("Choose an address, a country and languages to start your store.")).toBeVisible();
+    await expect(page.getByText("Choose an address and languages to start your store.")).toBeVisible();
 
     // The address is offered from the workspace's name, and the API says it is free.
     const address = page.getByLabel("Address", { exact: true });

@@ -3,7 +3,7 @@ import { signUpAndVerify, useArabic } from "./journeys";
 import { uniqueEmail } from "./outbox";
 
 test.describe("a store's products (docs/features/commerce/catalog.md)", () => {
-  test("an owner sets the currency, adds a product, prices it, writes a formatted section and publishes it", async ({ page }, testInfo) => {
+  test("an owner sets the stock rule, adds a product, prices it, writes a formatted section and publishes it", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 80");
 
     // A store with no address has no products yet: the page says what to do first.
@@ -16,13 +16,15 @@ test.describe("a store's products (docs/features/commerce/catalog.md)", () => {
     await page.getByRole("button", { name: "Save" }).click();
     expect((await storeSaved).status()).toBe(200);
 
-    // No currency yet: the list sends the owner to choose it, and the form is open with the country's own.
+    // Every store sells in EGP: nothing to choose before the first product; the stock rule is the owner's.
     await page.getByRole("link", { name: "Products" }).click();
     await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
     await expect(page.getByText("No products yet")).toBeVisible();
-    await page.getByRole("link", { name: "Choose the currency" }).click();
+    await page.getByRole("link", { name: "Catalog settings" }).click();
     const store = page.getByRole("region", { name: "Currency and stock" });
-    await expect(store.getByRole("combobox", { name: "Currency" })).toContainText("Egyptian Pound (EGP)");
+    await expect(store.getByText("Egyptian Pound (EGP)")).toBeVisible();
+    await store.getByRole("button", { name: "Edit" }).click();
+    await expect(store.getByRole("combobox", { name: "Currency" })).toHaveCount(0);
     await store.getByLabel("Low stock at").fill("3");
     await store.getByRole("button", { name: "Done" }).click();
     await expect(store.getByRole("button", { name: "Edit" })).toBeVisible();

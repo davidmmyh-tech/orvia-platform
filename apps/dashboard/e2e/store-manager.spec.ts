@@ -6,7 +6,7 @@ import { uniqueEmail } from "./outbox";
 /** The simulated model answers with what it was told, so the person's words carry the draft it is to make. */
 const saying = (answer: object, more: string) => `${JSON.stringify(answer)} ${more}`;
 
-async function storeWithCurrency(page: import("@playwright/test").Page, slug: string) {
+async function storeWithAddress(page: import("@playwright/test").Page, slug: string) {
   await page.getByRole("link", { name: "Products" }).click();
   await page.getByRole("link", { name: "Set up your website" }).click();
   await page.getByLabel("Address", { exact: true }).fill(slug);
@@ -15,17 +15,12 @@ async function storeWithCurrency(page: import("@playwright/test").Page, slug: st
   await page.getByRole("button", { name: "Save" }).click();
   expect((await storeSaved).status()).toBe(200);
   await page.getByRole("link", { name: "Products" }).click();
-  await page.getByRole("link", { name: "Choose the currency" }).click();
-  const store = page.getByRole("region", { name: "Currency and stock" });
-  await store.getByRole("button", { name: "Done" }).click();
-  await expect(store.getByRole("button", { name: "Edit" })).toBeVisible();
-  await page.getByRole("link", { name: "All products" }).click();
 }
 
 test.describe("the Store manager (docs/features/commerce/store-manager.md)", () => {
   test("an owner says what a product is, reviews the draft with the price they wrote, and approves it as a draft product", async ({ page }, testInfo) => {
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 83");
-    await storeWithCurrency(page, "test-store-83");
+    await storeWithAddress(page, "test-store-83");
 
     // The Store manager writes from the brief: with none it says so, and nothing is started.
     const early = page.getByRole("region", { name: "Your Store manager" });
@@ -74,7 +69,7 @@ test.describe("the Store manager (docs/features/commerce/store-manager.md)", () 
   test("in Arabic: the card and its asking form read right to left", async ({ page }, testInfo) => {
     await useArabic(page);
     await signUpAndVerify(page, uniqueEmail(testInfo, "owner"), "Test Business 84", "ar");
-    // The store and its currency are set through the API: their own screens are covered in English and Arabic elsewhere.
+    // The store is set through the API: their own screens are covered in English and Arabic elsewhere.
     const workspaceId = /\/w\/([0-9a-f-]{36})/.exec(page.url())![1]!;
     const refused = await page.evaluate(
       async ({ base }) => {
@@ -84,7 +79,7 @@ test.describe("the Store manager (docs/features/commerce/store-manager.md)", () 
           const response = await fetch(`${base}${path}`, { method: "PUT", credentials: "include", headers: { "content-type": "application/json", "x-csrf-token": token }, body: JSON.stringify(body) });
           return response.ok ? [] : [`PUT ${path}: ${String(response.status)}`];
         };
-        return [...(await put("/store", { slug: "test-store-84", country: "EG", languages: ["en", "ar"], defaultLanguage: "en" })), ...(await put("/catalog", { currency: "EGP" }))];
+        return [...(await put("/store", { slug: "test-store-84", languages: ["en", "ar"], defaultLanguage: "en" }))];
       },
       { base: `http://localhost:${String(API_PORT)}/v1/workspaces/${workspaceId}` },
     );

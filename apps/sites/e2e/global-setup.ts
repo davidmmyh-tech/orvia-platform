@@ -21,9 +21,9 @@ function sealedGatewayKeys(): string {
 }
 
 const TWO_STORES = `BEGIN;
-INSERT INTO accounts (id, billing_country, currency, activated_at, created_at) VALUES
-  ('00000000-0000-4000-8000-0000000000a1', 'EG', 'EGP', now(), now()),
-  ('00000000-0000-4000-8000-0000000000a2', 'EG', 'EGP', now(), now());
+INSERT INTO accounts (id, activated_at, created_at) VALUES
+  ('00000000-0000-4000-8000-0000000000a1', now(), now()),
+  ('00000000-0000-4000-8000-0000000000a2', now(), now());
 INSERT INTO workspaces (id, account_id, name, created_at) VALUES
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', 'Test Business 1', now()),
   ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a2', 'Test Business 2', now()),
@@ -43,19 +43,19 @@ INSERT INTO subscriptions (id, account_id, status, package_id, period, start_key
   ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000a2', 'active', '00000000-0000-4000-8000-0000000000e1', 'month_1', '00000000-0000-4000-8000-0000000000f2', now(), now());
 UPDATE workspaces SET website_given_at = now() WHERE id <> '00000000-0000-4000-8000-0000000000b4';
 INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('storefront', true, now()), ('store_payments', true, now());
-INSERT INTO stores (id, workspace_id, slug, country, languages, default_language, set_up_at, published_at, created_at, updated_at) VALUES
-  ('${STORE_1.id}', '00000000-0000-4000-8000-0000000000b1', '${STORE_1.slug}', 'EG', ARRAY['en','ar'], 'en', now(), now(), now(), now()),
-  ('${STORE_2.id}', '00000000-0000-4000-8000-0000000000b2', '${STORE_2.slug}', 'EG', ARRAY['ar'], 'ar', now(), now(), now(), now()),
-  ('${UNAVAILABLE_STORE.id}', '00000000-0000-4000-8000-0000000000b4', '${UNAVAILABLE_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), now(), now(), now()),
-  ('${TOGGLED_STORE.id}', '00000000-0000-4000-8000-0000000000b5', '${TOGGLED_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), now(), now(), now());
-INSERT INTO stores (id, workspace_id, slug, country, languages, default_language, set_up_at, published_at, suspended_at, preview_token, created_at, updated_at) VALUES
-  ('${SUSPENDED_STORE.id}', '00000000-0000-4000-8000-0000000000b6', '${SUSPENDED_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), now(), now(), '${SUSPENDED_STORE.previewToken}', now(), now());
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, published_at, created_at, updated_at) VALUES
+  ('${STORE_1.id}', '00000000-0000-4000-8000-0000000000b1', '${STORE_1.slug}', ARRAY['en','ar'], 'en', now(), now(), now(), now()),
+  ('${STORE_2.id}', '00000000-0000-4000-8000-0000000000b2', '${STORE_2.slug}', ARRAY['ar'], 'ar', now(), now(), now(), now()),
+  ('${UNAVAILABLE_STORE.id}', '00000000-0000-4000-8000-0000000000b4', '${UNAVAILABLE_STORE.slug}', ARRAY['en'], 'en', now(), now(), now(), now()),
+  ('${TOGGLED_STORE.id}', '00000000-0000-4000-8000-0000000000b5', '${TOGGLED_STORE.slug}', ARRAY['en'], 'en', now(), now(), now(), now());
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, published_at, suspended_at, preview_token, created_at, updated_at) VALUES
+  ('${SUSPENDED_STORE.id}', '00000000-0000-4000-8000-0000000000b6', '${SUSPENDED_STORE.slug}', ARRAY['en'], 'en', now(), now(), now(), '${SUSPENDED_STORE.previewToken}', now(), now());
 INSERT INTO store_gateways (id, store_id, gateway, keys, shown, simulated, state, connected_at, checked_at) VALUES
   ('00000000-0000-4000-8000-0000000000d9', '${STORE_1.id}', 'simulated', '${sealedGatewayKeys()}', '{}', true, 'working', now(), now());
 INSERT INTO store_slug_holds (id, slug, account_id, store_id, released_at, held_until) VALUES
   ('00000000-0000-4000-8000-0000000000d1', '${OLD_SLUG}', '00000000-0000-4000-8000-0000000000a1', '${STORE_1.id}', now(), now() + interval '90 days');
-INSERT INTO stores (id, workspace_id, slug, country, languages, default_language, set_up_at, preview_token, created_at, updated_at) VALUES
-  ('${DRAFT_STORE.id}', '00000000-0000-4000-8000-0000000000b3', '${DRAFT_STORE.slug}', 'EG', ARRAY['en'], 'en', now(), '${DRAFT_STORE.previewToken}', now(), now());
+INSERT INTO stores (id, workspace_id, slug, languages, default_language, set_up_at, preview_token, created_at, updated_at) VALUES
+  ('${DRAFT_STORE.id}', '00000000-0000-4000-8000-0000000000b3', '${DRAFT_STORE.slug}', ARRAY['en'], 'en', now(), '${DRAFT_STORE.previewToken}', now(), now());
 UPDATE stores SET preview_token = '${STORE_1_PREVIEW_TOKEN}' WHERE id = '${STORE_1.id}';
 -- What the first store's site has whatever its template: a line, a link, and one policy of the four written.
 UPDATE stores SET site_content = '{"announcement":{"show":true,"text":{"en":"Free delivery on test orders","ar":"توصيل مجاني لطلبات الاختبار"}},"social":[{"network":"instagram","url":"https://www.instagram.com/test-brand-1"}],"policies":{"shipping":{"en":"Sent within two test days.","ar":""}}}' WHERE id = '${STORE_1.id}';
@@ -71,7 +71,6 @@ INSERT INTO store_template_settings (id, store_id, template_key, version, settin
   ('00000000-0000-4000-8000-000000000201', '${STORE_1.id}', 'essential', 1,
    '{"theme":{"headingFont":"Cairo"},"home":{"hero":{"title":{"en":"Bags that last","ar":"حقائب تدوم"}}},"notFound":{"title":{"en":"Nothing on this shelf"}},"footer":{"note":{"en":"Made in a test."}}}', now());
 -- The first store's catalog (docs/features/commerce/storefront-catalog.md).
-UPDATE stores SET currency = 'EGP' WHERE id = '${STORE_1.id}';
 INSERT INTO categories (id, store_id, slug, name, position, created_at, updated_at) VALUES
   ('00000000-0000-4000-8000-000000000301', '${STORE_1.id}', '${CATALOG.category}', '{"en":"Bags","ar":"حقائب"}', 0, now(), now());
 INSERT INTO products (id, store_id, slug, title, description, featured, published_at, created_at, updated_at) VALUES
