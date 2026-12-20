@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type Language, languagePrefix } from "./localized.ts";
 import { EGYPT_GOVERNORATES, type Governorate, type Place } from "./places-eg.ts";
 
 /**
@@ -119,3 +120,12 @@ export const shopperSchema = (country: string) =>
   });
 export type ShopperInput = z.input<ReturnType<typeof shopperSchema>>;
 export type Shopper = z.output<ReturnType<typeof shopperSchema>>;
+
+/**
+ * The shopper's page for a placed order, on the store's host, in the order's language: the link
+ * on the confirmation and in every email about it (docs/features/commerce/orders.md). The token is
+ * the order's secret: whoever holds the link sees the order, never its phone or email.
+ */
+export const ORDER_PAGE_PATH = "/order";
+export const orderPageAddress = (language: Language, defaultLanguage: Language, reference: string, token: string): string =>
+  `${languagePrefix(language, defaultLanguage)}${ORDER_PAGE_PATH}?${new URLSearchParams({ ref: reference, token }).toString()}`;

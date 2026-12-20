@@ -1,4 +1,4 @@
-import { catalogRouteOf, pageOfPath } from "@orvistra/templates";
+import { catalogRouteOf, ORDER_PAGE_PATH, pageOfPath } from "@orvistra/templates";
 
 /** Where a store's pictures are served from, under its own host (and under the token in a preview). */
 export const MEDIA_PREFIX = "/media/";
@@ -7,7 +7,7 @@ export const REPORT_PATH = "/report";
 /** A shopper's cart, the checkout and a placed order (docs/features/commerce/checkout.md): the platform's pages, on a public store only. */
 export const CART_PATH = "/cart";
 export const CHECKOUT_PATH = "/checkout";
-export const ORDER_PATH = "/order";
+export const ORDER_PATH = ORDER_PAGE_PATH;
 const ORDER_PAGES = new Set([CART_PATH, CHECKOUT_PATH, ORDER_PATH]);
 /**
  * The one address inside the app that every path no route answers is sent to, so a store's "not

@@ -14,7 +14,7 @@ import { CATALOG_PREFIX, MISSING_PATH, routeOf } from "./store-routes";
  */
 export type Decision =
   /** `missing`: no route answers the path, so the store's own "not found" page is shown, with a 404. */
-  | { kind: "rewrite"; slug: string; pathname: string; missing: boolean }
+  | { kind: "rewrite"; slug: string; storeId: string; pathname: string; missing: boolean }
   | { kind: "preview"; storeId: string; pathname: string; missing: boolean }
   /** An address a store gave up: the visitor is sent to the same page on the store's new one. */
   | { kind: "moved"; to: string }
@@ -107,5 +107,5 @@ export async function decide({ host, pathname, method }: Asked, storesDomain: st
   // Only looking is sent on or answered with the store's "not found" page; a call to nothing gets the bare status.
   if ("redirectTo" in placed) return looking ? { kind: "redirect", to: placed.redirectTo, kept: true } : { kind: "refuse", status: 404, notice: null };
   if (placed.missing && !looking) return { kind: "refuse", status: 404, notice: null };
-  return { kind: "rewrite", slug, pathname: storePath(slug, placed.pathname), missing: placed.missing };
+  return { kind: "rewrite", slug, storeId: found.id, pathname: storePath(slug, placed.pathname), missing: placed.missing };
 }

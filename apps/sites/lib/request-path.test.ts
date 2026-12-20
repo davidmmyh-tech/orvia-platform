@@ -14,24 +14,24 @@ const get = (host: string | null, pathname: string, store: (slug: string) => Pro
 describe("decide", () => {
   it("sends a store's host to that store's pages", async () => {
     const lookup = vi.fn(async () => found);
-    expect(await get("test-store-1.stores.test", "/", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en", missing: false });
-    expect(await get("test-store-1.stores.test", "/policies/returns", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/policies/returns", missing: false });
-    expect(await get("test-store-1.stores.test", "/products/chair", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/-/missing", missing: true });
+    expect(await get("test-store-1.stores.test", "/", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en", missing: false });
+    expect(await get("test-store-1.stores.test", "/policies/returns", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/policies/returns", missing: false });
+    expect(await get("test-store-1.stores.test", "/products/chair", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/-/missing", missing: true });
     expect(lookup).toHaveBeenCalledWith("test-store-1");
   });
 
   it("writes the page's language: the store's default one at the root, the other under its code", async () => {
     const at = (pathname: string) => get("test-store-1.stores.test", pathname, async () => both);
-    expect(await at("/")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/ar", missing: false });
-    expect(await at("/about")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/ar/about", missing: false });
-    expect(await at("/en")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en", missing: false });
-    expect(await at("/en/policies/terms")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/policies/terms", missing: false });
-    expect(await at("/en/report")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/report", missing: false });
+    expect(await at("/")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/ar", missing: false });
+    expect(await at("/about")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/ar/about", missing: false });
+    expect(await at("/en")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en", missing: false });
+    expect(await at("/en/policies/terms")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/policies/terms", missing: false });
+    expect(await at("/en/report")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/report", missing: false });
     // No page there in that language: its "not found", in that language.
-    expect(await at("/en/products/chair")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/-/missing", missing: true });
+    expect(await at("/en/products/chair")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/-/missing", missing: true });
     // A picture and a call have one address whatever the language: under a language they are nothing.
-    expect(await at("/media/00000000-0000-4000-8000-0000000000f1")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/media/00000000-0000-4000-8000-0000000000f1", missing: false });
-    expect(await at("/api/reports")).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/api/reports", missing: false });
+    expect(await at("/media/00000000-0000-4000-8000-0000000000f1")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/media/00000000-0000-4000-8000-0000000000f1", missing: false });
+    expect(await at("/api/reports")).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/api/reports", missing: false });
     expect(await at("/en/media/00000000-0000-4000-8000-0000000000f1")).toMatchObject({ pathname: "/test-store-1/en/-/missing", missing: true });
   });
 
@@ -46,13 +46,13 @@ describe("decide", () => {
   });
 
   it("answers the store's \"not found\" for a language it does not have", async () => {
-    expect(await get("test-store-1.stores.test", "/ar/about", async () => found)).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/-/missing", missing: true });
+    expect(await get("test-store-1.stores.test", "/ar/about", async () => found)).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/-/missing", missing: true });
     expect(await get("test-store-1.stores.test", "/ar", async () => found)).toMatchObject({ pathname: "/test-store-1/en/-/missing", missing: true });
   });
 
   it("keeps a host under its own store even when the path names another", async () => {
     const decision = await get("test-store-1.stores.test", "/test-store-2", async () => found);
-    expect(decision).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/-/missing", missing: true });
+    expect(decision).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/-/missing", missing: true });
   });
 
   it("refuses a host that is no store's, with no lookup", async () => {
@@ -87,14 +87,14 @@ describe("decide", () => {
     expect(await get("sites:3001", "/api/revalidate/x", lookup)).toEqual({ kind: "refuse", status: 404, notice: "noStore" });
     expect(lookup).not.toHaveBeenCalled();
     // On a store's host it is that store's path like any other, and on the preview host it is no token.
-    expect(await get("test-store-1.stores.test", "/api/revalidate", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/-/missing", missing: true });
+    expect(await get("test-store-1.stores.test", "/api/revalidate", lookup)).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/-/missing", missing: true });
     expect(await decide({ host: "test-store-1.stores.test", pathname: "/api/revalidate", method: "POST" }, "stores.test", { store: lookup, preview: noPreview })).toEqual({ kind: "refuse", status: 404, notice: null });
     expect(await get("preview.stores.test", "/api/revalidate", lookup)).toEqual({ kind: "refuse", status: 404, notice: "noPreview" });
   });
 
   it("never serves a preview's pages on a store's host", async () => {
     const token = "a".repeat(43);
-    expect(await get("test-store-1.stores.test", `/preview/${token}`, async () => found)).toEqual({ kind: "rewrite", slug: "test-store-1", pathname: "/test-store-1/en/-/missing", missing: true });
+    expect(await get("test-store-1.stores.test", `/preview/${token}`, async () => found)).toEqual({ kind: "rewrite", slug: "test-store-1", storeId: ID, pathname: "/test-store-1/en/-/missing", missing: true });
   });
 
   describe("on the preview host", () => {

@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { type NextFetchEvent, type NextRequest, NextResponse } from "next/server";
 import { movedLocation, removeTracking } from "./lib/host-rules";
 import { noticeLocale, noticePage } from "./lib/notice-page";
 import { PREVIEW_HEADERS, previewFraming } from "./lib/preview-rules";
@@ -8,6 +8,8 @@ import { settings } from "./lib/settings";
 import { shopperIp } from "./lib/shopper-request";
 import { INTERNAL_HEADERS, PLACED_HEADER, STORE_ID_HEADER } from "./lib/storefront-api";
 import { resolveStore } from "./lib/stores";
+import { visitOf } from "./lib/visit-rules";
+import { countVisit } from "./lib/visits";
 
 /** How long a browser may remember where an old address leads: the store may move again, or take the address back. */
 const MOVED_CACHE_SECONDS = 3600;
@@ -21,7 +23,7 @@ const MOVED_CACHE_SECONDS = 3600;
  * and a host that is no store's, get a page that says so with its real status
  * (docs/features/sites/publishing.md). The rules are in `lib/request-path.ts`.
  */
-export async function proxy(request: NextRequest): Promise<NextResponse> {
+export async function proxy(request: NextRequest, event: NextFetchEvent): Promise<NextResponse> {
   const { storesDomain, trustedProxies, editorOrigins } = settings();
   const host = request.headers.get("host");
   const decision = await decide({ host, pathname: request.nextUrl.pathname, method: request.method }, storesDomain, {
@@ -60,7 +62,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   headers.set(PLACED_HEADER, decision.pathname);
   // A path no route answers shows the store's own "not found" page, and says 404.
   const status = decision.missing ? { status: 404 } : {};
-  if (decision.kind === "rewrite") return NextResponse.rewrite(url, { request: { headers }, ...status });
+  if (decision.kind === "rewrite") {
+    // A public store's page a person asked for is a visit counted, after the answer (docs/features/commerce/sales.md).
+    const visit = decision.missing ? null : visitOf({ method: request.method, pathname: request.nextUrl.pathname, host, headers: request.headers });
+    if (visit) event.waitUntil(countVisit(decision.storeId, visit, shopperIp(request.headers.get("x-forwarded-for"), trustedProxies)));
+    return NextResponse.rewrite(url, { request: { headers }, ...status });
+  }
 
   // A preview: the store this proxy found goes to the page in a header only it can write.
   headers.set(STORE_ID_HEADER, decision.storeId);
