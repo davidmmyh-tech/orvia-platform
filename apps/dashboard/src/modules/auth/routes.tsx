@@ -4,6 +4,7 @@
  */
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { queryClient } from "@/lib/api";
+import { chosenPlanSearch, readChosenPlan } from "@/lib/chosen-plan";
 import { meQuery, safeRedirect } from "@/lib/session";
 import { rootRoute } from "@/root-route";
 import { AcceptInvitePage } from "./features/accept-invite/accept-invite.page";
@@ -46,19 +47,44 @@ const signInRoute = createRoute({
   component: SignInRoute,
 });
 
+function SignUpRoute() {
+  return <SignUpPage chosen={readChosenPlan(signUpRoute.useSearch())} />;
+}
+
+/** `?plan=&period=`: a package chosen on the landing. Signed in already, it opens on the owner's own plans. */
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-up",
-  beforeLoad: signedOutOnly("/"),
-  component: SignUpPage,
+  validateSearch: (search: Record<string, unknown>) => chosenPlanSearch(readChosenPlan(search)),
+  beforeLoad: async ({ search }) => {
+    const me = await queryClient.ensureQueryData(meQuery).catch(() => null);
+    if (!me) return;
+    const chosen = readChosenPlan(search);
+    const own = me.accounts.find((account) => account.role === "owner");
+    if (chosen && own)
+      throw redirect({
+        to: "/accounts/$accountId/billing/plans",
+        params: { accountId: own.id },
+        search: chosenPlanSearch(chosen),
+      });
+    throw redirect({ href: "/" });
+  },
+  component: SignUpRoute,
 });
 
 function VerifyEmailRoute() {
   const router = useRouter();
   return (
     <VerifyEmailPage
-      onVerified={(workspaceId) =>
-        void router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true })
+      onVerified={({ workspaceId, accountId, plan }) =>
+        void (plan
+          ? router.navigate({
+              to: "/accounts/$accountId/billing/plans",
+              params: { accountId },
+              search: chosenPlanSearch(plan),
+              replace: true,
+            })
+          : router.navigate({ to: "/w/$workspaceId", params: { workspaceId }, replace: true }))
       }
     />
   );

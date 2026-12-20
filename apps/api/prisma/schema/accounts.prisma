@@ -180,6 +180,10 @@ model PendingSignup {
   passwordHash   String   @map("password_hash")
   locale         Locale
   businessName   String   @map("business_name")
+  /// The package and period chosen on the landing before signing up: after the link, the dashboard
+  /// opens paying for them. Only a wish: nothing checks it until the owner pays.
+  planPackageKey String?        @map("plan_package_key")
+  planPeriod     BillingPeriod? @map("plan_period")
   /// SHA-256 of the link's token; a new link replaces it.
   tokenHash      String   @unique @map("token_hash")
   expiresAt      DateTime @map("expires_at")

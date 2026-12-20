@@ -15,16 +15,27 @@ describe("VerifyEmailPage", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("sends the token from the fragment once, and opens the new workspace", async () => {
+  it("sends the token from the fragment once, and hands on the new workspace and the plan chosen first", async () => {
     window.history.replaceState(null, "", "/verify-email#token=tok-ok-1");
     const requests = mockApi({
-      "POST /v1/auth/email-verification": () => ok({ workspaceId: "ws-1" }),
+      "POST /v1/auth/email-verification": () =>
+        ok({
+          workspaceId: "ws-1",
+          accountId: "acc-1",
+          plan: { packageKey: "starter", period: "month_3" },
+        }),
       "GET /v1/auth/me": () => apiError(401, "unauthorized"),
     });
     const onVerified = vi.fn();
     renderWithApp(<VerifyEmailPage onVerified={onVerified} />);
 
-    await waitFor(() => expect(onVerified).toHaveBeenCalledWith("ws-1"));
+    await waitFor(() =>
+      expect(onVerified).toHaveBeenCalledWith({
+        workspaceId: "ws-1",
+        accountId: "acc-1",
+        plan: { packageKey: "starter", period: "month_3" },
+      }),
+    );
     const calls = requests.filter((r) => r.url.endsWith("/v1/auth/email-verification"));
     expect(calls).toHaveLength(1);
     expect(await calls[0]!.json()).toEqual({ token: "tok-ok-1" });

@@ -1,5 +1,6 @@
 import { formatNumber, localizeHref, t, type Locale } from "@orvistra/content";
 import { getPackages } from "@/lib/content";
+import { dashboardLinks } from "@/lib/dashboard";
 import { PricingCards, type PricingCard, type TrialCard } from "./pricing-cards";
 
 /**
@@ -11,6 +12,8 @@ export async function PricingSection({ locale }: { locale: Locale }) {
   const { text: pricing, packages, trial, vatNote } = await getPackages();
   // Not set up yet in the admin: no section, rather than one without its words.
   if (!pricing) return null;
+  // Sign-up in the dashboard: a package's button adds its choice there (PricingCards); without an address, the page's #start.
+  const start = dashboardLinks(locale)?.signUp ?? localizeHref("#start", locale);
 
   const cards: PricingCard[] = packages.map((pkg) => ({
     key: pkg.key,
@@ -27,7 +30,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
       ...pkg.card.features.map((feature) => t(feature, locale)),
     ],
     cta: t(pkg.card.cta, locale),
-    href: localizeHref("#start", locale),
+    href: start,
     highlighted: pkg.card.highlighted,
     prices: pkg.prices,
   }));
@@ -40,7 +43,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
         headline: t(trial.card.headline, locale).replace("{days}", formatNumber(trial.days, locale)),
         features: trial.card.features.map((feature) => t(feature, locale)),
         cta: t(trial.card.cta, locale),
-        href: localizeHref("#start", locale),
+        href: start,
       }
     : null;
 

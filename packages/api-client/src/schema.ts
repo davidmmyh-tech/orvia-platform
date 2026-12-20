@@ -9908,6 +9908,15 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        SignupPlanDto: {
+            /**
+             * @description The package's key, as the landing's pricing cards give it.
+             * @example starter
+             */
+            packageKey: string;
+            /** @example month_1 */
+            period: components["schemas"]["BillingPeriod"];
+        };
         RegisterDto: {
             /**
              * @description Your name.
@@ -9934,6 +9943,8 @@ export interface components {
              * @example en
              */
             locale: components["schemas"]["Locale"];
+            /** @description The package and period chosen on the landing: once the link is opened, the dashboard opens paying for them. Not checked against what is on sale; the plans page is. */
+            plan?: components["schemas"]["SignupPlanDto"];
         };
         EmailOnlyDto: {
             /**
@@ -9949,6 +9960,14 @@ export interface components {
              * @example 5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e
              */
             workspaceId: string;
+            /**
+             * Format: uuid
+             * @description The new account.
+             * @example 4a5b6c7d-8e9f-4a0b-9c1d-2e3f4a5b6c7d
+             */
+            accountId: string;
+            /** @description The package and period chosen on the landing: open paying for them. Null: none chosen. */
+            plan: components["schemas"]["SignupPlanDto"] | null;
         };
         TokenDto: {
             /**

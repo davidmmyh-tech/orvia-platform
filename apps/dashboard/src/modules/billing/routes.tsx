@@ -1,4 +1,5 @@
 import { createRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
+import { chosenPlanSearch, readChosenPlan } from "@/lib/chosen-plan";
 import { signedInRoute, useMe } from "@/root-route";
 import { LinesSection } from "./features/lines/lines.section";
 import { BillingPage } from "./features/overview/billing.page";
@@ -68,10 +69,12 @@ const billingRoute = createRoute({
 
 function PlansRoute() {
   const { accountId } = plansRoute.useParams();
+  const chosen = readChosenPlan(plansRoute.useSearch());
   const router = useRouter();
   return (
     <PlansPage
       accountId={accountId}
+      chosen={chosen}
       onDone={() =>
         void router.navigate({ to: "/accounts/$accountId/billing", params: { accountId } })
       }
@@ -82,6 +85,8 @@ function PlansRoute() {
 const plansRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/accounts/$accountId/billing/plans",
+  // ?plan=&period=: a package chosen on the landing, its payment opened at once.
+  validateSearch: (search: Record<string, unknown>) => chosenPlanSearch(readChosenPlan(search)),
   beforeLoad: ownerOnly,
   component: PlansRoute,
 });

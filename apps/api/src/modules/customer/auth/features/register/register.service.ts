@@ -58,6 +58,8 @@ export class RegisterService {
         passwordHash,
         locale: body.locale,
         businessName: body.businessName.trim(),
+        planPackageKey: body.plan?.packageKey ?? null,
+        planPeriod: body.plan?.period ?? null,
         tokenHash: hash,
         expiresAt: new Date(now.getTime() + VERIFY_TOKEN_MS),
         createdAt: now,

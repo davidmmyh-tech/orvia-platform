@@ -34,6 +34,8 @@ type Props = {
   renewsOn: string | null;
   simulated: boolean;
   vatNote: string | null;
+  /** Open on arrival: the package and period chosen on the landing. */
+  startOpen?: boolean;
   onDone: (subscription: Subscription) => void;
 };
 
@@ -47,11 +49,12 @@ export function SubscribeDialog({
   renewsOn,
   simulated,
   vatNote,
+  startOpen = false,
   onDone,
 }: Props) {
   const { t, locale } = useT();
   const { money } = useBillingFormat();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const switching = renewsOn != null;
   // A first purchase is the plan and the slots bought with it, as the API quotes them.
   const first = useFirstPurchase(accountId, packageId, period, open && !switching);

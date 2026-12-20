@@ -59,6 +59,42 @@ describe("PlansPage", () => {
     expect(sent.startKey).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it("opens paying for the package chosen on the landing, at its period; one not on sale opens nothing", async () => {
+    mockApi({
+      "GET /v1/accounts/a1/subscription": () => ok(state(null)),
+      "GET /v1/packages": () => ok(packages),
+      [QUOTE]: () => ok(quote({ period: "month_12", planAmount: 838_800, total: 838_800 })),
+    });
+    const { unmount } = await renderWithRouter(
+      <PlansPage
+        accountId="a1"
+        chosen={{ packageKey: "team", period: "month_12" }}
+        onDone={vi.fn()}
+      />,
+      path,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Test team");
+    expect(screen.getByRole("button", { name: "12 months", hidden: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(await pay(`Pay ${egp("8,388")}`)).toBeInTheDocument();
+    unmount();
+
+    // A period the package is not sold for: the page shows it, and no dialog opens.
+    await renderWithRouter(
+      <PlansPage
+        accountId="a1"
+        chosen={{ packageKey: "team", period: "month_3" }}
+        onDone={vi.fn()}
+      />,
+      path,
+    );
+    expect((await screen.findAllByRole("button", { name: "Subscribe" })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("shows why a payment was refused, in Arabic, and keeps the dialog open", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({
@@ -108,9 +144,7 @@ describe("PlansPage", () => {
     // Before the quote: a loader, and nothing to pay yet.
     expect(screen.getByText("Working out the total…")).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        "You have 2 workspaces. This plan covers 1. Add 1 to keep them all.",
-      ),
+      await screen.findByText("You have 2 workspaces. This plan covers 1. Add 1 to keep them all."),
     ).toBeInTheDocument();
     expect(screen.getByText("Locked when you pay. Nothing is deleted.")).toBeInTheDocument();
     // The website line shows with its flag on.

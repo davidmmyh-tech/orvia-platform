@@ -6,6 +6,7 @@ import { Badge } from "@orvistra/ui/ui/badge";
 import { Button } from "@orvistra/ui/ui/button";
 import { Card, CardContent } from "@orvistra/ui/ui/card";
 import { Link } from "@tanstack/react-router";
+import type { ChosenPlan } from "@/lib/chosen-plan";
 import { useT } from "@/lib/i18n";
 import type { Subscription } from "../../shared/billing.service";
 import { useBillingFormat } from "../../shared/use-billing-format";
@@ -18,14 +19,17 @@ import { usePlans } from "./use-plans";
  */
 export function PlansPage({
   accountId,
+  chosen,
   onDone,
 }: {
   accountId: string;
+  /** Chosen on the landing: its payment opens at once, when it is on sale for that period. */
+  chosen?: ChosenPlan;
   onDone: (subscription: Subscription) => void;
 }) {
   const { t } = useT();
   const { money, date, text } = useBillingFormat();
-  const { state, packages, live, period, setPeriod } = usePlans(accountId);
+  const { state, packages, live, period, setPeriod } = usePlans(accountId, chosen);
 
   const failed = state.error ?? packages.error;
   if (failed) {
@@ -50,9 +54,7 @@ export function PlansPage({
         ? t("billing.plans.unavailable")
         : null;
   const offered = billingPeriods.filter((p) =>
-    packages.data.packages.some((pkg) =>
-      pkg.prices.some((price) => price.period === p),
-    ),
+    packages.data.packages.some((pkg) => pkg.prices.some((price) => price.period === p)),
   );
 
   return (
@@ -133,6 +135,7 @@ export function PlansPage({
                       renewsOn={renewsOn}
                       simulated={simulated}
                       vatNote={vatNote ? text(vatNote) : null}
+                      startOpen={chosen?.packageKey === pkg.key && chosen.period === period}
                       onDone={onDone}
                     />
                   )}
