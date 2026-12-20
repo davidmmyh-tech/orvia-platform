@@ -1,7 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_PORT, API_DIR, API_PORT, E2E_DATABASE_URL, E2E_REDIS_URL } from "./e2e/env";
+import { ADMIN_PORT, API_DIR, API_OUT, API_PORT, E2E_DATABASE_URL, E2E_REDIS_URL } from "./e2e/env";
 
-const API_OUT = "dist-e2e-admin";
 /** Building comes first in a server's start, so it needs longer than Playwright's 60s default. */
 const BUILD_TIMEOUT = 180_000;
 

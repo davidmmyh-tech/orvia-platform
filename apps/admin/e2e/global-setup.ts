@@ -4,7 +4,9 @@ import { API_DIR, E2E_DATABASE_URL, E2E_REDIS_URL } from "./env";
 
 /** Stores the repo's landing content as version 1 of every CMS entry, as on a new server (content:seed). */
 function seedContent(): void {
-  execFileSync("node", ["dist/scripts/content-seed.js"], {
+  // From the suite's own build (playwright.config.ts starts its API first): dist/ exists only
+  // where `pnpm dev` has run, never on CI.
+  execFileSync("node", ["dist-e2e-admin/scripts/content-seed.js"], {
     cwd: API_DIR,
     env: { ...process.env, APP_ENV: "local", DATABASE_URL: E2E_DATABASE_URL, REDIS_URL: E2E_REDIS_URL, CACHE_REDIS_URL: E2E_REDIS_URL, TELEMETRY_OTLP_ENDPOINT: "", LOG_LEVEL: "warn" },
     stdio: "pipe",

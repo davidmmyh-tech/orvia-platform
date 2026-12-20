@@ -12,6 +12,8 @@ export const E2E_REDIS_URL = process.env.E2E_REDIS_URL ?? "redis://localhost:637
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const API_DIR = resolve(here, "../../api");
+/** The API compiled for this suite alone (in API_DIR), never the dist/ `pnpm dev` runs from, which CI never builds. */
+export const API_OUT = "dist-e2e-admin";
 
 /** The admin created by first-time setup at the start of each run; the other tests sign in with it. */
 export const ADMIN_FILE = resolve(here, "../test-results/e2e-admin.json");
