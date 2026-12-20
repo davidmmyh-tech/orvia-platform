@@ -149,6 +149,14 @@ files:
   !apps/sites/lib/catalog-*
   !apps/sites/components/copy-links.tsx
   !apps/sites/e2e/catalog.spec.ts
+  !apps/sites/lib/cart*
+  !apps/sites/app/[store]/api/cart/**
+  !apps/sites/app/[store]/api/orders/**
+  !apps/sites/app/[store]/[lang]/cart/**
+  !apps/sites/app/[store]/[lang]/checkout/**
+  !apps/sites/app/[store]/[lang]/order/**
+  !apps/sites/components/checkout-form.tsx
+  !apps/sites/e2e/checkout.spec.ts
   !apps/sites/app/fonts.ts
   !apps/sites/lib/fonts.test.ts
   !apps/sites/e2e/languages.spec.ts
@@ -164,6 +172,7 @@ files:
   apps/api/src/modules/core/sites/domain/store-scope.ts
   apps/api/src/modules/storefront/**
   !apps/api/src/modules/storefront/catalog/**
+  !apps/api/src/modules/storefront/checkout/**
   apps/api/src/common/security/internal-key.ts
   apps/api/test/integration/storefront-access.int-spec.ts
 uses:

@@ -132,3 +132,9 @@ Rows that wait for a lawyer or an accountant have their question in [legal-quest
 | A product's own title and description for a search engine | Its name and its description are used (plan 10, stage 13) | When merchants ask, or with the Store manager writing them: two texts per language on the product, read by `catalogMeta` | 2026-12-19 |
 | "Use this picture": the Product designer's work added to a product in one step | The picture is in the workspace's files and is added from the product's editor like any file (plan 10, stage 13) | With the next work on the products pages | 2026-12-19 |
 | Showing a catalog page from the site's editor | The editor sends its preview to the store's fixed pages only; the preview reaches the catalog by its own links | When a template has settings that show only on a catalog page | 2026-12-19 |
+| A minimum order amount | None: any cart with something that can be bought is ordered (owner, plan 10, stage 15) | When merchants ask | 2026-12-20 |
+| A switch that pauses taking orders | None: a store takes orders while it is public and has a way to ship; taking every way away stops them (owner, plan 10, stage 15) | When merchants ask | 2026-12-20 |
+| A fee for paying cash on delivery | None: the way's price is all a shopper pays beside the goods (owner, plan 10, stage 15) | When merchants ask | 2026-12-20 |
+| A tick that the shopper accepts the store's terms at checkout | None: the store's policies are linked from every page ([legal question 7.6](legal-questions.md)) | When the lawyer answers 7.6, before orders are taken | 2026-12-20 |
+| Checking a shopper's phone with a code | The phone is checked for its form only, and orders are limited per phone and email (plan 10, stage 15) | When fake orders show up | 2026-12-20 |
+| How long orders and shoppers' details are kept | Kept (retention `keep`, review by 2027-03-01) ([legal question 7.3](legal-questions.md)) | When the lawyer answers 7.3 | 2026-12-20 |

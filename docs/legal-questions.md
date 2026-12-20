@@ -84,6 +84,7 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 | 7.3 | How long may orders and shopper data be kept, and what must be deleted when a shopper asks, given the merchant's own duty to keep sales records? | The retention rules for orders, carts and shopper accounts | L, A | Before orders are taken |
 | 7.4 | A shopper asks for their data or its deletion. Must the request go to the merchant, to Orvistra, or either? | Who the store's privacy page names; the export and deletion flow | L | Before shopper accounts go live |
 | 7.5 | Each store needs its own privacy page. May Orvistra give a default text, and who is responsible for it? | The default page the setup action drafts | L | Before the first public store |
+| 7.6 | Before a shopper places an order, must they tick that they accept the store's terms (and its privacy page), or is showing the links enough? | A tick on the checkout, and what the order records of it | L | Before orders are taken |
 
 ## 8. Tracking, consent and messages (plan 10)
 

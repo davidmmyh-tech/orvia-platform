@@ -137,6 +137,8 @@ start: packages/templates/src/index.ts
 files:
   packages/templates/src/**
   !packages/templates/src/kit/changes*
+  !packages/templates/src/kit/checkout*
+  !packages/templates/src/kit/places-eg.ts
   !packages/templates/src/kit/preview-messages.ts
   !packages/templates/src/kit/fill*
   !packages/templates/src/kit/seo*

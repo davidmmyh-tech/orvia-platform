@@ -14,6 +14,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | A store's catalog: products, variants, stock, prices, categories | api | [commerce/catalog.md](commerce/catalog.md) |
 | The catalog on a store's pages: lists, search, filters and one product, for the sites app | api | [commerce/storefront-catalog.md](commerce/storefront-catalog.md) |
 | The Store manager: a product drafted from a person's words and pictures, approved before anything changes | api, dashboard, admin | [commerce/store-manager.md](commerce/store-manager.md) |
+| Cart and checkout: a shopper's cart, shipping ways, placing a cash order, ordering through chat | api, dashboard, sites | [commerce/checkout.md](commerce/checkout.md) |
 | Feature flags and audit events | api, admin | [feature-flags-and-audit.md](feature-flags-and-audit.md) |
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
 | Billing: packages, subscriptions and payments, trial and limits, add-ons and AI credits (parts A to D built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
