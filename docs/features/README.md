@@ -17,6 +17,7 @@ How each Orvistra feature works: its purpose, flow and rules. One file per featu
 | Cart and checkout: a shopper's cart, shipping ways, placing a cash order, ordering through chat | api, dashboard, sites | [commerce/checkout.md](commerce/checkout.md) |
 | Running orders: the list, moves and stock, edits, typed orders, the shopper's emails, the shoppers | api, dashboard, sites | [commerce/orders.md](commerce/orders.md) |
 | The sales page and a store's visits | api, dashboard, sites | [commerce/sales.md](commerce/sales.md) |
+| Discounts: codes and discounts that apply by themselves, the best one applied | api, dashboard, sites | [commerce/discounts.md](commerce/discounts.md) |
 | Feature flags and audit events | api, admin | [feature-flags-and-audit.md](feature-flags-and-audit.md) |
 | Customer accounts (parts A to D built) | api, dashboard, admin | [customer-accounts/](customer-accounts/README.md) |
 | Billing: packages, subscriptions and payments, trial and limits, add-ons and AI credits (parts A to D built) | api, admin, dashboard, landing | [billing/](billing/README.md) |
