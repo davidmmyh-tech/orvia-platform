@@ -25,10 +25,24 @@ export type PackageContent = {
   rollover: { enabled: boolean; cap: number | null };
   /** Websites the package pays for with no slot (billing/renewing-lines.md). */
   websitesCovered: number;
+  /** Whether the package includes the marketing team: the AI team and social posting (plans/12-package-kinds.md). */
+  includesMarketing: boolean;
   prices: PriceInput[];
   /** The landing card's copy around the name and prices. */
   card: PackageCard;
 };
+
+/**
+ * What a package is, read from its two facts and never stored (plans/12-package-kinds.md):
+ * the marketing team, a website, both, or neither (not sellable).
+ */
+export type PackageKind = "marketing" | "website" | "bundle" | "none";
+
+export function packageKind(content: Pick<PackageContent, "includesMarketing" | "websitesCovered">): PackageKind {
+  const website = content.websitesCovered > 0;
+  if (content.includesMarketing) return website ? "bundle" : "marketing";
+  return website ? "website" : "none";
+}
 
 export const MAX_LIMIT = 1_000_000;
 export const KEY_PATTERN = /^[a-z0-9-]{1,40}$/;

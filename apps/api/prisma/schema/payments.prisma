@@ -116,6 +116,8 @@ model SubscriptionPeriod {
   rolloverCap      Int?          @map("rollover_cap")
   /// Copied from the package version, like the limits.
   websitesCovered  Int           @default(0) @map("websites_covered")
+  /// Copied from the package version, like the limits.
+  includesMarketing Boolean      @default(true) @map("includes_marketing")
   /// The charge that paid for it.
   paymentId        String        @unique @map("payment_id") @db.Uuid
 

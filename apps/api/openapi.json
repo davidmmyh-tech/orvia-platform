@@ -31532,6 +31532,11 @@
             "description": "Websites the package pays for with no slot.",
             "example": 0
           },
+          "includesMarketing": {
+            "type": "boolean",
+            "description": "Whether the package includes the marketing team: the AI team and social posting.",
+            "example": true
+          },
           "prices": {
             "description": "The current version's prices, by region then period.",
             "type": "array",
@@ -31574,6 +31579,7 @@
           "limits",
           "rollover",
           "websitesCovered",
+          "includesMarketing",
           "prices",
           "card",
           "missing",
@@ -31656,6 +31662,11 @@
             "minimum": 0,
             "maximum": 1000000,
             "example": 0
+          },
+          "includesMarketing": {
+            "type": "boolean",
+            "description": "Whether the package includes the marketing team (the AI team and social posting). With the websites it covers it names the package's kind.",
+            "example": true
           }
         },
         "required": [
@@ -49215,6 +49226,11 @@
             "description": "Websites the package pays for with no slot.",
             "example": 0
           },
+          "includesMarketing": {
+            "type": "boolean",
+            "description": "Whether the package includes the marketing team: the AI team and social posting.",
+            "example": true
+          },
           "prices": {
             "type": "array",
             "items": {
@@ -49233,6 +49249,7 @@
           "limits",
           "rollover",
           "websitesCovered",
+          "includesMarketing",
           "prices",
           "card"
         ]

@@ -1,5 +1,5 @@
 import { localPackages } from "@orvistra/content";
-import { changedPrices, contentProblems, emptyCard, emptyLimits, missingForPublish, newlyMissing, type PackageContent, pricingTextProblems, sortPrices, storedLimits, toStoredLimit } from "./package-rules";
+import { changedPrices, contentProblems, emptyCard, emptyLimits, missingForPublish, newlyMissing, packageKind, type PackageContent, pricingTextProblems, sortPrices, storedLimits, toStoredLimit } from "./package-rules";
 
 const ready = (): PackageContent => ({
   name: { en: "Test", ar: "اختبار" },
@@ -7,6 +7,7 @@ const ready = (): PackageContent => ({
   limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true }, aiCredits: { unlimited: false, max: 100 }, storageMb: { unlimited: false, max: 1_024 } },
   rollover: { enabled: false, cap: null },
   websitesCovered: 0,
+  includesMarketing: true,
   prices: [
     { region: "egypt", period: "month_1", amount: 100_000 },
     { region: "global", period: "month_12", amount: 50_000 },
@@ -15,6 +16,13 @@ const ready = (): PackageContent => ({
 });
 
 describe("package rules", () => {
+  it("names a package by what it includes", () => {
+    expect(packageKind({ includesMarketing: true, websitesCovered: 0 })).toBe("marketing");
+    expect(packageKind({ includesMarketing: false, websitesCovered: 2 })).toBe("website");
+    expect(packageKind({ includesMarketing: true, websitesCovered: 1 })).toBe("bundle");
+    expect(packageKind({ includesMarketing: false, websitesCovered: 0 })).toBe("none");
+  });
+
   it("is ready to publish with names in both languages, every limit and a price in each region", () => {
     expect(missingForPublish(ready())).toEqual([]);
   });

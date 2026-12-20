@@ -7053,6 +7053,11 @@ export interface components {
              * @example 0
              */
             websitesCovered: number;
+            /**
+             * @description Whether the package includes the marketing team: the AI team and social posting.
+             * @example true
+             */
+            includesMarketing: boolean;
             /** @description The current version's prices, by region then period. */
             prices: components["schemas"]["PriceDto"][];
             card: components["schemas"]["PackageCardDto"];
@@ -7094,6 +7099,11 @@ export interface components {
              * @example 0
              */
             websitesCovered?: number;
+            /**
+             * @description Whether the package includes the marketing team (the AI team and social posting). With the websites it covers it names the package's kind.
+             * @example true
+             */
+            includesMarketing?: boolean;
         };
         SetCardDto: {
             /**
@@ -14119,6 +14129,11 @@ export interface components {
              * @example 0
              */
             websitesCovered: number;
+            /**
+             * @description Whether the package includes the marketing team: the AI team and social posting.
+             * @example true
+             */
+            includesMarketing: boolean;
             prices: components["schemas"]["PublicPriceDto"][];
             card: components["schemas"]["PackageCardDto"];
         };

@@ -287,6 +287,7 @@ export class Subscriptions {
           rolloverEnabled: version.rolloverEnabled,
           rolloverCap: version.rolloverCap,
           websitesCovered: version.websitesCovered,
+          includesMarketing: version.includesMarketing,
           paymentId: payment.id,
         },
       });

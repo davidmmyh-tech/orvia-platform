@@ -27,6 +27,8 @@ export interface Plan {
   slots: Record<LineFeature, number>;
   /** Websites the plan's current period covers with no slot. 0 on a trial and with no plan. */
   websitesCovered: number;
+  /** Whether the plan includes the marketing team: the paid period's say, always on a trial (until staff can switch it), never with no plan. */
+  includesMarketing: boolean;
   /** People, workspaces and MB of storage staff gave, already in `limits`. Given credits are in the balance. */
   gifts: Record<ExtraFeature, number>;
   /** MB every account has, plan or not (a staff setting), already in `limits`. */
@@ -89,7 +91,7 @@ export class Entitlements {
     const [subscription, trial, overrides, bought, given, storageSetting] = await Promise.all([
       db.subscription.findFirst({
         where: { accountId, status: { in: [...PAYING_STATUSES] } },
-        select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true } }, lines: { where: { endedAt: null }, select: { feature: true } } },
+        select: { status: true, periods: { orderBy: { number: "desc" }, take: 1, select: { limits: true, websitesCovered: true, includesMarketing: true } }, lines: { where: { endedAt: null }, select: { feature: true } } },
       }),
       db.accountTrial.findUnique({ where: { accountId }, select: { endsAt: true, replacedAt: true, limits: true } }),
       db.accountLimitOverride.findMany({ where: { accountId }, select: { feature: true, limit: true } }),
@@ -126,6 +128,7 @@ export class Entitlements {
       addOns,
       slots,
       websitesCovered: source === "subscription" ? (subscription?.periods[0]?.websitesCovered ?? 0) : 0,
+      includesMarketing: source === "subscription" ? (subscription?.periods[0]?.includesMarketing ?? true) : source === "trial",
       gifts,
       baseStorageMb,
     };

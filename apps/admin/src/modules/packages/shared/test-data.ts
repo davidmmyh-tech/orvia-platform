@@ -17,6 +17,7 @@ export const activePackage: Package = {
   limits: { users: { unlimited: false, max: 3 }, workspaces: { unlimited: true, max: null }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } },
   rollover: { enabled: false, cap: null },
   websitesCovered: 0,
+  includesMarketing: true,
   prices: [
     { region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" },
     { region: "global", period: "month_1", amount: 4_900, currency: "USD" },

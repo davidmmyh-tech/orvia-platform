@@ -74,6 +74,9 @@ model PackageVersion {
   /// (billing/renewing-lines.md). Beside the limits, not one of them: it is not a count staff
   /// override or give, and it shows nowhere until stores exist.
   websitesCovered Int      @default(0) @map("websites_covered")
+  /// Whether the package includes the marketing team (the AI team and social posting). With
+  /// websitesCovered it names the package's kind (plans/12-package-kinds.md).
+  includesMarketing Boolean  @default(true) @map("includes_marketing")
   createdAt       DateTime @map("created_at")
   /// Staff who saved it; no foreign key, like audit events.
   createdById     String?  @map("created_by_id") @db.Uuid

@@ -192,6 +192,7 @@ export const publicPackageSchema = z.strictObject({
   limits: z.strictObject({ users: limitSchema, workspaces: limitSchema, aiCredits: limitSchema, storageMb: limitSchema }),
   rollover: z.strictObject({ enabled: z.boolean(), cap: z.number().int().nullable() }),
   websitesCovered: z.number().int().min(0),
+  includesMarketing: z.boolean(),
   prices: z.array(priceSchema),
   card: packageCardSchema,
 });

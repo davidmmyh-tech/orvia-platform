@@ -180,6 +180,11 @@ export class UpdatePackageDto extends RevisionDto {
   @Min(0)
   @Max(MAX_LIMIT)
   websitesCovered?: number;
+
+  @ApiPropertyOptional({ description: "Whether the package includes the marketing team (the AI team and social posting). With the websites it covers it names the package's kind.", example: true })
+  @IsOptional()
+  @IsBoolean()
+  includesMarketing?: boolean;
 }
 
 export class SetCardDto extends RevisionDto {
@@ -350,6 +355,9 @@ export class PackageDto {
   @ApiProperty({ description: "Websites the package pays for with no slot.", example: 0 })
   websitesCovered: number;
 
+  @ApiProperty({ description: "Whether the package includes the marketing team: the AI team and social posting.", example: true })
+  includesMarketing: boolean;
+
   @ApiProperty({ type: [PriceDto], description: "The current version's prices, by region then period." })
   prices: PriceDto[];
 
@@ -408,6 +416,9 @@ export class PublicPackageDto {
 
   @ApiProperty({ description: "Websites the package pays for with no slot.", example: 0 })
   websitesCovered: number;
+
+  @ApiProperty({ description: "Whether the package includes the marketing team: the AI team and social posting.", example: true })
+  includesMarketing: boolean;
 
   @ApiProperty({ type: [PublicPriceDto] })
   prices: PublicPriceDto[];
