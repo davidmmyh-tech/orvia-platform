@@ -95,9 +95,9 @@ Decided 2026-12-20 (plan 12). A package can be sold for the marketing team, for 
 - **One read:** `packages_listPublic` answers the section's text, the active packages in order with their cards and prices, and the VAT notes. The landing caches it with the CMS content under one tag, so one refresh updates both.
 - **Every active package gets a card,** in the packages' order. Drafts and archived packages never show. A card with no button text yet (published before cards existed) shows without a button.
 - **Placeholder text and packages** in `@orvistra/content` (`localPackages`) are used when the landing runs without the API. Nothing seeds packages into the database: staff create them.
-- **Region:** the cards show one region's prices, with a switch to the other. The first one shown comes from the visitor's country: Cloudflare, in front of the server, sends it in the `CF-IPCountry` header on every request, and the Next server reads it while rendering (`EG` shows `egypt`, any other country `global`). No header (local, or Cloudflare unsure: `XX`, `T1`) shows `global`. It is display only and never sets what anyone pays; the header is read, never stored or logged.
+- **Region, one per visitor, with no switch** (decided 2026-12-20): a visitor in Egypt sees EGP only, anyone else USD only, in either language. The country comes from Cloudflare, in front of the server, in the `CF-IPCountry` header on every request, read while rendering (`apps/landing/lib/region.ts`, which also picks the visitor's language: landing-cms.md, Who sees what). `EG` is `egypt`, any other country `global`; no header (Cloudflare unsure: `XX`, `T1`) is `global`. Locally, `LANDING_DEV_COUNTRY` stands in for the header (never in production). It is display only and never sets what anyone pays; the header is read, never stored or logged. Only the visitor's region's prices are in the page. The pricing text's region switch labels are no longer shown.
 - **Period:** a switch between the billing periods the shown cards offer; the shortest first. A card without the chosen period shows its shortest one, labelled.
-- **The switches change only what is shown,** in the browser, with no new request: the page carries both regions' prices.
+- **The period switch changes only what is shown,** in the browser, with no new request: the page carries every period's price.
 
 ### Discount per period
 
@@ -195,7 +195,7 @@ Agreed 2026-12-12:
 2. Prices are typed by staff as the final amount per region and period; VAT is a note, never calculated.
 3. Two regions, Egypt (EGP) and global (USD); only prices differ.
 4. Editing an active package makes a new version, live at once for new subscribers.
-5. The landing picks the first region from Cloudflare's `CF-IPCountry` header, with a switch to the other region and to each billing period, the shortest first.
+5. The landing shows one region, from Cloudflare's `CF-IPCountry` header (Egypt EGP, elsewhere USD), with no switch between regions (2026-12-20), and a switch to each billing period, the shortest first.
 6. Every package shows the discount of each longer period against its 1-month price, as a percentage and an amount, computed for display, never stored.
 7. A package says what it includes (marketing, websites): a Website package has no marketing team, and social posting and the AI team need one that does (2026-12-20, plan 12).
 

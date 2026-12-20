@@ -16,7 +16,7 @@ Run these steps once. Step 0 scaffolds the apps; steps 1 to 8 prepare tests and 
 | `apps/dashboard`, `apps/admin` | Vite, React, TanStack Router, TanStack Query; static SPAs |
 | Auth | Session cookie issued by the API; roles `customer` and `staff`; admin on its own subdomain |
 | App i18n | `packages/i18n`; English and Arabic, `<html lang/dir>` switched at runtime (no reload) |
-| CMS to landing | The landing renders per request (SSR) from CMS content it caches; publishing in the admin revalidates that cache, so no deploy is needed (decided 2026-12-11, replacing the first plan of a deploy hook and a static build) |
+| CMS to landing | The landing renders per request (SSR) from CMS content it caches (the contact and legal pages, and pricing); publishing in the admin revalidates that cache, so no deploy is needed (decided 2026-12-11, replacing the first plan of a deploy hook and a static build). The home page's own words are code in `apps/landing/copy/` (decided 2026-12-20) |
 
 Types flow one way: API code → `openapi.json` → `@orvistra/api-client` (step 6c). No shared DTO package.
 
@@ -80,7 +80,7 @@ Scaffold each module empty, plus one example feature per app (`approvals/submit-
 ### 0.4 Packages to add
 
 - `packages/config` (`@orvistra/config`): shared tsconfig presets and ESLint config. It enforces rules 1 to 3 with its own `module-boundaries` rule, so a cross-feature or cross-group import fails lint.
-- `packages/i18n` (`@orvistra/i18n`): UI strings for dashboard and admin in `en` and `ar`, plus `dir` helpers. Landing copy stays in `@orvistra/content`.
+- `packages/i18n` (`@orvistra/i18n`): UI strings for dashboard and admin in `en` and `ar`, plus `dir` helpers. The landing's home page words are in `apps/landing/copy/`; its CMS entries' shapes and seed copy stay in `@orvistra/content`.
 - `packages/api-client` and `packages/testing`: see steps 6b and 6c.
 
 ### 0.5 Landing CMS

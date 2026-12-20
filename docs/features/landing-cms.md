@@ -1,11 +1,32 @@
 # Landing CMS
 
 **Apps:** api, admin, landing
-**Status:** built (2026-12-11), with audit events; without flag and kill switch (see Prerequisites)
+**Status:** built (2026-12-11), with audit events; without flag and kill switch (see Prerequisites). Changed 2026-12-20: the home page's words left the CMS (The home page), and the visitor's country picks the language and the currency (Who sees what).
 
 ## Purpose
 
-Orvistra staff edit the landing page, contact and legal pages from the admin, in English and Arabic, without a code change or a deploy. The landing is a Next server: it renders pages per request from CMS content it caches, and a publish tells it to read the content again.
+Orvistra staff edit what changes without a release, in English and Arabic: the contact page and the legal pages here, and pricing under Packages ([billing/packages-and-prices.md](billing/packages-and-prices.md)). The landing is a Next server: it renders pages per request from CMS content it caches, and a publish tells it to read the content again.
+
+## The home page
+
+- **Its words are code, not CMS content** (decided 2026-12-20, the owner: "simplify the CMS, only the changeable parts"). They live in `apps/landing/copy/` (`en.ts`, `ar.ts`, one `LandingCopy` shape both are checked against), with the header and footer. A change is a release. Structure (the order, icons and which role does what) is in the components under `apps/landing/components/home/`; the copy holds only text, by key.
+- **What it tells, in the order of the flow:** what Orvistra is (the AI operating system for a business), how it works from the brief to the order, the team (every role, marketing and store), the one-click setups, the store's templates, selling, then pricing, questions and the way in. Every claim is something built or decided (docs/features/); what is planned is under "Coming next" (plan 10's later stages). Arabic needs native review.
+- **The product pictures on it are drawn in code** (a workspace, a store, an orders list): made-up names, no prices and no real business.
+- The old `landing` entry's rows stay stored and are no longer listed or read.
+
+## Who sees what
+
+Decided 2026-12-20 (the owner), in `apps/landing/lib/region.ts`, from the visitor's country (Cloudflare's `CF-IPCountry` header, the one also used for prices):
+
+| Visitor | Language | Switch | Prices |
+| --- | --- | --- | --- |
+| In Egypt | Arabic first: an English page sends them to its Arabic twin (`proxy.ts`), unless they chose English | to English, remembered in the `orvistra-locale` cookie | EGP only |
+| Anywhere else | English; an old choice of Arabic is ignored | none on English pages | USD only |
+
+- **An Arabic address still opens for anyone who has it** (a shared link, a search engine, which mostly crawls from outside Egypt), and an Arabic page always offers the way back to English.
+- The redirect is a 307 marked `private, no-store`: where it leads depends on the visitor.
+- Locally there is no Cloudflare: `LANDING_DEV_COUNTRY=EG` stands in for the header (ignored in production).
+- The country is display only: it never sets what anyone pays, and it is never stored or logged.
 
 ## Main flow
 
@@ -33,7 +54,7 @@ sequenceDiagram
     Landing-->>Visitor: page from the cached content
 ```
 
-- An entry holds both languages. Its shape is a zod schema in `@orvistra/content` (`contentSchemas`); the TypeScript types (`LandingContent`, `ContactPage`, `LegalDocument`) are inferred from it. The API validates saves with it, the landing validates what it reads, and the admin builds its editor form from it. A field added to a schema later gets a `.default(...)`, so content saved before it still validates (the header's `signIn` label is one).
+- An entry holds both languages. Its shape is a zod schema in `@orvistra/content` (`contentSchemas`); the TypeScript types (`ContactPage`, `LegalDocument`) are inferred from it. The API validates saves with it, the landing validates what it reads, and the admin builds its editor form from it. A field added to a schema later gets a `.default(...)`, so content saved before it still validates. The landing drops a key it does not know rather than refusing the answer, so a reply cached before an entry was removed still reads.
 - The API runs `@orvistra/content` from its `dist/` (the API build builds it first); the landing and admin compile its source.
 - The landing caches the content until a publish, with no time limit (decided 2026-12-11). All pages share one cached read, so one refresh updates every page. Until the refresh completes, and whenever the API is down, visitors get the last cached copy. A new landing container starts with an empty cache and reads on the first visit.
 - The refresh runs as a job, so a slow or down landing never blocks the publish. Publishes close together collapse into one refresh: while one is still `queued`, a new publish joins it.
@@ -45,7 +66,7 @@ sequenceDiagram
 
 | App | Path | Who can open it | Otherwise |
 | --- | --- | --- | --- |
-| landing | `/`, `/ar` (home, with pricing) | anyone | — |
+| landing | `/`, `/ar` (home, with pricing) | anyone | an English page sends a visitor in Egypt to `/ar` unless they chose English (Who sees what) |
 | landing | `/contact`, `/ar/contact` | anyone | — |
 | landing | `/privacy`, `/ar/privacy`; `/terms`, `/ar/terms` | anyone | — |
 | admin | `/cms` (entries and landing refreshes) | signed-in staff | signed out: `/login?redirect=<path>` |
@@ -110,7 +131,7 @@ stateDiagram-v2
 
 ## Rules and edge cases
 
-- Entry keys: `landing`, `contact`, `legal.privacy`, `legal.terms`.
+- Entry keys: `contact`, `legal.privacy`, `legal.terms`. The list shows only these; a stored row of another key (the old `landing`) is left alone and not listed.
 - **Pricing is not CMS content.** The pricing section (its text, each package's card and prices) is edited under Packages, and a change there refreshes the landing like a publish ([billing/packages-and-prices.md](billing/packages-and-prices.md)). `content:seed` also seeds the section's text.
 - Every save is validated against the entry's schema; failures return `validation_failed` with field paths and rules (`tooLong`, `unknownField`, `invalid`). Drafts may hold empty strings; publishing needs every string filled, in both languages, every link set.
 - Links: `#section`, `/page`, `https://` or `mailto:`. Anything else (`http:`, `javascript:`) is refused.
