@@ -55,6 +55,8 @@ import { createStoreGateways } from "./store-payments/store-payments.registry";
             PAYMENTS_EGYPT_PROVIDER: config.get("PAYMENTS_EGYPT_PROVIDER"),
             PAYMENTS_GLOBAL_PROVIDER: config.get("PAYMENTS_GLOBAL_PROVIDER"),
             PAYMENTS_SIMULATOR_SECRET: config.get("PAYMENTS_SIMULATOR_SECRET"),
+            PAYMENTS_EGYPT_PROVIDER_API_KEY: config.get("PAYMENTS_EGYPT_PROVIDER_API_KEY"),
+            PAYMENTS_EGYPT_PROVIDER_WEBHOOK_SECRET: config.get("PAYMENTS_EGYPT_PROVIDER_WEBHOOK_SECRET"),
           },
           logger,
         );

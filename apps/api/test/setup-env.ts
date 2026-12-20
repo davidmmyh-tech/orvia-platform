@@ -33,6 +33,8 @@ process.env.STORE_SECRETS_KEY = "dGVzdC1zdG9yZS1zZWNyZXRzLWtleS1ub3QtcmVhbCE=";
 // Forced (not ??=): a real provider or key in the shell or a local .env never reaches the tests.
 process.env.AI_PROVIDER_API_KEY = "";
 process.env.EMAIL_PROVIDER_API_KEY = "";
+process.env.PAYMENTS_EGYPT_PROVIDER_API_KEY = "";
+process.env.PAYMENTS_EGYPT_PROVIDER_WEBHOOK_SECRET = "";
 process.env.EMAIL_PROVIDER = "simulated";
 process.env.PAYMENTS_EGYPT_PROVIDER = "simulated";
 process.env.PAYMENTS_GLOBAL_PROVIDER = "simulated";

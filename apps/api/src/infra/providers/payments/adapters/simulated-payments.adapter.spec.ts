@@ -20,7 +20,7 @@ describePaymentProviderContract("simulated", (log) => {
 
 describe("SimulatedPaymentsProvider", () => {
   const make = (now = NOW) => new SimulatedPaymentsProvider({ log: recordingLog(), eventSecret: SECRET, now: () => now });
-  const purchase = { paymentId: "p1", amount: 100, currency: "EGP" as const, description: "test" };
+  const purchase = { paymentId: "p1", amount: 100, currency: "EGP" as const, description: "test", returnUrl: "https://app.example.test/return", checkoutMinutes: 1380 };
 
   it("confirms at once by default", async () => {
     expect(await make().createCheckout(purchase)).toEqual({ status: "succeeded", providerPaymentId: expect.any(String) });
@@ -51,7 +51,7 @@ describe("createPaymentSlots", () => {
   it("fills each slot from config, and leaves a disabled slot empty", async () => {
     const slots = createPaymentSlots({ SIMULATIONS_ENABLED: true, PAYMENTS_PROVIDER_SIMULATION_ENABLED: true, PAYMENTS_EGYPT_PROVIDER: "simulated", PAYMENTS_GLOBAL_PROVIDER: "disabled", PAYMENTS_SIMULATOR_SECRET: SECRET }, recordingLog());
     expect(slots.forSlot("global")).toBeNull();
-    const paid = await slots.forSlot("egypt")!.createCheckout({ paymentId: "x", amount: 1, currency: "EGP", description: "t" });
+    const paid = await slots.forSlot("egypt")!.createCheckout({ paymentId: "x", amount: 1, currency: "EGP", description: "t", returnUrl: "https://app.example.test/return", checkoutMinutes: 1380 });
     expect(paid.status).toBe("succeeded");
     expect(slots.byName("simulated")).toBe(slots.forSlot("egypt"));
     expect(slots.byName("paymob")).toBeNull();

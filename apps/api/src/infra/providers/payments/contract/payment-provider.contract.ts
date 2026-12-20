@@ -1,7 +1,7 @@
 import type { ProviderLog } from "../../call-provider";
 import { ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { ProviderEvent } from "../../providers.events";
-import { type IncomingPaymentEvent, PaymentErrorCode, PaymentOperation, type PaymentProvider, type Purchase } from "../payment-provider.port";
+import { type IncomingPaymentEvent, PaymentErrorCode, PaymentOperation, type PaymentOutcome, type PaymentProvider, type Purchase } from "../payment-provider.port";
 import { recordingLog } from "../../contract/recording-log";
 
 /**
@@ -29,8 +29,20 @@ const purchase = (overrides: Partial<Purchase> = {}): Purchase => ({
   amount: 4_900,
   currency: "USD",
   description: "Orvistra: Test starter, 1 month",
+  returnUrl: "https://app.example.test/accounts/test-account/billing/payments/test-payment",
+  checkoutMinutes: 1380,
   ...overrides,
 });
+
+/**
+ * Where a checkout ends. A provider that answers at once (the simulator) says it in the checkout's
+ * answer; one with a hosted page answers `pending` and says it once the page settles.
+ */
+async function finished(contract: PaymentContractSetup, outcome: PaymentOutcome, result: "succeeded" | "failed"): Promise<PaymentOutcome> {
+  if (outcome.status !== "pending") return outcome;
+  contract.settle(outcome.providerPaymentId, result);
+  return contract.provider.getPayment(outcome.providerPaymentId);
+}
 
 /** One suite every payment adapter passes (plans/04, "Every adapter passes the same contract tests"). */
 export function describePaymentProviderContract(name: string, setup: (log: ProviderLog) => PaymentContractSetup) {
@@ -62,7 +74,7 @@ export function describePaymentProviderContract(name: string, setup: (log: Provi
     it("reports a declined card as a failed payment, and the provider being down as ProviderUnavailable", async () => {
       const contract = setup(recordingLog());
       contract.nextPayment("fail");
-      expect(await contract.provider.createCheckout(purchase())).toMatchObject({ status: "failed", failureCode: expect.any(String) });
+      expect(await finished(contract, await contract.provider.createCheckout(purchase()), "failed")).toMatchObject({ status: "failed", failureCode: expect.any(String) });
       contract.nextPayment("unavailable");
       const error = await contract.provider.createCheckout(purchase()).catch((caught: unknown) => caught);
       expect(error).toBeInstanceOf(ProviderUnavailable);
@@ -90,9 +102,10 @@ export function describePaymentProviderContract(name: string, setup: (log: Provi
     });
 
     it("refunds part of a payment, never more than was paid", async () => {
-      const { provider } = setup(recordingLog());
-      const paid = await provider.createCheckout(purchase({ amount: 1_000 }));
-      if (paid.status !== "succeeded") return;
+      const contract = setup(recordingLog());
+      const { provider } = contract;
+      const paid = await finished(contract, await provider.createCheckout(purchase({ amount: 1_000 })), "succeeded");
+      expect(paid.status).toBe("succeeded");
       await expect(provider.refund(paid.providerPaymentId, 600, "test-refund-1")).resolves.toMatchObject({ providerRefundId: expect.any(String) });
       await expect(provider.refund(paid.providerPaymentId, 600, "test-refund-2")).rejects.toBeInstanceOf(ProviderRejected);
     });

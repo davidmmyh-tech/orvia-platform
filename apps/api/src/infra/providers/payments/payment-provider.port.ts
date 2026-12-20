@@ -6,7 +6,7 @@
 export const PAYMENT_SLOTS = Symbol("PAYMENT_SLOTS");
 
 /** What config may put in a slot. `disabled`: the slot refuses to start payments. */
-export const PAYMENT_ADAPTER_NAMES = ["simulated", "disabled"] as const;
+export const PAYMENT_ADAPTER_NAMES = ["simulated", "disabled", "xpay"] as const;
 export type PaymentAdapterName = (typeof PAYMENT_ADAPTER_NAMES)[number];
 
 /** The two fixed slots, one per price region. */
@@ -40,6 +40,10 @@ export interface Purchase {
   currency: PaymentCurrency;
   /** Shown on the provider's side, for example `Orvistra: Starter, 1 month`. No personal details. */
   description: string;
+  /** Where the provider's page sends the owner back when they are done: the payment's page in the dashboard. */
+  returnUrl: string;
+  /** How long the provider's page takes payment; it closes before we give up on the payment (PENDING_LIMIT_MS). */
+  checkoutMinutes: number;
 }
 
 /**

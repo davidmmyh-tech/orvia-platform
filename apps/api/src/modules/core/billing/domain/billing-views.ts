@@ -97,6 +97,7 @@ export function toPaymentDto(row: PaymentRow): PaymentDto {
     settledAt: iso(row.settledAt),
     simulated: row.simulated,
     failureCode: row.failureCode,
+    checkoutUrl: row.status === "pending" ? row.checkoutUrl : null,
     packageName: (row.packageVersion?.name as LocalizedTextDto | undefined) ?? null,
     addOn: row.addOnFeature && row.addOnQuantity ? { feature: row.addOnFeature as BoughtAddOnFeature, quantity: row.addOnQuantity, credits: row.addOnCredits } : null,
     lines: [...row.lines].sort(byLine).map((line) => ({ feature: line.feature, amount: line.amount, monthlyPrice: line.monthlyPrice, days: line.days, workspaceName: line.workspaceName })),

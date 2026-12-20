@@ -145,7 +145,7 @@ export class Subscriptions {
 
     let outcome: PaymentOutcome;
     try {
-      outcome = await adapter.createCheckout({ paymentId: created.payment.id, amount: quote.total, currency: offer.currency as "EGP" | "USD", description: this.description(offer) });
+      outcome = await this.payments.checkout(adapter, created.payment, this.description(offer));
     } catch (error) {
       outcome = failureOf(error);
     }
@@ -247,7 +247,7 @@ export class Subscriptions {
 
     let outcome: PaymentOutcome;
     try {
-      outcome = await adapter.createCheckout({ paymentId: created.payment.id, amount: quote.total, currency: offer.currency as "EGP" | "USD", description: this.description(offer) });
+      outcome = await this.payments.checkout(adapter, created.payment, this.description(offer));
     } catch (error) {
       outcome = failureOf(error);
     }
@@ -268,6 +268,23 @@ export class Subscriptions {
   }
 
   // ---- Payments into subscriptions ----
+
+  /**
+   * Gives up on a payment pending past PENDING_LIMIT_MS. Its provider is asked first: one paid at the
+   * last minute is kept, never failed with the money taken. A provider that cannot be asked leaves it
+   * for the next run.
+   */
+  private async expire(payment: Payment): Promise<void> {
+    const adapter = this.payments.adapterOf(payment);
+    if (adapter && payment.providerPaymentId) {
+      const outcome = await adapter.getPayment(payment.providerPaymentId);
+      if (outcome.status === "succeeded") {
+        await this.settleAndApply(payment.id, outcome);
+        return;
+      }
+    }
+    await this.settleAndApply(payment.id, { status: "failed", providerPaymentId: "", failureCode: "not_confirmed" });
+  }
 
   /**
    * Records a payment's outcome and, if this call settled it, moves its subscription. Safe to call
@@ -468,9 +485,9 @@ export class Subscriptions {
     const now = this.clock.now();
     const summary = { renewed: 0, ended: 0, waiting: 0, errors: 0 };
     // First, so a renewal payment that never came is out of the way before its period is decided.
-    const stale = await this.prisma.payment.findMany({ where: { status: "pending", purpose: { in: ["subscription_start", "renewal", "add_on", "line"] }, createdAt: { lte: new Date(now.getTime() - PENDING_LIMIT_MS) } }, select: { id: true } });
+    const stale = await this.prisma.payment.findMany({ where: { status: "pending", purpose: { in: ["subscription_start", "renewal", "add_on", "line"] }, createdAt: { lte: new Date(now.getTime() - PENDING_LIMIT_MS) } } });
     for (const payment of stale) {
-      await this.settleAndApply(payment.id, { status: "failed", providerPaymentId: "", failureCode: "not_confirmed" }).catch((err: unknown) => {
+      await this.expire(payment).catch((err: unknown) => {
         summary.errors += 1;
         this.logger.error({ event: SubscriptionsEvent.renewalFailed, paymentId: payment.id, err }, "Expiring a pending payment failed");
       });

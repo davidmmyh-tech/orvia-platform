@@ -240,12 +240,38 @@ describe("Subscriptions and payments (integration)", () => {
       expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "active" });
     });
 
+    it("checks a pending payment with its provider when the owner comes back to its page", async () => {
+      const a = await pending();
+      const first = (await a.browser.get(`${pays(a.accountId)}/${a.payment.id}`).expect(200)).body.data;
+      expect(first).toMatchObject({ status: "pending" });
+      egypt.settle(a.payment.providerPaymentId!, "succeeded");
+      const back = (await a.browser.get(`${pays(a.accountId)}/${a.payment.id}`).expect(200)).body.data;
+      expect(back).toMatchObject({ status: "succeeded", checkoutUrl: null, receiptNumber: expect.any(String) });
+      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "active" });
+    });
+
     it("cancels a first payment never confirmed in 24 hours; a failed one changes nothing else", async () => {
       await pending();
       t.clock.advance(DAY + 1000);
       await renewals();
       expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "canceled", endReason: "payment_failed" });
       expect(await t.prisma.payment.findFirst()).toMatchObject({ status: "failed", failureCode: "not_confirmed" });
+    });
+
+    it("asks the provider before giving up on a payment: one paid at the last minute is kept", async () => {
+      const a = await pending();
+      t.clock.advance(DAY - 60_000);
+      egypt.settle(a.payment.providerPaymentId!, "succeeded");
+      t.clock.advance(2 * 60_000);
+      await renewals();
+      expect(await t.prisma.payment.findFirst()).toMatchObject({ status: "succeeded" });
+      expect(await t.prisma.subscription.findFirst()).toMatchObject({ status: "active" });
+    });
+
+    it("sends the owner to the provider's page with the way back to the payment's own page", async () => {
+      await pending();
+      const payment = await t.prisma.payment.findFirstOrThrow();
+      expect(egypt.calls.find((call) => call.operation === "checkout")).toMatchObject({ returnUrl: expect.stringMatching(new RegExp(`/accounts/${payment.accountId}/billing/payments/${payment.id}$`)), checkoutMinutes: 23 * 60 });
     });
 
     it("records a lost chargeback as a refund and ends the subscription", async () => {

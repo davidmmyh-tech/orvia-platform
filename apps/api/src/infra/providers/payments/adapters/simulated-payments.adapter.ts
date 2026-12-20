@@ -51,7 +51,7 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
   private readonly payments = new Map<string, Stored>();
   private readonly byPurchase = new Map<string, string>();
   /** Calls made, for tests: operation and our payment id. */
-  readonly calls: { operation: string; paymentId?: string; amount?: number }[] = [];
+  readonly calls: { operation: string; paymentId?: string; amount?: number; returnUrl?: string; checkoutMinutes?: number }[] = [];
 
   constructor(private readonly options: SimulatedPaymentsOptions) {}
 
@@ -67,7 +67,7 @@ export class SimulatedPaymentsProvider implements PaymentProvider {
   }
 
   createCheckout(purchase: Purchase): Promise<PaymentOutcome> {
-    this.calls.push({ operation: "checkout", paymentId: purchase.paymentId, amount: purchase.amount });
+    this.calls.push({ operation: "checkout", paymentId: purchase.paymentId, amount: purchase.amount, returnUrl: purchase.returnUrl, checkoutMinutes: purchase.checkoutMinutes });
     return this.pay(PaymentOperation.checkout, purchase);
   }
 

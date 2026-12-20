@@ -81,6 +81,24 @@ export class PaymentEvents {
   }
 
   /**
+   * The owner is back from the provider's page: asks about this one pending payment at once, so the
+   * page shows the result without waiting for an event (and works where none can arrive). A provider
+   * that cannot be asked changes nothing; the event or reconciliation settles it later.
+   */
+  async check(accountId: string, paymentId: string): Promise<void> {
+    const payment = await this.prisma.payment.findFirst({ where: { id: paymentId, accountId, status: "pending" } });
+    const adapter = payment ? this.payments.adapterOf(payment) : null;
+    if (!payment?.providerPaymentId || !adapter) return;
+    try {
+      const outcome = await adapter.getPayment(payment.providerPaymentId);
+      if (outcome.status !== "pending") await this.subscriptions.settleAndApply(payment.id, outcome);
+    } catch (error) {
+      if (!(error instanceof ProviderError)) throw error;
+      this.logger.warn({ event: PaymentsEvent.reconcileFailed, paymentId, provider: payment.provider, errorCode: error.errorCode }, "Checking a payment failed");
+    }
+  }
+
+  /**
    * Asks the provider about payments pending for over 30 minutes, so a lost event never leaves a
    * subscription stuck. A payment the provider never got (no provider id) fails after 24 hours.
    */

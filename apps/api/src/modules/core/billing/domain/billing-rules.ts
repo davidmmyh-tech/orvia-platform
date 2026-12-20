@@ -52,8 +52,10 @@ export function periodEnd(start: Date, period: BillingPeriod): Date {
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** How long a payment may stay pending before it fails (a first one cancels its subscription). The provider's checkout lasts as long. */
+/** How long a payment may stay pending before it fails (a first one cancels its subscription). */
 export const PENDING_LIMIT_MS = DAY_MS;
+/** How long a provider's checkout page takes payment: an hour less than PENDING_LIMIT_MS, so nothing is paid on a payment we gave up on. */
+export const CHECKOUT_MINUTES = (PENDING_LIMIT_MS - 60 * 60 * 1000) / 60_000;
 /** A payment pending this long is checked with its provider (Reconciliation). */
 export const RECONCILE_AFTER_MS = 30 * 60 * 1000;
 /** Days before a period ends on which the owner is reminded to pay the next one, earliest first (plan 13). */

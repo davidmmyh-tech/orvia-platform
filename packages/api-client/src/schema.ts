@@ -3053,7 +3053,7 @@ export interface paths {
         };
         /**
          * One payment's receipt
-         * @description The owner only, with the region's VAT note.
+         * @description The owner only, with the region's VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result.
          */
         get: operations["payments_get"];
         put?: never;
@@ -7826,6 +7826,8 @@ export interface components {
             simulated: boolean;
             /** @description Failed: the provider's reason, such as card_declined. */
             failureCode: string | null;
+            /** @description Pending with a real provider: its page, where the owner pays. Null otherwise. */
+            checkoutUrl: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
@@ -10775,6 +10777,8 @@ export interface components {
             simulated: boolean;
             /** @description Failed: the provider's reason, such as card_declined. */
             failureCode: string | null;
+            /** @description Pending with a real provider: its page, where the owner pays. Null otherwise. */
+            checkoutUrl: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */
@@ -10823,6 +10827,8 @@ export interface components {
             simulated: boolean;
             /** @description Failed: the provider's reason, such as card_declined. */
             failureCode: string | null;
+            /** @description Pending with a real provider: its page, where the owner pays. Null otherwise. */
+            checkoutUrl: string | null;
             /** @description Charges: the package paid for. */
             packageName: components["schemas"]["LocalizedTextDto"] | null;
             /** @description Add-on charges: what was bought. */

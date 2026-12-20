@@ -13039,7 +13039,7 @@
     },
     "/v1/accounts/{accountId}/payments/{paymentId}": {
       "get": {
-        "description": "The owner only, with the region's VAT note.",
+        "description": "The owner only, with the region's VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result.",
         "operationId": "payments_get",
         "parameters": [
           {
@@ -34655,6 +34655,11 @@
             "nullable": true,
             "description": "Failed: the provider's reason, such as card_declined."
           },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pending with a real provider: its page, where the owner pays. Null otherwise."
+          },
           "packageName": {
             "nullable": true,
             "description": "Charges: the package paid for.",
@@ -34759,6 +34764,7 @@
           "settledAt",
           "simulated",
           "failureCode",
+          "checkoutUrl",
           "packageName",
           "addOn",
           "lines",
@@ -41483,6 +41489,11 @@
             "nullable": true,
             "description": "Failed: the provider's reason, such as card_declined."
           },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pending with a real provider: its page, where the owner pays. Null otherwise."
+          },
           "packageName": {
             "nullable": true,
             "description": "Charges: the package paid for.",
@@ -41562,6 +41573,7 @@
           "settledAt",
           "simulated",
           "failureCode",
+          "checkoutUrl",
           "packageName",
           "addOn",
           "lines",
@@ -41628,6 +41640,11 @@
             "type": "string",
             "nullable": true,
             "description": "Failed: the provider's reason, such as card_declined."
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pending with a real provider: its page, where the owner pays. Null otherwise."
           },
           "packageName": {
             "nullable": true,
@@ -41718,6 +41735,7 @@
           "settledAt",
           "simulated",
           "failureCode",
+          "checkoutUrl",
           "packageName",
           "addOn",
           "lines",

@@ -437,6 +437,7 @@ export class PaymentDto {
   @ApiProperty({ type: String, format: "date-time", nullable: true }) settledAt: string | null;
   @ApiProperty({ description: "Simulated money: label it \"test\"." }) simulated: boolean;
   @ApiProperty({ type: String, nullable: true, description: "Failed: the provider's reason, such as card_declined." }) failureCode: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "Pending with a real provider: its page, where the owner pays. Null otherwise." }) checkoutUrl: string | null;
   @ApiProperty({ type: LocalizedTextDto, nullable: true, description: "Charges: the package paid for." }) packageName: LocalizedTextDto | null;
   @ApiProperty({ type: PaymentAddOnDto, nullable: true, description: "Add-on charges: what was bought." }) addOn: PaymentAddOnDto | null;
   @ApiProperty({ type: [PaymentLineDto], description: "Charges that include renewing lines: what was charged, line by line. Empty otherwise." }) lines: PaymentLineDto[];

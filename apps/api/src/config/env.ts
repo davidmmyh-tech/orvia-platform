@@ -162,11 +162,16 @@ export const envSchema = z
     EMAIL_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_[A-Za-z0-9+/=]{16,}$/, "must be whsec_ followed by base64")),
     /**
      * The adapter in each payment slot (docs/features/billing/subscriptions-and-payments.md):
-     * `simulated` (takes no money; needs SIMULATIONS_ENABLED) or `disabled` (refuses to start payments).
+     * `simulated` (takes no money; needs SIMULATIONS_ENABLED), `disabled` (refuses to start payments), or a real
+     * provider (PAYMENT_ADAPTER_NAMES; the Egypt slot's needs PAYMENTS_EGYPT_PROVIDER_API_KEY; the global slot has none yet, plan 13).
      * Unset: `simulated` with simulations on, else `disabled`.
      */
     PAYMENTS_EGYPT_PROVIDER: optional(z.enum(PAYMENT_ADAPTER_NAMES)),
     PAYMENTS_GLOBAL_PROVIDER: optional(z.enum(PAYMENT_ADAPTER_NAMES)),
+    /** The Egypt slot provider's secret key; its prefix picks test or live mode. Never logged. */
+    PAYMENTS_EGYPT_PROVIDER_API_KEY: optional(z.string().min(8)),
+    /** Signs the Egypt slot provider's events (its webhook endpoint's secret). Unset: its events are refused and payments settle by reconciliation. Never logged. */
+    PAYMENTS_EGYPT_PROVIDER_WEBHOOK_SECRET: optional(z.string().min(16)),
     /** Signs simulated payment events. Unset: POST /v1/payments/events/simulated refuses everything. Never logged. */
     PAYMENTS_SIMULATOR_SECRET: optional(z.string().min(32)),
     /**
@@ -247,6 +252,8 @@ export const envSchema = z
     for (const key of ["AI_TEXT_PROVIDER", "AI_ACCOUNT_PROVIDER", "AI_MEDIA_PROVIDER"] as const) {
       if (real(env[key]) && !env.AI_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["AI_PROVIDER_API_KEY"], message: `required with ${key}=${env[key]}` });
     }
+    if (real(env.PAYMENTS_EGYPT_PROVIDER) && !env.PAYMENTS_EGYPT_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["PAYMENTS_EGYPT_PROVIDER_API_KEY"], message: `required with PAYMENTS_EGYPT_PROVIDER=${env.PAYMENTS_EGYPT_PROVIDER}` });
+    if (real(env.PAYMENTS_GLOBAL_PROVIDER)) ctx.addIssue({ code: "custom", path: ["PAYMENTS_GLOBAL_PROVIDER"], message: "the global slot has no real provider yet (plan 13, stage 4)" });
     if (real(env.SOCIAL_PROVIDER) && !env.SOCIAL_PROVIDER_API_KEY) ctx.addIssue({ code: "custom", path: ["SOCIAL_PROVIDER_API_KEY"], message: `required with SOCIAL_PROVIDER=${env.SOCIAL_PROVIDER}` });
     if (env.STORE_PAYMENTS_PROVIDERS?.includes("simulated") && !(env.SIMULATIONS_ENABLED && env.STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED)) {
       ctx.addIssue({ code: "custom", path: ["STORE_PAYMENTS_PROVIDERS"], message: "simulated needs SIMULATIONS_ENABLED=true and STORE_PAYMENTS_PROVIDER_SIMULATION_ENABLED=true" });

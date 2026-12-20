@@ -4,7 +4,7 @@ import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataListResponse, ApiDataResponse } from "@/common/responses/api-data-response";
 import { AccountAccess, CurrentMember, DuringDeletion, type Membership, WhenSuspended } from "@/modules/core/accounts/accounts.module";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
-import { BillingRecords, PaymentDto, ReceiptDto, RefundRequestStateDto, Refunds, RequestRefundDto } from "@/modules/core/billing/billing.module";
+import { BillingRecords, PaymentDto, PaymentEvents, ReceiptDto, RefundRequestStateDto, Refunds, RequestRefundDto } from "@/modules/core/billing/billing.module";
 
 /** The owner's payments, receipts and refund requests (subscriptions-and-payments.md, Payments). */
 @ApiTags("billing")
@@ -15,6 +15,7 @@ export class PaymentsController {
   constructor(
     private readonly records: BillingRecords,
     private readonly refunds: Refunds,
+    private readonly events: PaymentEvents,
   ) {}
 
   @Get()
@@ -29,9 +30,10 @@ export class PaymentsController {
   @Get(":paymentId")
   @AccountAccess("owner")
   @DuringDeletion()
-  @ApiOperation({ operationId: "payments_get", summary: "One payment's receipt", description: "The owner only, with the region's VAT note." })
+  @ApiOperation({ operationId: "payments_get", summary: "One payment's receipt", description: "The owner only, with the region's VAT note. A pending payment is first checked with its provider, so coming back from the provider's page shows the result." })
   @ApiDataResponse(ReceiptDto)
-  get(@CurrentMember() caller: Membership, @Param("paymentId", ParseUUIDPipe) paymentId: string): Promise<ReceiptDto> {
+  async get(@CurrentMember() caller: Membership, @Param("paymentId", ParseUUIDPipe) paymentId: string): Promise<ReceiptDto> {
+    await this.events.check(caller.accountId, paymentId);
     return this.records.receipt(caller.accountId, paymentId);
   }
 

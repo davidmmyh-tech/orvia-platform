@@ -6,9 +6,10 @@ import type { Payment } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { PAYMENT_SLOTS, type PaymentOutcome, type PaymentProvider, type PaymentSlots } from "@/infra/providers/payments/payment-provider.port";
+import { DashboardLinks } from "@/modules/core/auth/auth.module";
 import { ProviderError } from "@/infra/providers/provider-error";
 import { PaymentsEvent } from "../billing.events";
-import { receiptNumber } from "../billing-rules";
+import { CHECKOUT_MINUTES, receiptNumber } from "../billing-rules";
 import { paymentsUnavailable } from "../errors";
 
 type Tx = Prisma.TransactionClient;
@@ -59,8 +60,24 @@ export class Payments {
     @Inject(PAYMENT_SLOTS) private readonly slots: PaymentSlots,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
+    private readonly links: DashboardLinks,
   ) {
     this.logger.setContext(Payments.name);
+  }
+
+  /**
+   * Sends a pending charge to its provider's page. The owner comes back to the payment's own page in
+   * the dashboard, and the page closes before the payment would be given up on (CHECKOUT_MINUTES).
+   */
+  checkout(adapter: PaymentProvider, payment: Payment, description: string): Promise<PaymentOutcome> {
+    return adapter.createCheckout({
+      paymentId: payment.id,
+      amount: payment.amount,
+      currency: payment.currency,
+      description,
+      returnUrl: this.links.receipt(payment.accountId!, payment.id),
+      checkoutMinutes: CHECKOUT_MINUTES,
+    });
   }
 
   /** The slot's adapter, or null while the slot is disabled. */
