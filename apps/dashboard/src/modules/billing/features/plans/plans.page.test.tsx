@@ -30,7 +30,7 @@ describe("PlansPage", () => {
     window.localStorage.clear();
   });
 
-  it("shows the region's prices per period with the saving, and subscribes after confirming the test payment", async () => {
+  it("shows the prices per period with the saving, and subscribes after confirming the test payment", async () => {
     const onDone = vi.fn();
     const requests = mockApi({
       "GET /v1/accounts/a1/subscription": () => ok(state(null)),

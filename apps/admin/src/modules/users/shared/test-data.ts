@@ -8,8 +8,6 @@ export const accountSummary: CustomerAccountSummary = {
   ownerEmail: "owner-1@example.test",
   workspaceNames: ["Test Business 1"],
   memberCount: 2,
-  billingCountry: "EG",
-  currency: "EGP",
   createdAt: "2026-01-05T09:00:00.000Z",
   deletionScheduledFor: null,
   suspended: false,
@@ -32,8 +30,6 @@ export const overview: CustomerOverview = {
 
 export const accountDetail: CustomerAccountDetail = {
   id: "a1",
-  billingCountry: "EG",
-  currency: "EGP",
   createdAt: "2026-01-05T09:00:00.000Z",
   activatedAt: "2026-01-05T09:10:00.000Z",
   members: [

@@ -3,7 +3,7 @@ import { recordingLog } from "../../contract/recording-log";
 import { ProviderErrorCode, ProviderRejected, ProviderUnavailable } from "../../provider-error";
 import { describePaymentProviderContract } from "../contract/payment-provider.contract";
 import { PaymentErrorCode, type Purchase } from "../payment-provider.port";
-import { createPaymentSlots } from "../payment-provider.registry";
+import { createPaymentAdapters } from "../payment-provider.registry";
 import { signXPayEvent, XPAY_API_URL, XPayPaymentsProvider } from "./xpay.adapter";
 
 const API_KEY = "sk_test_key_not_real";
@@ -167,11 +167,11 @@ describe("XPayPaymentsProvider", () => {
     await expect(provider.createCheckout(purchase)).rejects.toBeInstanceOf(ProviderUnavailable);
   });
 
-  it("runs only in the Egypt slot, with its key", () => {
-    const config = { SIMULATIONS_ENABLED: false, PAYMENTS_PROVIDER_SIMULATION_ENABLED: false, PAYMENTS_GLOBAL_PROVIDER: "disabled" as const, PAYMENTS_SIMULATOR_SECRET: undefined };
-    const slots = createPaymentSlots({ ...config, PAYMENTS_EGYPT_PROVIDER: "xpay", PAYMENTS_EGYPT_PROVIDER_API_KEY: API_KEY }, recordingLog());
-    expect(slots.forSlot("egypt")?.name).toBe("xpay");
-    expect(slots.byName("xpay")).toBe(slots.forSlot("egypt"));
-    expect(() => createPaymentSlots({ ...config, PAYMENTS_EGYPT_PROVIDER: "xpay" }, recordingLog())).toThrow();
+  it("is built from config, with its key", () => {
+    const config = { SIMULATIONS_ENABLED: false, PAYMENTS_PROVIDER_SIMULATION_ENABLED: false, PAYMENTS_SIMULATOR_SECRET: undefined, PAYMENTS_PROVIDER: "xpay" as const };
+    const adapters = createPaymentAdapters({ ...config, PAYMENTS_PROVIDER_API_KEY: API_KEY }, recordingLog());
+    expect(adapters.active?.name).toBe("xpay");
+    expect(adapters.byName("xpay")).toBe(adapters.active);
+    expect(() => createPaymentAdapters(config, recordingLog())).toThrow();
   });
 });

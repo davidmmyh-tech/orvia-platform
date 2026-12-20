@@ -9,7 +9,7 @@ export type PriceInput = Schemas["PriceInputDto"];
 export type Limits = Schemas["LimitsDto"];
 export type Limit = Schemas["LimitDto"];
 export type Rollover = Schemas["RolloverDto"];
-export type VatNotes = Schemas["VatNotesDto"];
+export type VatNote = Schemas["VatNoteDto"];
 export type UpdatePackageBody = Schemas["UpdatePackageDto"];
 export type PackageCard = Schemas["PackageCardDto"];
 export type PricingText = Schemas["PricingTextDto"];
@@ -60,12 +60,12 @@ export async function reorderPackages(packageIds: string[]): Promise<Package[]> 
   return unwrap(await api.PUT("/v1/admin/packages/order", { body: { packageIds } }));
 }
 
-export async function getVatNotes(signal?: AbortSignal): Promise<VatNotes> {
-  return unwrap(await api.GET("/v1/admin/vat-notes", { signal }));
+export async function getVatNote(signal?: AbortSignal): Promise<VatNote> {
+  return unwrap(await api.GET("/v1/admin/vat-note", { signal }));
 }
 
-export async function updateVatNotes(body: VatNotes): Promise<VatNotes> {
-  return unwrap(await api.PUT("/v1/admin/vat-notes", { body }));
+export async function updateVatNote(body: VatNote): Promise<VatNote> {
+  return unwrap(await api.PUT("/v1/admin/vat-note", { body }));
 }
 
 export async function getPricingText(signal?: AbortSignal): Promise<PricingText> {

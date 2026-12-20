@@ -18,7 +18,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { paymentsQuery } from "../../shared/billing-queries";
-import { money, PAYMENT_STATUS, SLOT_LABELS, when } from "../../shared/billing-labels";
+import { money, PAYMENT_STATUS, when } from "../../shared/billing-labels";
 import type { AdminPayment, PaymentsFilter } from "../../shared/billing.service";
 import { BillingOverviewTiles } from "./billing-overview";
 
@@ -30,7 +30,7 @@ type Props = {
   accountLink: (accountId: string, children: ReactNode) => ReactNode;
 };
 
-/** Every payment and refund, newest first, filtered by slot and state, under the billing numbers. Staff admins only. */
+/** Every payment and refund, newest first, filtered by state, under the billing numbers. Staff admins only. */
 export function PaymentsPage({ filter, onFilter, accountLink }: Props) {
   const payments = useQuery(paymentsQuery(filter));
   const page = payments.data;
@@ -56,24 +56,6 @@ export function PaymentsPage({ filter, onFilter, accountLink }: Props) {
       </div>
       <BillingOverviewTiles />
       <div className="flex flex-wrap gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="filter-slot">Slot</Label>
-          <Select
-            value={filter.slot ?? ALL}
-            onValueChange={(v) =>
-              set({ slot: v === ALL ? undefined : (v as PaymentsFilter["slot"]) })
-            }
-          >
-            <SelectTrigger id="filter-slot" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All slots</SelectItem>
-              <SelectItem value="egypt">Egypt</SelectItem>
-              <SelectItem value="global">Global</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
         <div className="space-y-1.5">
           <Label htmlFor="filter-status">State</Label>
           <Select
@@ -107,7 +89,7 @@ export function PaymentsPage({ filter, onFilter, accountLink }: Props) {
             <TableHead>For</TableHead>
             <TableHead>Amount</TableHead>
             <TableHead>State</TableHead>
-            <TableHead>Slot, provider</TableHead>
+            <TableHead>Provider</TableHead>
             <TableHead>Account</TableHead>
           </TableRow>
         </TableHeader>
@@ -135,7 +117,7 @@ export function PaymentsPage({ filter, onFilter, accountLink }: Props) {
                   <span className="block text-[13px] text-muted-foreground">{p.failureCode}</span>
                 )}
               </TableCell>
-              <TableCell>{`${SLOT_LABELS[p.slot]}, ${p.provider}`}</TableCell>
+              <TableCell>{p.provider}</TableCell>
               <TableCell>{p.accountId ? accountLink(p.accountId, "Open") : "Deleted"}</TableCell>
             </TableRow>
           ))}

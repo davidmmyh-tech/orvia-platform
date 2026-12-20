@@ -1,6 +1,6 @@
 import { recordingLog } from "./contract/recording-log";
 import { createEmailProvider } from "./email/email-provider.registry";
-import { createPaymentSlots } from "./payments/payment-provider.registry";
+import { createPaymentAdapters } from "./payments/payment-provider.registry";
 
 describe("the general simulation delay", () => {
   it("makes every simulated call wait, and is no wait at 0", async () => {
@@ -34,30 +34,28 @@ describe("simulators need SIMULATIONS_ENABLED", () => {
   it("refuses a simulator whose own switch is off, even with simulations on", () => {
     expect(() => createEmailProvider({ SIMULATIONS_ENABLED: true, EMAIL_PROVIDER_SIMULATION_ENABLED: false, EMAIL_PROVIDER: "simulated" }, recordingLog())).toThrow(/email simulator needs EMAIL_PROVIDER_SIMULATION_ENABLED=true/);
     expect(() =>
-      createPaymentSlots({ SIMULATIONS_ENABLED: true, PAYMENTS_PROVIDER_SIMULATION_ENABLED: false, PAYMENTS_EGYPT_PROVIDER: "simulated", PAYMENTS_GLOBAL_PROVIDER: "disabled" }, recordingLog()),
+      createPaymentAdapters({ SIMULATIONS_ENABLED: true, PAYMENTS_PROVIDER_SIMULATION_ENABLED: false, PAYMENTS_PROVIDER: "simulated" }, recordingLog()),
     ).toThrow(/payments simulator needs PAYMENTS_PROVIDER_SIMULATION_ENABLED=true/);
   });
 
-  it("refuses to build a payments simulator while simulations are off; disabled slots need nothing", () => {
+  it("refuses to build a payments simulator while simulations are off; disabled payments need nothing", () => {
     expect(() =>
-      createPaymentSlots(
+      createPaymentAdapters(
         {
           SIMULATIONS_ENABLED: false, PAYMENTS_PROVIDER_SIMULATION_ENABLED: true,
-          PAYMENTS_EGYPT_PROVIDER: "simulated",
-          PAYMENTS_GLOBAL_PROVIDER: "disabled",
+          PAYMENTS_PROVIDER: "simulated",
         },
         recordingLog(),
       ),
     ).toThrow(/payments simulator needs SIMULATIONS_ENABLED=true/);
-    const slots = createPaymentSlots(
+    const adapters = createPaymentAdapters(
       {
         SIMULATIONS_ENABLED: false, PAYMENTS_PROVIDER_SIMULATION_ENABLED: true,
-        PAYMENTS_EGYPT_PROVIDER: "disabled",
-        PAYMENTS_GLOBAL_PROVIDER: "disabled",
+        PAYMENTS_PROVIDER: "disabled",
       },
       recordingLog(),
     );
-    expect(slots.forSlot("egypt")).toBeNull();
-    expect(slots.byName("simulated")).toBeNull();
+    expect(adapters.active).toBeNull();
+    expect(adapters.byName("simulated")).toBeNull();
   });
 });

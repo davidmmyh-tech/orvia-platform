@@ -8,14 +8,6 @@ enum PackageStatus {
   @@map("package_status")
 }
 
-/// Fixed in code: Egypt pays in EGP, every other country in USD. Only prices differ by region.
-enum PriceRegion {
-  egypt
-  global
-
-  @@map("price_region")
-}
-
 enum BillingPeriod {
   month_1
   month_3
@@ -57,29 +49,29 @@ model Package {
 /// Everything a package sells at one point in time. A draft has one, edited in place; each
 /// save of an active package adds the next. Kept for good: paid periods copy one (part C).
 model PackageVersion {
-  id              String   @id @default(uuid()) @db.Uuid
-  packageId       String   @map("package_id") @db.Uuid
-  version         Int
+  id                String   @id @default(uuid()) @db.Uuid
+  packageId         String   @map("package_id") @db.Uuid
+  version           Int
   /// { en, ar }
-  name            Json
+  name              Json
   /// { en, ar }
-  description     Json
+  description       Json
   /// { users, workspaces, aiCredits }: each null (not set yet, drafts only) or
   /// { unlimited: true } or { unlimited: false, max }. aiCredits is per month.
-  limits          Json
+  limits            Json
   /// Unused monthly AI credits carry over, up to rolloverCap.
-  rolloverEnabled Boolean  @default(false) @map("rollover_enabled")
-  rolloverCap     Int?     @map("rollover_cap")
+  rolloverEnabled   Boolean  @default(false) @map("rollover_enabled")
+  rolloverCap       Int?     @map("rollover_cap")
   /// Workspaces whose website (a published store) the package covers with no line of their own
   /// (billing/renewing-lines.md). Beside the limits, not one of them: it is not a count staff
   /// override or give, and it shows nowhere until stores exist.
-  websitesCovered Int      @default(0) @map("websites_covered")
+  websitesCovered   Int      @default(0) @map("websites_covered")
   /// Whether the package includes the marketing team (the AI team and social posting). With
   /// websitesCovered it names the package's kind (plans/12-package-kinds.md).
   includesMarketing Boolean  @default(true) @map("includes_marketing")
-  createdAt       DateTime @map("created_at")
+  createdAt         DateTime @map("created_at")
   /// Staff who saved it; no foreign key, like audit events.
-  createdById     String?  @map("created_by_id") @db.Uuid
+  createdById       String?  @map("created_by_id") @db.Uuid
 
   package  Package              @relation(fields: [packageId], references: [id], onDelete: Cascade)
   prices   PackagePrice[]
@@ -90,26 +82,25 @@ model PackageVersion {
   @@map("package_versions")
 }
 
-/// One price: region x billing period, the final amount typed by staff (VAT included as the
-/// region's note says; never calculated). No row: that period is not sold in that region.
+/// One price per billing period, the final amount typed by staff in EGP (VAT included as the
+/// note says; never calculated). No row: that period is not sold (plan 14: Egypt only).
 model PackagePrice {
   versionId String        @map("version_id") @db.Uuid
-  region    PriceRegion
   period    BillingPeriod
-  /// Smallest unit: piastres or cents.
+  /// Smallest unit: piastres.
   amount    Int
-  /// Follows the region (EGP or USD); stored so an amount never travels without it.
+  /// Always EGP; stored so an amount never travels without it.
   currency  Currency
 
   version PackageVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
 
-  @@id([versionId, region, period])
+  @@id([versionId, period])
   @@map("package_prices")
 }
 
-/// What the region's prices include ("Prices include VAT"). A note, never a rate.
+/// What prices include ("Prices include VAT"). A note, never a rate. One row, id "product".
 model VatNote {
-  region      PriceRegion @id
+  id          String      @id @default("product")
   /// { en, ar }
   note        Json
   updatedAt   DateTime    @map("updated_at")

@@ -31,9 +31,9 @@ The Egypt payment slot (EGP), for Orvistra's own plans (plan 13, stage 3). Adapt
 
 | Setting | Value |
 | --- | --- |
-| `PAYMENTS_EGYPT_PROVIDER` | `xpay` |
-| `PAYMENTS_EGYPT_PROVIDER_API_KEY` | the secret key (`sk_test_…` locally) |
-| `PAYMENTS_EGYPT_PROVIDER_WEBHOOK_SECRET` | the webhook endpoint's signing secret, shown once in xPay's dashboard (Developers, Webhooks) |
+| `PAYMENTS_PROVIDER` | `xpay` |
+| `PAYMENTS_PROVIDER_API_KEY` | the secret key (`sk_test_…` locally) |
+| `PAYMENTS_PROVIDER_WEBHOOK_SECRET` | the webhook endpoint's signing secret, shown once in xPay's dashboard (Developers, Webhooks) |
 
 The endpoint's URL is `https://<api host>/v1/payments/events/xpay`, events: the four above. It must
 be https, so locally events need a public address forwarding to this machine; without one, payments

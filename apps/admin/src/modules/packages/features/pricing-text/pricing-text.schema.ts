@@ -16,8 +16,7 @@ export const pricingTextSchema = z.object({
     title: localized(120),
     subtitle: localized(400),
     badge: localized(40),
-    switchLabels: z.object({ region: localized(40), period: localized(40) }),
-    regions: z.object({ egypt: localized(40), global: localized(40) }),
+    switchLabels: z.object({ period: localized(40) }),
     periods: z.object({ month_1: period, month_3: period, month_6: period, month_12: period }),
     saving: localized(60),
     storage: z.object({ limited: localized(60), unlimited: localized(60) }),
@@ -52,11 +51,8 @@ export const TEXT_SECTIONS: TextSection[] = [
   },
   {
     id: "switches",
-    title: "Region and period switches",
+    title: "Period switch",
     fields: [
-      { path: "regions.egypt", label: "Egypt" },
-      { path: "regions.global", label: "Other countries" },
-      { path: "switchLabels.region", label: "Region switch name", hint: "Read by screen readers." },
       { path: "switchLabels.period", label: "Period switch name", hint: "Read by screen readers." },
     ],
   },

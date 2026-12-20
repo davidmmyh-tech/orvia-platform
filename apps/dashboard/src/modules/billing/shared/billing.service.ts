@@ -115,7 +115,7 @@ export async function quoteSubscription(
   );
 }
 
-/** The packages on sale and each region's VAT note: the same list the landing shows. */
+/** The packages on sale and the VAT note: the same list the landing shows. */
 export async function listPackages(signal?: AbortSignal): Promise<PublicPackages> {
   return unwrap(await api.GET("/v1/packages", { signal }));
 }

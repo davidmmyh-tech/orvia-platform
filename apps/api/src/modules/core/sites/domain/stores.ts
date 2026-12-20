@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { missingPolicies, readSiteContent } from "@orvistra/templates";
+import { COUNTRY } from "@orvistra/content";
 import { isUUID } from "class-validator";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
@@ -330,9 +331,9 @@ export class Stores {
   }
 
   private async suggestion(workspaceId: string, accountId: string): Promise<StoreDto["suggested"]> {
-    const workspace = await this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true, account: { select: { billingCountry: true } } } });
+    const workspace = await this.prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true } });
     const slug = suggestSlug(workspace.name);
-    return { slug: slug && !(await this.blocked(slug)) && (await this.free(this.prisma, slug, accountId, null)) ? slug : null, country: workspace.account.billingCountry };
+    return { slug: slug && !(await this.blocked(slug)) && (await this.free(this.prisma, slug, accountId, null)) ? slug : null, country: COUNTRY };
   }
 
   private view(store: StoreRow, website: WorkspaceWebsite, open: boolean, suggested: StoreDto["suggested"]): Omit<StoreDto, "canEdit"> {

@@ -1,13 +1,13 @@
 /** The packages module's reads with their cache keys, and what is read again after a save. */
 import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/lib/api";
-import { getAddOnPrices, getPackage, getPricingText, getTrialSettings, getVatNotes, listPackages, type Package } from "./packages.service";
+import { getAddOnPrices, getPackage, getPricingText, getTrialSettings, getVatNote, listPackages, type Package } from "./packages.service";
 
 export const packagesQuery = queryOptions({ queryKey: ["packages"], queryFn: ({ signal }) => listPackages(signal) });
 
 export const packageQuery = (packageId: string) => queryOptions({ queryKey: ["package", packageId], queryFn: ({ signal }) => getPackage(packageId, signal) });
 
-export const vatNotesQuery = queryOptions({ queryKey: ["vat-notes"], queryFn: ({ signal }) => getVatNotes(signal) });
+export const vatNoteQuery = queryOptions({ queryKey: ["vat-note"], queryFn: ({ signal }) => getVatNote(signal) });
 
 export const trialSettingsQuery = queryOptions({ queryKey: ["trial-settings"], queryFn: ({ signal }) => getTrialSettings(signal) });
 export const addOnPricesQuery = queryOptions({ queryKey: ["add-on-prices"], queryFn: ({ signal }) => getAddOnPrices(signal) });

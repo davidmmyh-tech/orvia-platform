@@ -1,9 +1,11 @@
-import { type Locale, type PriceRegion, regionForCountry } from "@orvistra/content";
+import { COUNTRY, type Locale } from "@orvistra/content";
 
 /**
- * Who sees what, from the visitor's country (decided 2026-12-20):
- * - Egypt: Arabic first, with the switch to English (remembered); prices in EGP only.
- * - Everyone else: English, no switch to Arabic; prices in USD only.
+ * Which language a visitor sees first, from their country (decided 2026-12-20; plan 14 stage 3
+ * replaces it with the browser's language and the switch for everyone):
+ * - Egypt: Arabic first, with the switch to English (remembered).
+ * - Everyone else: English, no switch to Arabic.
+ * Prices are in EGP for everyone (plan 14).
  * An Arabic address still opens for whoever has it (shared links, search engines), and an
  * Arabic page always offers the way back to English.
  *
@@ -23,17 +25,17 @@ function countryOf(header: string | null): string | null {
   return process.env.NODE_ENV === "production" ? null : (process.env.LANDING_DEV_COUNTRY ?? null);
 }
 
-/** The visitor's price region. */
-export function visitorRegion(header: string | null): PriceRegion {
-  return regionForCountry(countryOf(header));
+/** Whether the visitor is in Egypt. */
+export function inEgypt(header: string | null): boolean {
+  return countryOf(header)?.trim().toUpperCase() === COUNTRY;
 }
 
 /** The language a visitor gets first: Arabic in Egypt, English elsewhere. */
-export function firstLocale(region: PriceRegion): Locale {
-  return region === "egypt" ? "ar" : "en";
+export function firstLocale(egypt: boolean): Locale {
+  return egypt ? "ar" : "en";
 }
 
 /** Whether the header offers the other language: always on an Arabic page, on an English one only in Egypt. */
-export function offersLanguageSwitch(region: PriceRegion, locale: Locale): boolean {
-  return locale === "ar" || region === "egypt";
+export function offersLanguageSwitch(egypt: boolean, locale: Locale): boolean {
+  return locale === "ar" || egypt;
 }

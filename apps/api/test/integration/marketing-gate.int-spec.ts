@@ -1,5 +1,5 @@
 import { SimulatedPaymentsProvider } from "@/infra/providers/payments/adapters/simulated-payments.adapter";
-import { PAYMENT_SLOTS, type PaymentSlots } from "@/infra/providers/payments/payment-provider.port";
+import { PAYMENT_ADAPTERS, type PaymentAdapters } from "@/infra/providers/payments/payment-provider.port";
 import { accountsFixtures } from "./accounts-fixtures";
 import { prepareWorkspace, startCampaign } from "./chat-fixtures";
 import { createTestApp, type TestApp } from "./helpers";
@@ -17,7 +17,7 @@ describe("The marketing gate (integration)", () => {
 
   beforeAll(async () => {
     t = await createTestApp();
-    egypt = t.app.get<PaymentSlots>(PAYMENT_SLOTS).forSlot("egypt") as SimulatedPaymentsProvider;
+    egypt = t.app.get<PaymentAdapters>(PAYMENT_ADAPTERS).active as SimulatedPaymentsProvider;
   });
   beforeEach(async () => {
     await t.reset();
@@ -45,7 +45,7 @@ describe("The marketing gate (integration)", () => {
             includesMarketing: kind.includesMarketing,
             websitesCovered: kind.websitesCovered,
             createdAt: t.clock.now(),
-            prices: { create: [{ region: "egypt", period: "month_1", amount: 34_900, currency: "EGP" }] },
+            prices: { create: [{ period: "month_1", amount: 34_900, currency: "EGP" }] },
           },
         },
       },

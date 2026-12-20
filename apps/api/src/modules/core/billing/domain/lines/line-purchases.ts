@@ -28,7 +28,7 @@ export class LinePurchases {
 
   /** A settled line charge: confirmed adds its slots (once, keyed by the payment); failed adds nothing. */
   async afterPayment(payment: Payment): Promise<void> {
-    const fields = { accountId: payment.accountId, subscriptionId: payment.subscriptionId, paymentId: payment.id, slot: payment.slot, simulated: payment.simulated };
+    const fields = { accountId: payment.accountId, subscriptionId: payment.subscriptionId, paymentId: payment.id, simulated: payment.simulated };
     if (payment.status === "failed") {
       this.logger.info({ event: LinesEvent.failed, ...fields, failureCode: payment.failureCode }, "Line payment failed; nothing added");
       return;

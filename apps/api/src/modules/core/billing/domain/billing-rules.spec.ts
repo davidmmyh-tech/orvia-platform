@@ -1,5 +1,5 @@
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
-import { canMove, periodEnd, periodUsed, receiptNumber, refundable, regionOf, reminderDue, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
+import { canMove, periodEnd, periodUsed, receiptNumber, refundable, reminderDue, sameTerms, type Transition, TRANSITIONS } from "./billing-rules";
 
 const ALL: SubscriptionStatus[] = ["pending_payment", "active", "past_due", "canceled"];
 
@@ -55,14 +55,6 @@ describe("reminderDue", () => {
   it("sends only the last one when the job runs late, and none once the period ended", () => {
     expect(reminderDue(endsAt, at("2026-03-09T06:00:00Z"), 0)).toBe(1);
     expect(reminderDue(endsAt, endsAt, 0)).toBeNull();
-  });
-});
-
-describe("regions", () => {
-  it("puts Egypt in the egypt region and every other country in global", () => {
-    expect(regionOf("EG")).toBe("egypt");
-    expect(regionOf("eg")).toBe("egypt");
-    expect(regionOf("SA")).toBe("global");
   });
 });
 

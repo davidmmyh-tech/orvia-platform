@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { LOCALE_COOKIE, pathFor } from "@orvistra/content";
-import { COUNTRY_HEADER, firstLocale, visitorRegion } from "./lib/region";
+import { COUNTRY_HEADER, firstLocale, inEgypt } from "./lib/region";
 
 /**
  * Which language an English page opens in (lib/region.ts). A visitor in Egypt is sent to the
@@ -9,8 +9,7 @@ import { COUNTRY_HEADER, firstLocale, visitorRegion } from "./lib/region";
  * Arabic addresses are never changed. Runs on the English pages only (config.matcher).
  */
 export function proxy(request: NextRequest): NextResponse {
-  const region = visitorRegion(request.headers.get(COUNTRY_HEADER));
-  if (firstLocale(region) === "en") return NextResponse.next();
+  if (firstLocale(inEgypt(request.headers.get(COUNTRY_HEADER))) === "en") return NextResponse.next();
   if (request.cookies.get(LOCALE_COOKIE)?.value === "en") return NextResponse.next();
 
   const slug = request.nextUrl.pathname.replace(/^\/+|\/+$/g, "");

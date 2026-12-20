@@ -6,11 +6,11 @@ import { AddOnPricesController } from "./features/add-on-prices/add-on-prices.co
 import { ManagePackagesController } from "./features/manage-packages/manage-packages.controller";
 import { PricingTextController } from "./features/pricing-text/pricing-text.controller";
 import { TrialSettingsController } from "./features/trial-settings/trial-settings.controller";
-import { VatNotesController } from "./features/vat-notes/vat-notes.controller";
+import { VatNoteController } from "./features/vat-note/vat-note.controller";
 
 /** Staff routes for packages, prices and trial settings. */
 @Module({
   imports: [PackagesModule, ContentModule, EntitlementsModule],
-  controllers: [ManagePackagesController, VatNotesController, PricingTextController, TrialSettingsController, AddOnPricesController],
+  controllers: [ManagePackagesController, VatNoteController, PricingTextController, TrialSettingsController, AddOnPricesController],
 })
 export class AdminPackagesModule {}

@@ -9,7 +9,6 @@ const signup: PendingSignup = {
   email: "owner-1@example.test",
   name: "Test Owner",
   businessName: "Test Business 1",
-  billingCountry: "EG",
   locale: "en",
   createdAt: "2026-01-05T09:00:00.000Z",
   expiresAt: "2026-01-06T09:00:00.000Z",
@@ -35,7 +34,6 @@ describe("PendingSignupsPage", () => {
     const requests = mockApi({ "GET /v1/admin/pending-signups": () => ok([signup]) });
     renderWithApp(<PendingSignupsPage email="owner-1@example.test" onSearch={vi.fn()} action={(s) => <button type="button">Act on {s.id}</button>} />);
     expect(await screen.findByText("Test Owner")).toBeInTheDocument();
-    expect(screen.getByText("Egypt")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Act on p1" })).toBeInTheDocument();
     expect(new URL(requests[0]!.url).searchParams.get("email")).toBe("owner-1@example.test");
   });

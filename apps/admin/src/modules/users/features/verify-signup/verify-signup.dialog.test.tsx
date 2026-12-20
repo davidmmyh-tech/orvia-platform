@@ -9,7 +9,6 @@ const signup: PendingSignup = {
   email: "owner-1@example.test",
   name: "Test Owner",
   businessName: "Test Business 1",
-  billingCountry: "EG",
   locale: "en",
   createdAt: "2026-01-05T09:00:00.000Z",
   expiresAt: "2026-01-06T09:00:00.000Z",

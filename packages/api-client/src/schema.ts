@@ -910,7 +910,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/vat-notes": {
+    "/v1/admin/vat-note": {
         parameters: {
             query?: never;
             header?: never;
@@ -918,15 +918,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * VAT notes
-         * @description Any staff member. Each region's note, or null.
+         * VAT note
+         * @description Any staff member. The note, or null.
          */
-        get: operations["vatNotes_get"];
+        get: operations["vatNote_get"];
         /**
-         * Change the VAT notes
-         * @description Staff admins. Both regions at once; null removes a note. The landing refreshes. Recorded as `vat_note.updated` per region changed.
+         * Change the VAT note
+         * @description Staff admins. Null removes the note. The landing refreshes. Recorded as `vat_note.updated` when it changed.
          */
-        put: operations["vatNotes_update"];
+        put: operations["vatNote_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1015,7 +1015,7 @@ export interface paths {
         };
         /**
          * Payments
-         * @description Charges and refunds of every account, newest first, 50 a page, filtered by provider, slot, status or kind. Simulated ones are labelled.
+         * @description Charges and refunds of every account, newest first, 50 a page, filtered by provider, status or kind. Simulated ones are labelled.
          */
         get: operations["adminPayments_list"];
         put?: never;
@@ -1035,7 +1035,7 @@ export interface paths {
         };
         /**
          * Billing numbers
-         * @description Per day for 30 days, and now: subscriptions, payments per slot, refunds, revenue per currency (never one sum), stuck payments and the jobs' last runs.
+         * @description Per day for 30 days, and now: subscriptions, payments, refunds, revenue per currency (never one sum), stuck payments and the jobs' last runs.
          */
         get: operations["billingOverview_get"];
         put?: never;
@@ -1155,30 +1155,10 @@ export interface paths {
         };
         /**
          * An account's billing
-         * @description Read-only: subscription, paid periods with their locked terms, payments, saved cards (brand and last digits only) and refund requests.
+         * @description Read-only: subscription, paid periods with their locked terms, payments and refund requests.
          */
         get: operations["customerAccounts_getBilling"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/customer-accounts/{accountId}/billing-country": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Change the billing country
-         * @description With a reason. The paid period keeps its region; the next renewal uses the new one (currency, price, payment slot, and a saved card from that slot). Recorded as `account.billing_country_changed`.
-         */
-        put: operations["customerAccounts_setBillingCountry"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6944,11 +6924,6 @@ export interface components {
              * @example Test Business 1
              */
             businessName: string;
-            /**
-             * @description ISO 3166-1 alpha-2.
-             * @example EG
-             */
-            billingCountry: string;
             /** @example en */
             locale: components["schemas"]["Locale"];
             /**
@@ -7021,8 +6996,6 @@ export interface components {
              */
             purgeLastRunAt: string | null;
         };
-        /** @enum {string} */
-        Currency: "EGP" | "USD";
         CustomerAccountSummaryDto: {
             /**
              * Format: uuid
@@ -7045,13 +7018,6 @@ export interface components {
              * @example 3
              */
             memberCount: number;
-            /**
-             * @description ISO 3166-1 alpha-2.
-             * @example EG
-             */
-            billingCountry: string;
-            /** @example EGP */
-            currency: components["schemas"]["Currency"];
             /** Format: date-time */
             createdAt: string;
             /**
@@ -7141,10 +7107,6 @@ export interface components {
         CustomerAccountDetailDto: {
             /** Format: uuid */
             id: string;
-            /** @example EG */
-            billingCountry: string;
-            /** @example EGP */
-            currency: components["schemas"]["Currency"];
             /** Format: date-time */
             createdAt: string;
             /**
@@ -7213,7 +7175,7 @@ export interface components {
             nextCursor: string | null;
         };
         /** @enum {string} */
-        RecoveryQuestion: "businessName" | "signUpDate" | "billingCountry" | "billingCurrency" | "subscription" | "workspaceCount" | "workspaceNames" | "workspaceBrands" | "memberCount" | "memberNames" | "pendingInvites" | "lastInvited" | "lastPayment" | "lastInvoice" | "lastSignIn" | "lastWorkspaceChange" | "lastInviteSent" | "lastMemberChange" | "lastExport" | "lastBillingChange";
+        RecoveryQuestion: "businessName" | "signUpDate" | "subscription" | "workspaceCount" | "workspaceNames" | "workspaceBrands" | "memberCount" | "memberNames" | "pendingInvites" | "lastInvited" | "lastPayment" | "lastInvoice" | "lastSignIn" | "lastWorkspaceChange" | "lastInviteSent" | "lastMemberChange" | "lastExport" | "lastBillingChange";
         RecoveryAnswerDto: {
             /** @example businessName */
             question: components["schemas"]["RecoveryQuestion"];
@@ -7361,14 +7323,13 @@ export interface components {
             cap: number | null;
         };
         /** @enum {string} */
-        PriceRegion: "egypt" | "global";
-        /** @enum {string} */
         BillingPeriod: "month_1" | "month_3" | "month_6" | "month_12";
+        /** @enum {string} */
+        Currency: "EGP";
         PriceDto: {
-            region: components["schemas"]["PriceRegion"];
             period: components["schemas"]["BillingPeriod"];
             /**
-             * @description Smallest unit (piastres or cents).
+             * @description In piastres.
              * @example 150000
              */
             amount: number;
@@ -7448,7 +7409,7 @@ export interface components {
              * @enum {string}
              */
             kind: "marketing" | "website" | "bundle" | "none";
-            /** @description The current version's prices, by region then period. */
+            /** @description The current version's prices, by period. */
             prices: components["schemas"]["PriceDto"][];
             card: components["schemas"]["PackageCardDto"];
             /**
@@ -7504,12 +7465,10 @@ export interface components {
             card: components["schemas"]["PackageCardDto"];
         };
         PriceInputDto: {
-            /** @example egypt */
-            region: components["schemas"]["PriceRegion"];
             /** @example month_1 */
             period: components["schemas"]["BillingPeriod"];
             /**
-             * @description The final amount, in the smallest unit (piastres or cents). The currency follows the region.
+             * @description The final amount in EGP, in piastres, tax included if any.
              * @example 150000
              */
             amount: number;
@@ -7520,7 +7479,7 @@ export interface components {
              * @example 3
              */
             revision: number;
-            /** @description Every price of the package. A region and period left out is not sold. */
+            /** @description Every price of the package, at most one per period. A period left out is not sold. */
             prices: components["schemas"]["PriceInputDto"][];
         };
         ArchivePackageDto: {
@@ -7536,11 +7495,9 @@ export interface components {
             /** @example الأسعار شاملة ضريبة القيمة المضافة. */
             ar: string;
         };
-        VatNotesDto: {
+        VatNoteDto: {
             /** @description Null: no note. */
-            egypt: components["schemas"]["VatNoteTextDto"] | null;
-            /** @description Null: no note. */
-            global: components["schemas"]["VatNoteTextDto"] | null;
+            note: components["schemas"]["VatNoteTextDto"] | null;
         };
         PricingTextDto: {
             /** @description PricingText (see SetPricingTextDto). Null: never saved; the landing shows no pricing section. */
@@ -7553,7 +7510,7 @@ export interface components {
             updatedBy: string | null;
         };
         SetPricingTextDto: {
-            /** @description PricingText: title, subtitle, badge, switchLabels, regions, periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`. */
+            /** @description PricingText: title, subtitle, badge, switchLabels (period), periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`. */
             text: {
                 [key: string]: unknown;
             };
@@ -7643,29 +7600,29 @@ export interface components {
              */
             includesMarketing?: boolean;
         };
-        RegionPricesDto: {
+        AddOnPriceListDto: {
             /**
-             * @description EGP piastres.
+             * @description One extra person. EGP piastres; null: not sold.
              * @example 9900
              */
-            egypt: number | null;
+            users: number | null;
             /**
-             * @description USD cents.
-             * @example 300
+             * @description One pack of AI credits (its size: `creditPackSize`). EGP piastres; null: not sold.
+             * @example 4900
              */
-            global: number | null;
-        };
-        AddOnPriceListDto: {
-            /** @description One extra person. */
-            users: components["schemas"]["RegionPricesDto"];
-            /** @description One pack of AI credits (its size: `creditPackSize`). */
-            aiCredits: components["schemas"]["RegionPricesDto"];
+            aiCredits: number | null;
         };
         LinePriceListDto: {
-            /** @description One extra workspace, for one month. */
-            workspaces: components["schemas"]["RegionPricesDto"];
-            /** @description One workspace's website, for one month. */
-            websites: components["schemas"]["RegionPricesDto"];
+            /**
+             * @description One extra workspace, for one month. EGP piastres; null: not sold.
+             * @example 19900
+             */
+            workspaces: number | null;
+            /**
+             * @description One workspace's website, for one month. EGP piastres; null: not sold.
+             * @example 14900
+             */
+            websites: number | null;
         };
         AddOnPriceSettingDto: {
             prices: components["schemas"]["AddOnPriceListDto"];
@@ -7684,7 +7641,6 @@ export interface components {
         BoughtAddOnFeature: "users" | "workspaces" | "aiCredits";
         AddOnSalesDto: {
             feature: components["schemas"]["BoughtAddOnFeature"];
-            region: components["schemas"]["PriceRegion"];
             /**
              * @description Purchases confirmed.
              * @example 4
@@ -7728,7 +7684,7 @@ export interface components {
         AddOnPricesStateDto: {
             /** @description Null: never saved, so nothing can be bought. */
             setting: components["schemas"]["AddOnPriceSettingDto"] | null;
-            /** @description The last 30 days, per feature and region. */
+            /** @description The last 30 days, per feature. */
             sales: components["schemas"]["AddOnSalesDto"][];
             /** @description Add-on payments confirmed in the last 30 days, per currency. */
             totals: components["schemas"]["CurrencyTotalDto"][];
@@ -7753,7 +7709,7 @@ export interface components {
             revision: number;
             prices: components["schemas"]["AddOnPriceListDto"];
             /**
-             * @description Credits in one pack, the same in both regions. Required when a pack has a price.
+             * @description Credits in one pack. Required when a pack has a price.
              * @example 500
              */
             creditPackSize: number | null;
@@ -7859,7 +7815,6 @@ export interface components {
              * @description Null once the account is deleted: the record stays.
              */
             accountId: string | null;
-            slot: components["schemas"]["PriceRegion"];
             /** @example simulated */
             provider: string;
             purpose: components["schemas"]["PaymentPurpose"] | null;
@@ -8019,14 +7974,14 @@ export interface components {
             ofDays: number;
         };
         /**
-         * @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can.
+         * @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.
          * @enum {string}
          */
         LineUnavailableReason: "no_subscription" | "past_due" | "ending" | "next_period_paid" | "unlimited" | "not_sold";
         LineOfferDto: {
             feature: components["schemas"]["LineFeature"];
             /**
-             * @description One month, in the region's currency (smallest unit). A period costs it times its months. Null: not sold in the region.
+             * @description One month, in piastres. A period costs it times its months. Null: not sold.
              * @example 19900
              */
             monthlyPrice: number | null;
@@ -8038,7 +7993,7 @@ export interface components {
              * @description What that charge pays until: the paid period's end, when the line renews with the plan.
              */
             paidUntil: string | null;
-            /** @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can. */
+            /** @description Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can. */
             unavailable: components["schemas"]["LineUnavailableReason"] | null;
         };
         LineSlotDto: {
@@ -8133,12 +8088,11 @@ export interface components {
             lockedAt: string;
         };
         LinesDto: {
-            region: components["schemas"]["PriceRegion"];
             /** @description Buying is open (flag add_ons). */
             open: boolean;
-            /** @description The region's payment slot is running. */
+            /** @description Payments are running (not disabled): paying is possible. */
             paymentsOpen: boolean;
-            /** @description The region's slot runs the simulator: a payment now is a test. */
+            /** @description Payments run on the simulator: a payment now is a test. */
             simulated: boolean;
             covered: components["schemas"]["LinesCoveredDto"];
             offers: components["schemas"]["LineOfferDto"][];
@@ -8160,7 +8114,6 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
             period: components["schemas"]["BillingPeriod"];
-            region: components["schemas"]["PriceRegion"];
             /**
              * @description What was paid for it, in the smallest unit.
              * @example 34900
@@ -8213,28 +8166,12 @@ export interface components {
             endReason: components["schemas"]["SubscriptionEndReason"] | null;
         };
         AccountBillingDto: {
-            /** @example EG */
-            billingCountry: string;
-            /** @description From the billing country; a renewal uses the region at that moment. */
-            region: components["schemas"]["PriceRegion"];
             subscription: components["schemas"]["SubscriptionDto"] | null;
             /** @description Every paid period of the account's subscriptions, newest first. */
             periods: components["schemas"]["SubscriptionPeriodDto"][];
             /** @description Newest first. */
             payments: components["schemas"]["AdminPaymentDto"][];
             refundRequests: components["schemas"]["RefundRequestSummaryDto"][];
-        };
-        SetBillingCountryDto: {
-            /**
-             * @description ISO 3166-1 alpha-2, upper case. Egypt (EG) is the egypt region; every other country, global.
-             * @example SA
-             */
-            country: string;
-            /**
-             * @description Why, for the audit record.
-             * @example The business moved to Saudi Arabia.
-             */
-            reason: string;
         };
         AccountTrialDto: {
             /** Format: date-time */
@@ -9993,11 +9930,6 @@ export interface components {
              */
             businessName: string;
             /**
-             * @description Billing country, ISO 3166-1 alpha-2. Fixed after sign-up; EG pays in EGP, others in USD.
-             * @example EG
-             */
-            country: string;
-            /**
              * @description The language the page is in; emails use it.
              * @example en
              */
@@ -10026,9 +9958,16 @@ export interface components {
             token: string;
         };
         SignInDto: {
+            /**
+             * @description Any case.
+             * @example owner@example.test
+             */
             email: string;
-            /** @description The code as typed: spaces and Arabic digits are read. */
-            code: string;
+            /**
+             * @description Your password.
+             * @example not-a-real-password
+             */
+            password: string;
         };
         MeSignedInUserDto: {
             /**
@@ -10220,11 +10159,6 @@ export interface components {
              * @example Test Business 1
              */
             businessName: string;
-            /**
-             * @description Billing country, ISO 3166-1 alpha-2. Fixed afterwards; EG pays in EGP, others in USD.
-             * @example EG
-             */
-            country: string;
         };
         MeUserDto: {
             /**
@@ -10517,16 +10451,6 @@ export interface components {
              */
             signUpDate: string | null;
             /**
-             * @description The billing country. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            billingCountry: string | null;
-            /**
-             * @description The billing currency. Null: "I don't remember".
-             * @example Test Business 1
-             */
-            billingCurrency: string | null;
-            /**
              * @description Subscription status and renewal date. Null: "I don't remember".
              * @example Test Business 1
              */
@@ -10640,18 +10564,16 @@ export interface components {
         SubscriptionStateDto: {
             /** @description The live subscription, else the last one that ended, else null. */
             subscription: components["schemas"]["SubscriptionDto"] | null;
-            /** @description The account's region now, from its billing country: the prices to show. */
-            region: components["schemas"]["PriceRegion"];
             /** @description New subscriptions are open (flag customer_subscriptions). */
             subscriptionsOpen: boolean;
-            /** @description The region's payment slot is running (not disabled): paying is possible. */
+            /** @description Payments are running (not disabled): paying is possible. */
             paymentsOpen: boolean;
-            /** @description The region's slot runs the simulator: a payment now is a test, and no money moves. */
+            /** @description Payments run on the simulator: a payment now is a test, and no money moves. */
             simulated: boolean;
         };
         QuoteLineOfferDto: {
             feature: components["schemas"]["LineFeature"];
-            /** @description The monthly price in the account's region. Null: not sold there. */
+            /** @description The monthly price. Null: not sold. */
             monthlyPrice: number | null;
             /** @description What one slot costs for the chosen period. Null: not sold. */
             amount: number | null;
@@ -10723,7 +10645,7 @@ export interface components {
              * @description An active package.
              */
             packageId: string;
-            /** @description A period the package sells in the account's region. */
+            /** @description A period the package sells. */
             period: components["schemas"]["BillingPeriod"];
             /** @description Slots paid for with the plan, in the same payment, for the same period. Left out: none. */
             lines?: components["schemas"]["FirstSlotsDto"];
@@ -10736,7 +10658,7 @@ export interface components {
              * @description An active package.
              */
             packageId: string;
-            /** @description A period the package sells in the account's region. */
+            /** @description A period the package sells. */
             period: components["schemas"]["BillingPeriod"];
             /** @description Slots paid for with the plan, in the same payment, for the same period. Left out: none. */
             lines?: components["schemas"]["FirstSlotsDto"];
@@ -10855,7 +10777,7 @@ export interface components {
             refunded: number;
             /** @description Charges: the latest refund request. */
             refundRequest: components["schemas"]["RefundRequestStateDto"] | null;
-            /** @description The region's VAT note, shown on the receipt. */
+            /** @description The VAT note, shown on the receipt. */
             vatNote: components["schemas"]["LocalizedTextDto"] | null;
         };
         RequestRefundDto: {
@@ -10872,14 +10794,14 @@ export interface components {
         /** @enum {string} */
         AddOnFeature: "users" | "aiCredits";
         /**
-         * @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.
+         * @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size). Null: it can.
          * @enum {string}
          */
         AddOnUnavailableReason: "no_plan" | "unlimited" | "not_sold";
         AddOnOfferDto: {
             feature: components["schemas"]["AddOnFeature"];
             /**
-             * @description One person or pack, in the region's currency (smallest unit). Null: not sold in the region.
+             * @description One person or pack, in piastres. Null: not sold.
              * @example 9900
              */
             unitPrice: number | null;
@@ -10889,16 +10811,15 @@ export interface components {
              * @example 500
              */
             packSize: number | null;
-            /** @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can. */
+            /** @description Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size). Null: it can. */
             unavailable: components["schemas"]["AddOnUnavailableReason"] | null;
         };
         AddOnsDto: {
-            region: components["schemas"]["PriceRegion"];
             /** @description Buying is open (flag add_ons). */
             open: boolean;
-            /** @description The region's payment slot is running. */
+            /** @description Payments are running (not disabled): paying is possible. */
             paymentsOpen: boolean;
-            /** @description The region's slot runs the simulator: a payment now is a test. */
+            /** @description Payments run on the simulator: a payment now is a test. */
             simulated: boolean;
             offers: components["schemas"]["AddOnOfferDto"][];
             /** @description Newest first; removed ones (refunded) included. */
@@ -13091,7 +13012,7 @@ export interface components {
             /** @description A slug made from the workspace's name, when one can be made and is free. */
             slug: string | null;
             /**
-             * @description The account's billing country.
+             * @description Egypt (plan 14): stores are in Egypt.
              * @example EG
              */
             country: string;
@@ -14681,10 +14602,9 @@ export interface components {
             storageMb: components["schemas"]["PublicLimitDto"];
         };
         PublicPriceDto: {
-            region: components["schemas"]["PriceRegion"];
             period: components["schemas"]["BillingPeriod"];
             /**
-             * @description Smallest unit (piastres or cents).
+             * @description In piastres.
              * @example 150000
              */
             amount: number;
@@ -14742,7 +14662,8 @@ export interface components {
             packages: components["schemas"]["PublicPackageDto"][];
             /** @description The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md). */
             trial: components["schemas"]["PublicTrialDto"] | null;
-            vatNotes: components["schemas"]["VatNotesDto"];
+            /** @description What prices include; null: no note. */
+            vatNote: components["schemas"]["VatNoteTextDto"] | null;
         };
         /**
          * @description `store`: public now. `unavailable`: published, and not to be shown now (its workspace lost its website or is locked, or every store is switched off). `moved`: the address was given up by a store that is public at `movedTo`.
@@ -15244,6 +15165,11 @@ export interface components {
         SignedInDto: {
             /** @description The session's token, for the account's cookie on the store's host. Only this answer carries it. */
             session: string;
+        };
+        ShopperSignInDto: {
+            email: string;
+            /** @description The code as typed: spaces and Arabic digits are read. */
+            code: string;
         };
         ShopperAddressDto: {
             /** Format: uuid */
@@ -18020,7 +17946,7 @@ export interface operations {
             };
         };
     };
-    vatNotes_get: {
+    vatNote_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -18035,7 +17961,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["VatNotesDto"];
+                        data: components["schemas"]["VatNoteDto"];
                     };
                 };
             };
@@ -18050,7 +17976,7 @@ export interface operations {
             };
         };
     };
-    vatNotes_update: {
+    vatNote_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -18059,7 +17985,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VatNotesDto"];
+                "application/json": components["schemas"]["VatNoteDto"];
             };
         };
         responses: {
@@ -18069,7 +17995,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["VatNotesDto"];
+                        data: components["schemas"]["VatNoteDto"];
                     };
                 };
             };
@@ -18389,8 +18315,6 @@ export interface operations {
             query?: {
                 /** @description Only this provider's payments. */
                 provider?: string;
-                /** @description Only this slot (region). */
-                slot?: components["schemas"]["PriceRegion"];
                 status?: components["schemas"]["PaymentStatus"];
                 kind?: components["schemas"]["PaymentKind"];
                 page?: number;
@@ -18790,69 +18714,6 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["AccountBillingDto"];
                     };
-                };
-            };
-            /** @description `unauthorized` */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `forbidden`: not a staff admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description `not_found` */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    customerAccounts_setBillingCountry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                accountId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetBillingCountryDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["AccountBillingDto"];
-                    };
-                };
-            };
-            /** @description `validation_failed` (`country`, `reason`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `unauthorized` */
@@ -36150,7 +36011,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SignInDto"];
+                "application/json": components["schemas"]["ShopperSignInDto"];
             };
         };
         responses: {

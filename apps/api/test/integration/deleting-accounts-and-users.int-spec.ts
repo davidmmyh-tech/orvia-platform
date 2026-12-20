@@ -151,7 +151,7 @@ describe("Deleting accounts and users (integration)", () => {
       const a = await account();
       const now = t.clock.now();
       const payment = await t.prisma.payment.create({
-        data: { accountId: a.accountId, kind: "charge", purpose: "add_on", addOnFeature: "aiCredits", addOnQuantity: 1, purchaseKey: "test-purchase-1", slot: "egypt", provider: "simulator", amount: 5000, currency: "EGP", status: "succeeded", simulated: true, receiptNumber: "2026-000001", createdAt: now },
+        data: { accountId: a.accountId, kind: "charge", purpose: "add_on", addOnFeature: "aiCredits", addOnQuantity: 1, purchaseKey: "test-purchase-1", provider: "simulator", amount: 5000, currency: "EGP", status: "succeeded", simulated: true, receiptNumber: "2026-000001", createdAt: now },
       });
       await t.prisma.creditEntry.create({ data: { accountId: a.accountId, at: now, kind: "pack_bought", monthlyDelta: 0, packsDelta: 100, monthlyAfter: 0, packsAfter: 100, paymentId: payment.id } });
       await a.browser.post(`/v1/accounts/${a.accountId}/deletion`).expect(201);
@@ -186,7 +186,7 @@ describe("Deleting accounts and users (integration)", () => {
       const a = await account();
       const now = t.clock.now();
       const at = (ms: number) => new Date(now.getTime() + ms);
-      const signup = (email: string, expiresAt: Date) => ({ email, name: "Test Person", passwordHash: "test-hash", locale: "en" as const, businessName: "Test Business 3", billingCountry: "EG", tokenHash: `test-${email}`, expiresAt, createdAt: now });
+      const signup = (email: string, expiresAt: Date) => ({ email, name: "Test Person", passwordHash: "test-hash", locale: "en" as const, businessName: "Test Business 3", tokenHash: `test-${email}`, expiresAt, createdAt: now });
       await t.prisma.pendingSignup.deleteMany();
       await t.prisma.pendingSignup.createMany({ data: [signup("late-1@example.test", at(-1)), signup("open-1@example.test", at(DAY_MS))] });
       const other = await user("member-2@example.test");

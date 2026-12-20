@@ -7,7 +7,7 @@ export type AddOns = components["schemas"]["AddOnsDto"];
 type LimitFeature = components["schemas"]["LimitFeature"];
 
 /**
- * What the account can add to its plan, at its region's prices, and what it bought. Here, not in
+ * What the account can add to its plan, at today's prices, and what it bought. Here, not in
  * billing, because "Buy more" across the app asks whether there is anything to buy.
  */
 export const addOnsQuery = (accountId: string) =>

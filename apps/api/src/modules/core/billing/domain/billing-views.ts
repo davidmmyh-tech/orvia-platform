@@ -33,7 +33,6 @@ export function toPeriodDto(period: SubscriptionPeriod): SubscriptionPeriodDto {
     startsAt: period.startsAt.toISOString(),
     endsAt: period.endsAt.toISOString(),
     period: period.period,
-    region: period.region,
     amount: period.amount,
     currency: period.currency,
     name: period.name as unknown as LocalizedTextDto,
@@ -111,5 +110,5 @@ export function toPaymentDto(row: PaymentRow): PaymentDto {
 }
 
 export function toAdminPaymentDto(row: PaymentRow): AdminPaymentDto {
-  return { ...toPaymentDto(row), accountId: row.accountId, slot: row.slot, provider: row.provider, purpose: row.purpose };
+  return { ...toPaymentDto(row), accountId: row.accountId, provider: row.provider, purpose: row.purpose };
 }

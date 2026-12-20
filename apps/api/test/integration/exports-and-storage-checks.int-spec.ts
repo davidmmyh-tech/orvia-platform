@@ -122,7 +122,7 @@ describe("Exports, the purge of files and the storage check (integration)", () =
       const zip = unzipSync(new Uint8Array(res.body as Buffer));
       const text = strFromU8(zip["data.json"]!);
       const data = JSON.parse(text);
-      expect(data).toMatchObject({ exportVersion: 4, account: { id: a.accountId, billingCountry: "EG", currency: "EGP" } });
+      expect(data).toMatchObject({ exportVersion: 5, account: { id: a.accountId } });
       expect(data.workspaces.map((w: { name: string }) => w.name)).toEqual(["Test Business 1", "Test Business 2"]);
       expect(data.briefs).toHaveLength(2);
       expect(data.brands).toHaveLength(2);

@@ -20,7 +20,7 @@ export const canAskRefund = (receipt: Receipt) =>
   receipt.refundRequest == null &&
   receipt.refunded < receipt.amount;
 
-/** One payment's receipt, with the region's VAT note and the test label. The owner only. UI only. */
+/** One payment's receipt, with the VAT note and the test label. The owner only. UI only. */
 export function ReceiptPage({
   accountId,
   paymentId,

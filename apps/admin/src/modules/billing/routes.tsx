@@ -41,7 +41,6 @@ const paymentsRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: "/billing/payments",
   validateSearch: (search: Record<string, unknown>): PaymentsFilter => ({
-    slot: oneOf(search.slot, ["egypt", "global"] as const),
     status: oneOf(search.status, ["pending", "succeeded", "failed"] as const),
     page: typeof search.page === "number" && search.page > 1 ? search.page : undefined,
   }),

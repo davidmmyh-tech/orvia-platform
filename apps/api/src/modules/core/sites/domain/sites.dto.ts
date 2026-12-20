@@ -64,7 +64,7 @@ export class StoreSuggestionDto {
   @ApiProperty({ type: String, nullable: true, description: "A slug made from the workspace's name, when one can be made and is free." })
   slug!: string | null;
 
-  @ApiProperty({ description: "The account's billing country.", example: "EG" })
+  @ApiProperty({ description: "Egypt (plan 14): stores are in Egypt.", example: "EG" })
   country!: string;
 }
 

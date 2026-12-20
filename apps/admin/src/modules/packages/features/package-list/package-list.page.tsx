@@ -15,20 +15,20 @@ import {
 } from "@orvistra/ui/ui/table";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
-import { KIND_LABELS, KIND_TONE, REGION_LABELS, STATUS_LABELS, STATUS_TONE } from "../../shared/package-labels";
+import { KIND_LABELS, KIND_TONE, STATUS_LABELS, STATUS_TONE } from "../../shared/package-labels";
 import type { Package } from "../../shared/packages.service";
 import { usePackageList } from "./use-package-list";
 
 type Props = {
   /** The package's name, linked to its page. */
   packageLink: (pkg: Package, children: ReactNode) => ReactNode;
-  /** New package and VAT notes. */
+  /** New package and VAT note. */
   actions: ReactNode;
 };
 
-/** The lowest price in a region, for the list. */
-function fromPrice(pkg: Package, region: "egypt" | "global"): string {
-  const prices = pkg.prices.filter((p) => p.region === region);
+/** The lowest price, for the list. */
+function fromPrice(pkg: Package): string {
+  const prices = pkg.prices;
   if (prices.length === 0) return "—";
   const lowest = prices.reduce((a, b) => (b.amount < a.amount ? b : a));
   return formatMoney(lowest.amount, lowest.currency, "en");
@@ -69,8 +69,7 @@ export function PackageListPage({ packageLink, actions }: Props) {
             <TableHead>Package</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Kind</TableHead>
-            <TableHead>{`From, ${REGION_LABELS.egypt}`}</TableHead>
-            <TableHead>{`From, ${REGION_LABELS.global}`}</TableHead>
+            <TableHead>From</TableHead>
             <TableHead>Version</TableHead>
             <TableHead>
               <span className="sr-only">Order</span>
@@ -78,10 +77,10 @@ export function PackageListPage({ packageLink, actions }: Props) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {packages.isPending && <TableLoadingRows columns={7} />}
+          {packages.isPending && <TableLoadingRows columns={6} />}
           {packages.isSuccess && list.length === 0 && (
             <TableRow>
-              <TableCell colSpan={7} className="text-muted-foreground">
+              <TableCell colSpan={6} className="text-muted-foreground">
                 No packages yet. Create one to start.
               </TableCell>
             </TableRow>
@@ -102,8 +101,7 @@ export function PackageListPage({ packageLink, actions }: Props) {
               <TableCell>
                 <Badge variant={KIND_TONE[pkg.kind]}>{KIND_LABELS[pkg.kind]}</Badge>
               </TableCell>
-              <TableCell>{fromPrice(pkg, "egypt")}</TableCell>
-              <TableCell>{fromPrice(pkg, "global")}</TableCell>
+              <TableCell>{fromPrice(pkg)}</TableCell>
               <TableCell>{pkg.currentVersion}</TableCell>
               <TableCell>
                 <div className="flex justify-end">

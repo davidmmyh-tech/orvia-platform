@@ -16,7 +16,7 @@ describe("Pending sign-ups, verified by staff (integration)", () => {
   const register = async (email: string, password = "test-password-123") => {
     const browser = await newBrowser(t);
     await browser
-      .post("/v1/auth/register", { name: "Test Owner", email, password, businessName: "Test Business 1", country: "EG", locale: "ar" })
+      .post("/v1/auth/register", { name: "Test Owner", email, password, businessName: "Test Business 1", locale: "ar" })
       .expect(204);
   };
 
@@ -41,7 +41,6 @@ describe("Pending sign-ups, verified by staff (integration)", () => {
       email: "owner-1@example.test",
       name: "Test Owner",
       businessName: "Test Business 1",
-      billingCountry: "EG",
       locale: "ar",
       createdAt: t.clock.now().toISOString(),
       expiresAt: expect.any(String),

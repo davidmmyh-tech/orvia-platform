@@ -20,7 +20,6 @@ export const signUpSchema = z
     password: newPassword,
     confirm: z.string(),
     businessName: requiredText(80),
-    country: z.string().length(2, { error: "validation.required" }),
   })
   .refine(passwordsMatch, passwordMismatch);
 
@@ -32,7 +31,6 @@ export const signUpDefaults: SignUpValues = {
   password: "",
   confirm: "",
   businessName: "",
-  country: "",
 };
 
 /** The API body: the page's language goes with it, for the emails. */
@@ -42,7 +40,6 @@ export function toRegisterBody(values: SignUpValues, locale: Locale): RegisterBo
     email: values.email,
     password: values.password,
     businessName: values.businessName,
-    country: values.country,
     locale,
   };
 }

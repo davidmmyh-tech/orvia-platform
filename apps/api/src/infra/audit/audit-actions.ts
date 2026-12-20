@@ -47,7 +47,6 @@ export const AuditAction = {
   pricingTextUpdated: "pricing_text.updated",
   refundRequestApproved: "refund_request.approved",
   refundRequestRefused: "refund_request.refused",
-  accountBillingCountryChanged: "account.billing_country_changed",
   trialSettingsUpdated: "trial_settings.updated",
   addOnPricesUpdated: "add_on_prices.updated",
   aiSettingsUpdated: "ai_settings.updated",

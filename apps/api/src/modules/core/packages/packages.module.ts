@@ -23,7 +23,7 @@ export { PublicPackagesDto } from "./domain/package.dto";
 // For this module's features in the caller groups.
 export { AddOnPrices } from "./domain/add-on-prices";
 export { AddOnPricesStateDto, SetAddOnPricesDto } from "./domain/add-on-prices.dto";
-export { ArchivePackageDto, CreatePackageDto, PackageDto, PricingTextDto, ReorderPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNotesDto } from "./domain/package.dto";
+export { ArchivePackageDto, CreatePackageDto, PackageDto, PricingTextDto, ReorderPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNoteDto } from "./domain/package.dto";
 export { SetTrialSettingDto, TrialSettingStateDto } from "./domain/trial-setting.dto";
 export { TrialSettings } from "./domain/trial-settings";
 

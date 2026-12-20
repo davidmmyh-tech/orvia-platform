@@ -7,7 +7,7 @@ export const PackagesEvent = {
   statusChanged: "packages.status_changed",
   deleted: "packages.deleted",
   reordered: "packages.reordered",
-  vatNotesSaved: "packages.vat_notes_saved",
+  vatNoteSaved: "packages.vat_note_saved",
   pricingTextSaved: "packages.pricing_text_saved",
   trialSettingSaved: "packages.trial_setting_saved",
   addOnPricesSaved: "packages.add_on_prices_saved",

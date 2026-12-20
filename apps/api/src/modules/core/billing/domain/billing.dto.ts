@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
-import { BillingPeriod, Currency, type LineFeature, PaymentKind, PaymentPurpose, PaymentStatus, PriceRegion, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
+import { BillingPeriod, Currency, type LineFeature, PaymentKind, PaymentPurpose, PaymentStatus, RefundRequestStatus, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
 import { AccountAddOnDto, BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import { ADD_ON_FEATURES, type AddOnFeature, MAX_ADD_ON_QUANTITY } from "./add-ons/add-on-rules";
 import { LINE_FEATURES, LINE_REFUSALS, type LineRefusal, MAX_FIRST_SLOTS } from "./lines/line-rules";
@@ -36,7 +36,7 @@ export class SubscriptionChoiceDto {
   @IsUUID()
   packageId: string;
 
-  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", description: "A period the package sells in the account's region." })
+  @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", description: "A period the package sells." })
   @IsIn(PERIODS)
   period: BillingPeriod;
 
@@ -111,18 +111,6 @@ export class RefuseRefundDto {
   reason: string;
 }
 
-export class SetBillingCountryDto {
-  @ApiProperty({ description: "ISO 3166-1 alpha-2, upper case. Egypt (EG) is the egypt region; every other country, global.", example: "SA", pattern: "^[A-Z]{2}$" })
-  @Matches(/^[A-Z]{2}$/)
-  country: string;
-
-  @ApiProperty({ description: "Why, for the audit record.", minLength: 1, maxLength: 500, example: "The business moved to Saudi Arabia." })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(500)
-  reason: string;
-}
-
 // ---- Responses ----
 
 export class PackageRefDto {
@@ -136,7 +124,6 @@ export class SubscriptionPeriodDto {
   @ApiProperty({ format: "date-time" }) startsAt: string;
   @ApiProperty({ format: "date-time" }) endsAt: string;
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" }) period: BillingPeriod;
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
   @ApiProperty({ description: "What was paid for it, in the smallest unit.", example: 34_900 }) amount: number;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ type: LocalizedTextDto, description: "The package's name when the period was bought." }) name: LocalizedTextDto;
@@ -174,33 +161,31 @@ export class SubscriptionDto {
 
 export class SubscriptionStateDto {
   @ApiProperty({ type: SubscriptionDto, nullable: true, description: "The live subscription, else the last one that ended, else null." }) subscription: SubscriptionDto | null;
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", description: "The account's region now, from its billing country: the prices to show." }) region: PriceRegion;
   @ApiProperty({ description: "New subscriptions are open (flag customer_subscriptions)." }) subscriptionsOpen: boolean;
-  @ApiProperty({ description: "The region's payment slot is running (not disabled): paying is possible." }) paymentsOpen: boolean;
-  @ApiProperty({ description: "The region's slot runs the simulator: a payment now is a test, and no money moves." }) simulated: boolean;
+  @ApiProperty({ description: "Payments are running (not disabled): paying is possible." }) paymentsOpen: boolean;
+  @ApiProperty({ description: "Payments run on the simulator: a payment now is a test, and no money moves." }) simulated: boolean;
 }
 
 /** One add-on as this account can buy it now. */
 export class AddOnOfferDto {
   @ApiProperty({ enum: ADD_ON_FEATURES, enumName: "AddOnFeature" }) feature: AddOnFeature;
-  @ApiProperty({ type: Number, nullable: true, description: "One person or pack, in the region's currency (smallest unit). Null: not sold in the region.", example: 9900 }) unitPrice: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "One person or pack, in piastres. Null: not sold.", example: 9900 }) unitPrice: number | null;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ type: Number, nullable: true, description: "aiCredits: credits in one pack.", example: 500 }) packSize: number | null;
   @ApiProperty({
     enum: ["no_plan", "unlimited", "not_sold"],
     enumName: "AddOnUnavailableReason",
     nullable: true,
-    description: "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.",
+    description: "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size). Null: it can.",
   })
   unavailable: "no_plan" | "unlimited" | "not_sold" | null;
 }
 
-/** What the account bought, and what it can buy in its region (add-ons-and-credits.md). */
+/** What the account bought, and what it can buy (add-ons-and-credits.md). */
 export class AddOnsDto {
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
   @ApiProperty({ description: "Buying is open (flag add_ons)." }) open: boolean;
-  @ApiProperty({ description: "The region's payment slot is running." }) paymentsOpen: boolean;
-  @ApiProperty({ description: "The region's slot runs the simulator: a payment now is a test." }) simulated: boolean;
+  @ApiProperty({ description: "Payments are running (not disabled): paying is possible." }) paymentsOpen: boolean;
+  @ApiProperty({ description: "Payments run on the simulator: a payment now is a test." }) simulated: boolean;
   @ApiProperty({ type: [AddOnOfferDto] }) offers: AddOnOfferDto[];
   @ApiProperty({ type: [AccountAddOnDto], description: "Newest first; removed ones (refunded) included." }) bought: AccountAddOnDto[];
 }
@@ -282,7 +267,7 @@ export class LineChargeDto {
 /** One kind of line as this account can buy it now. */
 export class LineOfferDto {
   @ApiProperty({ enum: LINE_FEATURES, enumName: "LineFeature" }) feature: LineFeature;
-  @ApiProperty({ type: Number, nullable: true, description: "One month, in the region's currency (smallest unit). A period costs it times its months. Null: not sold in the region.", example: 19_900 }) monthlyPrice: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "One month, in piastres. A period costs it times its months. Null: not sold.", example: 19_900 }) monthlyPrice: number | null;
   @ApiProperty({ enum: Currency, enumName: "Currency" }) currency: Currency;
   @ApiProperty({ type: LineChargeDto, nullable: true, description: "What buying one now charges. Null while it cannot be bought." }) charge: LineChargeDto | null;
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "What that charge pays until: the paid period's end, when the line renews with the plan." }) paidUntil: string | null;
@@ -290,7 +275,7 @@ export class LineOfferDto {
     enum: LINE_REFUSALS,
     enumName: "LineUnavailableReason",
     nullable: true,
-    description: "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can.",
+    description: "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.",
   })
   unavailable: LineRefusal | null;
 }
@@ -369,7 +354,7 @@ export class QuoteCoveredDto {
 /** One kind of line in a first purchase. */
 export class QuoteLineOfferDto {
   @ApiProperty({ enum: LINE_FEATURES, enumName: "LineFeature" }) feature: LineFeature;
-  @ApiProperty({ type: Number, nullable: true, description: "The monthly price in the account's region. Null: not sold there." }) monthlyPrice: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: "The monthly price. Null: not sold." }) monthlyPrice: number | null;
   @ApiProperty({ type: Number, nullable: true, description: "What one slot costs for the chosen period. Null: not sold." }) amount: number | null;
   @ApiProperty({ enum: ["unlimited", "not_sold"], nullable: true, description: "Why it cannot be included. Null: it can." }) unavailable: "unlimited" | "not_sold" | null;
 }
@@ -396,10 +381,9 @@ export class LockedWorkspaceDto {
 
 /** The account's slots, and what one more costs (renewing-lines.md). */
 export class LinesDto {
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
   @ApiProperty({ description: "Buying is open (flag add_ons)." }) open: boolean;
-  @ApiProperty({ description: "The region's payment slot is running." }) paymentsOpen: boolean;
-  @ApiProperty({ description: "The region's slot runs the simulator: a payment now is a test." }) simulated: boolean;
+  @ApiProperty({ description: "Payments are running (not disabled): paying is possible." }) paymentsOpen: boolean;
+  @ApiProperty({ description: "Payments run on the simulator: a payment now is a test." }) simulated: boolean;
   @ApiProperty({ type: LinesCoveredDto }) covered: LinesCoveredDto;
   @ApiProperty({ type: [LineOfferDto] }) offers: LineOfferDto[];
   @ApiProperty({ type: [LineSlotDto], description: "Slots that count now: workspaces first, each kind oldest first." }) slots: LineSlotDto[];
@@ -450,12 +434,11 @@ export class PaymentDto {
 }
 
 export class ReceiptDto extends PaymentDto {
-  @ApiProperty({ type: LocalizedTextDto, nullable: true, description: "The region's VAT note, shown on the receipt." }) vatNote: LocalizedTextDto | null;
+  @ApiProperty({ type: LocalizedTextDto, nullable: true, description: "The VAT note, shown on the receipt." }) vatNote: LocalizedTextDto | null;
 }
 
 export class AdminPaymentDto extends PaymentDto {
   @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Null once the account is deleted: the record stays." }) accountId: string | null;
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) slot: PriceRegion;
   @ApiProperty({ example: "simulated" }) provider: string;
   @ApiProperty({ enum: PaymentPurpose, enumName: "PaymentPurpose", nullable: true }) purpose: PaymentPurpose | null;
 }
@@ -498,8 +481,6 @@ export class RefundRequestDetailDto extends RefundRequestSummaryDto {
 }
 
 export class AccountBillingDto {
-  @ApiProperty({ example: "EG" }) billingCountry: string;
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", description: "From the billing country; a renewal uses the region at that moment." }) region: PriceRegion;
   @ApiProperty({ type: SubscriptionDto, nullable: true }) subscription: SubscriptionDto | null;
   @ApiProperty({ type: [SubscriptionPeriodDto], description: "Every paid period of the account's subscriptions, newest first." }) periods: SubscriptionPeriodDto[];
   @ApiProperty({ type: [AdminPaymentDto], description: "Newest first." }) payments: AdminPaymentDto[];

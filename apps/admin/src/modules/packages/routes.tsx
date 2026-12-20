@@ -13,7 +13,7 @@ import { PackageListPage } from "./features/package-list/package-list.page";
 import { PackageStatusActions } from "./features/package-status/package-status.dialogs";
 import { PricingTextPage } from "./features/pricing-text/pricing-text.page";
 import { TrialSettingsPage } from "./features/trial-settings/trial-settings.page";
-import { VatNotesDialog } from "./features/vat-notes/vat-notes.dialog";
+import { VatNoteDialog } from "./features/vat-note/vat-note.dialog";
 
 /** Staff admins only: editors go to the CMS. The API checks again. */
 const adminOnly = ({ context }: { context: { staff: { role: string } } }) => {
@@ -49,7 +49,7 @@ function PackageListRoute() {
               Landing text
             </Link>
           </Button>
-          <VatNotesDialog />
+          <VatNoteDialog />
           <CreatePackageDialog onCreated={(pkg) => void navigate({ to: "/packages/$packageId", params: { packageId: pkg.id } })} />
         </>
       }

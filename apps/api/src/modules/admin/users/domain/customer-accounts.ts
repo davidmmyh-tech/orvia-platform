@@ -66,8 +66,6 @@ export class CustomerAccounts {
       take: PAGE + 1,
       select: {
         id: true,
-        billingCountry: true,
-        currency: true,
         createdAt: true,
         workspaces: { orderBy: { createdAt: "asc" }, select: { name: true } },
         members: { where: { role: "owner" }, select: { user: { select: { name: true, email: true } } } },
@@ -84,8 +82,6 @@ export class CustomerAccounts {
       ownerEmail: a.members[0]?.user.email ?? "",
       workspaceNames: a.workspaces.map((w) => w.name),
       memberCount: a._count.members,
-      billingCountry: a.billingCountry,
-      currency: a.currency,
       createdAt: a.createdAt.toISOString(),
       deletionScheduledFor: iso(due.get(a.id) ?? null),
       suspended: a.suspensions.length > 0,
@@ -99,8 +95,6 @@ export class CustomerAccounts {
       where: { id: accountId },
       select: {
         id: true,
-        billingCountry: true,
-        currency: true,
         createdAt: true,
         activatedAt: true,
         members: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, role: true, createdAt: true, user: { select: { id: true, name: true, email: true, lastLoginAt: true } } } },
@@ -132,8 +126,6 @@ export class CustomerAccounts {
 
     return {
       id: account.id,
-      billingCountry: account.billingCountry,
-      currency: account.currency,
       createdAt: account.createdAt.toISOString(),
       activatedAt: iso(account.activatedAt),
       members: members.map((m) => ({

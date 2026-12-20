@@ -1,5 +1,4 @@
-import { CountryPicker } from "@orvistra/ui/app/country-picker";
-import { Field, fieldAria, FormError, TextField } from "@orvistra/ui/app/form-field";
+import { FormError, TextField } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@orvistra/ui/ui/card";
 import {
@@ -12,7 +11,6 @@ import {
   DialogTrigger,
 } from "@orvistra/ui/ui/dialog";
 import { useState } from "react";
-import { Controller } from "react-hook-form";
 import { FlagGate } from "@/lib/flag-gate";
 import { useT } from "@/lib/i18n";
 import { useStartAccount } from "./use-start-account";
@@ -68,28 +66,6 @@ export function StartAccountCard({
                 error={errors.businessName}
                 autoComplete="organization"
                 {...form.register("businessName")}
-              />
-              <Controller
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <Field
-                    id="start-country"
-                    label={t("settings.start.country")}
-                    hint={t("settings.start.countryHint")}
-                    error={errors.country}
-                  >
-                    <CountryPicker
-                      {...fieldAria("start-country", {
-                        hint: t("settings.start.countryHint"),
-                        error: errors.country,
-                      })}
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder={t("settings.start.countryPlaceholder")}
-                    />
-                  </Field>
-                )}
               />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

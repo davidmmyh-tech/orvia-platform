@@ -10,8 +10,6 @@ export const RECOVERY_QUESTIONS = [
   // Account
   "businessName",
   "signUpDate",
-  "billingCountry",
-  "billingCurrency",
   "subscription",
   // Workspaces
   "workspaceCount",
@@ -42,8 +40,6 @@ export const MAX_ANSWER_LENGTH = 500;
 const describe: Record<RecoveryQuestion, string> = {
   businessName: "The account's business name (its first workspace).",
   signUpDate: "When they signed up (month and year).",
-  billingCountry: "The billing country.",
-  billingCurrency: "The billing currency.",
   subscription: "Subscription status and renewal date.",
   workspaceCount: "How many workspaces.",
   workspaceNames: "Each workspace's name.",
@@ -76,8 +72,6 @@ const Answer = (question: RecoveryQuestion) => (target: object, key: string) => 
 export class RecoveryAnswersDto implements RecoveryAnswers {
   @Answer("businessName") businessName: string | null;
   @Answer("signUpDate") signUpDate: string | null;
-  @Answer("billingCountry") billingCountry: string | null;
-  @Answer("billingCurrency") billingCurrency: string | null;
   @Answer("subscription") subscription: string | null;
   @Answer("workspaceCount") workspaceCount: string | null;
   @Answer("workspaceNames") workspaceNames: string | null;

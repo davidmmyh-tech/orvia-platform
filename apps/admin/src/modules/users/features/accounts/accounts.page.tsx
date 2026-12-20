@@ -39,7 +39,6 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
   const overview = useQuery(customerOverviewQuery);
   const accounts = useInfiniteQuery(customerAccountsQuery(q));
   const items = accounts.data?.pages.flatMap((page) => page.items) ?? [];
-  const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
   return (
     <section className="space-y-8">
@@ -95,13 +94,12 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
               <TableHead>Workspaces</TableHead>
               <TableHead>Owner</TableHead>
               <TableHead>Members</TableHead>
-              <TableHead>Billing</TableHead>
               <TableHead>Created</TableHead>
               <TableHead>State</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {accounts.isPending && <TableLoadingRows columns={6} />}
+            {accounts.isPending && <TableLoadingRows columns={5} />}
             {items.map((account) => (
               <TableRow key={account.id}>
                 <TableRowHeader>
@@ -119,12 +117,6 @@ export function AccountsPage({ q, onSearch, accountLink }: Props) {
                   </bdi>
                 </TableCell>
                 <TableCell className="tabular-nums">{account.memberCount}</TableCell>
-                <TableCell>
-                  <span className="block">
-                    {countryNames.of(account.billingCountry) ?? account.billingCountry}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">{account.currency}</span>
-                </TableCell>
                 <TableCell>{dateFormat.format(new Date(account.createdAt))}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">

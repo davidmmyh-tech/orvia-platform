@@ -23,7 +23,6 @@ export function PendingSignupsPage({ email, onSearch, action }: Props) {
   const [typed, setTyped] = useState(email);
   const signups = useQuery(pendingSignupsQuery(email));
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
-  const countryNames = new Intl.DisplayNames([locale], { type: "region" });
 
   return (
     <section className="space-y-6">
@@ -82,7 +81,6 @@ export function PendingSignupsPage({ email, onSearch, action }: Props) {
                 </TableRowHeader>
                 <TableCell>
                   <span className="block">{signup.businessName}</span>
-                  <span className="block text-sm text-muted-foreground">{countryNames.of(signup.billingCountry) ?? signup.billingCountry}</span>
                 </TableCell>
                 <TableCell>{dateFormat.format(new Date(signup.createdAt))}</TableCell>
                 <TableCell>{dateFormat.format(new Date(signup.expiresAt))}</TableCell>

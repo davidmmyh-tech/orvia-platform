@@ -11,7 +11,7 @@ import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { ADD_ON_SETTING_ID } from "../add-ons/add-on-rules";
 import type { BuyLineDto, LineOfferDto, LinePurchaseDto, LinesDto, LineSlotDto, RenewalDto } from "../billing.dto";
 import { LinesEvent } from "../billing.events";
-import { LIVE_STATUSES, REGION_CURRENCY, regionOf } from "../billing-rules";
+import { CURRENCY, LIVE_STATUSES } from "../billing-rules";
 import { addOnsClosed, lineUnavailable, paymentFailed, sitesClosed } from "../errors";
 import { failureOf, Payments } from "../payments/payments";
 import { Subscriptions } from "../subscriptions";
@@ -21,8 +21,7 @@ const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClie
 
 /**
  * Renewing lines (renewing-lines.md): the account's paid slots and what uses each, what one more
- * costs today, and buying one inside the paid period. Paid like an add-on, in the account's
- * region; the slot counts once the payment is confirmed (LinePurchases, through the subscription
+ * costs today, and buying one inside the paid period. Paid like an add-on; the slot counts once the payment is confirmed (LinePurchases, through the subscription
  * service's one settle path).
  */
 @Injectable()
@@ -60,8 +59,8 @@ export class Lines {
         .map((w) => ({ id: w.id, name: w.name, keep: w.keepAtRenewal, stays: stays.has(w.id), websiteOn: w.websiteOnAt !== null, keepWebsite: w.websiteKeepAtRenewal, websiteStays: sitesStay.has(w.id) })),
       slots: preview.quote.slots,
     };
-    const { plan, region, slots } = context;
-    const slot = this.payments.slotAdapter(region);
+    const { plan, slots } = context;
+    const adapter = this.payments.active();
     const limit = plan.limits.workspaces;
     // What the plan covers with no slot: its limit (with what staff gave) less the slots in it.
     const covered = { workspaces: limit.unlimited ? null : limit.max - plan.slots.workspaces, websites: plan.websitesCovered };
@@ -73,10 +72,9 @@ export class Lines {
         .map((w) => w.name),
     };
     return {
-      region,
       open,
-      paymentsOpen: slot != null,
-      simulated: slot?.simulated ?? false,
+      paymentsOpen: adapter != null,
+      simulated: adapter?.simulated ?? false,
       covered,
       offers: LINE_FEATURES.map((feature) => this.offer(feature, context)),
       slots: LINE_FEATURES.flatMap((feature) => {
@@ -90,7 +88,7 @@ export class Lines {
   }
 
   /**
-   * Buys one slot for the days left of the paid period, at the region's monthly price now. With
+   * Buys one slot for the days left of the paid period, at its monthly price now. With
    * the simulator the payment is confirmed in this request, so the slot counts at once; a real
    * provider answers `pending` with a checkout URL. The same `purchaseKey` again answers the same
    * purchase.
@@ -104,8 +102,7 @@ export class Lines {
     const context = await this.context(accountId);
     const offer = this.offer(body.feature, context);
     if (offer.unavailable || !offer.charge || offer.monthlyPrice === null || !context.subscription) throw lineUnavailable(offer.unavailable ?? "not_sold");
-    const { region } = context;
-    const adapter = this.payments.adapter(region);
+    const adapter = this.payments.adapter();
     const { amount, days } = offer.charge;
     const monthlyPrice = offer.monthlyPrice;
     const subscriptionId = context.subscription.id;
@@ -116,7 +113,6 @@ export class Lines {
         this.payments.createCharge(tx, {
           accountId,
           purpose: "line",
-          slot: region,
           provider: adapter,
           amount,
           currency: offer.currency,
@@ -133,7 +129,7 @@ export class Lines {
       }
       throw error;
     }
-    this.logger.info({ event: LinesEvent.started, accountId, subscriptionId, paymentId: payment.id, feature: body.feature, days, amount, currency: offer.currency, slot: region, provider: adapter.name, simulated: adapter.simulated }, "Line purchase started");
+    this.logger.info({ event: LinesEvent.started, accountId, subscriptionId, paymentId: payment.id, feature: body.feature, days, amount, currency: offer.currency, provider: adapter.name, simulated: adapter.simulated }, "Line purchase started");
 
     let outcome: PaymentOutcome;
     try {
@@ -148,8 +144,7 @@ export class Lines {
 
   /** What deciding an offer needs: the plan, the live subscription with its period and slots, and today's prices. */
   private async context(accountId: string) {
-    const [account, setting, plan, subscription] = await Promise.all([
-      this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } }),
+    const [setting, plan, subscription] = await Promise.all([
       this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID }, select: { linePrices: true } }),
       this.entitlements.plan(accountId),
       this.prisma.subscription.findFirst({
@@ -164,16 +159,16 @@ export class Lines {
       }),
     ]);
     const nextPeriodPaid = subscription ? (await this.payments.paidRenewal(subscription.id)) !== null : false;
-    return { region: regionOf(account.billingCountry), prices: parseLinePrices(setting?.linePrices), plan, subscription: subscription && { ...subscription, nextPeriodPaid }, slots: plan.source === "subscription" ? (subscription?.lines ?? []) : [], now: this.clock.now() };
+    return { prices: parseLinePrices(setting?.linePrices), plan, subscription: subscription && { ...subscription, nextPeriodPaid }, slots: plan.source === "subscription" ? (subscription?.lines ?? []) : [], now: this.clock.now() };
   }
 
   /** Whether the account can buy one more slot now, and what it costs for the days left. */
-  private offer(feature: LineFeature, { region, prices, plan, subscription, now }: Awaited<ReturnType<Lines["context"]>>): LineOfferDto {
-    const monthlyPrice = prices[feature][region];
+  private offer(feature: LineFeature, { prices, plan, subscription, now }: Awaited<ReturnType<Lines["context"]>>): LineOfferDto {
+    const monthlyPrice = prices[feature];
     const period = subscription?.periods[0];
     const unavailable = lineRefusal(subscription, monthlyPrice, feature === "workspaces" && plan.limits.workspaces.unlimited) ?? (period ? null : "no_subscription");
     const charge = !unavailable && period && monthlyPrice !== null ? daysLeftCharge({ monthlyPrice, period: period.period, startsAt: period.startsAt, endsAt: period.endsAt, now }) : null;
-    return { feature, monthlyPrice, currency: REGION_CURRENCY[region], charge, paidUntil: charge && period ? period.endsAt.toISOString() : null, unavailable };
+    return { feature, monthlyPrice, currency: CURRENCY, charge, paidUntil: charge && period ? period.endsAt.toISOString() : null, unavailable };
   }
 
   private async view(payment: Payment, checkoutUrl: string | null = null): Promise<LinePurchaseDto> {

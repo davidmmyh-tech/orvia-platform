@@ -12,13 +12,12 @@ const keys = () =>
 describe("PackageListPage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("lists packages in order with their status and lowest price per region", async () => {
+  it("lists packages in order with their status and lowest price", async () => {
     mockApi({ "GET /v1/admin/packages": () => ok([activePackage, draftPackage]) });
     render();
     expect(await screen.findByText("Active")).toBeInTheDocument();
     expect(screen.getByText("Draft")).toBeInTheDocument();
     expect(screen.getByText("EGP 1,500")).toBeInTheDocument();
-    expect(screen.getByText("$49")).toBeInTheDocument();
   });
 
   it("moves a package at once, before the API answers, and sends the new order", async () => {

@@ -7,15 +7,10 @@ import { ownsNoAccount } from "./start-account.schema";
 
 const started = { accountId: "a9", workspaceId: "w9" };
 
-// The country is picked as a person does: open the picker, type part of the name, press Enter.
-function fill(country = "Country", search = "Search countries", egypt = "Egypt") {
+function fill() {
   fireEvent.change(screen.getByLabelText(/Business name|اسم النشاط التجاري/), {
     target: { value: "Test Business 7" },
   });
-  fireEvent.click(screen.getByLabelText(country));
-  const box = screen.getByLabelText(search);
-  fireEvent.change(box, { target: { value: egypt } });
-  fireEvent.keyDown(box, { key: "Enter" });
 }
 
 describe("StartAccountCard", () => {
@@ -24,7 +19,7 @@ describe("StartAccountCard", () => {
     window.localStorage.clear();
   });
 
-  it("starts the account with the business and country, then hands over its workspace", async () => {
+  it("starts the account with the business, then hands over its workspace", async () => {
     const requests = mockApi({ "POST /v1/me/account": () => ok(started, 201) });
     const onStarted = vi.fn();
     renderWithApp(<StartAccountCard onStarted={onStarted} />);
@@ -34,7 +29,7 @@ describe("StartAccountCard", () => {
 
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith("w9"));
     const body = await requests.find((r) => r.url.endsWith("/v1/me/account"))!.json();
-    expect(body).toEqual({ businessName: "Test Business 7", country: "EG" });
+    expect(body).toEqual({ businessName: "Test Business 7" });
   });
 
   it("checks the fields before sending, and shows a refusal in the dialog", async () => {
@@ -46,7 +41,6 @@ describe("StartAccountCard", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Business name")).toHaveAttribute("aria-invalid", "true"),
     );
-    expect(screen.getByLabelText("Country")).toHaveAttribute("aria-invalid", "true");
     expect(requests.some((r) => r.url.endsWith("/v1/me/account"))).toBe(false);
 
     fill();

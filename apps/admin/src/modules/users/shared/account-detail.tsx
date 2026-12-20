@@ -11,7 +11,6 @@ const when = (iso: string | null | undefined) => (iso ? dateTimeFormat.format(ne
 
 /** The account's details. `embedded`: inside a recovery review, read-only, with smaller headings. */
 export function AccountDetail({ account, suspensionAction, embedded = false }: { account: CustomerAccountDetail; suspensionAction?: (suspended: boolean) => ReactNode; embedded?: boolean }) {
-  const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
   const active = account.suspensions[0] && !account.suspensions[0].liftedAt ? account.suspensions[0] : null;
   const deletion = account.deletions.find((d) => d.status === "scheduled");
   const Heading = embedded ? "h3" : "h2";
@@ -23,7 +22,7 @@ export function AccountDetail({ account, suspensionAction, embedded = false }: {
           <div className="space-y-1">
             <h1 className="font-display text-3xl font-semibold">{account.workspaces.map((w) => w.name).join(", ") || "Customer account"}</h1>
             <p className="text-sm text-muted-foreground">
-              {`${countryNames.of(account.billingCountry) ?? account.billingCountry} · ${account.currency} · created ${dateFormat.format(new Date(account.createdAt))}`}
+              {`Created ${dateFormat.format(new Date(account.createdAt))}`}
             </p>
           </div>
           {suspensionAction?.(active !== null)}

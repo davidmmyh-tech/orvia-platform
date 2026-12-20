@@ -33,7 +33,7 @@ export async function pageMetadata(locale: Locale, slug: PageSlug): Promise<Meta
 }
 
 export async function LandingView({ locale }: { locale: Locale }) {
-  // Per request: the pricing section reads the packages on sale and the visitor's region.
+  // Per request: the pricing section reads the packages on sale.
   await connection();
   return <HomePage locale={locale} />;
 }

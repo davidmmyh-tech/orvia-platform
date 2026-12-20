@@ -11,11 +11,6 @@ export const when = (iso: string | null | undefined) =>
   iso ? dateTime.format(new Date(iso)) : "Never";
 export const day = (iso: string) => date.format(new Date(iso));
 
-export const SLOT_LABELS: Record<components["schemas"]["PriceRegion"], string> = {
-  egypt: "Egypt",
-  global: "Global",
-};
-
 /** A renewing line (billing/renewing-lines.md). */
 export const LINE_LABELS: Record<components["schemas"]["LineFeature"], string> = {
   workspaces: "Extra workspace",

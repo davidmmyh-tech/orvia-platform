@@ -7,9 +7,9 @@ enum Locale {
   @@map("locale")
 }
 
+/// Egypt only (plan 14): kept on money records so an amount never travels without its currency.
 enum Currency {
   EGP
-  USD
 
   @@map("currency")
 }
@@ -68,10 +68,6 @@ model User {
 /// The customer who pays. Its workspaces are the businesses inside it.
 model Account {
   id             String    @id @default(uuid()) @db.Uuid
-  /// ISO 3166-1 alpha-2, set at sign-up; only staff change it (plan 05).
-  billingCountry String    @map("billing_country") @db.Char(2)
-  /// EGP for Egypt, USD elsewhere.
-  currency       Currency
   /// The owner's first sign-in (or staff verifying the sign-up): starts the trial (plan 05).
   activatedAt    DateTime? @map("activated_at")
   /// When the account's trial was given or refused (trial-and-limits.md). Null on accounts
@@ -184,7 +180,6 @@ model PendingSignup {
   passwordHash   String   @map("password_hash")
   locale         Locale
   businessName   String   @map("business_name")
-  billingCountry String   @map("billing_country") @db.Char(2)
   /// SHA-256 of the link's token; a new link replaces it.
   tokenHash      String   @unique @map("token_hash")
   expiresAt      DateTime @map("expires_at")

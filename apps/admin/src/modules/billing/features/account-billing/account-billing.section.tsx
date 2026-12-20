@@ -22,13 +22,11 @@ import {
   PAYMENT_STATUS,
   PERIOD_LABELS,
   REFUND_STATUS,
-  SLOT_LABELS,
   SUBSCRIPTION_STATUS,
   when,
 } from "../../shared/billing-labels";
-import { BillingCountryDialog } from "./billing-country.dialog";
 
-/** An account's billing on its admin page: subscription, periods, payments and the billing country. */
+/** An account's billing on its admin page: subscription, periods and payments. */
 export function AccountBillingSection({ accountId }: { accountId: string }) {
   const billing = useQuery(accountBillingQuery(accountId));
   if (billing.isError) {
@@ -43,15 +41,8 @@ export function AccountBillingSection({ accountId }: { accountId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Billing</h2>
-        {b && <BillingCountryDialog accountId={accountId} current={b.billingCountry} />}
-      </div>
-      {b && (
-        <p className="text-sm text-muted-foreground">
-          {`Billing country ${b.billingCountry}, ${SLOT_LABELS[b.region]} prices. No card is kept: the owner pays each period on the provider's page.`}
-        </p>
-      )}
+      <h2 className="text-lg font-semibold">Billing</h2>
+      <p className="text-sm text-muted-foreground">No card is kept: the owner pays each period on the provider's page.</p>
       {sub && (
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant={SUBSCRIPTION_STATUS[sub.status].tone}>
@@ -89,7 +80,7 @@ export function AccountBillingSection({ accountId }: { accountId: string }) {
               <TableRowHeader>{p.number}</TableRowHeader>
               <TableCell>{`${day(p.startsAt)} to ${day(p.endsAt)}`}</TableCell>
               <TableCell>{`${p.name.en}, ${PERIOD_LABELS[p.period]}`}</TableCell>
-              <TableCell>{`${money(p.amount, p.currency)} (${SLOT_LABELS[p.region]})`}</TableCell>
+              <TableCell>{money(p.amount, p.currency)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

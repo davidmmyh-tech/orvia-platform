@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { MAX_PRICE_MINOR } from "@orvistra/content";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from "class-validator";
-import { BillingPeriod, Currency, PackageStatus, PriceRegion } from "@/generated/prisma/enums";
+import { BillingPeriod, Currency, PackageStatus } from "@/generated/prisma/enums";
 import { KEY_PATTERN, MAX_LIMIT } from "./package-rules";
 import { PublicTrialDto } from "./trial-setting.dto";
 
@@ -195,15 +195,11 @@ export class SetCardDto extends RevisionDto {
 }
 
 export class PriceInputDto {
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion", example: "egypt" })
-  @IsIn(Object.values(PriceRegion))
-  region: PriceRegion;
-
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod", example: "month_1" })
   @IsIn(Object.values(BillingPeriod))
   period: BillingPeriod;
 
-  @ApiProperty({ description: "The final amount, in the smallest unit (piastres or cents). The currency follows the region.", example: 150000, minimum: 1, maximum: MAX_PRICE_MINOR })
+  @ApiProperty({ description: "The final amount in EGP, in piastres, tax included if any.", example: 150000, minimum: 1, maximum: MAX_PRICE_MINOR })
   @IsInt()
   @Min(1)
   @Max(MAX_PRICE_MINOR)
@@ -211,7 +207,7 @@ export class PriceInputDto {
 }
 
 export class SetPricesDto extends RevisionDto {
-  @ApiProperty({ type: [PriceInputDto], description: "Every price of the package. A region and period left out is not sold." })
+  @ApiProperty({ type: [PriceInputDto], description: "Every price of the package, at most one per period. A period left out is not sold." })
   @IsArray()
   @ArrayMaxSize(8)
   @ValidateNested({ each: true })
@@ -248,19 +244,13 @@ export class VatNoteTextDto {
   ar: string;
 }
 
-/** Each region's note on what its prices include. A note, never a rate. */
-export class VatNotesDto {
+/** What prices include. A note, never a rate. */
+export class VatNoteDto {
   @ApiProperty({ type: VatNoteTextDto, nullable: true, description: "Null: no note." })
   @ValidateIf((_: unknown, value: unknown) => value !== null)
   @ValidateNested()
   @Type(() => VatNoteTextDto)
-  egypt: VatNoteTextDto | null;
-
-  @ApiProperty({ type: VatNoteTextDto, nullable: true, description: "Null: no note." })
-  @ValidateIf((_: unknown, value: unknown) => value !== null)
-  @ValidateNested()
-  @Type(() => VatNoteTextDto)
-  global: VatNoteTextDto | null;
+  note: VatNoteTextDto | null;
 }
 
 /** The landing pricing section's text, in the @orvistra/content PricingText shape. */
@@ -268,7 +258,7 @@ export class SetPricingTextDto {
   @ApiProperty({
     type: "object",
     additionalProperties: true,
-    description: "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`.",
+    description: "PricingText: title, subtitle, badge, switchLabels (period), periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`.",
   })
   @IsObject()
   text: Record<string, unknown>;
@@ -277,13 +267,10 @@ export class SetPricingTextDto {
 // ---- Outputs ----
 
 export class PriceDto {
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" })
-  region: PriceRegion;
-
   @ApiProperty({ enum: BillingPeriod, enumName: "BillingPeriod" })
   period: BillingPeriod;
 
-  @ApiProperty({ description: "Smallest unit (piastres or cents).", example: 150000 })
+  @ApiProperty({ description: "In piastres.", example: 150000 })
   amount: number;
 
   @ApiProperty({ enum: Currency, enumName: "Currency" })
@@ -361,7 +348,7 @@ export class PackageDto {
   @ApiProperty({ enum: ["marketing", "website", "bundle", "none"], description: "What the package is, worked out from the marketing switch and the websites it covers. `none`: it sells nothing and cannot be published.", example: "marketing" })
   kind: "marketing" | "website" | "bundle" | "none";
 
-  @ApiProperty({ type: [PriceDto], description: "The current version's prices, by region then period." })
+  @ApiProperty({ type: [PriceDto], description: "The current version's prices, by period." })
   prices: PriceDto[];
 
   @ApiProperty({ type: PackageCardDto })
@@ -454,6 +441,6 @@ export class PublicPackagesDto {
   @ApiProperty({ type: PublicTrialDto, nullable: true, description: "The free trial's card: null when the trial is off, hidden, or its card incomplete (trial-and-limits.md)." })
   trial: PublicTrialDto | null;
 
-  @ApiProperty({ type: VatNotesDto })
-  vatNotes: VatNotesDto;
+  @ApiProperty({ type: VatNoteTextDto, nullable: true, description: "What prices include; null: no note." })
+  vatNote: VatNoteTextDto | null;
 }

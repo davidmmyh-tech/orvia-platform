@@ -26,7 +26,7 @@ export class StartAccountService {
     this.logger.setContext(StartAccountService.name);
   }
 
-  async start(userId: string, input: { businessName: string; country: string }): Promise<{ accountId: string; workspaceId: string }> {
+  async start(userId: string, input: { businessName: string }): Promise<{ accountId: string; workspaceId: string }> {
     await this.gate.assertOpen();
     const businessName = input.businessName.trim();
     if (!businessName) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "businessName", rule: "isNotEmpty" }]);
@@ -35,7 +35,7 @@ export class StartAccountService {
     let opened;
     try {
       opened = await this.prisma.$transaction(async (tx) => {
-        const created = await this.completer.openAccount(tx, userId, { businessName, billingCountry: input.country.toUpperCase(), activate: true });
+        const created = await this.completer.openAccount(tx, userId, { businessName, activate: true });
         await this.audit.record({ actor: userActor(userId), action: AuditAction.accountStarted, target: { type: AuditTarget.account, id: created.accountId }, after: { workspaceId: created.workspaceId } }, tx);
         return created;
       });

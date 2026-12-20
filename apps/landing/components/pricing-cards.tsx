@@ -13,7 +13,6 @@ import {
   formatNumber,
   periodDiscount,
   type Price,
-  type PriceRegion,
 } from "@orvistra/content/billing";
 import type { Locale } from "@orvistra/content";
 
@@ -37,28 +36,27 @@ type Labels = {
   periods: Record<BillingPeriod, { label: string; suffix: string }>;
   /** `{percent}` and `{amount}` are replaced. */
   saving: string;
-  /** The visitor's region's VAT note, if it has one. */
+  /** What prices include, if staff wrote it. */
   vatNote: string | null;
 };
 
-/** `region` is the visitor's, by country (lib/region.ts); the cards hold only its prices. */
-type Props = { locale: Locale; region: PriceRegion; cards: PricingCard[]; trial: TrialCard | null; labels: Labels };
+type Props = { locale: Locale; cards: PricingCard[]; trial: TrialCard | null; labels: Labels };
 
 /** Columns for the number of cards, so four sit in one row on wide screens. */
 const GRID: Record<number, string> = { 1: "md:grid-cols-1 max-w-md", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 xl:grid-cols-4" };
 
-/** The periods any card sells in the region, shortest first. */
-function periodsIn(cards: PricingCard[], region: PriceRegion): BillingPeriod[] {
-  return billingPeriods.filter((period) => cards.some((card) => card.prices.some((p) => p.region === region && p.period === period)));
+/** The periods any card sells, shortest first. */
+function periodsIn(cards: PricingCard[]): BillingPeriod[] {
+  return billingPeriods.filter((period) => cards.some((card) => card.prices.some((p) => p.period === period)));
 }
 
 /**
- * The cards and the billing period switch, in the visitor's one currency. Every period's price is in
+ * The cards and the billing period switch, in EGP. Every period's price is in
  * the page, so switching needs no request. A card without the chosen period shows its shortest one.
  */
-export function PricingCards({ locale, region, cards, trial, labels }: Props) {
+export function PricingCards({ locale, cards, trial, labels }: Props) {
   const [chosen, setChosen] = useState<BillingPeriod | null>(null);
-  const offered = periodsIn(cards, region);
+  const offered = periodsIn(cards);
   const period = chosen && offered.includes(chosen) ? chosen : (offered[0] ?? "month_1");
   const vatNote = labels.vatNote;
 
@@ -92,9 +90,8 @@ export function PricingCards({ locale, region, cards, trial, labels }: Props) {
           </Card>
         )}
         {cards.map((card) => {
-          const inRegion = card.prices.filter((p) => p.region === region);
-          const price = inRegion.find((p) => p.period === period) ?? [...inRegion].sort((a, b) => billingPeriods.indexOf(a.period) - billingPeriods.indexOf(b.period))[0];
-          const discount = price ? periodDiscount(card.prices, region, price.period) : null;
+          const price = card.prices.find((p) => p.period === period) ?? [...card.prices].sort((a, b) => billingPeriods.indexOf(a.period) - billingPeriods.indexOf(b.period))[0];
+          const discount = price ? periodDiscount(card.prices, price.period) : null;
           return (
             <Card
               key={card.key}

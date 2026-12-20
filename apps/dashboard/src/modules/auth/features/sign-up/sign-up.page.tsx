@@ -1,7 +1,5 @@
-import { CountryPicker } from "@orvistra/ui/app/country-picker";
-import { Field, fieldAria, FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
+import { FormError, PasswordField, TextField } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
-import { Controller } from "react-hook-form";
 import { FlagClosed } from "@/lib/flag-gate";
 import { useT } from "@/lib/i18n";
 import { AuthPage } from "../../shared/auth-page";
@@ -10,7 +8,7 @@ import { AuthFooterLink } from "../../shared/auth-links";
 import { ResendVerification } from "../../shared/resend-verification";
 import { useSignUp } from "./use-sign-up";
 
-/** One screen: you, your first business and its billing country. Then "check your email". UI only; see useSignUp. */
+/** One screen: you and your first business. Then "check your email". UI only; see useSignUp. */
 export function SignUpPage() {
   const { t } = useT();
   const { form, submit, pending, sentTo } = useSignUp();
@@ -80,28 +78,6 @@ export function SignUpPage() {
             error={errors.businessName}
             autoComplete="organization"
             {...form.register("businessName")}
-          />
-          <Controller
-            control={form.control}
-            name="country"
-            render={({ field }) => (
-              <Field
-                id="country"
-                label={t("auth.field.country")}
-                hint={t("auth.field.countryHint")}
-                error={errors.country}
-              >
-                <CountryPicker
-                  {...fieldAria("country", {
-                    hint: t("auth.field.countryHint"),
-                    error: errors.country,
-                  })}
-                  value={field.value}
-                  onChange={field.onChange}
-                  placeholder={t("auth.field.countryPlaceholder")}
-                />
-              </Field>
-            )}
           />
           <Button type="submit" className="w-full" loading={pending}>
             {pending ? t("auth.signUp.submitting") : t("auth.signUp.submit")}

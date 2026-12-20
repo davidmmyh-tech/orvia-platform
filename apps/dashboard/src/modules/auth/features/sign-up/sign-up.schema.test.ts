@@ -7,7 +7,6 @@ const valid = {
   password: "test-password-123",
   confirm: "test-password-123",
   businessName: "Test Business 1",
-  country: "EG",
 };
 
 describe("sign-up schema", () => {
@@ -18,7 +17,6 @@ describe("sign-up schema", () => {
       email: "owner@example.test",
       password: "test-password-123",
       businessName: "Test Business 1",
-      country: "EG",
       locale: "ar",
     });
   });
@@ -28,7 +26,7 @@ describe("sign-up schema", () => {
       .safeParse(signUpDefaults)
       .error?.issues.map((issue) => issue.path[0]);
     expect(new Set(fields)).toEqual(
-      new Set(["name", "email", "password", "businessName", "country"]),
+      new Set(["name", "email", "password", "businessName"]),
     );
   });
 

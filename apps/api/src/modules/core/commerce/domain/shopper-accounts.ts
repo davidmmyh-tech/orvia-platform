@@ -17,7 +17,7 @@ import { Carts } from "./carts";
 import { minorUnits, textOf } from "./catalog-rules";
 import { CommerceEvent } from "./commerce.events";
 import { refused } from "./errors";
-import type { AskCodeDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, SignInDto, StaffShopperDto } from "./shopper-accounts.dto";
+import type { AskCodeDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, ShopperSignInDto, StaffShopperDto } from "./shopper-accounts.dto";
 import { ShopperSessionStore } from "./shopper-sessions";
 import { addressInputOf, ADDRESSES_MAX, CODE_MINUTES, CODE_TRIES, CODES_PER_EMAIL_HOUR, CODES_PER_IP_HOUR, CODES_PER_STORE_HOUR, hourOf, isEmail, newCode, normalEmail, typedCode } from "./shopper-rules";
 
@@ -87,7 +87,7 @@ export class ShopperAccounts {
    * Signs in with the code: single use, 10 minutes, 5 tries. Makes the account the first time.
    * The cart the shopper had as a guest joins the account's.
    */
-  async signIn(scope: StoreScope, input: SignInDto, guestCart: string | null | undefined): Promise<SignedInDto> {
+  async signIn(scope: StoreScope, input: ShopperSignInDto, guestCart: string | null | undefined): Promise<SignedInDto> {
     const email = normalEmail(input.email);
     const code = typedCode(input.code);
     const key = codeKey(scope.storeId, email);

@@ -8,7 +8,6 @@ const signup = (overrides: Record<string, string> = {}) => ({
   email: "Owner-1@Example.test",
   password: PASSWORD,
   businessName: "Test Business 1",
-  country: "EG",
   locale: "en",
   ...overrides,
 });
@@ -66,7 +65,7 @@ describe("Customer sign-up and sign-in (integration)", () => {
 
       const pending = await t.prisma.pendingSignup.findMany();
       expect(pending).toHaveLength(1);
-      expect(pending[0]).toMatchObject({ email: "owner-1@example.test", billingCountry: "EG", businessName: "Test Business 1" });
+      expect(pending[0]).toMatchObject({ email: "owner-1@example.test", businessName: "Test Business 1" });
       expect(pending[0]!.tokenHash).not.toBe(token);
       expect(await t.prisma.user.count()).toBe(0);
     });
@@ -76,20 +75,11 @@ describe("Customer sign-up and sign-in (integration)", () => {
       const me = (await browser.get("/v1/auth/me").expect(200)).body.data;
       expect(me.user).toMatchObject({ email: "owner-1@example.test", name: "Test Owner", locale: "en" });
       expect(me.accounts).toEqual([expect.objectContaining({ role: "owner", ownerName: null })]);
-      // Billing facts stay out of the session data: members of the account read it too.
-      expect(me.accounts[0]).not.toHaveProperty("billingCountry");
-      expect(me.accounts[0]).not.toHaveProperty("currency");
       expect(me.workspaces).toEqual([{ id: workspaceId, accountId: me.accounts[0].id, name: "Test Business 1", locked: false }]);
 
       const account = await t.prisma.account.findFirstOrThrow();
-      expect(account).toMatchObject({ billingCountry: "EG", currency: "EGP" });
       expect(account.activatedAt?.toISOString()).toBe(t.clock.now().toISOString());
       expect(await t.prisma.pendingSignup.count()).toBe(0);
-    });
-
-    it("bills every country but Egypt in USD", async () => {
-      await verifiedUser({ country: "AE" });
-      expect((await t.prisma.account.findFirstOrThrow()).currency).toBe("USD");
     });
 
     it("refuses a used, expired or unknown link the same way", async () => {
@@ -160,9 +150,9 @@ describe("Customer sign-up and sign-in (integration)", () => {
 
     it("validates the fields", async () => {
       const browser = await newBrowser(t);
-      const res = await browser.post("/v1/auth/register", signup({ email: "not-an-email", password: "short", country: "XX" })).expect(400);
+      const res = await browser.post("/v1/auth/register", signup({ email: "not-an-email", password: "short" })).expect(400);
       expect(res.body.errorCode).toBe("validation_failed");
-      expect(res.body.details.map((d: { field: string }) => d.field).sort()).toEqual(["country", "email", "password"]);
+      expect(res.body.details.map((d: { field: string }) => d.field).sort()).toEqual(["email", "password"]);
     });
   });
 

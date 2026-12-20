@@ -47,7 +47,7 @@ describe("Trial and limits (integration)", () => {
   /** Signs up and opens the link: the first sign-in, which activates the account. */
   async function signUp(email = "owner-1@example.test") {
     const browser = await newBrowser(t);
-    await browser.post("/v1/auth/register", { name: "Test Owner", email, password: PASSWORD, businessName: "Test Business 1", country: "EG", locale: "en" }).expect(204);
+    await browser.post("/v1/auth/register", { name: "Test Owner", email, password: PASSWORD, businessName: "Test Business 1", locale: "en" }).expect(204);
     const verify = (await t.emails()).filter((e) => e.template === "verify_email" && e.to === email).at(-1)!;
     const res = await browser.post("/v1/auth/email-verification", { token: tokenOf((verify.params as { link: string }).link) }).expect(200);
     browser.keepCustomerSession(res);
@@ -148,7 +148,7 @@ describe("Trial and limits (integration)", () => {
     it("staff verifying by hand starts nothing; the owner's first sign-in starts the trial", async () => {
       await saveTrial();
       const browser = await newBrowser(t);
-      await browser.post("/v1/auth/register", { name: "Test Owner", email: "owner-1@example.test", password: PASSWORD, businessName: "Test Business 1", country: "EG", locale: "en" }).expect(204);
+      await browser.post("/v1/auth/register", { name: "Test Owner", email: "owner-1@example.test", password: PASSWORD, businessName: "Test Business 1", locale: "en" }).expect(204);
       const pending = await t.prisma.pendingSignup.findFirstOrThrow();
       await admin.post(`/v1/admin/pending-signups/${pending.id}/verify`).expect(201);
       expect(await t.prisma.accountTrial.count()).toBe(0);

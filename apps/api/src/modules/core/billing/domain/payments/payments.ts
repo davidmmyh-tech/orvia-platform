@@ -1,11 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
-import type { BillingPeriod, Currency, LimitFeature, LineFeature, PaymentPurpose, PriceRegion } from "@/generated/prisma/enums";
+import type { BillingPeriod, Currency, LimitFeature, LineFeature, PaymentPurpose } from "@/generated/prisma/enums";
 import type { Payment } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
-import { PAYMENT_SLOTS, type PaymentOutcome, type PaymentProvider, type PaymentSlots } from "@/infra/providers/payments/payment-provider.port";
+import { PAYMENT_ADAPTERS, type PaymentAdapters, type PaymentOutcome, type PaymentProvider } from "@/infra/providers/payments/payment-provider.port";
 import { DashboardLinks } from "@/modules/core/auth/auth.module";
 import { ProviderError } from "@/infra/providers/provider-error";
 import { PaymentsEvent } from "../billing.events";
@@ -16,7 +16,6 @@ type Tx = Prisma.TransactionClient;
 
 interface ChargeBase {
   accountId: string;
-  slot: PriceRegion;
   provider: PaymentProvider;
   amount: number;
   currency: Currency;
@@ -49,7 +48,7 @@ export const failureOf = (error: unknown): PaymentOutcome & { status: "failed" }
 });
 
 /**
- * Payment rows and the slot adapters (subscriptions-and-payments.md, Payments). Rows are
+ * Payment rows and the payment adapter (subscriptions-and-payments.md, Payments). Rows are
  * append-only: a pending row settles once, to succeeded or failed, and never changes again.
  * Only the subscription service turns a settled payment into a subscription change.
  */
@@ -57,7 +56,7 @@ export const failureOf = (error: unknown): PaymentOutcome & { status: "failed" }
 export class Payments {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(PAYMENT_SLOTS) private readonly slots: PaymentSlots,
+    @Inject(PAYMENT_ADAPTERS) private readonly adapters: PaymentAdapters,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
     private readonly links: DashboardLinks,
@@ -80,27 +79,26 @@ export class Payments {
     });
   }
 
-  /** The slot's adapter, or null while the slot is disabled. */
-  slotAdapter(slot: PriceRegion): PaymentProvider | null {
-    return this.slots.forSlot(slot);
+  /** The configured adapter, or null while payments are disabled. */
+  active(): PaymentProvider | null {
+    return this.adapters.active;
   }
 
-  /** The adapter in the region's slot. Refused (`payments_unavailable`) when the slot is disabled. */
-  adapter(slot: PriceRegion): PaymentProvider {
-    const adapter = this.slots.forSlot(slot);
+  /** The configured adapter. Refused (`payments_unavailable`) while payments are disabled. */
+  adapter(): PaymentProvider {
+    const adapter = this.adapters.active;
     if (!adapter) throw paymentsUnavailable();
     return adapter;
   }
 
-  /** The adapter that took a payment: its slot's, when it still runs the same provider. */
-  adapterOf(payment: Pick<Payment, "slot" | "provider">): PaymentProvider | null {
-    const adapter = this.slots.forSlot(payment.slot);
-    return adapter?.name === payment.provider ? adapter : null;
+  /** The adapter that took a payment, while the same provider is still configured. */
+  adapterOf(payment: Pick<Payment, "provider">): PaymentProvider | null {
+    return this.adapters.byName(payment.provider);
   }
 
   /** The adapter that reads events sent to POST /v1/payments/events/{name}. */
   eventReader(name: string): PaymentProvider | null {
-    return this.slots.byName(name);
+    return this.adapters.byName(name);
   }
 
   /**
@@ -129,7 +127,6 @@ export class Payments {
         accountId: charge.accountId,
         kind: "charge",
         purpose: charge.purpose,
-        slot: charge.slot,
         provider: charge.provider.name,
         amount: charge.amount,
         currency: charge.currency,
@@ -177,7 +174,7 @@ export class Payments {
     });
     if (!result) return { payment: await this.prisma.payment.findUniqueOrThrow({ where: { id: paymentId } }), changed: false };
 
-    const fields = { paymentId, slot: result.slot, provider: result.provider, amount: result.amount, currency: result.currency, purpose: result.purpose, simulated: result.simulated };
+    const fields = { paymentId, provider: result.provider, amount: result.amount, currency: result.currency, purpose: result.purpose, simulated: result.simulated };
     if (result.status === "succeeded") this.logger.info({ event: PaymentsEvent.confirmed, ...fields }, "Payment confirmed");
     else this.logger.warn({ event: PaymentsEvent.failed, ...fields, failureCode: result.failureCode }, "Payment failed");
     return { payment: result, changed: true };
@@ -192,7 +189,6 @@ export class Payments {
         subscriptionId: payment.subscriptionId,
         kind: "refund",
         refundOfId: payment.id,
-        slot: payment.slot,
         provider: payment.provider,
         providerPaymentId: providerRefundId,
         amount,

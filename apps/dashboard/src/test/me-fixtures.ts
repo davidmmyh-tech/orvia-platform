@@ -52,7 +52,6 @@ export const meAccount = (extra: Partial<Account> = {}): Account => ({
 
 /** The account's add-ons (`addOns_get`): `forSale` priced and buyable, the rest not sold. */
 export const meAddOns = (forSale: string[] = ["users", "workspaces", "aiCredits"]) => ({
-  region: "egypt",
   open: true,
   paymentsOpen: true,
   simulated: true,
@@ -84,7 +83,6 @@ export const flagsOn = {
 
 /** The account's lines (`lines_list`): a healthy plan covering two workspaces, with one more slot priced or not sold. */
 export const meLines = (forSale = true, extra: object = {}) => ({
-  region: "egypt",
   open: true,
   paymentsOpen: true,
   simulated: true,

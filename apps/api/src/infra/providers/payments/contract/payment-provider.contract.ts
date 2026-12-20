@@ -27,7 +27,7 @@ let counter = 0;
 const purchase = (overrides: Partial<Purchase> = {}): Purchase => ({
   paymentId: `test-payment-${++counter}`,
   amount: 4_900,
-  currency: "USD",
+  currency: "EGP",
   description: "Orvistra: Test starter, 1 month",
   returnUrl: "https://app.example.test/accounts/test-account/billing/payments/test-payment",
   checkoutMinutes: 1380,

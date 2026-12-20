@@ -1,6 +1,6 @@
 /**
  * A store's shoppers paying the merchant online, through a gateway account of the merchant's own
- * (docs/features/commerce/online-payment.md), in our words. Apart from PAYMENT_SLOTS, which takes
+ * (docs/features/commerce/online-payment.md), in our words. Apart from PAYMENT_ADAPTERS, which takes
  * Orvistra's own plans. Modules inject STORE_GATEWAYS and import only this file. The money goes
  * from the shopper to the merchant on the gateway's own page: no card detail ever reaches us.
  * Errors: ProviderRejected (will not work by retrying) or ProviderUnavailable (try again later).

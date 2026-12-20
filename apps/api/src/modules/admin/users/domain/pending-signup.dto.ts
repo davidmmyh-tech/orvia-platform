@@ -17,9 +17,6 @@ export class PendingSignupDto {
   @ApiProperty({ description: "The first workspace's name.", example: "Test Business 1" })
   businessName: string;
 
-  @ApiProperty({ description: "ISO 3166-1 alpha-2.", example: "EG" })
-  billingCountry: string;
-
   @ApiProperty({ enum: Locale, enumName: "Locale", example: "en" })
   locale: Locale;
 
@@ -35,7 +32,6 @@ export const toPendingSignup = (row: PendingSignup): PendingSignupDto => ({
   email: row.email,
   name: row.name,
   businessName: row.businessName,
-  billingCountry: row.billingCountry,
   locale: row.locale,
   createdAt: row.createdAt.toISOString(),
   expiresAt: row.expiresAt.toISOString(),

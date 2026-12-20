@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from "class-validator";
 import { CursorPageDto } from "@/common/responses/cursor-page";
-import { AccountDeletionStatus, AccountRole, AccountSuspensionReason, Currency, EmailSuppressionReason } from "@/generated/prisma/enums";
+import { AccountDeletionStatus, AccountRole, AccountSuspensionReason, EmailSuppressionReason } from "@/generated/prisma/enums";
 import { AuditEventDto } from "@/modules/admin/audit/audit.module";
 
 /** A row of the staff's account list. Accounts have no name of their own: their workspaces' names show. */
@@ -11,8 +11,6 @@ export class CustomerAccountSummaryDto {
   @ApiProperty({ example: "owner@example.test" }) ownerEmail: string;
   @ApiProperty({ type: [String], description: "Oldest first.", example: ["Test Business 1"] }) workspaceNames: string[];
   @ApiProperty({ description: "Everyone in the account, the owner included.", example: 3 }) memberCount: number;
-  @ApiProperty({ description: "ISO 3166-1 alpha-2.", example: "EG" }) billingCountry: string;
-  @ApiProperty({ enum: Currency, enumName: "Currency", example: "EGP" }) currency: Currency;
   @ApiProperty({ format: "date-time" }) createdAt: string;
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "Set while a deletion is scheduled." }) deletionScheduledFor: string | null;
   @ApiProperty({ description: "Staff suspended it and have not lifted it.", example: false }) suspended: boolean;
@@ -75,8 +73,6 @@ export class CustomerSuspensionDto {
 /** One account, as staff see it: read-only, except suspending. */
 export class CustomerAccountDetailDto {
   @ApiProperty({ format: "uuid" }) id: string;
-  @ApiProperty({ example: "EG" }) billingCountry: string;
-  @ApiProperty({ enum: Currency, enumName: "Currency", example: "EGP" }) currency: Currency;
   @ApiProperty({ format: "date-time" }) createdAt: string;
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "The owner's first sign-in." }) activatedAt: string | null;
   @ApiProperty({ type: [CustomerMemberDto], description: "The owner first, then by join date." }) members: CustomerMemberDto[];

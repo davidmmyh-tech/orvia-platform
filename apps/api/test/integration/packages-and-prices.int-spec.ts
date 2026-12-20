@@ -12,7 +12,7 @@ type Pkg = {
   missing: string[];
   card: { highlighted: boolean };
   details?: { field: string; rule: string }[];
-  prices: { region: string; period: string; amount: number; currency: string }[];
+  prices: { period: string; amount: number; currency: string }[];
   /** On a refusal. */
   errorCode?: string;
 };
@@ -25,10 +25,9 @@ const details = {
   rollover: { enabled: true, cap: 200 },
 };
 const card = { features: [{ en: "One agent", ar: "وكيل واحد" }], cta: { en: "Start", ar: "ابدأ" }, highlighted: true };
-const bothRegions = [
-  { region: "egypt", period: "month_1", amount: 150_000 },
-  { region: "egypt", period: "month_12", amount: 1_500_000 },
-  { region: "global", period: "month_1", amount: 4_900 },
+const PRICES = [
+  { period: "month_1", amount: 150_000 },
+  { period: "month_12", amount: 1_500_000 },
 ] as const;
 
 describe("Packages and prices (integration)", () => {
@@ -77,7 +76,7 @@ describe("Packages and prices (integration)", () => {
   async function published(key = "test-starter"): Promise<Pkg> {
     let pkg = await update(await create(key), details);
     pkg = await setCard(pkg, card);
-    pkg = await setPrices(pkg, bothRegions);
+    pkg = await setPrices(pkg, PRICES);
     return (await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(200)).body.data;
   }
 
@@ -89,7 +88,7 @@ describe("Packages and prices (integration)", () => {
       await create("test-one");
       const pkg = await create("test-two");
       expect(pkg).toMatchObject({ status: "draft", currentVersion: 1, revision: 1, sortOrder: 1, prices: [] });
-      expect(pkg.missing).toEqual(["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices.egypt", "prices.global", "card.features", "card.cta.en", "card.cta.ar"]);
+      expect(pkg.missing).toEqual(["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices", "card.features", "card.cta.en", "card.cta.ar"]);
       expect(await auditOf("package.created")).toHaveLength(2);
     });
 
@@ -117,25 +116,24 @@ describe("Packages and prices (integration)", () => {
       expect(await refreshes()).toBe(0);
     });
 
-    it("refuses rollover with unlimited credits, and a cell priced twice", async () => {
+    it("refuses rollover with unlimited credits, and a period priced twice", async () => {
       const pkg = await create();
       const res = await admin
         .patch(`${PACKAGES}/${pkg.id}`, { revision: pkg.revision, limits: { ...details.limits, aiCredits: { unlimited: true, max: null } }, rollover: { enabled: true, cap: 10 } })
         .expect(400);
       expect(res.body.details).toEqual([{ field: "rollover.enabled", rule: "invalid" }]);
-      const twice = await setPrices(pkg, [bothRegions[0], bothRegions[0]], 400);
+      const twice = await setPrices(pkg, [PRICES[0], PRICES[0]], 400);
       expect(twice.details).toEqual([{ field: "prices.1", rule: "duplicate" }]);
-      const zero = await setPrices(pkg, [{ region: "egypt", period: "month_1", amount: 0 }], 400);
+      const zero = await setPrices(pkg, [{ period: "month_1", amount: 0 }], 400);
       expect(zero.errorCode).toBe("validation_failed");
     });
 
-    it("publishes only when complete: names, limits, a price in each region", async () => {
+    it("publishes only when complete: names, limits, a price", async () => {
       let pkg = await setCard(await update(await create(), details), card);
-      pkg = await setPrices(pkg, [bothRegions[0]]);
       const refused = await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(409);
-      expect(refused.body).toMatchObject({ errorCode: "package_not_publishable", details: [{ field: "prices.global", rule: "required" }] });
+      expect(refused.body).toMatchObject({ errorCode: "package_not_publishable", details: [{ field: "prices", rule: "required" }] });
 
-      pkg = await setPrices(pkg, bothRegions);
+      pkg = await setPrices(pkg, PRICES);
       const active = (await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(200)).body.data;
       expect(active).toMatchObject({ status: "active", missing: [] });
       expect(await refreshes()).toBe(1);
@@ -152,19 +150,20 @@ describe("Packages and prices (integration)", () => {
   });
 
   describe("prices and the landing card", () => {
-    it("records only the price cells that changed", async () => {
+    it("records only the prices that changed", async () => {
       let pkg = await published();
-      pkg = await setPrices(pkg, [...bothRegions.slice(0, 2), { region: "global", period: "month_1", amount: 5_900 }]);
+      pkg = await setPrices(pkg, [{ period: "month_1", amount: 159_000 }, PRICES[1]]);
 
       const prices = await t.prisma.packagePrice.findMany({ where: { version: { packageId: pkg.id, version: pkg.currentVersion } } });
-      expect(prices.find((p) => p.region === "global")).toMatchObject({ amount: 5_900, currency: "USD" });
+      expect(prices.find((p) => p.period === "month_1")).toMatchObject({ amount: 159_000, currency: "EGP" });
       const events = await auditOf("package.prices_changed");
-      expect(events[1]).toMatchObject({ before: { version: 1, "prices.global.month_1": 4_900 }, after: { version: 2, "prices.global.month_1": 5_900 } });
+      expect(events[1]).toMatchObject({ before: { version: 1, "prices.month_1": 150_000 }, after: { version: 2, "prices.month_1": 159_000 } });
+      expect(Object.keys(events[1]!.after as object).sort()).toEqual(["prices.month_1", "version"]);
     });
 
     it("needs a landing card to publish, and saves it in place, never as a new version", async () => {
       let pkg = await setCard(await update(await create(), details), { features: [], cta: { en: "Start", ar: "" }, highlighted: false });
-      pkg = await setPrices(pkg, bothRegions);
+      pkg = await setPrices(pkg, PRICES);
       expect(pkg.missing).toEqual(["card.features", "card.cta.ar"]);
       const refused = await admin.post(`${PACKAGES}/${pkg.id}/publish`).expect(409);
       expect(refused.body.details).toEqual([{ field: "card.features", rule: "required" }, { field: "card.cta.ar", rule: "required" }]);
@@ -190,27 +189,25 @@ describe("Packages and prices (integration)", () => {
       await t.prisma.package.update({ where: { id: pkg.id }, data: { card: { features: [], cta: { en: "", ar: "" }, highlighted: false } } });
       const saved = await update(pkg, { rollover: { enabled: false, cap: null } });
       expect(saved.missing).toEqual(["card.features", "card.cta.en", "card.cta.ar"]);
-      expect((await setPrices(saved, [bothRegions[0]], 409)).details).toEqual([{ field: "prices.global", rule: "required" }]);
+      expect((await setPrices(saved, [], 409)).details).toEqual([{ field: "prices", rule: "required" }]);
     });
 
     it("gives an active package a new version on each save, keeping the old one", async () => {
       const pkg = await published();
       const before = await refreshes();
-      const saved = await setPrices(pkg, [...bothRegions, { region: "global", period: "month_12", amount: 49_000 }]);
+      const saved = await setPrices(pkg, [...PRICES, { period: "month_3", amount: 405_000 }]);
       expect(saved).toMatchObject({ currentVersion: 2, revision: pkg.revision + 1 });
       expect((saved as Pkg & { versions: { version: number }[] }).versions.map((v) => v.version)).toEqual([2, 1]);
       const old = await t.prisma.packageVersion.findFirstOrThrow({ where: { packageId: pkg.id, version: 1 }, include: { prices: true } });
-      expect(old.prices).toHaveLength(3);
+      expect(old.prices).toHaveLength(2);
       expect(await refreshes()).toBeGreaterThanOrEqual(before);
     });
 
     it("keeps the database's own checks", async () => {
       const pkg = await published();
       const version = await t.prisma.packageVersion.findFirstOrThrow({ where: { packageId: pkg.id } });
-      // A region's prices are in its currency.
-      await expect(t.prisma.packagePrice.create({ data: { versionId: version.id, region: "egypt", period: "month_3", amount: 100, currency: "USD" } })).rejects.toThrow();
       // Amounts and rollover in bounds.
-      await expect(t.prisma.packagePrice.create({ data: { versionId: version.id, region: "egypt", period: "month_3", amount: 0, currency: "EGP" } })).rejects.toThrow();
+      await expect(t.prisma.packagePrice.create({ data: { versionId: version.id, period: "month_3", amount: 0, currency: "EGP" } })).rejects.toThrow();
       await expect(t.prisma.packageVersion.update({ where: { id: version.id }, data: { rolloverEnabled: true, rolloverCap: null } })).rejects.toThrow();
       // Never its own replacement; its current version exists.
       await expect(t.prisma.package.update({ where: { id: pkg.id }, data: { replacementId: pkg.id } })).rejects.toThrow();
@@ -221,8 +218,8 @@ describe("Packages and prices (integration)", () => {
 
     it("refuses a save that would leave an active package incomplete", async () => {
       const pkg = await published();
-      const res = await setPrices(pkg, [bothRegions[0]], 409);
-      expect(res).toMatchObject({ errorCode: "package_not_publishable", details: [{ field: "prices.global", rule: "required" }] });
+      const res = await setPrices(pkg, [], 409);
+      expect(res).toMatchObject({ errorCode: "package_not_publishable", details: [{ field: "prices", rule: "required" }] });
       const unset = await update(pkg, { limits: { ...details.limits, users: null } }, 409);
       expect(unset.errorCode).toBe("package_not_publishable");
     });
@@ -232,10 +229,10 @@ describe("Packages and prices (integration)", () => {
       const editor = await signedInEditor();
       expect((await editor.get(PACKAGES).expect(200)).body.data).toHaveLength(1);
       await editor.get(`${PACKAGES}/${pkg.id}`).expect(200);
-      expect((await setPrices(pkg, bothRegions, 403, editor)).errorCode).toBe("forbidden");
+      expect((await setPrices(pkg, PRICES, 403, editor)).errorCode).toBe("forbidden");
       await editor.patch(`${PACKAGES}/${pkg.id}`, { revision: pkg.revision, rollover: { enabled: false, cap: null } }).expect(403);
       await editor.post(PACKAGES, { key: "test-other", name: { en: "A", ar: "ب" } }).expect(403);
-      await editor.put("/v1/admin/vat-notes", { egypt: null, global: null }).expect(403);
+      await editor.put("/v1/admin/vat-note", { note: null }).expect(403);
       await editor.get("/v1/admin/pricing-text").expect(200);
       await editor.put("/v1/admin/pricing-text", { text: localPackages.text }).expect(403);
     });
@@ -275,12 +272,12 @@ describe("Packages and prices (integration)", () => {
   });
 
   describe("the public read", () => {
-    it("serves active packages in order with every region's prices and the VAT notes, without signing in", async () => {
+    it("serves active packages in order with their prices and the VAT note, without signing in", async () => {
       const second = await published("test-second");
       const first = await published("test-first");
       await create("test-draft");
       await admin.put(`${PACKAGES}/order`, { packageIds: [first.id, second.id, (await t.prisma.package.findUniqueOrThrow({ where: { key: "test-draft" } })).id] }).expect(200);
-      await admin.put("/v1/admin/vat-notes", { egypt: { en: "Prices include VAT.", ar: "الأسعار شاملة الضريبة." }, global: null }).expect(200);
+      await admin.put("/v1/admin/vat-note", { note: { en: "Prices include VAT.", ar: "الأسعار شاملة الضريبة." } }).expect(200);
 
       const res = await t.http().get("/v1/packages").expect(200);
       expect(publicPackagesSchema.parse(res.body.data)).toBeTruthy();
@@ -291,17 +288,17 @@ describe("Packages and prices (integration)", () => {
         websitesCovered: 0,
         card,
       });
-      expect(res.body.data.packages[0].prices).toContainEqual({ region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" });
-      expect(res.body.data.vatNotes).toEqual({ egypt: { en: "Prices include VAT.", ar: "الأسعار شاملة الضريبة." }, global: null });
+      expect(res.body.data.packages[0].prices).toContainEqual({ period: "month_1", amount: 150_000, currency: "EGP" });
+      expect(res.body.data.vatNote).toEqual({ en: "Prices include VAT.", ar: "الأسعار شاملة الضريبة." });
       expect(await auditOf("vat_note.updated")).toHaveLength(1);
     });
 
     it("shows a price change at once (the cache is cleared)", async () => {
       const pkg = await published();
       await t.http().get("/v1/packages").expect(200);
-      await setPrices(pkg, [bothRegions[0], { region: "global", period: "month_1", amount: 7_900 }]);
+      await setPrices(pkg, [{ period: "month_1", amount: 179_000 }]);
       const res = await t.http().get("/v1/packages").expect(200);
-      expect(res.body.data.packages[0].prices).toContainEqual({ region: "global", period: "month_1", amount: 7_900, currency: "USD" });
+      expect(res.body.data.packages[0].prices).toContainEqual({ period: "month_1", amount: 179_000, currency: "EGP" });
     });
   });
 

@@ -9,10 +9,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a>,
 }));
 
-// The country is picked as a person does: open the picker, type part of the name, press Enter.
-function fill(
-  labels: Record<"name" | "email" | "password" | "confirm" | "business" | "country" | "search" | "egypt", string>,
-) {
+function fill(labels: Record<"name" | "email" | "password" | "confirm" | "business", string>) {
   fireEvent.change(screen.getByLabelText(labels.name), { target: { value: "Test Owner" } });
   fireEvent.change(screen.getByLabelText(labels.email), {
     target: { value: "owner@example.test" },
@@ -26,11 +23,6 @@ function fill(
   fireEvent.change(screen.getByLabelText(labels.business), {
     target: { value: "Test Business 1" },
   });
-  fireEvent.click(screen.getByLabelText(labels.country));
-  const search = screen.getByLabelText(labels.search);
-  fireEvent.change(search, { target: { value: labels.egypt } });
-  fireEvent.keyDown(search, { key: "Enter" });
-  expect(screen.getByLabelText(labels.country)).toHaveTextContent(labels.egypt);
 }
 
 const en = {
@@ -39,9 +31,6 @@ const en = {
   password: "Password",
   confirm: "Confirm password",
   business: "Business name",
-  country: "Country",
-  search: "Search countries",
-  egypt: "Egypt",
 };
 
 describe("SignUpPage", () => {
@@ -64,7 +53,6 @@ describe("SignUpPage", () => {
       email: "owner@example.test",
       password: "test-password-123",
       businessName: "Test Business 1",
-      country: "EG",
       locale: "en",
     });
   });
@@ -107,9 +95,6 @@ describe("SignUpPage", () => {
       password: "كلمة المرور",
       confirm: "تأكيد كلمة المرور",
       business: "اسم النشاط التجاري",
-      country: "الدولة",
-      search: "ابحث عن دولة",
-      egypt: "مصر",
     });
     fireEvent.click(screen.getByText("إنشاء الحساب", { selector: "button" }));
 

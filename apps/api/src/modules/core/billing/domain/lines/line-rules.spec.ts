@@ -4,11 +4,9 @@ const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 describe("line rules", () => {
   it("reads stored monthly prices, and a missing or malformed one as not sold", () => {
-    expect(parseLinePrices({ workspaces: { egypt: 19_900, global: 500 }, websites: { egypt: 0, global: 2.5 } })).toEqual({
-      workspaces: { egypt: 19_900, global: 500 },
-      websites: { egypt: null, global: null },
-    });
-    expect(parseLinePrices(null).websites).toEqual({ egypt: null, global: null });
+    expect(parseLinePrices({ workspaces: 19_900, websites: 0 })).toEqual({ workspaces: 19_900, websites: null });
+    expect(parseLinePrices({ websites: 2.5 }).websites).toBeNull();
+    expect(parseLinePrices(null).websites).toBeNull();
   });
 
   it("charges a whole period as the monthly price times its months", () => {

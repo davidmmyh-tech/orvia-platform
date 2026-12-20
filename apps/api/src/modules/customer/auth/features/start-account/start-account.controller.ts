@@ -1,7 +1,7 @@
 import { Body, Controller, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiProperty, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { IsISO31661Alpha2, IsString, MaxLength, MinLength } from "class-validator";
+import { IsString, MaxLength, MinLength } from "class-validator";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
@@ -13,10 +13,6 @@ export class StartAccountDto {
   @MinLength(1)
   @MaxLength(80)
   businessName: string;
-
-  @ApiProperty({ description: "Billing country, ISO 3166-1 alpha-2. Fixed afterwards; EG pays in EGP, others in USD.", example: "EG" })
-  @IsISO31661Alpha2()
-  country: string;
 }
 
 export class StartedAccountDto {

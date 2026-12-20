@@ -9,8 +9,8 @@ const ready = (): PackageContent => ({
   websitesCovered: 0,
   includesMarketing: true,
   prices: [
-    { region: "egypt", period: "month_1", amount: 100_000 },
-    { region: "global", period: "month_12", amount: 50_000 },
+    { period: "month_1", amount: 100_000 },
+    { period: "month_12", amount: 1_000_000 },
   ],
   card: { features: [{ en: "One feature", ar: "ميزة" }], cta: { en: "Start", ar: "ابدأ" }, highlighted: false },
 });
@@ -23,7 +23,7 @@ describe("package rules", () => {
     expect(packageKind({ includesMarketing: false, websitesCovered: 0 })).toBe("none");
   });
 
-  it("is ready to publish with names in both languages, every limit and a price in each region", () => {
+  it("is ready to publish with names in both languages, every limit and a price", () => {
     expect(missingForPublish(ready())).toEqual([]);
   });
 
@@ -33,8 +33,8 @@ describe("package rules", () => {
   });
 
   it("lists what publishing still needs", () => {
-    const content = { ...ready(), name: { en: "Test", ar: " " }, limits: emptyLimits(), prices: [{ region: "egypt" as const, period: "month_1" as const, amount: 1 }] };
-    expect(missingForPublish(content)).toEqual(["name.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices.global"]);
+    const content = { ...ready(), name: { en: "Test", ar: " " }, limits: emptyLimits(), prices: [] };
+    expect(missingForPublish(content)).toEqual(["name.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices"]);
   });
 
   it("needs the landing card: a feature, every feature and the button in both languages", () => {
@@ -46,7 +46,7 @@ describe("package rules", () => {
   it("lets an active package without a card save other parts, but never lose what it had", () => {
     const noCard = { ...ready(), card: emptyCard() };
     expect(newlyMissing(noCard, { ...noCard, name: { en: "New", ar: "جديد" } })).toEqual([]);
-    expect(newlyMissing(ready(), { ...ready(), prices: [ready().prices[0]!] })).toEqual(["prices.global"]);
+    expect(newlyMissing(ready(), { ...ready(), prices: [] })).toEqual(["prices"]);
   });
 
   it("accepts the pricing section's text only complete", () => {
@@ -69,27 +69,27 @@ describe("package rules", () => {
     expect(contentProblems({ ...ready(), rollover: { enabled: true, cap: 10 } })).toEqual([]);
   });
 
-  it("refuses a cell priced twice", () => {
-    const prices = [...ready().prices, { region: "egypt" as const, period: "month_1" as const, amount: 2 }];
+  it("refuses a period priced twice", () => {
+    const prices = [...ready().prices, { period: "month_1" as const, amount: 2 }];
     expect(contentProblems({ ...ready(), prices })).toEqual([{ field: "prices.2", rule: "duplicate" }]);
   });
 
-  it("records only the cells that changed", () => {
+  it("records only the periods that changed", () => {
     const before = ready().prices;
-    const after = [{ region: "egypt" as const, period: "month_1" as const, amount: 120_000 }, before[1]!, { region: "global" as const, period: "month_1" as const, amount: 5_000 }];
+    const after = [{ period: "month_1" as const, amount: 120_000 }, before[1]!, { period: "month_3" as const, amount: 270_000 }];
     expect(changedPrices(before, after)).toEqual({
-      before: { "egypt.month_1": 100_000, "global.month_1": null },
-      after: { "egypt.month_1": 120_000, "global.month_1": 5_000 },
+      before: { month_1: 100_000, month_3: null },
+      after: { month_1: 120_000, month_3: 270_000 },
     });
   });
 
-  it("orders prices by region, then period", () => {
+  it("orders prices by period", () => {
     const sorted = sortPrices([
-      { region: "global", period: "month_1", amount: 1 },
-      { region: "egypt", period: "month_12", amount: 1 },
-      { region: "egypt", period: "month_1", amount: 1 },
+      { period: "month_12", amount: 1 },
+      { period: "month_1", amount: 1 },
+      { period: "month_3", amount: 1 },
     ]);
-    expect(sorted.map((p) => `${p.region}.${p.period}`)).toEqual(["egypt.month_1", "egypt.month_12", "global.month_1"]);
+    expect(sorted.map((p) => p.period)).toEqual(["month_1", "month_3", "month_12"]);
   });
 
   it("a version saved before a limit existed reads that limit as not set", () => {

@@ -1,7 +1,7 @@
 import { describePaymentProviderContract } from "../contract/payment-provider.contract";
 import { recordingLog } from "../../contract/recording-log";
 import { ProviderRejected } from "../../provider-error";
-import { createPaymentSlots } from "../payment-provider.registry";
+import { createPaymentAdapters } from "../payment-provider.registry";
 import { SimulatedPaymentsProvider } from "./simulated-payments.adapter";
 
 const SECRET = "test-payments-simulator-secret-not-real";
@@ -47,13 +47,14 @@ describe("SimulatedPaymentsProvider", () => {
   });
 });
 
-describe("createPaymentSlots", () => {
-  it("fills each slot from config, and leaves a disabled slot empty", async () => {
-    const slots = createPaymentSlots({ SIMULATIONS_ENABLED: true, PAYMENTS_PROVIDER_SIMULATION_ENABLED: true, PAYMENTS_EGYPT_PROVIDER: "simulated", PAYMENTS_GLOBAL_PROVIDER: "disabled", PAYMENTS_SIMULATOR_SECRET: SECRET }, recordingLog());
-    expect(slots.forSlot("global")).toBeNull();
-    const paid = await slots.forSlot("egypt")!.createCheckout({ paymentId: "x", amount: 1, currency: "EGP", description: "t", returnUrl: "https://app.example.test/return", checkoutMinutes: 1380 });
+describe("createPaymentAdapters", () => {
+  it("builds the configured adapter, and none when payments are disabled", async () => {
+    const config = { SIMULATIONS_ENABLED: true, PAYMENTS_PROVIDER_SIMULATION_ENABLED: true, PAYMENTS_SIMULATOR_SECRET: SECRET };
+    expect(createPaymentAdapters({ ...config, PAYMENTS_PROVIDER: "disabled" }, recordingLog()).active).toBeNull();
+    const adapters = createPaymentAdapters({ ...config, PAYMENTS_PROVIDER: "simulated" }, recordingLog());
+    const paid = await adapters.active!.createCheckout({ paymentId: "x", amount: 1, currency: "EGP", description: "t", returnUrl: "https://app.example.test/return", checkoutMinutes: 1380 });
     expect(paid.status).toBe("succeeded");
-    expect(slots.byName("simulated")).toBe(slots.forSlot("egypt"));
-    expect(slots.byName("paymob")).toBeNull();
+    expect(adapters.byName("simulated")).toBe(adapters.active);
+    expect(adapters.byName("other")).toBeNull();
   });
 });

@@ -20,7 +20,7 @@ export class AskCodeDto {
   language!: "en" | "ar";
 }
 
-export class SignInDto {
+export class ShopperSignInDto {
   @ApiProperty({ maxLength: EMAIL_MAX })
   @IsString()
   @MaxLength(EMAIL_MAX)

@@ -4035,10 +4035,10 @@
         ]
       }
     },
-    "/v1/admin/vat-notes": {
+    "/v1/admin/vat-note": {
       "get": {
-        "description": "Any staff member. Each region's note, or null.",
-        "operationId": "vatNotes_get",
+        "description": "Any staff member. The note, or null.",
+        "operationId": "vatNote_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -4052,7 +4052,7 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/VatNotesDto"
+                      "$ref": "#/components/schemas/VatNoteDto"
                     }
                   }
                 }
@@ -4075,22 +4075,22 @@
             "orvistra_staff_session": []
           }
         ],
-        "summary": "VAT notes",
+        "summary": "VAT note",
         "tags": [
           "packages",
           "admin"
         ]
       },
       "put": {
-        "description": "Staff admins. Both regions at once; null removes a note. The landing refreshes. Recorded as `vat_note.updated` per region changed.",
-        "operationId": "vatNotes_update",
+        "description": "Staff admins. Null removes the note. The landing refreshes. Recorded as `vat_note.updated` when it changed.",
+        "operationId": "vatNote_update",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VatNotesDto"
+                "$ref": "#/components/schemas/VatNoteDto"
               }
             }
           }
@@ -4107,7 +4107,7 @@
                   ],
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/VatNotesDto"
+                      "$ref": "#/components/schemas/VatNoteDto"
                     }
                   }
                 }
@@ -4150,7 +4150,7 @@
             "orvistra_staff_session": []
           }
         ],
-        "summary": "Change the VAT notes",
+        "summary": "Change the VAT note",
         "tags": [
           "packages",
           "admin"
@@ -4565,7 +4565,7 @@
     },
     "/v1/admin/payments": {
       "get": {
-        "description": "Charges and refunds of every account, newest first, 50 a page, filtered by provider, slot, status or kind. Simulated ones are labelled.",
+        "description": "Charges and refunds of every account, newest first, 50 a page, filtered by provider, status or kind. Simulated ones are labelled.",
         "operationId": "adminPayments_list",
         "parameters": [
           {
@@ -4576,15 +4576,6 @@
             "schema": {
               "example": "simulated",
               "type": "string"
-            }
-          },
-          {
-            "name": "slot",
-            "required": false,
-            "in": "query",
-            "description": "Only this slot (region).",
-            "schema": {
-              "$ref": "#/components/schemas/PriceRegion"
             }
           },
           {
@@ -4678,7 +4669,7 @@
     },
     "/v1/admin/billing/overview": {
       "get": {
-        "description": "Per day for 30 days, and now: subscriptions, payments per slot, refunds, revenue per currency (never one sum), stuck payments and the jobs' last runs.",
+        "description": "Per day for 30 days, and now: subscriptions, payments, refunds, revenue per currency (never one sum), stuck payments and the jobs' last runs.",
         "operationId": "billingOverview_get",
         "parameters": [],
         "responses": {
@@ -5169,7 +5160,7 @@
     },
     "/v1/admin/customer-accounts/{accountId}/billing": {
       "get": {
-        "description": "Read-only: subscription, paid periods with their locked terms, payments, saved cards (brand and last digits only) and refund requests.",
+        "description": "Read-only: subscription, paid periods with their locked terms, payments and refund requests.",
         "operationId": "customerAccounts_getBilling",
         "parameters": [
           {
@@ -5237,102 +5228,6 @@
           }
         ],
         "summary": "An account's billing",
-        "tags": [
-          "billing",
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/customer-accounts/{accountId}/billing-country": {
-      "put": {
-        "description": "With a reason. The paid period keeps its region; the next renewal uses the new one (currency, price, payment slot, and a saved card from that slot). Recorded as `account.billing_country_changed`.",
-        "operationId": "customerAccounts_setBillingCountry",
-        "parameters": [
-          {
-            "name": "accountId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetBillingCountryDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/AccountBillingDto"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`validation_failed` (`country`, `reason`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`unauthorized`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "`forbidden`: not a staff admin.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "orvistra_staff_session": []
-          }
-        ],
-        "summary": "Change the billing country",
         "tags": [
           "billing",
           "admin"
@@ -30338,7 +30233,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SignInDto"
+                "$ref": "#/components/schemas/ShopperSignInDto"
               }
             }
           }
@@ -32284,11 +32179,6 @@
             "description": "The first workspace's name.",
             "example": "Test Business 1"
           },
-          "billingCountry": {
-            "type": "string",
-            "description": "ISO 3166-1 alpha-2.",
-            "example": "EG"
-          },
           "locale": {
             "example": "en",
             "allOf": [
@@ -32314,7 +32204,6 @@
           "email",
           "name",
           "businessName",
-          "billingCountry",
           "locale",
           "createdAt",
           "expiresAt"
@@ -32432,13 +32321,6 @@
           "purgeLastRunAt"
         ]
       },
-      "Currency": {
-        "type": "string",
-        "enum": [
-          "EGP",
-          "USD"
-        ]
-      },
       "CustomerAccountSummaryDto": {
         "type": "object",
         "properties": {
@@ -32470,19 +32352,6 @@
             "description": "Everyone in the account, the owner included.",
             "example": 3
           },
-          "billingCountry": {
-            "type": "string",
-            "description": "ISO 3166-1 alpha-2.",
-            "example": "EG"
-          },
-          "currency": {
-            "example": "EGP",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Currency"
-              }
-            ]
-          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -32505,8 +32374,6 @@
           "ownerEmail",
           "workspaceNames",
           "memberCount",
-          "billingCountry",
-          "currency",
           "createdAt",
           "deletionScheduledFor",
           "suspended"
@@ -32733,18 +32600,6 @@
             "type": "string",
             "format": "uuid"
           },
-          "billingCountry": {
-            "type": "string",
-            "example": "EG"
-          },
-          "currency": {
-            "example": "EGP",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Currency"
-              }
-            ]
-          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -32798,8 +32653,6 @@
         },
         "required": [
           "id",
-          "billingCountry",
-          "currency",
           "createdAt",
           "activatedAt",
           "members",
@@ -32936,8 +32789,6 @@
         "enum": [
           "businessName",
           "signUpDate",
-          "billingCountry",
-          "billingCurrency",
           "subscription",
           "workspaceCount",
           "workspaceNames",
@@ -33375,13 +33226,6 @@
           "cap"
         ]
       },
-      "PriceRegion": {
-        "type": "string",
-        "enum": [
-          "egypt",
-          "global"
-        ]
-      },
       "BillingPeriod": {
         "type": "string",
         "enum": [
@@ -33391,16 +33235,15 @@
           "month_12"
         ]
       },
+      "Currency": {
+        "type": "string",
+        "enum": [
+          "EGP"
+        ]
+      },
       "PriceDto": {
         "type": "object",
         "properties": {
-          "region": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "period": {
             "allOf": [
               {
@@ -33410,7 +33253,7 @@
           },
           "amount": {
             "type": "number",
-            "description": "Smallest unit (piastres or cents).",
+            "description": "In piastres.",
             "example": 150000
           },
           "currency": {
@@ -33422,7 +33265,6 @@
           }
         },
         "required": [
-          "region",
           "period",
           "amount",
           "currency"
@@ -33609,7 +33451,7 @@
             "example": "marketing"
           },
           "prices": {
-            "description": "The current version's prices, by region then period.",
+            "description": "The current version's prices, by period.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PriceDto"
@@ -33766,14 +33608,6 @@
       "PriceInputDto": {
         "type": "object",
         "properties": {
-          "region": {
-            "example": "egypt",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "period": {
             "example": "month_1",
             "allOf": [
@@ -33784,14 +33618,13 @@
           },
           "amount": {
             "type": "number",
-            "description": "The final amount, in the smallest unit (piastres or cents). The currency follows the region.",
+            "description": "The final amount in EGP, in piastres, tax included if any.",
             "example": 150000,
             "minimum": 1,
             "maximum": 100000000
           }
         },
         "required": [
-          "region",
           "period",
           "amount"
         ]
@@ -33806,7 +33639,7 @@
             "minimum": 1
           },
           "prices": {
-            "description": "Every price of the package. A region and period left out is not sold.",
+            "description": "Every price of the package, at most one per period. A period left out is not sold.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PriceInputDto"
@@ -33853,20 +33686,10 @@
           "ar"
         ]
       },
-      "VatNotesDto": {
+      "VatNoteDto": {
         "type": "object",
         "properties": {
-          "egypt": {
-            "nullable": true,
-            "description": "Null: no note.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VatNoteTextDto"
-              }
-            ]
-          },
-          "global": {
+          "note": {
             "nullable": true,
             "description": "Null: no note.",
             "type": "object",
@@ -33878,8 +33701,7 @@
           }
         },
         "required": [
-          "egypt",
-          "global"
+          "note"
         ]
       },
       "PricingTextDto": {
@@ -33914,7 +33736,7 @@
           "text": {
             "type": "object",
             "additionalProperties": true,
-            "description": "PricingText: title, subtitle, badge, switchLabels, regions, periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`."
+            "description": "PricingText: title, subtitle, badge, switchLabels (period), periods, saving, storage (limited, unlimited); each `{ en, ar }`, every string filled. `saving` may use `{percent}` and `{amount}`; `storage.limited` may use `{mb}`."
           }
         },
         "required": [
@@ -34132,49 +33954,24 @@
           "showOnLanding"
         ]
       },
-      "RegionPricesDto": {
-        "type": "object",
-        "properties": {
-          "egypt": {
-            "type": "number",
-            "nullable": true,
-            "description": "EGP piastres.",
-            "example": 9900,
-            "minimum": 1,
-            "maximum": 100000000
-          },
-          "global": {
-            "type": "number",
-            "nullable": true,
-            "description": "USD cents.",
-            "example": 300,
-            "minimum": 1,
-            "maximum": 100000000
-          }
-        },
-        "required": [
-          "egypt",
-          "global"
-        ]
-      },
       "AddOnPriceListDto": {
         "type": "object",
         "properties": {
           "users": {
-            "description": "One extra person.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RegionPricesDto"
-              }
-            ]
+            "type": "number",
+            "nullable": true,
+            "description": "One extra person. EGP piastres; null: not sold.",
+            "example": 9900,
+            "minimum": 1,
+            "maximum": 100000000
           },
           "aiCredits": {
-            "description": "One pack of AI credits (its size: `creditPackSize`).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RegionPricesDto"
-              }
-            ]
+            "type": "number",
+            "nullable": true,
+            "description": "One pack of AI credits (its size: `creditPackSize`). EGP piastres; null: not sold.",
+            "example": 4900,
+            "minimum": 1,
+            "maximum": 100000000
           }
         },
         "required": [
@@ -34186,20 +33983,20 @@
         "type": "object",
         "properties": {
           "workspaces": {
-            "description": "One extra workspace, for one month.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RegionPricesDto"
-              }
-            ]
+            "type": "number",
+            "nullable": true,
+            "description": "One extra workspace, for one month. EGP piastres; null: not sold.",
+            "example": 19900,
+            "minimum": 1,
+            "maximum": 100000000
           },
           "websites": {
-            "description": "One workspace's website, for one month.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RegionPricesDto"
-              }
-            ]
+            "type": "number",
+            "nullable": true,
+            "description": "One workspace's website, for one month. EGP piastres; null: not sold.",
+            "example": 14900,
+            "minimum": 1,
+            "maximum": 100000000
           }
         },
         "required": [
@@ -34267,13 +34064,6 @@
               }
             ]
           },
-          "region": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "purchases": {
             "type": "number",
             "description": "Purchases confirmed.",
@@ -34287,7 +34077,6 @@
         },
         "required": [
           "feature",
-          "region",
           "purchases",
           "quantity"
         ]
@@ -34367,7 +34156,7 @@
             ]
           },
           "sales": {
-            "description": "The last 30 days, per feature and region.",
+            "description": "The last 30 days, per feature.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AddOnSalesDto"
@@ -34431,7 +34220,7 @@
           "creditPackSize": {
             "type": "number",
             "nullable": true,
-            "description": "Credits in one pack, the same in both regions. Required when a pack has a price.",
+            "description": "Credits in one pack. Required when a pack has a price.",
             "example": 500,
             "minimum": 1,
             "maximum": 1000000
@@ -34733,13 +34522,6 @@
             "nullable": true,
             "description": "Null once the account is deleted: the record stays."
           },
-          "slot": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "provider": {
             "type": "string",
             "example": "simulated"
@@ -34775,7 +34557,6 @@
           "refunded",
           "refundRequest",
           "accountId",
-          "slot",
           "provider",
           "purpose"
         ]
@@ -35230,7 +35011,7 @@
           "unlimited",
           "not_sold"
         ],
-        "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can."
+        "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can."
       },
       "LineOfferDto": {
         "type": "object",
@@ -35245,7 +35026,7 @@
           "monthlyPrice": {
             "type": "number",
             "nullable": true,
-            "description": "One month, in the region's currency (smallest unit). A period costs it times its months. Null: not sold in the region.",
+            "description": "One month, in piastres. A period costs it times its months. Null: not sold.",
             "example": 19900
           },
           "currency": {
@@ -35273,7 +35054,7 @@
           },
           "unavailable": {
             "nullable": true,
-            "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price in the region. Null: it can.",
+            "description": "Why it cannot be bought now: no paying subscription (a trial buys nothing), a renewal is failing, the subscription is set to end, the next period is already paid (its list is fixed until it starts), the plan has no bound on workspaces, or no price. Null: it can.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/LineUnavailableReason"
@@ -35514,24 +35295,17 @@
       "LinesDto": {
         "type": "object",
         "properties": {
-          "region": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "open": {
             "type": "boolean",
             "description": "Buying is open (flag add_ons)."
           },
           "paymentsOpen": {
             "type": "boolean",
-            "description": "The region's payment slot is running."
+            "description": "Payments are running (not disabled): paying is possible."
           },
           "simulated": {
             "type": "boolean",
-            "description": "The region's slot runs the simulator: a payment now is a test."
+            "description": "Payments run on the simulator: a payment now is a test."
           },
           "covered": {
             "$ref": "#/components/schemas/LinesCoveredDto"
@@ -35568,7 +35342,6 @@
           }
         },
         "required": [
-          "region",
           "open",
           "paymentsOpen",
           "simulated",
@@ -35599,13 +35372,6 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/BillingPeriod"
-              }
-            ]
-          },
-          "region": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
               }
             ]
           },
@@ -35647,7 +35413,6 @@
           "startsAt",
           "endsAt",
           "period",
-          "region",
           "amount",
           "currency",
           "name",
@@ -35804,18 +35569,6 @@
       "AccountBillingDto": {
         "type": "object",
         "properties": {
-          "billingCountry": {
-            "type": "string",
-            "example": "EG"
-          },
-          "region": {
-            "description": "From the billing country; a renewal uses the region at that moment.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "subscription": {
             "nullable": true,
             "type": "object",
@@ -35847,34 +35600,10 @@
           }
         },
         "required": [
-          "billingCountry",
-          "region",
           "subscription",
           "periods",
           "payments",
           "refundRequests"
-        ]
-      },
-      "SetBillingCountryDto": {
-        "type": "object",
-        "properties": {
-          "country": {
-            "type": "string",
-            "description": "ISO 3166-1 alpha-2, upper case. Egypt (EG) is the egypt region; every other country, global.",
-            "example": "SA",
-            "pattern": "^[A-Z]{2}$"
-          },
-          "reason": {
-            "type": "string",
-            "description": "Why, for the audit record.",
-            "minLength": 1,
-            "maxLength": 500,
-            "example": "The business moved to Saudi Arabia."
-          }
-        },
-        "required": [
-          "country",
-          "reason"
         ]
       },
       "AccountTrialDto": {
@@ -39785,11 +39514,6 @@
             "minLength": 1,
             "maxLength": 80
           },
-          "country": {
-            "type": "string",
-            "description": "Billing country, ISO 3166-1 alpha-2. Fixed after sign-up; EG pays in EGP, others in USD.",
-            "example": "EG"
-          },
           "locale": {
             "description": "The language the page is in; emails use it.",
             "example": "en",
@@ -39805,7 +39529,6 @@
           "email",
           "password",
           "businessName",
-          "country",
           "locale"
         ]
       },
@@ -39857,17 +39580,22 @@
         "properties": {
           "email": {
             "type": "string",
+            "description": "Any case.",
+            "example": "owner@example.test",
+            "minLength": 1,
             "maxLength": 254
           },
-          "code": {
+          "password": {
             "type": "string",
-            "maxLength": 20,
-            "description": "The code as typed: spaces and Arabic digits are read."
+            "description": "Your password.",
+            "example": "not-a-real-password",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
           "email",
-          "code"
+          "password"
         ]
       },
       "MeSignedInUserDto": {
@@ -40251,16 +39979,10 @@
             "example": "Test Business 1",
             "minLength": 1,
             "maxLength": 80
-          },
-          "country": {
-            "type": "string",
-            "description": "Billing country, ISO 3166-1 alpha-2. Fixed afterwards; EG pays in EGP, others in USD.",
-            "example": "EG"
           }
         },
         "required": [
-          "businessName",
-          "country"
+          "businessName"
         ]
       },
       "MeUserDto": {
@@ -40887,22 +40609,6 @@
             "minLength": 1,
             "maxLength": 500
           },
-          "billingCountry": {
-            "type": "string",
-            "nullable": true,
-            "description": "The billing country. Null: \"I don't remember\".",
-            "example": "Test Business 1",
-            "minLength": 1,
-            "maxLength": 500
-          },
-          "billingCurrency": {
-            "type": "string",
-            "nullable": true,
-            "description": "The billing currency. Null: \"I don't remember\".",
-            "example": "Test Business 1",
-            "minLength": 1,
-            "maxLength": 500
-          },
           "subscription": {
             "type": "string",
             "nullable": true,
@@ -41035,8 +40741,6 @@
         "required": [
           "businessName",
           "signUpDate",
-          "billingCountry",
-          "billingCurrency",
           "subscription",
           "workspaceCount",
           "workspaceNames",
@@ -41127,30 +40831,21 @@
               }
             ]
           },
-          "region": {
-            "description": "The account's region now, from its billing country: the prices to show.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "subscriptionsOpen": {
             "type": "boolean",
             "description": "New subscriptions are open (flag customer_subscriptions)."
           },
           "paymentsOpen": {
             "type": "boolean",
-            "description": "The region's payment slot is running (not disabled): paying is possible."
+            "description": "Payments are running (not disabled): paying is possible."
           },
           "simulated": {
             "type": "boolean",
-            "description": "The region's slot runs the simulator: a payment now is a test, and no money moves."
+            "description": "Payments run on the simulator: a payment now is a test, and no money moves."
           }
         },
         "required": [
           "subscription",
-          "region",
           "subscriptionsOpen",
           "paymentsOpen",
           "simulated"
@@ -41169,7 +40864,7 @@
           "monthlyPrice": {
             "type": "number",
             "nullable": true,
-            "description": "The monthly price in the account's region. Null: not sold there."
+            "description": "The monthly price. Null: not sold."
           },
           "amount": {
             "type": "number",
@@ -41339,7 +41034,7 @@
             "description": "An active package."
           },
           "period": {
-            "description": "A period the package sells in the account's region.",
+            "description": "A period the package sells.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BillingPeriod"
@@ -41377,7 +41072,7 @@
             "description": "An active package."
           },
           "period": {
-            "description": "A period the package sells in the account's region.",
+            "description": "A period the package sells.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BillingPeriod"
@@ -41715,7 +41410,7 @@
           },
           "vatNote": {
             "nullable": true,
-            "description": "The region's VAT note, shown on the receipt.",
+            "description": "The VAT note, shown on the receipt.",
             "type": "object",
             "allOf": [
               {
@@ -41792,7 +41487,7 @@
           "unlimited",
           "not_sold"
         ],
-        "description": "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can."
+        "description": "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size). Null: it can."
       },
       "AddOnOfferDto": {
         "type": "object",
@@ -41807,7 +41502,7 @@
           "unitPrice": {
             "type": "number",
             "nullable": true,
-            "description": "One person or pack, in the region's currency (smallest unit). Null: not sold in the region.",
+            "description": "One person or pack, in piastres. Null: not sold.",
             "example": 9900
           },
           "currency": {
@@ -41825,7 +41520,7 @@
           },
           "unavailable": {
             "nullable": true,
-            "description": "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size) in its region. Null: it can.",
+            "description": "Why it cannot be bought now: the account has no plan, the feature is unlimited for it, or no price (or pack size). Null: it can.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AddOnUnavailableReason"
@@ -41844,24 +41539,17 @@
       "AddOnsDto": {
         "type": "object",
         "properties": {
-          "region": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "open": {
             "type": "boolean",
             "description": "Buying is open (flag add_ons)."
           },
           "paymentsOpen": {
             "type": "boolean",
-            "description": "The region's payment slot is running."
+            "description": "Payments are running (not disabled): paying is possible."
           },
           "simulated": {
             "type": "boolean",
-            "description": "The region's slot runs the simulator: a payment now is a test."
+            "description": "Payments run on the simulator: a payment now is a test."
           },
           "offers": {
             "type": "array",
@@ -41878,7 +41566,6 @@
           }
         },
         "required": [
-          "region",
           "open",
           "paymentsOpen",
           "simulated",
@@ -46830,7 +46517,7 @@
           },
           "country": {
             "type": "string",
-            "description": "The account's billing country.",
+            "description": "Egypt (plan 14): stores are in Egypt.",
             "example": "EG"
           }
         },
@@ -51792,13 +51479,6 @@
       "PublicPriceDto": {
         "type": "object",
         "properties": {
-          "region": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PriceRegion"
-              }
-            ]
-          },
           "period": {
             "allOf": [
               {
@@ -51808,7 +51488,7 @@
           },
           "amount": {
             "type": "number",
-            "description": "Smallest unit (piastres or cents).",
+            "description": "In piastres.",
             "example": 150000
           },
           "currency": {
@@ -51820,7 +51500,6 @@
           }
         },
         "required": [
-          "region",
           "period",
           "amount",
           "currency"
@@ -51945,15 +51624,22 @@
               }
             ]
           },
-          "vatNotes": {
-            "$ref": "#/components/schemas/VatNotesDto"
+          "vatNote": {
+            "nullable": true,
+            "description": "What prices include; null: no note.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VatNoteTextDto"
+              }
+            ]
           }
         },
         "required": [
           "text",
           "packages",
           "trial",
-          "vatNotes"
+          "vatNote"
         ]
       },
       "StoreLookupKind": {
@@ -53463,6 +53149,24 @@
         },
         "required": [
           "session"
+        ]
+      },
+      "ShopperSignInDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "The code as typed: spaces and Arabic digits are read."
+          }
+        },
+        "required": [
+          "email",
+          "code"
         ]
       },
       "ShopperAddressDto": {

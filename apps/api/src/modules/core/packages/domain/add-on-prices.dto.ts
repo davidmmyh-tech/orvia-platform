@@ -1,50 +1,42 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { IsInt, IsOptional, Max, Min, ValidateIf, ValidateNested } from "class-validator";
-import { Currency, PriceRegion } from "@/generated/prisma/enums";
+import { Currency } from "@/generated/prisma/enums";
 import { BOUGHT_ADD_ON_FEATURES, type BoughtAddOnFeature } from "@/modules/core/entitlements/entitlements.module";
 import { MAX_ADD_ON_PRICE, MAX_PACK_SIZE } from "@/modules/core/billing/billing.module";
 
-/** One add-on's unit price in each region, in the region's smallest unit. Null: not sold there. */
-export class RegionPricesDto {
-  @ApiProperty({ type: Number, nullable: true, description: "EGP piastres.", example: 9900, minimum: 1, maximum: MAX_ADD_ON_PRICE })
-  @ValidateIf((dto: RegionPricesDto) => dto.egypt !== null)
-  @IsInt()
-  @Min(1)
-  @Max(MAX_ADD_ON_PRICE)
-  egypt: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, description: "USD cents.", example: 300, minimum: 1, maximum: MAX_ADD_ON_PRICE })
-  @ValidateIf((dto: RegionPricesDto) => dto.global !== null)
-  @IsInt()
-  @Min(1)
-  @Max(MAX_ADD_ON_PRICE)
-  global: number | null;
-}
-
+/** Each add-on's unit price. */
 export class AddOnPriceListDto {
-  @ApiProperty({ type: RegionPricesDto, description: "One extra person." })
-  @ValidateNested()
-  @Type(() => RegionPricesDto)
-  users: RegionPricesDto;
+  @ApiProperty({ type: Number, nullable: true, description: "One extra person. EGP piastres; null: not sold.", example: 9900, minimum: 1, maximum: MAX_ADD_ON_PRICE })
+  @ValidateIf((dto: AddOnPriceListDto) => dto.users !== null)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ADD_ON_PRICE)
+  users: number | null;
 
-  @ApiProperty({ type: RegionPricesDto, description: "One pack of AI credits (its size: `creditPackSize`)." })
-  @ValidateNested()
-  @Type(() => RegionPricesDto)
-  aiCredits: RegionPricesDto;
+  @ApiProperty({ type: Number, nullable: true, description: "One pack of AI credits (its size: `creditPackSize`). EGP piastres; null: not sold.", example: 4900, minimum: 1, maximum: MAX_ADD_ON_PRICE })
+  @ValidateIf((dto: AddOnPriceListDto) => dto.aiCredits !== null)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ADD_ON_PRICE)
+  aiCredits: number | null;
 }
 
 /** The price of one month of each renewing line (renewing-lines.md). A period costs it times its months. */
 export class LinePriceListDto {
-  @ApiProperty({ type: RegionPricesDto, description: "One extra workspace, for one month." })
-  @ValidateNested()
-  @Type(() => RegionPricesDto)
-  workspaces: RegionPricesDto;
+  @ApiProperty({ type: Number, nullable: true, description: "One extra workspace, for one month. EGP piastres; null: not sold.", example: 19900, minimum: 1, maximum: MAX_ADD_ON_PRICE })
+  @ValidateIf((dto: LinePriceListDto) => dto.workspaces !== null)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ADD_ON_PRICE)
+  workspaces: number | null;
 
-  @ApiProperty({ type: RegionPricesDto, description: "One workspace's website, for one month." })
-  @ValidateNested()
-  @Type(() => RegionPricesDto)
-  websites: RegionPricesDto;
+  @ApiProperty({ type: Number, nullable: true, description: "One workspace's website, for one month. EGP piastres; null: not sold.", example: 14900, minimum: 1, maximum: MAX_ADD_ON_PRICE })
+  @ValidateIf((dto: LinePriceListDto) => dto.websites !== null)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ADD_ON_PRICE)
+  websites: number | null;
 }
 
 export class SetAddOnPricesDto {
@@ -58,7 +50,7 @@ export class SetAddOnPricesDto {
   @Type(() => AddOnPriceListDto)
   prices: AddOnPriceListDto;
 
-  @ApiProperty({ type: Number, nullable: true, description: "Credits in one pack, the same in both regions. Required when a pack has a price.", example: 500, minimum: 1, maximum: MAX_PACK_SIZE })
+  @ApiProperty({ type: Number, nullable: true, description: "Credits in one pack. Required when a pack has a price.", example: 500, minimum: 1, maximum: MAX_PACK_SIZE })
   @ValidateIf((dto: SetAddOnPricesDto) => dto.creditPackSize !== null)
   @IsInt()
   @Min(1)
@@ -81,10 +73,9 @@ export class AddOnPriceSettingDto {
   @ApiProperty({ type: String, nullable: true, description: "Staff display name; null when the account is gone." }) updatedBy: string | null;
 }
 
-/** Add-ons bought in the last 30 days, for one feature in one region. */
+/** Add-ons bought in the last 30 days, for one feature. */
 export class AddOnSalesDto {
   @ApiProperty({ enum: BOUGHT_ADD_ON_FEATURES, enumName: "BoughtAddOnFeature" }) feature: BoughtAddOnFeature;
-  @ApiProperty({ enum: PriceRegion, enumName: "PriceRegion" }) region: PriceRegion;
   @ApiProperty({ description: "Purchases confirmed.", example: 4 }) purchases: number;
   @ApiProperty({ description: "People, workspaces or packs in them.", example: 7 }) quantity: number;
 }
@@ -119,7 +110,7 @@ export class AddOnPricesStateDto {
   @ApiProperty({ type: AddOnPriceSettingDto, nullable: true, description: "Null: never saved, so nothing can be bought." })
   setting: AddOnPriceSettingDto | null;
 
-  @ApiProperty({ type: [AddOnSalesDto], description: "The last 30 days, per feature and region." })
+  @ApiProperty({ type: [AddOnSalesDto], description: "The last 30 days, per feature." })
   sales: AddOnSalesDto[];
 
   @ApiProperty({ type: [CurrencyTotalDto], description: "Add-on payments confirmed in the last 30 days, per currency." })

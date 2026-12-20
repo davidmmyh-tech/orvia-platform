@@ -1,11 +1,11 @@
-import { billingPeriods, formatMoney, periodDiscount, priceRegions, REGION_CURRENCY } from "@orvistra/content/billing";
+import { billingPeriods, CURRENCY, formatMoney, periodDiscount } from "@orvistra/content/billing";
 import { fieldAria, FormError, useFormMessage } from "@orvistra/ui/app/form-field";
 import { Button } from "@orvistra/ui/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@orvistra/ui/ui/dialog";
 import { Input } from "@orvistra/ui/ui/input";
 import { useState } from "react";
 import { get } from "react-hook-form";
-import { PERIOD_LABELS, REGION_LABELS } from "./package-labels";
+import { PERIOD_LABELS } from "./package-labels";
 import type { Package } from "./packages.service";
 import { useEditPrices } from "./use-edit-prices";
 
@@ -19,7 +19,7 @@ function CellError({ id, error }: { id: string; error?: { message?: string } }) 
 }
 
 /**
- * Every price of a package, region by period, typed as the final amount. The same dialog on the
+ * Every price of a package, one per period, typed as the final amount in EGP. The same dialog on the
  * package's page. UI only; see useEditPrices.
  */
 export function EditPricesDialog({ pkg, triggerLabel = "Edit prices" }: { pkg: Package; triggerLabel?: string }) {
@@ -40,11 +40,11 @@ export function EditPricesDialog({ pkg, triggerLabel = "Edit prices" }: { pkg: P
           {triggerLabel}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{`Prices: ${pkg.name.en || pkg.key}`}</DialogTitle>
           <DialogDescription>
-            Type the final amount customers pay; nothing is added or converted. Leave a cell empty when that period is not sold in that region.
+            Type the final amount customers pay; nothing is added or converted. Leave a period empty when it is not sold.
             {pkg.status === "active" && " Saving makes a new version: the landing and new subscribers get it at once; current subscribers keep their price until renewal."}
           </DialogDescription>
         </DialogHeader>
@@ -56,11 +56,9 @@ export function EditPricesDialog({ pkg, triggerLabel = "Edit prices" }: { pkg: P
                 <th scope="col" className="pb-2 text-start font-medium">
                   Period
                 </th>
-                {priceRegions.map((region) => (
-                  <th key={region} scope="col" className="pb-2 text-start font-medium">
-                    {REGION_LABELS[region]}
-                  </th>
-                ))}
+                <th scope="col" className="pb-2 text-start font-medium">
+                  {`Price (${CURRENCY})`}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -69,27 +67,18 @@ export function EditPricesDialog({ pkg, triggerLabel = "Edit prices" }: { pkg: P
                   <th scope="row" className="py-2 pe-3 text-start font-normal">
                     {PERIOD_LABELS[period]}
                   </th>
-                  {priceRegions.map((region) => {
-                    const id = `price-${region}-${period}`;
-                    const error = get(errors, `${region}.${period}`) as { message?: string } | undefined;
-                    const discount = periodDiscount(typed, region, period);
+                  {(() => {
+                    const id = `price-${period}`;
+                    const error = get(errors, period) as { message?: string } | undefined;
+                    const discount = periodDiscount(typed, period);
                     return (
-                      <td key={region} className="space-y-1 py-2 pe-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">{REGION_CURRENCY[region]}</span>
-                          <Input
-                            inputMode="decimal"
-                            dir="ltr"
-                            aria-label={`${REGION_LABELS[region]}, ${PERIOD_LABELS[period]}`}
-                            {...fieldAria(id, { error })}
-                            {...form.register(`${region}.${period}`)}
-                          />
-                        </div>
+                      <td className="space-y-1 py-2 pe-3">
+                        <Input inputMode="decimal" dir="ltr" aria-label={`${PERIOD_LABELS[period]}, ${CURRENCY}`} {...fieldAria(id, { error })} {...form.register(period)} />
                         <CellError id={id} error={error} />
-                        {discount && <p className="text-xs text-muted-foreground">{`Saves ${String(discount.percent)}% (${formatMoney(discount.saving, REGION_CURRENCY[region], "en")}) against monthly`}</p>}
+                        {discount && <p className="text-xs text-muted-foreground">{`Saves ${String(discount.percent)}% (${formatMoney(discount.saving, CURRENCY, "en")}) against monthly`}</p>}
                       </td>
                     );
-                  })}
+                  })()}
                 </tr>
               ))}
             </tbody>

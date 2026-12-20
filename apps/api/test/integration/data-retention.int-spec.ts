@@ -43,7 +43,6 @@ describe("Data retention (integration)", () => {
         passwordHash: "test-hash",
         locale: "en" as const,
         businessName: "test-team-1",
-        billingCountry: "EG",
         tokenHash: `test-token-${index}`,
         expiresAt: daysAgo(-days),
         createdAt: t.clock.now(),

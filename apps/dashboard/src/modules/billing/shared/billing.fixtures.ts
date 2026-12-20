@@ -16,7 +16,6 @@ export const activeSubscription = {
     startsAt: "2026-01-05T09:00:00.000Z",
     endsAt: "2026-02-05T09:00:00.000Z",
     period: "month_1",
-    region: "egypt",
     amount: 34_900,
     currency: "EGP",
     name: { en: "Test Starter", ar: "اختبار البداية" },
@@ -36,7 +35,6 @@ export const activeSubscription = {
 
 export const state = (subscription: unknown = activeSubscription, extra: object = {}) => ({
   subscription,
-  region: "egypt",
   subscriptionsOpen: true,
   paymentsOpen: true,
   simulated: true,
@@ -51,9 +49,8 @@ const pkg = (n: number, key: string, monthly: number, yearly: number) => ({
   limits,
   rollover: { enabled: false, cap: null },
   prices: [
-    { region: "egypt", period: "month_1", amount: monthly, currency: "EGP" },
-    { region: "egypt", period: "month_12", amount: yearly, currency: "EGP" },
-    { region: "global", period: "month_1", amount: 4_900, currency: "USD" },
+    { period: "month_1", amount: monthly, currency: "EGP" },
+    { period: "month_12", amount: yearly, currency: "EGP" },
   ],
   card: {},
 });
@@ -61,7 +58,7 @@ const pkg = (n: number, key: string, monthly: number, yearly: number) => ({
 export const packages = {
   text: null,
   packages: [pkg(1, "starter", 34_900, 349_000), pkg(2, "team", 69_900, 838_800)],
-  vatNotes: { egypt: { en: "Prices include VAT.", ar: "الأسعار شاملة الضريبة." }, global: null },
+  vatNote: { en: "Prices include VAT.", ar: "الأسعار شاملة الضريبة." },
 };
 
 export const payment = {
@@ -130,7 +127,6 @@ export const usage = (extra: object = {}) => ({
 
 /** What `addOns_list` answers: Egypt prices on the test payments, nothing bought yet. */
 export const addOns = (extra: object = {}) => ({
-  region: "egypt",
   open: true,
   paymentsOpen: true,
   simulated: true,

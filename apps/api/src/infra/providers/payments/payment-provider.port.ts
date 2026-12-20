@@ -1,19 +1,15 @@
 /**
  * Taking payments, in our words (plans/04; docs/features/billing/subscriptions-and-payments.md).
- * Modules inject PAYMENT_SLOTS and import only this file. Errors: ProviderRejected (will not work
+ * Modules inject PAYMENT_ADAPTERS and import only this file. Egypt only (plan 14): one provider, in EGP. Errors: ProviderRejected (will not work
  * by retrying) or ProviderUnavailable (try again later). Amounts are integers in the smallest unit.
  */
-export const PAYMENT_SLOTS = Symbol("PAYMENT_SLOTS");
+export const PAYMENT_ADAPTERS = Symbol("PAYMENT_ADAPTERS");
 
-/** What config may put in a slot. `disabled`: the slot refuses to start payments. */
+/** What config may name in PAYMENTS_PROVIDER. `disabled`: payments refuse to start. */
 export const PAYMENT_ADAPTER_NAMES = ["simulated", "disabled", "xpay"] as const;
 export type PaymentAdapterName = (typeof PAYMENT_ADAPTER_NAMES)[number];
 
-/** The two fixed slots, one per price region. */
-export const PAYMENT_SLOT_NAMES = ["egypt", "global"] as const;
-export type PaymentSlot = (typeof PAYMENT_SLOT_NAMES)[number];
-
-export type PaymentCurrency = "EGP" | "USD";
+export type PaymentCurrency = "EGP";
 
 /** Operation names in provider logs. */
 export const PaymentOperation = {
@@ -89,9 +85,10 @@ export interface PaymentProvider {
   getPayment(providerPaymentId: string): Promise<PaymentOutcome>;
 }
 
-/** The adapter in each slot; null when the slot is disabled. */
-export interface PaymentSlots {
-  forSlot(slot: PaymentSlot): PaymentProvider | null;
-  /** The adapter that reads events sent to POST /v1/payments/events/{name}; null when none is configured. */
+/** The configured adapter. */
+export interface PaymentAdapters {
+  /** The one that takes new payments; null when payments are disabled. */
+  readonly active: PaymentProvider | null;
+  /** The adapter that reads events sent to POST /v1/payments/events/{name}, and answers about its payments; null when it is not configured. */
   byName(name: string): PaymentProvider | null;
 }

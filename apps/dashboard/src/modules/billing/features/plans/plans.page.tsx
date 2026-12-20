@@ -1,5 +1,5 @@
 import { errorKeyOf } from "@orvistra/api-client/form";
-import { billingPeriods, periodDiscount, REGION_CURRENCY } from "@orvistra/content";
+import { billingPeriods, periodDiscount, CURRENCY } from "@orvistra/content";
 import { PageLoader } from "@orvistra/ui/app/loader";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Badge } from "@orvistra/ui/ui/badge";
@@ -36,8 +36,8 @@ export function PlansPage({
     );
   }
   if (!state.data || !packages.data) return <PageLoader label={t("billing.loading")} />;
-  const { region, subscriptionsOpen, paymentsOpen, simulated } = state.data;
-  const vatNote = packages.data.vatNotes[region];
+  const { subscriptionsOpen, paymentsOpen, simulated } = state.data;
+  const vatNote = packages.data.vatNote;
   const renewsOn = live?.currentPeriod ? date(live.currentPeriod.endsAt) : null;
   // Switching needs a plan that renews; new subscriptions need the flag on.
   const blocked = live
@@ -51,7 +51,7 @@ export function PlansPage({
         : null;
   const offered = billingPeriods.filter((p) =>
     packages.data.packages.some((pkg) =>
-      pkg.prices.some((price) => price.region === region && price.period === p),
+      pkg.prices.some((price) => price.period === p),
     ),
   );
 
@@ -67,7 +67,7 @@ export function PlansPage({
         </Link>
         <h1 className="font-display text-3xl font-semibold">{t("billing.plans.title")}</h1>
         <p className="text-muted-foreground">
-          {t("billing.plans.description", { currency: REGION_CURRENCY[region] })}
+          {t("billing.plans.description", { currency: CURRENCY })}
         </p>
       </div>
       {blocked && (
@@ -93,8 +93,8 @@ export function PlansPage({
       {packages.data.packages.length === 0 && <p>{t("billing.plans.none")}</p>}
       <div className="grid gap-4 md:grid-cols-3">
         {packages.data.packages.map((pkg) => {
-          const price = pkg.prices.find((p) => p.region === region && p.period === period);
-          const discount = periodDiscount(pkg.prices, region, period);
+          const price = pkg.prices.find((p) => p.period === period);
+          const discount = periodDiscount(pkg.prices, period);
           const current = live?.package.id === pkg.id && live.period === period;
           const next =
             live?.scheduledChange?.package.id === pkg.id && live.scheduledChange.period === period;

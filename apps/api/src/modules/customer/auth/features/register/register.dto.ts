@@ -1,6 +1,6 @@
 /** What sign-up takes, and the body of the routes that take only an email (sign-up-and-sign-in.md). */
 import { ApiProperty } from "@nestjs/swagger";
-import { IsEmail, IsIn, IsISO31661Alpha2, IsString, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsIn, IsString, MaxLength, MinLength } from "class-validator";
 import { Locale } from "@/generated/prisma/enums";
 import { NewPasswordField } from "@/modules/core/auth/auth.module";
 
@@ -24,10 +24,6 @@ export class RegisterDto {
   @MinLength(1)
   @MaxLength(80)
   businessName: string;
-
-  @ApiProperty({ description: "Billing country, ISO 3166-1 alpha-2. Fixed after sign-up; EG pays in EGP, others in USD.", example: "EG" })
-  @IsISO31661Alpha2()
-  country: string;
 
   @ApiProperty({ description: "The language the page is in; emails use it.", enum: Locale, enumName: "Locale", example: "en" })
   @IsIn(Object.values(Locale))

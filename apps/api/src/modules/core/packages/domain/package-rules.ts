@@ -1,4 +1,4 @@
-import { type BillingPeriod, billingPeriods, emptyStringPaths, type PackageCard, type PriceRegion, priceRegions, type PricingText, pricingTextSchema, REGION_CURRENCY } from "@orvistra/content";
+import { type BillingPeriod, billingPeriods, emptyStringPaths, type PackageCard, type PricingText, pricingTextSchema } from "@orvistra/content";
 import type { ErrorDetail } from "@/common/errors/error-response";
 
 /**
@@ -8,6 +8,9 @@ import type { ErrorDetail } from "@/common/errors/error-response";
 
 export type LocalizedText = { en: string; ar: string };
 
+/** The one VAT note's row (billing.prisma VatNote). */
+export const VAT_NOTE_ID = "product";
+
 /** Stored form: unlimited is an explicit flag, never a magic number. */
 export type StoredLimit = { unlimited: true } | { unlimited: false; max: number };
 export const LIMIT_KEYS = ["users", "workspaces", "aiCredits", "storageMb"] as const;
@@ -15,7 +18,8 @@ export type LimitKey = (typeof LIMIT_KEYS)[number];
 /** null: not set yet (drafts only). */
 export type StoredLimits = Record<LimitKey, StoredLimit | null>;
 
-export type PriceInput = { region: PriceRegion; period: BillingPeriod; amount: number };
+/** A price in EGP piastres (plan 14: one currency). */
+export type PriceInput = { period: BillingPeriod; amount: number };
 
 /** What a version sells, before it is stored. */
 export type PackageContent = {
@@ -57,8 +61,6 @@ export const storedLimits = (stored: unknown): StoredLimits => ({ ...emptyLimits
 
 export const emptyCard = (): PackageCard => ({ features: [], cta: { en: "", ar: "" }, highlighted: false });
 
-export const currencyOf = (region: PriceRegion) => REGION_CURRENCY[region];
-
 /** A limit as the admin sends it ({ unlimited, max }), in its stored form. */
 export function toStoredLimit(input: { unlimited: boolean; max?: number | null } | null): StoredLimit | null {
   if (input === null) return null;
@@ -80,7 +82,7 @@ export function contentProblems(content: Pick<PackageContent, "limits" | "rollov
   if (enabled && content.limits.aiCredits?.unlimited) problems.push({ field: "rollover.enabled", rule: "invalid" });
   const seen = new Set<string>();
   content.prices.forEach((price, index) => {
-    const cell = `${price.region}.${price.period}`;
+    const cell = price.period;
     if (seen.has(cell)) problems.push({ field: `prices.${String(index)}`, rule: "duplicate" });
     seen.add(cell);
   });
@@ -98,9 +100,7 @@ export function missingForPublish(content: PackageContent): string[] {
   for (const key of LIMIT_KEYS) if (content.limits[key] === null) missing.push(`limits.${key}`);
   // A package that includes neither marketing nor a website sells nothing.
   if (packageKind(content) === "none") missing.push("kind");
-  for (const region of priceRegions) {
-    if (!content.prices.some((price) => price.region === region)) missing.push(`prices.${region}`);
-  }
+  if (content.prices.length === 0) missing.push("prices");
   if (content.card.features.length === 0) missing.push("card.features");
   const texts: [string, LocalizedText][] = [...content.card.features.map((feature, index): [string, LocalizedText] => [`card.features.${String(index)}`, feature]), ["card.cta", content.card.cta]];
   for (const [path, text] of texts) {
@@ -138,15 +138,15 @@ export function pricingTextProblems(text: unknown): { text: PricingText; problem
 
 export const missingDetails = (missing: string[]): ErrorDetail[] => missing.map((field) => ({ field, rule: "required" }));
 
-/** Prices in a stable order: region, then period. */
+/** Prices in a stable order: by period. */
 export function sortPrices<T extends PriceInput>(prices: T[]): T[] {
-  const rank = (p: PriceInput) => priceRegions.indexOf(p.region) * 10 + billingPeriods.indexOf(p.period);
+  const rank = (p: PriceInput) => billingPeriods.indexOf(p.period);
   return [...prices].sort((a, b) => rank(a) - rank(b));
 }
 
-/** The cells that differ, as `region.period: amount` (null: not sold), for the audit record. */
+/** The periods that differ, as `period: amount` (null: not sold), for the audit record. */
 export function changedPrices(before: PriceInput[], after: PriceInput[]): { before: Record<string, number | null>; after: Record<string, number | null> } {
-  const cells = (prices: PriceInput[]) => new Map(prices.map((p) => [`${p.region}.${p.period}`, p.amount]));
+  const cells = (prices: PriceInput[]) => new Map(prices.map((p) => [p.period, p.amount]));
   const a = cells(before);
   const b = cells(after);
   const changed = { before: {} as Record<string, number | null>, after: {} as Record<string, number | null> };

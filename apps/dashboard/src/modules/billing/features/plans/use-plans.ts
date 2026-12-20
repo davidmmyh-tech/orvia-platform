@@ -3,7 +3,7 @@ import { useState } from "react";
 import { packagesQuery, subscriptionQuery } from "../../shared/billing-queries";
 import type { BillingPeriod } from "../../shared/billing.service";
 
-/** The packages on sale in the account's region, and the period being looked at. No markup. */
+/** The packages on sale, and the period being looked at. No markup. */
 export function usePlans(accountId: string) {
   const state = useQuery(subscriptionQuery(accountId));
   const packages = useQuery(packagesQuery);

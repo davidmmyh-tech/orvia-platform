@@ -1,5 +1,5 @@
 import { SimulatedPaymentsProvider } from "@/infra/providers/payments/adapters/simulated-payments.adapter";
-import { PAYMENT_SLOTS, type PaymentSlots } from "@/infra/providers/payments/payment-provider.port";
+import { PAYMENT_ADAPTERS, type PaymentAdapters } from "@/infra/providers/payments/payment-provider.port";
 import { Subscriptions } from "@/modules/core/billing/billing.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -9,8 +9,8 @@ type Account = { browser: Browser; accountId: string; owner: { email: string } }
 const DAY = 24 * 60 * 60 * 1000;
 const limit = (max: number | null) => (max === null ? { unlimited: true } : { unlimited: false, max });
 const STARTER = { users: limit(3), workspaces: limit(1), aiCredits: limit(500), storageMb: limit(1024) };
-const ADD_ON_PRICES = { users: { egypt: 9_900, global: 300 }, aiCredits: { egypt: 4_900, global: 200 } };
-const LINE_PRICES = { workspaces: { egypt: 19_900, global: 500 }, websites: { egypt: null, global: null } };
+const ADD_ON_PRICES = { users: 9_900, aiCredits: 4_900 };
+const LINE_PRICES = { workspaces: 19_900, websites: null };
 const lines = (accountId: string) => `/v1/accounts/${accountId}/lines`;
 let keys = 0;
 const key = () => `00000000-0000-4000-8000-${String(++keys).padStart(12, "0")}`;
@@ -24,7 +24,7 @@ describe("Renewing lines (integration)", () => {
 
   beforeAll(async () => {
     t = await createTestApp();
-    egypt = t.app.get<PaymentSlots>(PAYMENT_SLOTS).forSlot("egypt") as SimulatedPaymentsProvider;
+    egypt = t.app.get<PaymentAdapters>(PAYMENT_ADAPTERS).active as SimulatedPaymentsProvider;
   });
   beforeEach(async () => {
     await t.reset();
@@ -61,7 +61,7 @@ describe("Renewing lines (integration)", () => {
             description: { en: "A test package.", ar: "باقة اختبار." },
             limits,
             createdAt: t.clock.now(),
-            prices: { create: [{ region: "egypt", period: "month_1", amount, currency: "EGP" }] },
+            prices: { create: [{ period: "month_1", amount, currency: "EGP" }] },
           },
         },
       },
@@ -129,7 +129,7 @@ describe("Renewing lines (integration)", () => {
       expect(charge.days).toBeLessThan(charge.ofDays);
 
       const before = await list(a.browser, a.accountId);
-      expect(before).toMatchObject({ region: "egypt", open: true, simulated: true, covered: { workspaces: 1, websites: 0 }, slots: [] });
+      expect(before).toMatchObject({ open: true, simulated: true, covered: { workspaces: 1, websites: 0 }, slots: [] });
       expect(before.offers).toEqual([
         { feature: "workspaces", monthlyPrice: 19_900, currency: "EGP", charge: { amount: charge.amount, days: charge.days, ofDays: charge.ofDays }, paidUntil: charge.endsAt.toISOString(), unavailable: null },
         { feature: "websites", monthlyPrice: null, currency: "EGP", charge: null, paidUntil: null, unavailable: "not_sold" },
@@ -181,7 +181,7 @@ describe("Renewing lines (integration)", () => {
     });
 
     it("sells a website slot the same way once it has a price", async () => {
-      await setPrices({ ...LINE_PRICES, websites: { egypt: 29_900, global: null } });
+      await setPrices({ ...LINE_PRICES, websites: 29_900 });
       const a = await subscribed();
       const bought = (await buy(a.browser, a.accountId, "websites").expect(201)).body.data;
       expect(bought.slot).toMatchObject({ feature: "websites", monthlyPrice: 29_900, usedBy: null });
@@ -391,7 +391,7 @@ describe("Renewing lines (integration)", () => {
       expect((await list(a.browser, a.accountId)).renewal).toMatchObject({ total: 54_800, lines: [{ feature: "workspaces", workspaceName: null }], slots: { workspaces: { now: 1, free: 1, renewing: 1, freeRenewing: 1 } } });
 
       // Staff change the price: a running slot keeps its own until the renewal takes the new one.
-      await setPrices({ ...LINE_PRICES, workspaces: { egypt: 25_000, global: 500 } });
+      await setPrices({ ...LINE_PRICES, workspaces: 25_000 });
       const state = await list(a.browser, a.accountId);
       expect(state.slots[0]).toMatchObject({ monthlyPrice: 19_900 });
       expect(state.renewal).toMatchObject({ total: 59_900, lines: [{ monthlyPrice: 25_000, amount: 25_000 }] });
@@ -406,12 +406,12 @@ describe("Renewing lines (integration)", () => {
       expect(await t.prisma.subscriptionLine.findFirstOrThrow()).toMatchObject({ endedAt: expect.any(Date) });
     });
 
-    it("a slot with no price left in the region does not renew, and what it made room for is locked", async () => {
+    it("a slot with no price left does not renew, and what it made room for is locked", async () => {
       await setPrices();
       const a = await subscribed();
       await buy(a.browser, a.accountId).expect(201);
       await addWorkspace(a, "Second shop").expect(201);
-      await setPrices({ ...LINE_PRICES, workspaces: { egypt: null, global: 500 } });
+      await setPrices({ ...LINE_PRICES, workspaces: null });
       expect((await list(a.browser, a.accountId)).renewal).toMatchObject({ total: 34_900, lines: [] });
       await renew(a);
       expect(await lastRenewal()).toMatchObject({ amount: 34_900 });
@@ -517,7 +517,7 @@ describe("Renewing lines (integration)", () => {
     }
 
     it("says beforehand what the plan and the slots come to, and who keeps their place", async () => {
-      await setPrices({ ...LINE_PRICES, websites: { egypt: 29_900, global: null } });
+      await setPrices({ ...LINE_PRICES, websites: 29_900 });
       const a = await three();
       const pkg = await activePackage();
       const third = await workspaceNamed("Third shop");
@@ -612,7 +612,7 @@ describe("Renewing lines (integration)", () => {
       const open = await activePackage({ ...STARTER, workspaces: limit(null) }, "open", 99_900);
       const refusedWith = async (body: object, status: number, errorCode: string) => expect((await start(a, body).expect(status)).body.errorCode).toBe(errorCode);
 
-      // No website price in the region; a package with no bound on workspaces; more than a purchase takes; a workspace of nobody's.
+      // No website price; a package with no bound on workspaces; more than a purchase takes; a workspace of nobody's.
       await refusedWith({ packageId: pkg.id, lines: { workspaces: 0, websites: 1 } }, 409, "line_unavailable");
       await refusedWith({ packageId: open.id, lines: { workspaces: 1, websites: 0 } }, 409, "line_unavailable");
       await refusedWith({ packageId: pkg.id, lines: { workspaces: 51, websites: 0 } }, 400, "validation_failed");
@@ -645,7 +645,7 @@ describe("Renewing lines (integration)", () => {
   });
 
   describe("a workspace's website", () => {
-    const SITE_PRICES = { ...LINE_PRICES, websites: { egypt: 29_900, global: null } };
+    const SITE_PRICES = { ...LINE_PRICES, websites: 29_900 };
 
     it("while websites are off no slot is sold and none is switched on; one already on can be switched off, and staff see the account's slots", async () => {
       await setPrices(SITE_PRICES);
@@ -789,7 +789,7 @@ describe("Renewing lines (integration)", () => {
     const a = await subscribed();
     const now = t.clock.now();
     const old = await t.prisma.payment.create({
-      data: { accountId: a.accountId, kind: "charge", purpose: "add_on", slot: "egypt", provider: "simulated", amount: 19_900, currency: "EGP", status: "succeeded", addOnFeature: "workspaces", addOnQuantity: 1, purchaseKey: key(), simulated: true, createdAt: now, settledAt: now },
+      data: { accountId: a.accountId, kind: "charge", purpose: "add_on", provider: "simulated", amount: 19_900, currency: "EGP", status: "succeeded", addOnFeature: "workspaces", addOnQuantity: 1, purchaseKey: key(), simulated: true, createdAt: now, settledAt: now },
     });
     await t.prisma.accountAddOn.create({ data: { accountId: a.accountId, feature: "workspaces", quantity: 1, paymentId: old.id, boughtAt: now } });
 

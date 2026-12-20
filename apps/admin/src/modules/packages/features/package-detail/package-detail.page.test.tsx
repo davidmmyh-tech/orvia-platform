@@ -17,7 +17,7 @@ describe("PackageDetailPage", () => {
       await screen.findByText(/Description in English, Description in Arabic, Users limit/),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Not set")).toHaveLength(4);
-    expect(screen.getAllByText("Not sold")).toHaveLength(8);
+    expect(screen.getAllByText("Not sold")).toHaveLength(4);
   });
 
   it("saves limits and rollover from their section, with the revision it loaded", async () => {

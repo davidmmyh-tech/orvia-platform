@@ -9,10 +9,10 @@ import { EMAIL_PROVIDER } from "./email/email-provider.port";
 import { MEDIA_MODEL } from "./media/media.port";
 import { createMediaModel } from "./media/media.registry";
 import { createEmailProvider } from "./email/email-provider.registry";
-import { PAYMENT_SLOTS } from "./payments/payment-provider.port";
+import { PAYMENT_ADAPTERS } from "./payments/payment-provider.port";
 import { FILE_STORAGE } from "./storage/file-storage.port";
 import { createFileStorage } from "./storage/file-storage.registry";
-import { createPaymentSlots } from "./payments/payment-provider.registry";
+import { createPaymentAdapters } from "./payments/payment-provider.registry";
 import { SOCIAL_PROVIDER } from "./social/social.port";
 import { createSocialProvider } from "./social/social.registry";
 import { STORE_GATEWAYS } from "./store-payments/store-payments.port";
@@ -45,18 +45,17 @@ import { createStoreGateways } from "./store-payments/store-payments.registry";
       },
     },
     {
-      provide: PAYMENT_SLOTS,
+      provide: PAYMENT_ADAPTERS,
       inject: [AppConfig, PinoLogger],
       useFactory: (config: AppConfig, logger: PinoLogger) => {
         logger.setContext("PaymentProvider");
-        return createPaymentSlots(
+        return createPaymentAdapters(
           {
             SIMULATIONS_ENABLED: config.get("SIMULATIONS_ENABLED"), SIMULATIONS_DELAY_MS: config.get("SIMULATIONS_DELAY_MS"), PAYMENTS_PROVIDER_SIMULATION_ENABLED: config.get("PAYMENTS_PROVIDER_SIMULATION_ENABLED"),
-            PAYMENTS_EGYPT_PROVIDER: config.get("PAYMENTS_EGYPT_PROVIDER"),
-            PAYMENTS_GLOBAL_PROVIDER: config.get("PAYMENTS_GLOBAL_PROVIDER"),
+            PAYMENTS_PROVIDER: config.get("PAYMENTS_PROVIDER"),
             PAYMENTS_SIMULATOR_SECRET: config.get("PAYMENTS_SIMULATOR_SECRET"),
-            PAYMENTS_EGYPT_PROVIDER_API_KEY: config.get("PAYMENTS_EGYPT_PROVIDER_API_KEY"),
-            PAYMENTS_EGYPT_PROVIDER_WEBHOOK_SECRET: config.get("PAYMENTS_EGYPT_PROVIDER_WEBHOOK_SECRET"),
+            PAYMENTS_PROVIDER_API_KEY: config.get("PAYMENTS_PROVIDER_API_KEY"),
+            PAYMENTS_PROVIDER_WEBHOOK_SECRET: config.get("PAYMENTS_PROVIDER_WEBHOOK_SECRET"),
           },
           logger,
         );
@@ -144,6 +143,6 @@ import { createStoreGateways } from "./store-payments/store-payments.registry";
       },
     },
   ],
-  exports: [EMAIL_PROVIDER, PAYMENT_SLOTS, STORE_GATEWAYS, TEXT_MODEL, AI_ACCOUNT, MEDIA_MODEL, FILE_STORAGE, SOCIAL_PROVIDER],
+  exports: [EMAIL_PROVIDER, PAYMENT_ADAPTERS, STORE_GATEWAYS, TEXT_MODEL, AI_ACCOUNT, MEDIA_MODEL, FILE_STORAGE, SOCIAL_PROVIDER],
 })
 export class ProvidersModule {}

@@ -26,7 +26,7 @@ export class AddOnPurchases {
 
   /** A settled add-on charge: confirmed adds it (once, keyed by the payment); failed adds nothing. */
   async afterPayment(payment: Payment): Promise<void> {
-    const fields = { accountId: payment.accountId, paymentId: payment.id, feature: payment.addOnFeature, quantity: payment.addOnQuantity, slot: payment.slot, simulated: payment.simulated };
+    const fields = { accountId: payment.accountId, paymentId: payment.id, feature: payment.addOnFeature, quantity: payment.addOnQuantity, simulated: payment.simulated };
     if (payment.status === "failed") {
       this.logger.info({ event: AddOnsEvent.failed, ...fields, failureCode: payment.failureCode }, "Add-on payment failed; nothing added");
       return;

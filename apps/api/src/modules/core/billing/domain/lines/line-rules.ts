@@ -5,13 +5,13 @@
  */
 import { PERIOD_MONTHS } from "@orvistra/content";
 import type { BillingPeriod, LineFeature, SubscriptionStatus } from "@/generated/prisma/enums";
-import { parsePriceList, type RegionPrices } from "../add-ons/add-on-rules";
+import { parsePriceList, type UnitPrice } from "../add-ons/add-on-rules";
 
 /** What a line can pay for, in the order the bill lists them. */
 export const LINE_FEATURES = ["workspaces", "websites"] as const satisfies readonly LineFeature[];
 
-/** The price of one month per region; null: not sold there. */
-export type LinePrices = Record<LineFeature, RegionPrices>;
+/** The price of one month; null: not sold. */
+export type LinePrices = Record<LineFeature, UnitPrice>;
 
 export const parseLinePrices = (value: unknown): LinePrices => parsePriceList(LINE_FEATURES, value);
 
@@ -49,7 +49,7 @@ export const MAX_FIRST_SLOTS = 50;
 
 /**
  * Why a first purchase cannot include a kind of line: the package has no bound on what it adds
- * to, or staff set no price in the region. Null: it can.
+ * to, or staff set no price. Null: it can.
  */
 export const firstLineRefusal = (monthlyPrice: number | null, unlimited: boolean): Extract<LineRefusal, "unlimited" | "not_sold"> | null => (unlimited ? "unlimited" : monthlyPrice === null ? "not_sold" : null);
 

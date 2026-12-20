@@ -20,7 +20,7 @@ export function accountsFixtures(t: () => TestApp, options: { trial?: boolean } 
    */
   async function account(ownerEmail = "owner-1@example.test", workspaceNames = ["Test Business 1", "Test Business 2"]) {
     const owner = (await t().prisma.user.findUnique({ where: { email: ownerEmail } })) ?? (await user(ownerEmail, "Test Owner"));
-    const created = await t().prisma.account.create({ data: { billingCountry: "EG", currency: "EGP", createdAt: t().clock.now(), activatedAt: t().clock.now() } });
+    const created = await t().prisma.account.create({ data: { createdAt: t().clock.now(), activatedAt: t().clock.now() } });
     const ownerMember = await t().prisma.accountMember.create({ data: { accountId: created.id, userId: owner.id, role: "owner", createdAt: t().clock.now() } });
     if (options.trial) {
       const now = t().clock.now();

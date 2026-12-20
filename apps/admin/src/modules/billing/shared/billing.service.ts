@@ -6,12 +6,11 @@ import { api, unwrap } from "@/lib/api";
 export type AdminPayment = components["schemas"]["AdminPaymentDto"];
 export type PaymentsPage = components["schemas"]["AdminPaymentsPageDto"];
 /** adminPayments_list's query. */
-export type PaymentsFilter = { slot?: components["schemas"]["PriceRegion"]; status?: components["schemas"]["PaymentStatus"]; page?: number };
+export type PaymentsFilter = { status?: components["schemas"]["PaymentStatus"]; page?: number };
 export type BillingOverview = components["schemas"]["BillingOverviewDto"];
 export type RefundRequestSummary = components["schemas"]["RefundRequestSummaryDto"];
 export type RefundRequestDetail = components["schemas"]["RefundRequestDetailDto"];
 export type AccountBilling = components["schemas"]["AccountBillingDto"];
-export type PriceRegion = components["schemas"]["PriceRegion"];
 
 export async function listPayments(
   filter: PaymentsFilter,
@@ -85,18 +84,6 @@ export async function getAccountLines(accountId: string, signal?: AbortSignal): 
     await api.GET("/v1/admin/customer-accounts/{accountId}/lines", {
       params: { path: { accountId } },
       signal,
-    }),
-  );
-}
-
-export async function setBillingCountry(
-  accountId: string,
-  body: { country: string; reason: string },
-): Promise<AccountBilling> {
-  return unwrap(
-    await api.PUT("/v1/admin/customer-accounts/{accountId}/billing-country", {
-      params: { path: { accountId } },
-      body,
     }),
   );
 }

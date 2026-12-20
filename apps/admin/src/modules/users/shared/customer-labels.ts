@@ -43,8 +43,6 @@ export const REJECTION_LABELS: Record<RecoveryRejection, string> = {
 export const RECOVERY_QUESTION_LABELS: Record<string, string> = {
   businessName: "Business or workspace name",
   signUpDate: "When the account was created",
-  billingCountry: "Billing country",
-  billingCurrency: "Billing currency",
   subscription: "Subscription plan",
   workspaceCount: "Number of workspaces",
   workspaceNames: "Workspace names",

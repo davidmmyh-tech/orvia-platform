@@ -1,5 +1,5 @@
 import { SimulatedPaymentsProvider } from "@/infra/providers/payments/adapters/simulated-payments.adapter";
-import { PAYMENT_SLOTS, type PaymentSlots } from "@/infra/providers/payments/payment-provider.port";
+import { PAYMENT_ADAPTERS, type PaymentAdapters } from "@/infra/providers/payments/payment-provider.port";
 import { Credits } from "@/modules/core/entitlements/entitlements.module";
 import { accountsFixtures } from "./accounts-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
@@ -8,7 +8,7 @@ type Browser = Awaited<ReturnType<typeof newBrowser>>;
 const DAY = 24 * 60 * 60 * 1000;
 const limit = (max: number | null) => (max === null ? { unlimited: true } : { unlimited: false, max });
 const STARTER = { users: limit(3), workspaces: limit(1), aiCredits: limit(500), storageMb: limit(1024) };
-const PRICES = { users: { egypt: 9_900, global: 300 }, aiCredits: { egypt: 4_900, global: 200 } };
+const PRICES = { users: 9_900, aiCredits: 4_900 };
 const addOns = (accountId: string) => `/v1/accounts/${accountId}/add-ons`;
 let keys = 0;
 const key = () => `00000000-0000-4000-8000-${String(++keys).padStart(12, "0")}`;
@@ -22,7 +22,7 @@ describe("Add-ons and AI credits (integration)", () => {
 
   beforeAll(async () => {
     t = await createTestApp();
-    egypt = t.app.get<PaymentSlots>(PAYMENT_SLOTS).forSlot("egypt") as SimulatedPaymentsProvider;
+    egypt = t.app.get<PaymentAdapters>(PAYMENT_ADAPTERS).active as SimulatedPaymentsProvider;
   });
   beforeEach(async () => {
     await t.reset();
@@ -60,7 +60,7 @@ describe("Add-ons and AI credits (integration)", () => {
             rolloverEnabled: rollover.enabled,
             rolloverCap: rollover.cap,
             createdAt: t.clock.now(),
-            prices: { create: [{ region: "egypt", period: "month_1", amount: 34_900, currency: "EGP" }] },
+            prices: { create: [{ period: "month_1", amount: 34_900, currency: "EGP" }] },
           },
         },
       },
@@ -84,11 +84,11 @@ describe("Add-ons and AI credits (integration)", () => {
   const templates = async () => (await t.emails()).map((e) => e.template);
 
   describe("add-ons", () => {
-    it("the owner buys room for two more people at the region's price: it counts at once, for good", async () => {
+    it("the owner buys room for two more people at its price: it counts at once, for good", async () => {
       await setPrices();
       const a = await subscribed();
       const offers = (await a.browser.get(addOns(a.accountId)).expect(200)).body.data;
-      expect(offers).toMatchObject({ region: "egypt", open: true, simulated: true, bought: [] });
+      expect(offers).toMatchObject({ open: true, simulated: true, bought: [] });
       expect(offers.offers).toContainEqual({ feature: "users", unitPrice: 9_900, currency: "EGP", packSize: null, unavailable: null });
       // An extra workspace is a renewing line now (renewing-lines.md), not an add-on.
       expect(offers.offers.map((o: { feature: string }) => o.feature)).toEqual(["users", "aiCredits"]);
@@ -281,30 +281,30 @@ describe("Add-ons and AI credits (integration)", () => {
       expect((await setPrices({ creditPackSize: null }, 400)).body.details).toEqual([{ field: "creditPackSize", rule: "required" }]);
       await setPrices();
       expect((await admin.put("/v1/admin/add-on-prices", { revision: 0, prices: PRICES, creditPackSize: 500 }).expect(409)).body.errorCode).toBe("conflict");
-      await setPrices({ prices: { ...PRICES, users: { egypt: 12_000, global: null } } });
+      await setPrices({ prices: { ...PRICES, users: 12_000 } });
       const audit = await t.prisma.auditEvent.findMany({ where: { action: "add_on_prices.updated" }, orderBy: { occurredAt: "asc" } });
       expect(audit).toHaveLength(2);
-      expect(audit[1]).toMatchObject({ before: { "prices.users.egypt": 9_900, "prices.users.global": 300 }, after: { "prices.users.egypt": 12_000, "prices.users.global": null } });
+      expect(audit[1]).toMatchObject({ before: { "prices.users": 9_900 }, after: { "prices.users": 12_000 } });
     });
 
     it("set the renewing lines' monthly prices beside them, audited; left out, they stay as they are", async () => {
       await setPrices();
       const unset = (await admin.get("/v1/admin/add-on-prices").expect(200)).body.data.setting;
-      expect(unset.linePrices).toEqual({ workspaces: { egypt: null, global: null }, websites: { egypt: null, global: null } });
+      expect(unset.linePrices).toEqual({ workspaces: null, websites: null });
 
-      const linePrices = { workspaces: { egypt: 19_900, global: 500 }, websites: { egypt: 29_900, global: null } };
+      const linePrices = { workspaces: 19_900, websites: 29_900 };
       const saved = (await admin.put("/v1/admin/add-on-prices", { revision: unset.revision, prices: PRICES, creditPackSize: 500, linePrices }).expect(200)).body.data.setting;
       expect(saved.linePrices).toEqual(linePrices);
       // The test clock stands still, so the two saves' events share a time: pick this save's by what it changed.
       const audits = await t.prisma.auditEvent.findMany({ where: { action: "add_on_prices.updated" } });
       expect(audits).toHaveLength(2);
-      const audit = audits.find((event) => (event.after as Record<string, unknown>)["linePrices.workspaces.egypt"] === 19_900);
-      expect(audit).toMatchObject({ before: { "linePrices.workspaces.egypt": null, "linePrices.websites.egypt": null }, after: { "linePrices.workspaces.egypt": 19_900, "linePrices.workspaces.global": 500, "linePrices.websites.egypt": 29_900 } });
+      const audit = audits.find((event) => (event.after as Record<string, unknown>)["linePrices.workspaces"] === 19_900);
+      expect(audit).toMatchObject({ before: { "linePrices.workspaces": null, "linePrices.websites": null }, after: { "linePrices.workspaces": 19_900, "linePrices.websites": 29_900 } });
 
       // A save that does not send them (an older page) keeps them.
       const kept = (await admin.put("/v1/admin/add-on-prices", { revision: saved.revision, prices: PRICES, creditPackSize: 600 }).expect(200)).body.data.setting;
       expect(kept.linePrices).toEqual(linePrices);
-      expect((await admin.put("/v1/admin/add-on-prices", { revision: kept.revision, prices: PRICES, creditPackSize: 600, linePrices: { ...linePrices, websites: { egypt: 0, global: null } } }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await admin.put("/v1/admin/add-on-prices", { revision: kept.revision, prices: PRICES, creditPackSize: 600, linePrices: { ...linePrices, websites: 0 } }).expect(400)).body.errorCode).toBe("validation_failed");
     });
 
     it("see sales, totals per currency, an account's add-ons, balances and ledger", async () => {
@@ -312,7 +312,7 @@ describe("Add-ons and AI credits (integration)", () => {
       const a = await subscribed();
       await buy(a.browser, a.accountId, "users", 2).expect(201);
       const state = (await admin.get("/v1/admin/add-on-prices").expect(200)).body.data;
-      expect(state.sales).toEqual([{ feature: "users", region: "egypt", purchases: 1, quantity: 2 }]);
+      expect(state.sales).toEqual([{ feature: "users", purchases: 1, quantity: 2 }]);
       expect(state.totals).toEqual([{ currency: "EGP", amount: 19_800 }]);
 
       const limits = (await admin.get(`/v1/admin/customer-accounts/${a.accountId}/limits`).expect(200)).body.data;

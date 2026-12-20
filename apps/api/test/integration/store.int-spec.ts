@@ -48,7 +48,7 @@ describe("A workspace's store (integration)", () => {
         card: {},
         createdAt: now,
         publishedAt: now,
-        versions: { create: { version: 1, name: { en: "Test Starter", ar: "باقة الاختبار" }, description: { en: "A test package.", ar: "باقة اختبار." }, limits: STARTER, createdAt: now, prices: { create: [{ region: "egypt", period: "month_1", amount: 34_900, currency: "EGP" }] } } },
+        versions: { create: { version: 1, name: { en: "Test Starter", ar: "باقة الاختبار" }, description: { en: "A test package.", ar: "باقة اختبار." }, limits: STARTER, createdAt: now, prices: { create: [{ period: "month_1", amount: 34_900, currency: "EGP" }] } } },
       },
     });
     await a.browser.post(`/v1/accounts/${a.accountId}/subscription`, { packageId: pkg.id, period: "month_1", startKey: randomUUID() }).expect(201);

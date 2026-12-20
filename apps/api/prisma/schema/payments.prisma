@@ -106,7 +106,6 @@ model SubscriptionPeriod {
   endsAt            DateTime      @map("ends_at")
   packageVersionId  String        @map("package_version_id") @db.Uuid
   period            BillingPeriod
-  region            PriceRegion
   currency          Currency
   amount            Int
   name              Json
@@ -137,7 +136,6 @@ model Payment {
   kind              PaymentKind
   purpose           PaymentPurpose?
   refundOfId        String?         @map("refund_of_id") @db.Uuid
-  slot              PriceRegion
   provider          String
   providerPaymentId String?         @map("provider_payment_id")
   amount            Int

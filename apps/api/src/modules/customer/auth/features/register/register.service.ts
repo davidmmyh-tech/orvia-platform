@@ -57,7 +57,6 @@ export class RegisterService {
         passwordHash,
         locale: body.locale,
         businessName: body.businessName.trim(),
-        billingCountry: body.country.toUpperCase(),
         tokenHash: hash,
         expiresAt: new Date(now.getTime() + VERIFY_TOKEN_MS),
         createdAt: now,

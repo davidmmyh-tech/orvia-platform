@@ -14,7 +14,7 @@ import { type ArchiveEntry, zipStream } from "./export-archive";
 import { ExportsEvent } from "./exports.events";
 
 /** The export's layout: change only with a version bump, people may parse it. */
-export const EXPORT_VERSION = 4;
+export const EXPORT_VERSION = 5;
 
 /** Files read from the database at a time while the ZIP is written. */
 const FILES_PAGE = 200;
@@ -81,8 +81,6 @@ export class ExportBuilder {
       where: { id: accountId },
       select: {
         id: true,
-        billingCountry: true,
-        currency: true,
         createdAt: true,
         workspaces: { orderBy: { createdAt: "asc" }, select: { id: true, name: true, createdAt: true } },
         members: {
@@ -125,7 +123,7 @@ export class ExportBuilder {
     const data = {
       exportVersion: EXPORT_VERSION,
       exportedAt: now.toISOString(),
-      account: { id: account.id, billingCountry: account.billingCountry, currency: account.currency, createdAt: account.createdAt },
+      account: { id: account.id, createdAt: account.createdAt },
       workspaces: account.workspaces,
       members: account.members.map((m) => ({
         name: m.user.name,

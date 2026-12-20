@@ -1,22 +1,22 @@
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Inject, Injectable } from "@nestjs/common";
-import { localPackages, type PackageCard, priceRegions, type PricingText } from "@orvistra/content";
+import { CURRENCY, localPackages, type PackageCard, type PricingText } from "@orvistra/content";
 import type { Cache } from "cache-manager";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
-import type { PackageStatus, PriceRegion } from "@/generated/prisma/enums";
+import type { PackageStatus } from "@/generated/prisma/enums";
 import { AuditAction, AuditLog, AuditTarget, staffActor } from "@/infra/audit/audit.module";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { TRIAL_SETTING_ID } from "@/modules/core/entitlements/entitlements.module";
 import { LandingRefreshes } from "@/modules/core/content/content.module";
 import { invalidFields, keyTaken, notPublishable, orderChanged, packageNotFound, versionConflict, wrongStatus } from "./errors";
-import type { ArchivePackageDto, CreatePackageDto, LimitsDto, PackageDto, PricingTextDto, PublicLimitDto, PublicPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNotesDto } from "./package.dto";
+import type { ArchivePackageDto, CreatePackageDto, LimitsDto, PackageDto, PricingTextDto, PublicLimitDto, PublicPackagesDto, SetCardDto, SetPricesDto, SetPricingTextDto, UpdatePackageDto, VatNoteDto } from "./package.dto";
 import {
   changedPrices,
   contentProblems,
-  currencyOf,
   emptyCard,
+  VAT_NOTE_ID,
   emptyLimits,
   flatten,
   LIMIT_KEYS,
@@ -59,7 +59,7 @@ function contentOf(version: VersionRow, card: unknown): PackageContent {
     rollover: { enabled: version.rolloverEnabled, cap: version.rolloverCap },
     websitesCovered: version.websitesCovered,
     includesMarketing: version.includesMarketing,
-    prices: sortPrices(version.prices.map(({ region, period, amount }) => ({ region, period, amount }))),
+    prices: sortPrices(version.prices.map(({ period, amount }) => ({ period, amount }))),
     card: card as PackageCard,
   };
 }
@@ -74,7 +74,7 @@ const versionData = (content: PackageContent) => ({
   includesMarketing: content.includesMarketing,
 });
 
-const priceRows = (content: PackageContent) => content.prices.map((p) => ({ ...p, currency: currencyOf(p.region) }));
+const priceRows = (content: PackageContent) => content.prices.map((p) => ({ ...p, currency: CURRENCY }));
 
 const limitDto = (limit: StoredLimit | null) => (limit === null ? null : { unlimited: limit.unlimited, max: limit.unlimited ? null : limit.max });
 const publicLimit = (limit: StoredLimit | null): PublicLimitDto => (limit?.unlimited ? { unlimited: true } : { unlimited: false, max: limit?.max ?? 0 });
@@ -173,7 +173,7 @@ export class Packages {
   /** Every price of the package. */
   setPrices(packageId: string, body: SetPricesDto, actorId: string): Promise<PackageDto> {
     return this.save(packageId, body.revision, actorId, (before) => {
-      const after: PackageContent = { ...before, prices: sortPrices(body.prices.map(({ region, period, amount }) => ({ region, period, amount }))) };
+      const after: PackageContent = { ...before, prices: sortPrices(body.prices.map(({ period, amount }) => ({ period, amount }))) };
       const changed = changedPrices(before.prices, after.prices);
       return { after, action: AuditAction.packagePricesChanged, before: { prices: changed.before }, changes: { prices: changed.after } };
     });
@@ -289,30 +289,28 @@ export class Packages {
     return this.list();
   }
 
-  async vatNotes(): Promise<VatNotesDto> {
-    const rows = await this.prisma.vatNote.findMany();
-    const note = (region: PriceRegion) => (rows.find((row) => row.region === region)?.note as LocalizedText | undefined) ?? null;
-    return { egypt: note("egypt"), global: note("global") };
+  /** What prices include: one note, the one row (VAT_NOTE_ID). */
+  async vatNote(): Promise<VatNoteDto> {
+    const row = await this.prisma.vatNote.findUnique({ where: { id: VAT_NOTE_ID } });
+    return { note: (row?.note as LocalizedText | undefined) ?? null };
   }
 
-  async setVatNotes(body: VatNotesDto, actorId: string): Promise<VatNotesDto> {
-    const before = await this.vatNotes();
+  async setVatNote(body: VatNoteDto, actorId: string): Promise<VatNoteDto> {
+    const before = (await this.vatNote()).note;
+    const next = body.note ? { en: body.note.en, ar: body.note.ar } : null;
+    if (JSON.stringify(before) === JSON.stringify(next)) return { note: before };
     const now = this.clock.now();
     await this.prisma.$transaction(async (tx) => {
-      for (const region of priceRegions) {
-        const next = body[region] ? { en: body[region].en, ar: body[region].ar } : null;
-        if (JSON.stringify(before[region]) === JSON.stringify(next)) continue;
-        if (next) await tx.vatNote.upsert({ where: { region }, create: { region, note: next, updatedAt: now, updatedById: actorId }, update: { note: next, updatedAt: now, updatedById: actorId } });
-        else await tx.vatNote.deleteMany({ where: { region } });
-        await this.audit.record(
-          { actor: staffActor(actorId), action: AuditAction.vatNoteUpdated, target: { type: AuditTarget.vatNote, id: region }, before: flatten({ note: before[region] }), after: flatten({ note: next }) },
-          tx,
-        );
-      }
+      if (next) await tx.vatNote.upsert({ where: { id: VAT_NOTE_ID }, create: { id: VAT_NOTE_ID, note: next, updatedAt: now, updatedById: actorId }, update: { note: next, updatedAt: now, updatedById: actorId } });
+      else await tx.vatNote.deleteMany({ where: { id: VAT_NOTE_ID } });
+      await this.audit.record(
+        { actor: staffActor(actorId), action: AuditAction.vatNoteUpdated, target: { type: AuditTarget.vatNote, id: VAT_NOTE_ID }, before: flatten({ note: before }), after: flatten({ note: next }) },
+        tx,
+      );
     });
-    this.logger.info({ event: PackagesEvent.vatNotesSaved, actorId }, "VAT notes saved");
+    this.logger.info({ event: PackagesEvent.vatNoteSaved, actorId }, "VAT note saved");
     await this.afterPublicChange(actorId, null);
-    return this.vatNotes();
+    return this.vatNote();
   }
 
   async pricingText(): Promise<PricingTextDto> {
@@ -389,7 +387,7 @@ export class Packages {
         };
       }),
       trial: publicTrial(trial),
-      vatNotes: await this.vatNotes(),
+      vatNote: (await this.vatNote()).note,
     };
     await this.cache.set(PUBLIC_PACKAGES_CACHE_KEY, result, PUBLIC_CACHE_TTL_MS);
     return result;

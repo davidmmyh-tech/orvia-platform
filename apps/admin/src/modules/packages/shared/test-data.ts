@@ -20,9 +20,8 @@ export const activePackage: Package = {
   includesMarketing: true,
   kind: "marketing",
   prices: [
-    { region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" },
-    { region: "global", period: "month_1", amount: 4_900, currency: "USD" },
-    { region: "global", period: "month_12", amount: 49_000, currency: "USD" },
+    { period: "month_1", amount: 150_000, currency: "EGP" },
+    { period: "month_12", amount: 1_500_000, currency: "EGP" },
   ],
   card: { features: [{ en: "One agent", ar: "وكيل واحد" }], cta: { en: "Start", ar: "ابدأ" }, highlighted: false },
   missing: [],
@@ -45,7 +44,7 @@ export const draftPackage: Package = {
   limits: { users: null, workspaces: null, aiCredits: null, storageMb: null },
   prices: [],
   card: { features: [], cta: { en: "", ar: "" }, highlighted: false },
-  missing: ["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices.egypt", "prices.global", "card.features", "card.cta.en", "card.cta.ar"],
+  missing: ["description.en", "description.ar", "limits.users", "limits.workspaces", "limits.aiCredits", "limits.storageMb", "prices", "card.features", "card.cta.en", "card.cta.ar"],
   versions: [{ version: 1, savedAt: "2026-01-05T09:00:00.000Z", savedBy: "Test Admin" }],
 };
 

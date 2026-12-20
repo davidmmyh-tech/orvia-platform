@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { billingPeriods, MAX_PRICE_MINOR, priceRegions } from "./billing.ts";
+import { billingPeriods, CURRENCY, MAX_PRICE_MINOR } from "./billing.ts";
 
 /**
  * The shape of every CMS entry (the contact and legal pages), as zod schemas. The TypeScript types are inferred
@@ -99,10 +99,8 @@ export const pricingTextSchema = z.strictObject({
   title: localizedTextSchema(120),
   subtitle: localizedTextSchema(400),
   badge: localizedTextSchema(40),
-  /** What the two switches are called, for screen readers. */
-  switchLabels: z.strictObject({ region: localizedTextSchema(40), period: localizedTextSchema(40) }),
-  /** The region switch. */
-  regions: z.strictObject({ egypt: localizedTextSchema(40), global: localizedTextSchema(40) }),
+  /** What the period switch is called, for screen readers. */
+  switchLabels: z.strictObject({ period: localizedTextSchema(40) }),
   /** The period switch (label) and the text after a price (suffix). */
   periods: z.strictObject({ month_1: periodLabelSchema, month_3: periodLabelSchema, month_6: periodLabelSchema, month_12: periodLabelSchema }),
   /** Shown on a longer period's price; `{percent}` and `{amount}` are replaced by the discount. */
@@ -122,10 +120,9 @@ export const limitSchema = z.union([
 export type Limit = z.infer<typeof limitSchema>;
 
 export const priceSchema = z.strictObject({
-  region: z.enum(priceRegions),
   period: z.enum(billingPeriods),
   amount: z.number().int().min(1).max(MAX_PRICE_MINOR),
-  currency: z.enum(["EGP", "USD"]),
+  currency: z.literal(CURRENCY),
 });
 export type Price = z.infer<typeof priceSchema>;
 
@@ -167,13 +164,14 @@ export const publicTrialSchema = z.strictObject({
 });
 export type PublicTrial = z.infer<typeof publicTrialSchema>;
 
-/** What GET /v1/packages answers: the section's text, active packages in order, each region's VAT note. */
+/** What GET /v1/packages answers: the section's text, active packages in order, the VAT note. */
 export const publicPackagesSchema = z.strictObject({
   /** Null until staff first save it: the landing then shows no pricing section. */
   text: pricingTextSchema.nullable(),
   packages: z.array(publicPackageSchema),
   /** The free trial's card; null when the trial is off or hidden. Defaults to null for an older API. */
   trial: publicTrialSchema.nullable().default(null),
-  vatNotes: z.strictObject({ egypt: localizedTextSchema(200).nullable(), global: localizedTextSchema(200).nullable() }),
+  /** What prices include ("Prices include VAT"); null until staff write it. */
+  vatNote: localizedTextSchema(200).nullable(),
 });
 export type PublicPackages = z.infer<typeof publicPackagesSchema>;

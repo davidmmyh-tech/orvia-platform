@@ -1,7 +1,7 @@
 import { errorText } from "@/lib/error-text";
 import { StatCard } from "@orvistra/ui/app/stat-card";
 import { FormError, TextField } from "@orvistra/ui/app/form-field";
-import { formatMoney } from "@orvistra/content";
+import { CURRENCY, formatMoney } from "@orvistra/content";
 import { Alert, AlertDescription } from "@orvistra/ui/ui/alert";
 import { Button } from "@orvistra/ui/ui/button";
 import {
@@ -17,7 +17,7 @@ import {
 import type { ReactNode } from "react";
 import type { AddOnPricesState } from "../../shared/packages.service";
 import { Section, SectionButtons, Summary } from "../../shared/section";
-import { ADD_ON_FEATURES, LINE_FEATURES, REGIONS } from "./add-on-prices.schema";
+import { ADD_ON_FEATURES, LINE_FEATURES } from "./add-on-prices.schema";
 import { useAddOnPrices } from "./use-add-on-prices";
 
 const FEATURE = {
@@ -30,8 +30,6 @@ const LINE = {
   workspaces: "One extra workspace, a month",
   websites: "One workspace's website, a month",
 } as const;
-const REGION = { egypt: "Egypt (EGP)", global: "Global (USD)" } as const;
-const CURRENCY = { egypt: "EGP", global: "USD" } as const;
 const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
 
 /**
@@ -62,8 +60,7 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
     );
   }
   const errors = page.form.formState.errors;
-  const price = (amount: number | null, region: (typeof REGIONS)[number]) =>
-    amount === null ? "Not sold" : formatMoney(amount, CURRENCY[region], "en");
+  const price = (amount: number | null) => (amount === null ? "Not sold" : formatMoney(amount, CURRENCY, "en"));
 
   return (
     <section className="space-y-6">
@@ -95,7 +92,7 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
               rows={[
                 ...ADD_ON_FEATURES.map((f): [string, ReactNode] => [
                   FEATURE[f],
-                  REGIONS.map((r) => `${REGION[r]}: ${price(saved.prices[f][r], r)}`).join(" · "),
+                  price(saved.prices[f]),
                 ]),
                 [
                   "Credits in a pack",
@@ -105,9 +102,7 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
                 ],
                 ...LINE_FEATURES.map((f): [string, ReactNode] => [
                   LINE[f],
-                  REGIONS.map((r) => `${REGION[r]}: ${price(saved.linePrices[f][r], r)}`).join(
-                    " · ",
-                  ),
+                  price(saved.linePrices[f]),
                 ]),
               ]}
             />
@@ -118,50 +113,22 @@ export function AddOnPricesPage({ back }: { back: ReactNode }) {
           <FormError error={errors.root} />
           {!saved && (
             <p className="text-sm text-muted-foreground">
-              Not set up yet, so nothing can be bought. Leave a price empty to not sell it in that
-              region.
+              Not set up yet, so nothing can be bought. Leave a price empty to not sell it.
             </p>
           )}
           {ADD_ON_FEATURES.map((f) => (
-            <fieldset key={f} className="grid gap-3 sm:grid-cols-2">
-              <legend className="mb-2 text-sm font-medium">{FEATURE[f]}</legend>
-              {REGIONS.map((r) => (
-                <TextField
-                  key={r}
-                  id={`add-on-${f}-${r}`}
-                  label={REGION[r]}
-                  inputMode="decimal"
-                  dir="ltr"
-                  error={errors[f]?.[r]}
-                  {...page.form.register(`${f}.${r}`)}
-                />
-              ))}
-            </fieldset>
+            <TextField key={f} id={`add-on-${f}`} label={`${FEATURE[f]} (${CURRENCY})`} inputMode="decimal" dir="ltr" error={errors[f]} {...page.form.register(f)} />
           ))}
           <TextField
             id="add-on-pack-size"
             label="Credits in a pack"
-            hint="The same in both regions."
             inputMode="numeric"
             dir="ltr"
             error={errors.packSize}
             {...page.form.register("packSize")}
           />
           {LINE_FEATURES.map((f) => (
-            <fieldset key={f} className="grid gap-3 sm:grid-cols-2">
-              <legend className="mb-2 text-sm font-medium">{LINE[f]}</legend>
-              {REGIONS.map((r) => (
-                <TextField
-                  key={r}
-                  id={`line-${f}-${r}`}
-                  label={REGION[r]}
-                  inputMode="decimal"
-                  dir="ltr"
-                  error={errors.lines?.[f]?.[r]}
-                  {...page.form.register(`lines.${f}.${r}`)}
-                />
-              ))}
-            </fieldset>
+            <TextField key={f} id={`line-${f}`} label={`${LINE[f]} (${CURRENCY})`} inputMode="decimal" dir="ltr" error={errors.lines?.[f]} {...page.form.register(`lines.${f}`)} />
           ))}
           {saved ? (
             <SectionButtons pending={page.pending} onCancel={page.cancel} />
@@ -208,7 +175,6 @@ function Numbers({ data }: { data: AddOnPricesState }) {
         <TableHeader>
           <TableRow>
             <TableHead>Bought in 30 days</TableHead>
-            <TableHead>Region</TableHead>
             <TableHead>Purchases</TableHead>
             <TableHead>Quantity</TableHead>
           </TableRow>
@@ -216,15 +182,14 @@ function Numbers({ data }: { data: AddOnPricesState }) {
         <TableBody>
           {data.sales.length === 0 && (
             <TableRow>
-              <TableCell colSpan={4} className="text-muted-foreground">
+              <TableCell colSpan={3} className="text-muted-foreground">
                 Nothing bought in the last 30 days.
               </TableCell>
             </TableRow>
           )}
           {data.sales.map((s) => (
-            <TableRow key={`${s.feature}-${s.region}`}>
+            <TableRow key={s.feature}>
               <TableRowHeader>{FEATURE[s.feature]}</TableRowHeader>
-              <TableCell>{REGION[s.region]}</TableCell>
               <TableCell>{s.purchases.toLocaleString("en")}</TableCell>
               <TableCell>{s.quantity.toLocaleString("en")}</TableCell>
             </TableRow>

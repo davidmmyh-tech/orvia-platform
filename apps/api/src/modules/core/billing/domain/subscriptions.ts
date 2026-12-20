@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
 import type { Payment, PackageVersion, Subscription } from "@/generated/prisma/client";
-import type { BillingPeriod, Currency, PriceRegion, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
+import type { BillingPeriod, Currency, SubscriptionEndReason, SubscriptionStatus } from "@/generated/prisma/enums";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { DailyCounters } from "@/infra/metrics/daily-counters";
@@ -11,7 +11,7 @@ import { FeatureFlags } from "@/modules/core/flags/flags.module";
 import { BillingMail, localized } from "./billing-mail";
 import { LinesEvent, SubscriptionsEvent } from "./billing.events";
 import type { ScheduleChangeDto, StartSubscriptionDto, SubscriptionChoiceDto, SubscriptionDto, SubscriptionQuoteDto, SubscriptionStateDto } from "./billing.dto";
-import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, REGION_CURRENCY, REMINDER_DAYS, regionOf, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
+import { canMove, DAY_MS, LIVE_STATUSES, PENDING_LIMIT_MS, periodEnd, CURRENCY, REMINDER_DAYS, reminderDue, type Transition, TRANSITIONS } from "./billing-rules";
 import { SUBSCRIPTION_VIEW, type SubscriptionRow, toSubscriptionDto } from "./billing-views";
 import { addOnsClosed, sitesClosed, lineUnavailable, notFound, packageUnavailable, paymentFailed, subscriptionExists, subscriptionsClosed, subscriptionStateInvalid } from "./errors";
 import { Credits, Trials } from "@/modules/core/entitlements/entitlements.module";
@@ -23,18 +23,17 @@ import { failureOf, Payments } from "./payments/payments";
 
 type Tx = Prisma.TransactionClient;
 
-/** What a period would be bought at: the package's current version and its price in a region. */
+/** What a period would be bought at: the package's current version and its price. */
 interface Offer {
   packageId: string;
   version: PackageVersion;
   period: BillingPeriod;
-  region: PriceRegion;
   amount: number;
   currency: Currency;
 }
 
 /** An offer as the renewal quote reads it. */
-const termsOf = (offer: Offer): RenewalTerms => ({ limits: offer.version.limits, websitesCovered: offer.version.websitesCovered, period: offer.period, region: offer.region, amount: offer.amount, currency: offer.currency });
+const termsOf = (offer: Offer): RenewalTerms => ({ limits: offer.version.limits, websitesCovered: offer.version.websitesCovered, period: offer.period, amount: offer.amount, currency: offer.currency });
 
 const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
@@ -66,16 +65,14 @@ export class Subscriptions {
 
   // ---- Reading ----
 
-  /** The live subscription, else the last that ended, with the account's region now. */
+  /** The live subscription, else the last that ended. */
   async state(accountId: string): Promise<SubscriptionStateDto> {
-    const [account, row, open] = await Promise.all([
-      this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } }),
+    const [row, open] = await Promise.all([
       this.latest(accountId),
       this.flags.isEnabled("customer_subscriptions"),
     ]);
-    const region = regionOf(account.billingCountry);
-    const slot = this.payments.slotAdapter(region);
-    return { subscription: row ? toSubscriptionDto(row) : null, region, subscriptionsOpen: open, paymentsOpen: slot != null, simulated: slot?.simulated ?? false };
+    const adapter = this.payments.active();
+    return { subscription: row ? toSubscriptionDto(row) : null, subscriptionsOpen: open, paymentsOpen: adapter != null, simulated: adapter?.simulated ?? false };
   }
 
   async latest(accountId: string): Promise<SubscriptionRow | null> {
@@ -90,8 +87,7 @@ export class Subscriptions {
   async renewalPreview(accountId: string): Promise<{ renewsAt: Date; quote: RenewalQuote } | null> {
     const sub = await this.prisma.subscription.findFirst({ where: { accountId, status: "active", cancelAtPeriodEnd: false } });
     if (!sub?.periodEndsAt) return null;
-    const account = await this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } });
-    const offer = await this.renewalOffer(sub, regionOf(account.billingCountry));
+    const offer = await this.renewalOffer(sub);
     return offer ? { renewsAt: sub.periodEndsAt, quote: await this.quotes.quote(sub, termsOf(offer)) } : null;
   }
 
@@ -104,7 +100,7 @@ export class Subscriptions {
   /**
    * Starts a subscription and pays its first period. With the simulator the payment is confirmed
    * in this request, so the answer is `active`; a real provider answers `pending_payment` with a
-   * checkout URL. The region, price and slot come from the account, never the browser.
+   * checkout URL. The price comes from the package, never the browser.
    */
   async start(accountId: string, body: StartSubscriptionDto): Promise<SubscriptionDto> {
     const repeat = await this.prisma.subscription.findUnique({ where: { accountId_startKey: { accountId, startKey: body.startKey } }, select: { id: true } });
@@ -112,21 +108,19 @@ export class Subscriptions {
     if (!(await this.flags.isEnabled("customer_subscriptions"))) throw subscriptionsClosed();
     if ((await this.prisma.subscription.count({ where: { accountId, status: { in: [...LIVE_STATUSES] } } })) > 0) throw subscriptionExists();
 
-    const account = await this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } });
-    const region = regionOf(account.billingCountry);
-    const offer = await this.offer(body.packageId, body.period, region);
+    const offer = await this.offer(body.packageId, body.period);
     if (!offer) throw packageUnavailable();
     // The plan and the slots bought with it, in one payment (renewing-lines.md).
     const quote = await this.firstQuote(accountId, offer, body);
     const lines = quote.lines.length ? [{ feature: null, amount: offer.amount, monthlyPrice: null, days: null, workspaceName: null }, ...quote.lines] : undefined;
-    const adapter = this.payments.adapter(region);
+    const adapter = this.payments.adapter();
 
     let created: { subscriptionId: string; payment: Payment };
     try {
       created = await this.prisma.$transaction(async (tx) => {
         const now = this.clock.now();
         const sub = await tx.subscription.create({ data: { accountId, status: "pending_payment", packageId: offer.packageId, period: offer.period, startKey: body.startKey, createdAt: now } });
-        const payment = await this.payments.createCharge(tx, { accountId, subscriptionId: sub.id, purpose: "subscription_start", slot: region, provider: adapter, amount: quote.total, currency: offer.currency, packageVersionId: offer.version.id, billingPeriod: offer.period, lines });
+        const payment = await this.payments.createCharge(tx, { accountId, subscriptionId: sub.id, purpose: "subscription_start", provider: adapter, amount: quote.total, currency: offer.currency, packageVersionId: offer.version.id, billingPeriod: offer.period, lines });
         // Who stays when there is not room for all: read when the payment is confirmed, whoever learns of it.
         const kept = body.keepWorkspaceIds;
         await tx.workspace.updateMany({ where: { accountId }, data: { keepAtRenewal: true } });
@@ -141,7 +135,7 @@ export class Subscriptions {
       }
       throw error;
     }
-    this.logger.info({ event: SubscriptionsEvent.started, accountId, subscriptionId: created.subscriptionId, paymentId: created.payment.id, slot: region, provider: adapter.name, simulated: adapter.simulated }, "Subscription started");
+    this.logger.info({ event: SubscriptionsEvent.started, accountId, subscriptionId: created.subscriptionId, paymentId: created.payment.id, provider: adapter.name, simulated: adapter.simulated }, "Subscription started");
 
     let outcome: PaymentOutcome;
     try {
@@ -156,8 +150,7 @@ export class Subscriptions {
 
   /** What a first purchase would charge and who would keep their place, before anything is paid. */
   async quote(accountId: string, body: SubscriptionChoiceDto): Promise<SubscriptionQuoteDto> {
-    const account = await this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } });
-    const offer = await this.offer(body.packageId, body.period, regionOf(account.billingCountry));
+    const offer = await this.offer(body.packageId, body.period);
     if (!offer) throw packageUnavailable();
     const linesOpen = await this.flags.isEnabled("add_ons");
     const quote = await this.firstQuote(accountId, offer, linesOpen ? body : { ...body, lines: undefined }, linesOpen);
@@ -180,8 +173,7 @@ export class Subscriptions {
   /** The package and period to renew into, from the next renewal. Replaces any earlier change. */
   async scheduleChange(accountId: string, actorId: string, body: ScheduleChangeDto): Promise<SubscriptionDto> {
     const sub = await this.live(accountId);
-    const account = await this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } });
-    if (!(await this.offer(body.packageId, body.period, regionOf(account.billingCountry)))) throw packageUnavailable();
+    if (!(await this.offer(body.packageId, body.period))) throw packageUnavailable();
     if (sub.cancelAtPeriodEnd) throw subscriptionStateInvalid("Resume the subscription before changing it");
     await this.refuseWhenPaidAhead(sub.id);
     const same = body.packageId === sub.packageId && body.period === sub.period;
@@ -225,11 +217,9 @@ export class Subscriptions {
     const sub = await this.live(accountId);
     if (sub.status !== "active" || !sub.periodEndsAt) throw subscriptionStateInvalid("No paid period to follow");
     if (sub.cancelAtPeriodEnd) throw subscriptionStateInvalid("Resume the subscription before paying for the next period");
-    const account = await this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } });
-    const region = regionOf(account.billingCountry);
-    const offer = await this.renewalOffer(sub, region);
+    const offer = await this.renewalOffer(sub);
     if (!offer) throw packageUnavailable();
-    const adapter = this.payments.adapter(region);
+    const adapter = this.payments.adapter();
     const quote = await this.quotes.quote(sub, termsOf(offer));
     const lines = quote.lines.length ? [{ feature: null, amount: offer.amount, monthlyPrice: null, days: null, workspaceName: null }, ...quote.lines] : undefined;
 
@@ -239,11 +229,11 @@ export class Subscriptions {
       if (await this.payments.paidRenewal(sub.id, tx)) throw subscriptionStateInvalid("The next period is already paid");
       const waiting = await tx.payment.findFirst({ where: { subscriptionId: sub.id, kind: "charge", purpose: "renewal", status: "pending" } });
       if (waiting) return { payment: waiting, waiting: true };
-      const payment = await this.payments.createCharge(tx, { accountId, subscriptionId: sub.id, purpose: "renewal", slot: region, provider: adapter, amount: quote.total, currency: offer.currency, packageVersionId: offer.version.id, billingPeriod: offer.period, lines });
+      const payment = await this.payments.createCharge(tx, { accountId, subscriptionId: sub.id, purpose: "renewal", provider: adapter, amount: quote.total, currency: offer.currency, packageVersionId: offer.version.id, billingPeriod: offer.period, lines });
       return { payment, waiting: false };
     });
     if (created.waiting) return this.view(sub.id, created.payment.checkoutUrl);
-    this.logger.info({ event: SubscriptionsEvent.payStarted, accountId, subscriptionId: sub.id, paymentId: created.payment.id, actorId, slot: region, provider: adapter.name, simulated: adapter.simulated }, "Next period's payment started");
+    this.logger.info({ event: SubscriptionsEvent.payStarted, accountId, subscriptionId: sub.id, paymentId: created.payment.id, actorId, provider: adapter.name, simulated: adapter.simulated }, "Next period's payment started");
 
     let outcome: PaymentOutcome;
     try {
@@ -332,7 +322,7 @@ export class Subscriptions {
       return;
     }
     const startsAt = sub.periodEndsAt;
-    this.logger.info({ event: SubscriptionsEvent.renewalPaid, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, slot: payment.slot, simulated: payment.simulated }, "Next period paid");
+    this.logger.info({ event: SubscriptionsEvent.renewalPaid, accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, simulated: payment.simulated }, "Next period paid");
     const version = await this.prisma.packageVersion.findUniqueOrThrow({ where: { id: payment.packageVersionId! }, select: { name: true } });
     await this.mail.toOwner(sub.accountId, `payment-received-${payment.id}`, (owner) => ({
       template: "payment_received",
@@ -373,7 +363,6 @@ export class Subscriptions {
           endsAt,
           packageVersionId: version.id,
           period: payment.billingPeriod!,
-          region: payment.slot,
           currency: payment.currency,
           amount: planLine?.amount ?? payment.amount,
           name: version.name as Prisma.InputJsonValue,
@@ -406,7 +395,7 @@ export class Subscriptions {
     // first purchase too: a trial may have held more workspaces than the plan and its slots cover.
     // A plan that starts also brings back what was locked while there was none, up to its room.
     await this.uses.settle(sub.accountId, { newPeriod: true, restore: first });
-    const fields = { accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, slot: payment.slot, simulated: payment.simulated };
+    const fields = { accountId: sub.accountId, subscriptionId: sub.id, paymentId: payment.id, simulated: payment.simulated };
     if (!first) {
       // Its receipt went when it was paid (renewalPaid).
       this.logger.info({ event: SubscriptionsEvent.renewed, ...fields }, "Subscription renewed");
@@ -525,8 +514,7 @@ export class Subscriptions {
     }
     // Paid but not yet confirmed (some ways are paid later): its event, reconciliation or its expiry decides.
     if (await this.payments.pendingRenewal(sub.id)) return "waiting";
-    const account = await this.prisma.account.findUniqueOrThrow({ where: { id: sub.accountId }, select: { billingCountry: true } });
-    const offered = await this.renewalOffer(sub, regionOf(account.billingCountry));
+    const offered = await this.renewalOffer(sub);
     await this.end(sub, offered ? "renewalUnpaid" : "endAtPeriodEnd", offered ? "renewal_unpaid" : "package_ended");
     return "ended";
   }
@@ -539,14 +527,14 @@ export class Subscriptions {
   private async sendReminders(now: Date): Promise<number> {
     const soon = await this.prisma.subscription.findMany({
       where: { status: "active", cancelAtPeriodEnd: false, periodEndsAt: { gt: now, lte: new Date(now.getTime() + REMINDER_DAYS[0] * DAY_MS) } },
-      include: { periods: { orderBy: { number: "desc" }, take: 1 }, account: { select: { billingCountry: true } } },
+      include: { periods: { orderBy: { number: "desc" }, take: 1 } },
     });
     let sent = 0;
     for (const sub of soon) {
       const current = sub.periods[0];
       const due = reminderDue(sub.periodEndsAt!, now, sub.remindersSent);
       if (!current || due === null || (await this.payments.paidRenewal(sub.id))) continue;
-      const offer = await this.renewalOffer(sub, regionOf(sub.account.billingCountry));
+      const offer = await this.renewalOffer(sub);
       if (!offer) {
         await this.mail.toOwner(sub.accountId, `subscription-ending-${sub.id}-${current.number}`, (owner) => ({
           template: "subscription_ending",
@@ -587,27 +575,27 @@ export class Subscriptions {
 
   // ---- Offers ----
 
-  /** An active package's current version and its price for the period in the region; null when not offered. */
-  async offer(packageId: string, period: BillingPeriod, region: PriceRegion): Promise<Offer | null> {
+  /** An active package's current version and its price for the period; null when not offered. */
+  async offer(packageId: string, period: BillingPeriod): Promise<Offer | null> {
     const pkg = await this.prisma.package.findUnique({ where: { id: packageId }, select: { id: true, status: true, currentVersion: true } });
     if (!pkg || pkg.status !== "active") return null;
     const version = await this.prisma.packageVersion.findUnique({ where: { packageId_version: { packageId, version: pkg.currentVersion } } });
-    const price = version && (await this.prisma.packagePrice.findUnique({ where: { versionId_region_period: { versionId: version.id, region, period } } }));
+    const price = version && (await this.prisma.packagePrice.findUnique({ where: { versionId_period: { versionId: version.id, period } } }));
     if (!version || !price) return null;
-    return { packageId, version, period, region, amount: price.amount, currency: REGION_CURRENCY[region] };
+    return { packageId, version, period, amount: price.amount, currency: CURRENCY };
   }
 
   /**
    * What the next period is bought at: the scheduled change or the same package; an archived
-   * package moves to its replacement, and with none (or one not sold in the region) it ends.
+   * package moves to its replacement, and with none (or one not sold for the period) it ends.
    */
-  private async renewalOffer(sub: { packageId: string; period: BillingPeriod; scheduledPackageId: string | null; scheduledPeriod: BillingPeriod | null }, region: PriceRegion): Promise<Offer | null> {
+  private async renewalOffer(sub: { packageId: string; period: BillingPeriod; scheduledPackageId: string | null; scheduledPeriod: BillingPeriod | null }): Promise<Offer | null> {
     const packageId = sub.scheduledPackageId ?? sub.packageId;
     const period = sub.scheduledPeriod ?? sub.period;
     const pkg = await this.prisma.package.findUnique({ where: { id: packageId }, select: { status: true, replacementId: true } });
     if (!pkg) return null;
-    if (pkg.status === "archived") return pkg.replacementId ? this.offer(pkg.replacementId, period, region) : null;
-    return this.offer(packageId, period, region);
+    if (pkg.status === "archived") return pkg.replacementId ? this.offer(pkg.replacementId, period) : null;
+    return this.offer(packageId, period);
   }
 
   private async packageName(packageId: string): Promise<unknown> {

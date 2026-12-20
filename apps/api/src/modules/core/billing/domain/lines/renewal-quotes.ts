@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { BillingPeriod, Currency, LineFeature, PriceRegion } from "@/generated/prisma/enums";
+import type { BillingPeriod, Currency, LineFeature } from "@/generated/prisma/enums";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { Entitlements } from "@/modules/core/entitlements/entitlements.module";
 import { ADD_ON_SETTING_ID } from "../add-ons/add-on-rules";
@@ -12,7 +12,6 @@ export interface RenewalTerms {
   limits: unknown;
   websitesCovered: number;
   period: BillingPeriod;
-  region: PriceRegion;
   amount: number;
   currency: Currency;
 }
@@ -91,7 +90,7 @@ export class RenewalQuotes {
     ]);
     const prices = parseLinePrices(setting?.linePrices);
     const offers = LINE_FEATURES.map((feature) => {
-      const monthlyPrice = prices[feature][terms.region];
+      const monthlyPrice = prices[feature];
       const unavailable = firstLineRefusal(monthlyPrice, feature === "workspaces" && covered.unlimited);
       return { feature, monthlyPrice, amount: monthlyPrice === null ? null : lineTotal(monthlyPrice, terms.period), unavailable };
     });
@@ -142,8 +141,8 @@ export class RenewalQuotes {
     const prices = parseLinePrices(setting?.linePrices);
     const nameOf = new Map(workspaces.map((w) => [w.id, w.name]));
     const have = (feature: LineFeature) => lines.filter((line) => line.feature === feature);
-    // A line with no price in the region now cannot be charged, so it does not renew.
-    const ticked = (feature: LineFeature) => (prices[feature][terms.region] === null ? 0 : have(feature).filter((line) => line.renews).length);
+    // A line with no price now cannot be charged, so it does not renew.
+    const ticked = (feature: LineFeature) => (prices[feature] === null ? 0 : have(feature).filter((line) => line.renews).length);
 
     // Workspaces: what the next package covers needs no slot.
     const now = plan.limits.workspaces;
@@ -169,7 +168,7 @@ export class RenewalQuotes {
     );
 
     const charged = (feature: LineFeature, count: number, users: (string | null)[]) => {
-      const monthlyPrice = prices[feature][terms.region] ?? 0;
+      const monthlyPrice = prices[feature] ?? 0;
       return Array.from({ length: count }, (_, i) => ({ feature, amount: lineTotal(monthlyPrice, terms.period), monthlyPrice, days: null, workspaceName: users[i] ? (nameOf.get(users[i]) ?? null) : null }));
     };
     const quoted = [

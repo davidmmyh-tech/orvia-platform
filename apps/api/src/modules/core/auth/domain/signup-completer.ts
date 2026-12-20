@@ -3,7 +3,6 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { PendingSignup } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { Trials } from "@/modules/core/entitlements/entitlements.module";
-import { currencyFor } from "./currency";
 
 export type CompletedSignup = { userId: string; accountId: string; workspaceId: string; trialStarted: boolean };
 
@@ -33,7 +32,7 @@ export class SignupCompleter {
     const user = await tx.user.create({
       data: { email: pending.email, name: pending.name, passwordHash: pending.passwordHash, locale: pending.locale, createdAt: now, lastLoginAt: activate ? now : null },
     });
-    return this.openAccount(tx, user.id, { businessName: pending.businessName, billingCountry: pending.billingCountry, activate });
+    return this.openAccount(tx, user.id, { businessName: pending.businessName, activate });
   }
 
   /**
@@ -43,11 +42,11 @@ export class SignupCompleter {
   async openAccount(
     tx: Prisma.TransactionClient,
     userId: string,
-    { businessName, billingCountry, activate }: { businessName: string; billingCountry: string; activate: boolean },
+    { businessName, activate }: { businessName: string; activate: boolean },
   ): Promise<CompletedSignup> {
     const now = this.clock.now();
     const account = await tx.account.create({
-      data: { billingCountry, currency: currencyFor(billingCountry), activatedAt: activate ? now : null, createdAt: now },
+      data: { activatedAt: activate ? now : null, createdAt: now },
     });
     await tx.accountMember.create({ data: { accountId: account.id, userId, role: "owner", createdAt: now } });
     const workspace = await tx.workspace.create({ data: { accountId: account.id, name: businessName, createdAt: now } });

@@ -76,7 +76,7 @@ export { OrderEdits } from "./domain/order-edits";
 export { Discounts } from "./domain/discounts";
 export { ApplyCodeDto, DiscountDto, DiscountInputDto, DiscountsDto } from "./domain/discounts.dto";
 export { type Shopper, ShopperAccounts } from "./domain/shopper-accounts";
-export { AskCodeDto, FindShopperDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, SignInDto, StaffShopperDto } from "./domain/shopper-accounts.dto";
+export { AskCodeDto, FindShopperDto, SaveAddressDto, ShopperAccountDto, ShopperExportDto, SignedInDto, ShopperSignInDto, StaffShopperDto } from "./domain/shopper-accounts.dto";
 export { Sales } from "./domain/sales";
 export { GatewayAccounts } from "./domain/gateway-accounts";
 export { type MessageOutcome, OnlinePayments } from "./domain/online-payments";

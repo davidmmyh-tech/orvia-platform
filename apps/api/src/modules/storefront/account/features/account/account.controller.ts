@@ -8,7 +8,7 @@ import { ErrorCode } from "@/common/errors/error-codes";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, SHOPPER_SESSION_HEADER, STORE_ID_HEADER } from "@/common/security/internal-key";
-import { AskCodeDto, SaveAddressDto, type Shopper, ShopperAccountDto, ShopperAccounts, ShopperExportDto, SignedInDto, SignInDto } from "@/modules/core/commerce/commerce.module";
+import { AskCodeDto, SaveAddressDto, type Shopper, ShopperAccountDto, ShopperAccounts, ShopperExportDto, SignedInDto, ShopperSignInDto } from "@/modules/core/commerce/commerce.module";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
 import { CurrentShopper, CurrentStore } from "@/modules/storefront/access/access.module";
 
@@ -56,7 +56,7 @@ export class AccountController {
   @ApiDataResponse(SignedInDto)
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`shopper_code_invalid`: wrong, used, too old or never sent; details name `code`." })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
-  signIn(@CurrentStore() scope: StoreScope, @Headers(CART_TOKEN_HEADER) cart: string | undefined, @Body() body: SignInDto): Promise<SignedInDto> {
+  signIn(@CurrentStore() scope: StoreScope, @Headers(CART_TOKEN_HEADER) cart: string | undefined, @Body() body: ShopperSignInDto): Promise<SignedInDto> {
     return this.accounts.signIn(scope, body, cart);
   }
 

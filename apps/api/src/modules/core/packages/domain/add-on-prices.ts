@@ -39,7 +39,7 @@ export class AddOnPrices {
     const [row, sales, totals, counts, accountsAtZero, slots, lockedWorkspaces] = await Promise.all([
       this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID } }),
       this.prisma.payment.groupBy({
-        by: ["addOnFeature", "slot"],
+        by: ["addOnFeature"],
         where: { purpose: "add_on", kind: "charge", status: "succeeded", settledAt: { gte: since } },
         _count: { _all: true },
         _sum: { addOnQuantity: true },
@@ -54,7 +54,7 @@ export class AddOnPrices {
       slots.filter((s) => s.feature === feature && (renews === undefined || s.renews === renews)).reduce((sum, s) => sum + s._count._all, 0);
     return {
       setting: row ? await this.toDto(row) : null,
-      sales: sales.flatMap((s) => (s.addOnFeature ? [{ feature: s.addOnFeature as BoughtAddOnFeature, region: s.slot, purchases: s._count._all, quantity: s._sum.addOnQuantity ?? 0 }] : [])),
+      sales: sales.flatMap((s) => (s.addOnFeature ? [{ feature: s.addOnFeature as BoughtAddOnFeature, purchases: s._count._all, quantity: s._sum.addOnQuantity ?? 0 }] : [])),
       totals: totals.map((t) => ({ currency: t.currency, amount: t._sum.amount ?? 0 })),
       days: counts.days,
       credits: { credits_spent: counts.series.credits_spent, credits_refused: counts.series.credits_refused },
@@ -68,11 +68,10 @@ export class AddOnPrices {
   }
 
   async save(body: SetAddOnPricesDto, actorId: string): Promise<AddOnPricesStateDto> {
-    const packPriced = body.prices.aiCredits.egypt !== null || body.prices.aiCredits.global !== null;
-    if (packPriced && body.creditPackSize === null) throw invalidFields([{ field: "creditPackSize", rule: "required" }]);
-    const prices = Object.fromEntries(ADD_ON_FEATURES.map((f) => [f, { egypt: body.prices[f].egypt, global: body.prices[f].global }]));
+    if (body.prices.aiCredits !== null && body.creditPackSize === null) throw invalidFields([{ field: "creditPackSize", rule: "required" }]);
+    const prices = Object.fromEntries(ADD_ON_FEATURES.map((f) => [f, body.prices[f]]));
     // Left out: the lines' prices stay as they are (an older admin page does not send them).
-    const linePrices = body.linePrices && Object.fromEntries(LINE_FEATURES.map((f) => [f, { egypt: body.linePrices![f].egypt, global: body.linePrices![f].global }]));
+    const linePrices = body.linePrices && Object.fromEntries(LINE_FEATURES.map((f) => [f, body.linePrices![f]]));
     const data = { prices: prices as Prisma.InputJsonValue, creditPackSize: body.creditPackSize, ...(linePrices ? { linePrices: linePrices as Prisma.InputJsonValue } : {}), updatedAt: this.clock.now(), updatedById: actorId };
 
     const saved = await this.prisma.$transaction(async (tx) => {

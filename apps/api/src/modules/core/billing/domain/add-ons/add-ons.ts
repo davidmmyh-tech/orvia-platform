@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PinoLogger } from "nestjs-pino";
 import { Prisma } from "@/generated/prisma/client";
-import type { PriceRegion } from "@/generated/prisma/enums";
 import type { Payment } from "@/generated/prisma/client";
 import { PrismaService } from "@/infra/database/prisma.service";
 import type { PaymentOutcome } from "@/infra/providers/payments/payment-provider.port";
@@ -10,7 +9,7 @@ import { asBoughtAddOn, Entitlements, type Plan } from "@/modules/core/entitleme
 import { ADD_ON_FEATURES, ADD_ON_SETTING_ID, type AddOnFeature, addOnTotal, type AddOnPrices, parseAddOnPrices } from "./add-on-rules";
 import { AddOnsEvent } from "../billing.events";
 import type { AddOnOfferDto, AddOnPurchaseDto, AddOnsDto, BuyAddOnDto } from "../billing.dto";
-import { REGION_CURRENCY, regionOf } from "../billing-rules";
+import { CURRENCY } from "../billing-rules";
 import { addOnsClosed, addOnUnavailable, paymentFailed } from "../errors";
 import { failureOf, Payments } from "../payments/payments";
 import { Subscriptions } from "../subscriptions";
@@ -38,29 +37,26 @@ export class AddOns {
   }
 
   async list(accountId: string): Promise<AddOnsDto> {
-    const [account, setting, plan, open, bought] = await Promise.all([
-      this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } }),
+    const [setting, plan, open, bought] = await Promise.all([
       this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID } }),
       this.entitlements.plan(accountId),
       this.flags.isEnabled("add_ons"),
       this.prisma.accountAddOn.findMany({ where: { accountId }, orderBy: { boughtAt: "desc" }, select: ADD_ON_VIEW }),
     ]);
-    const region = regionOf(account.billingCountry);
-    const slot = this.payments.slotAdapter(region);
+    const adapter = this.payments.active();
     const prices = parseAddOnPrices(setting?.prices);
     const packSize = setting?.creditPackSize ?? null;
     return {
-      region,
       open,
-      paymentsOpen: slot != null,
-      simulated: slot?.simulated ?? false,
-      offers: ADD_ON_FEATURES.map((feature) => this.offer(feature, prices, packSize, plan, region)),
+      paymentsOpen: adapter != null,
+      simulated: adapter?.simulated ?? false,
+      offers: ADD_ON_FEATURES.map((feature) => this.offer(feature, prices, packSize, plan)),
       bought: bought.map(asBoughtAddOn),
     };
   }
 
   /**
-   * Buys `quantity` of an add-on at the region's price now. With the simulator the payment is
+   * Buys `quantity` of an add-on at its price now. With the simulator the payment is
    * confirmed in this request, so the add-on counts at once; a real provider answers `pending`
    * with a checkout URL. The same `purchaseKey` again answers the same purchase.
    */
@@ -69,15 +65,13 @@ export class AddOns {
     if (repeat) return this.view(repeat);
     if (!(await this.flags.isEnabled("add_ons"))) throw addOnsClosed();
 
-    const [account, setting, plan] = await Promise.all([
-      this.prisma.account.findUniqueOrThrow({ where: { id: accountId }, select: { billingCountry: true } }),
+    const [setting, plan] = await Promise.all([
       this.prisma.addOnSetting.findUnique({ where: { id: ADD_ON_SETTING_ID } }),
       this.entitlements.plan(accountId),
     ]);
-    const region = regionOf(account.billingCountry);
-    const offer = this.offer(body.feature, parseAddOnPrices(setting?.prices), setting?.creditPackSize ?? null, plan, region);
+    const offer = this.offer(body.feature, parseAddOnPrices(setting?.prices), setting?.creditPackSize ?? null, plan);
     if (offer.unavailable || offer.unitPrice === null) throw addOnUnavailable(offer.unavailable ?? "not_sold");
-    const adapter = this.payments.adapter(region);
+    const adapter = this.payments.adapter();
     const amount = addOnTotal(offer.unitPrice, body.quantity);
     const credits = body.feature === "aiCredits" ? body.quantity * offer.packSize! : null;
 
@@ -87,7 +81,6 @@ export class AddOns {
         this.payments.createCharge(tx, {
           accountId,
           purpose: "add_on",
-          slot: region,
           provider: adapter,
           amount,
           currency: offer.currency,
@@ -102,7 +95,7 @@ export class AddOns {
       }
       throw error;
     }
-    this.logger.info({ event: AddOnsEvent.started, accountId, paymentId: payment.id, feature: body.feature, quantity: body.quantity, amount, currency: offer.currency, slot: region, provider: adapter.name, simulated: adapter.simulated }, "Add-on purchase started");
+    this.logger.info({ event: AddOnsEvent.started, accountId, paymentId: payment.id, feature: body.feature, quantity: body.quantity, amount, currency: offer.currency, provider: adapter.name, simulated: adapter.simulated }, "Add-on purchase started");
 
     let outcome: PaymentOutcome;
     try {
@@ -117,11 +110,11 @@ export class AddOns {
 
   /**
    * Whether the account can buy one add-on now. Only while it has a plan, only for a limited
-   * feature, and only with a price in its region (and, for credits, a pack size).
+   * feature, and only with a price (and, for credits, a pack size).
    */
-  private offer(feature: AddOnFeature, prices: AddOnPrices, packSize: number | null, plan: Plan, region: PriceRegion): AddOnOfferDto {
-    const unitPrice = prices[feature][region];
-    const base = { feature, unitPrice, currency: REGION_CURRENCY[region], packSize: feature === "aiCredits" ? packSize : null };
+  private offer(feature: AddOnFeature, prices: AddOnPrices, packSize: number | null, plan: Plan): AddOnOfferDto {
+    const unitPrice = prices[feature];
+    const base = { feature, unitPrice, currency: CURRENCY, packSize: feature === "aiCredits" ? packSize : null };
     const limit = plan.limits[feature];
     const unavailable = plan.source === "none" ? ("no_plan" as const) : limit.unlimited ? ("unlimited" as const) : unitPrice === null || (feature === "aiCredits" && !packSize) ? ("not_sold" as const) : null;
     return { ...base, unavailable };

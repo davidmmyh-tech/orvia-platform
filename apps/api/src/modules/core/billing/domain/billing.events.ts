@@ -53,5 +53,4 @@ export const LinesEvent = {
 export const RefundsEvent = {
   requested: "refunds.requested",
   decided: "refunds.decided",
-  billingCountryChanged: "billing.country_changed",
 } as const;

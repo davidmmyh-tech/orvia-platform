@@ -1,5 +1,8 @@
-import { PERIOD_MONTHS, regionForCountry } from "@orvistra/content";
-import type { BillingPeriod, Currency, PriceRegion, SubscriptionStatus } from "@/generated/prisma/enums";
+import { PERIOD_MONTHS } from "@orvistra/content";
+import type { BillingPeriod, Currency, SubscriptionStatus } from "@/generated/prisma/enums";
+
+/** Egypt only (plan 14): every price and payment is in EGP. The one value is @orvistra/content's. */
+export { CURRENCY } from "@orvistra/content";
 
 /**
  * Billing rules with no database (docs/features/billing/subscriptions-and-payments.md). The
@@ -73,13 +76,6 @@ export function reminderDue(endsAt: Date, now: Date, sent: number): number | nul
   });
   return due !== null && due >= sent ? due : null;
 }
-
-/** The billing country picks the region, and so the currency, the price and the payment slot. */
-export function regionOf(billingCountry: string): PriceRegion {
-  return regionForCountry(billingCountry);
-}
-
-export const REGION_CURRENCY: Record<PriceRegion, Currency> = { egypt: "EGP", global: "USD" };
 
 /** Receipt numbers run in sequence per year: 2026-000001. */
 export function receiptNumber(year: number, sequence: number): string {

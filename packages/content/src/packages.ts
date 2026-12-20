@@ -14,11 +14,7 @@ export const localPackages: PublicPackages = {
       ar: "كل باقة تشمل كل أدوار فريقك. اختر بحسب حجم العمل الذي تحتاجه.",
     },
     badge: { en: "Most popular", ar: "الأكثر طلبًا" },
-    switchLabels: { region: { en: "Prices for", ar: "الأسعار في" }, period: { en: "Billing period", ar: "مدة الاشتراك" } },
-    regions: {
-      egypt: { en: "Egypt · EGP", ar: "مصر · جنيه مصري" },
-      global: { en: "Other countries · USD", ar: "دول أخرى · دولار أمريكي" },
-    },
+    switchLabels: { period: { en: "Billing period", ar: "مدة الاشتراك" } },
     periods: {
       month_1: { label: { en: "Monthly", ar: "شهري" }, suffix: { en: "/ month", ar: "/ شهريًا" } },
       month_3: { label: { en: "3 months", ar: "٣ أشهر" }, suffix: { en: "/ 3 months", ar: "/ ٣ أشهر" } },
@@ -47,10 +43,8 @@ export const localPackages: PublicPackages = {
       includesMarketing: true,
       kind: "marketing",
       prices: [
-        { region: "egypt", period: "month_1", amount: 150_000, currency: "EGP" },
-        { region: "egypt", period: "month_12", amount: 1_500_000, currency: "EGP" },
-        { region: "global", period: "month_1", amount: 4_900, currency: "USD" },
-        { region: "global", period: "month_12", amount: 49_000, currency: "USD" },
+        { period: "month_1", amount: 150_000, currency: "EGP" },
+        { period: "month_12", amount: 1_500_000, currency: "EGP" },
       ],
       card: {
         features: [
@@ -73,12 +67,9 @@ export const localPackages: PublicPackages = {
       includesMarketing: true,
       kind: "marketing",
       prices: [
-        { region: "egypt", period: "month_1", amount: 450_000, currency: "EGP" },
-        { region: "egypt", period: "month_3", amount: 1_215_000, currency: "EGP" },
-        { region: "egypt", period: "month_12", amount: 4_500_000, currency: "EGP" },
-        { region: "global", period: "month_1", amount: 14_900, currency: "USD" },
-        { region: "global", period: "month_3", amount: 39_900, currency: "USD" },
-        { region: "global", period: "month_12", amount: 149_000, currency: "USD" },
+        { period: "month_1", amount: 450_000, currency: "EGP" },
+        { period: "month_3", amount: 1_215_000, currency: "EGP" },
+        { period: "month_12", amount: 4_500_000, currency: "EGP" },
       ],
       card: {
         features: [
@@ -101,10 +92,8 @@ export const localPackages: PublicPackages = {
       includesMarketing: true,
       kind: "marketing",
       prices: [
-        { region: "egypt", period: "month_1", amount: 1_050_000, currency: "EGP" },
-        { region: "egypt", period: "month_12", amount: 10_500_000, currency: "EGP" },
-        { region: "global", period: "month_1", amount: 34_900, currency: "USD" },
-        { region: "global", period: "month_12", amount: 349_000, currency: "USD" },
+        { period: "month_1", amount: 1_050_000, currency: "EGP" },
+        { period: "month_12", amount: 10_500_000, currency: "EGP" },
       ],
       card: {
         features: [
@@ -119,8 +108,5 @@ export const localPackages: PublicPackages = {
   ],
   // The trial is set by staff; locally, without the API, the landing shows no trial card.
   trial: null,
-  vatNotes: {
-    egypt: { en: "[Placeholder] What prices include is confirmed before launch.", ar: "[مؤقت] يُؤكَّد ما تشمله الأسعار قبل الإطلاق." },
-    global: { en: "[Placeholder] What prices include is confirmed before launch.", ar: "[مؤقت] يُؤكَّد ما تشمله الأسعار قبل الإطلاق." },
-  },
+  vatNote: { en: "[Placeholder] What prices include is confirmed before launch.", ar: "[مؤقت] يُؤكَّد ما تشمله الأسعار قبل الإطلاق." },
 };

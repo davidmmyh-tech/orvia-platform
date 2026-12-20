@@ -160,22 +160,22 @@ describe("Members and workspaces (integration)", () => {
       // A shared account is told apart by its owner's name.
       expect((await guest.get("/v1/auth/me").expect(200)).body.data.accounts).toEqual([expect.objectContaining({ role: "member", ownerName: "Test Owner" })]);
 
-      await (await newBrowser(t)).post("/v1/me/account", { businessName: "Test Business 7", country: "AE" }).expect(401);
+      await (await newBrowser(t)).post("/v1/me/account", { businessName: "Test Business 7" }).expect(401);
       await t.setFlag("customer_signup", false);
-      expect((await guest.post("/v1/me/account", { businessName: "Test Business 7", country: "AE" }).expect(403)).body.errorCode).toBe("signup_closed");
+      expect((await guest.post("/v1/me/account", { businessName: "Test Business 7" }).expect(403)).body.errorCode).toBe("signup_closed");
       await t.setFlag("customer_signup", true);
-      expect((await guest.post("/v1/me/account", { businessName: "   ", country: "AE" }).expect(400)).body.errorCode).toBe("validation_failed");
+      expect((await guest.post("/v1/me/account", { businessName: "   " }).expect(400)).body.errorCode).toBe("validation_failed");
 
-      const started = (await guest.post("/v1/me/account", { businessName: " Test Business 7 ", country: "ae" }).expect(201)).body.data;
-      expect(await t.prisma.account.findUniqueOrThrow({ where: { id: started.accountId } })).toMatchObject({ billingCountry: "AE", currency: "USD" });
+      const started = (await guest.post("/v1/me/account", { businessName: " Test Business 7 " }).expect(201)).body.data;
+      expect(await t.prisma.account.findUniqueOrThrow({ where: { id: started.accountId } })).toMatchObject({ activatedAt: expect.any(Date) });
       const me = (await guest.get("/v1/auth/me").expect(200)).body.data;
       expect(me.accounts.map((acc: { role: string }) => acc.role).sort()).toEqual(["member", "owner"]);
       expect(me.workspaces).toContainEqual({ id: started.workspaceId, accountId: started.accountId, name: "Test Business 7", locked: false });
       expect(await t.prisma.auditEvent.count({ where: { action: "account.started", targetId: started.accountId } })).toBe(1);
 
       // One account per owner: a second is refused, as it is for someone who signed up.
-      expect((await guest.post("/v1/me/account", { businessName: "Test Business 8", country: "AE" }).expect(409)).body.errorCode).toBe("account_already_owned");
-      expect((await a.browser.post("/v1/me/account", { businessName: "Test Business 8", country: "EG" }).expect(409)).body.errorCode).toBe("account_already_owned");
+      expect((await guest.post("/v1/me/account", { businessName: "Test Business 8" }).expect(409)).body.errorCode).toBe("account_already_owned");
+      expect((await a.browser.post("/v1/me/account", { businessName: "Test Business 8" }).expect(409)).body.errorCode).toBe("account_already_owned");
       // What they own stays out of the other account's reach.
       await a.browser.get(`/v1/accounts/${started.accountId}/members`).expect(404);
     });
