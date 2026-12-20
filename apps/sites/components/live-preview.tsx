@@ -62,7 +62,7 @@ export function LivePreview({ site, slug, page, base, editorOrigins, catalog, pa
     >
       <StorePage site={shown} page={page} base={base} catalog={catalog} path={path} pictures={pictures} />
       {/* Nothing is sent from a preview: the footer's words are there without the link. */}
-      <StoreFooter language={site.language} reportHref={null} />
+      <StoreFooter language={site.language} reportHref={null} accountHref={null} />
     </StoreRoot>
   );
 }

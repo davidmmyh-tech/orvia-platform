@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { SHOPPER_COOKIE, shopperToken } from "@/lib/account-rules";
 import { CART_COOKIE, cartCookie, cartProblemOf, cartToken, readCartForm, withProblem } from "@/lib/cart-rules";
 import { forward } from "@/lib/forward";
 import { settings } from "@/lib/settings";
@@ -11,8 +12,8 @@ type Params = { params: Promise<{ store: string }> };
 
 /** The shopper's cart priced for an address and a way (`zone`, `way`), for the checkout form (docs/features/commerce/checkout.md). */
 export async function GET(request: Request, { params }: Params): Promise<Response> {
-  const token = cartToken((await cookies()).get(CART_COOKIE)?.value);
-  return forward(request, (await params).store, `/cart${new URL(request.url).search}`, token);
+  const jar = await cookies();
+  return forward(request, (await params).store, `/cart${new URL(request.url).search}`, cartToken(jar.get(CART_COOKIE)?.value), shopperToken(jar.get(SHOPPER_COOKIE)?.value));
 }
 
 const goTo = (location: string, cookie?: string): Response =>
@@ -31,11 +32,12 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
   const found = await resolveStore((await params).store);
   if (found.kind !== "store") return goTo(withProblem(form.next, "store_not_open"));
 
-  const token = cartToken((await cookies()).get(CART_COOKIE)?.value);
+  const jar = await cookies();
   const call = {
     storeId: found.id,
     shopperIp: shopperIp(request.headers.get("x-forwarded-for"), settings().trustedProxies),
-    cartToken: token,
+    cartToken: cartToken(jar.get(CART_COOKIE)?.value),
+    shopperSession: shopperToken(jar.get(SHOPPER_COOKIE)?.value),
     contentType: "application/json",
   };
   let res: Response;

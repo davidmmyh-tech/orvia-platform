@@ -46,9 +46,19 @@ export type CheckoutText = Record<
   | "discountGone"
   | "discountUsed"
   | "failed"
-  | "tooMany",
+  | "tooMany"
+  | "saved"
+  | "savedChoose"
+  | "saveAddress"
+  | "signIn",
   string
 >;
+
+/** The signed-in shopper, for the form: their email and saved addresses, each with its words in the page's language (shopper-accounts.md). */
+export interface CheckoutAccount {
+  email: string;
+  addresses: Array<{ id: string; label: string; input: { governorate?: string; area?: string; areaText?: string; city?: string; line?: string } }>;
+}
 
 type Field = "name" | "phone" | "email" | "note" | "governorate" | "area" | "areaText" | "city" | "line" | "way";
 type Notice = "totalChanged" | "wayGone" | "discountGone" | "discountUsed" | "failed" | "tooMany" | null;
@@ -67,6 +77,10 @@ interface Props {
   orderPath: string;
   /** Where the shopper goes when the cart cannot be ordered any more. */
   cartPath: string;
+  /** The signed-in shopper, or null for a guest. */
+  account: CheckoutAccount | null;
+  /** The account page in this language, where a guest signs in. */
+  accountPath: string;
   text: CheckoutText;
 }
 
@@ -76,13 +90,16 @@ interface Props {
  * total shown is the API's. What is wrong with a field is said under it; the rest above the
  * buttons, with what was typed kept.
  */
-export function CheckoutForm({ start, country, language, defaultLanguage, places, placingKey, orderPath, cartPath, text }: Props) {
+export function CheckoutForm({ start, country, language, defaultLanguage, places, placingKey, orderPath, cartPath, account, accountPath, text }: Props) {
   const router = useRouter();
   const [cart, setCart] = useState(start);
-  const [values, setValues] = useState<Record<Field, string>>({ name: "", phone: "", email: "", note: "", governorate: "", area: "", areaText: "", city: "", line: "", way: start.way ?? "" });
+  const [values, setValues] = useState<Record<Field, string>>({ name: "", phone: "", email: account?.email ?? "", note: "", governorate: "", area: "", areaText: "", city: "", line: "", way: start.way ?? "" });
   const [problems, setProblems] = useState<Partial<Record<Field, string>>>({});
   const [sending, setSending] = useState<"website" | "chat" | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  // A saved address chosen, or the one typed to be saved after the order is placed.
+  const [savedId, setSavedId] = useState("");
+  const [saveIt, setSaveIt] = useState(false);
 
   const say = (value: { en: string; ar: string }) => textIn(value, language, defaultLanguage);
   const money = (amount: number) => (cart.currency ? formatMoney(amount, cart.currency, cart.minorUnits, language, country) : "");
@@ -112,6 +129,17 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
     const next = { ...values, [field]: value, ...(field === "governorate" ? { area: "", areaText: "" } : {}) };
     setValues(next);
     clear(field);
+    void price(next.governorate, next.way);
+  };
+
+  /** Fills the address with a saved one, and prices the cart for its governorate. */
+  const fillSaved = (id: string) => {
+    setSavedId(id);
+    const saved = account?.addresses.find((item) => item.id === id);
+    if (!saved) return;
+    const next = { ...values, governorate: saved.input.governorate ?? "", area: saved.input.area ?? "", areaText: saved.input.areaText ?? "", city: saved.input.city ?? "", line: saved.input.line ?? "" };
+    setValues(next);
+    setProblems({});
     void price(next.governorate, next.way);
   };
 
@@ -152,6 +180,8 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
       const res = await fetch("/api/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const answer = (await res.json().catch(() => null)) as { data?: { reference: string; token: string }; errorCode?: string; details?: Array<{ field: string; rule: string }> } | null;
       if (res.ok && answer?.data) {
+        // The order is placed whatever happens to this: an address not saved is only typed again next time.
+        if (account && saveIt && delivery && body.address) await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: body.address }) }).catch(() => null);
         router.push(`${orderPath}?${new URLSearchParams({ ref: answer.data.reference, token: answer.data.token }).toString()}`);
         return;
       }
@@ -232,6 +262,27 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
 
       <fieldset>
         <legend>{text.address}</legend>
+        {account && account.addresses.length > 0 && (
+          <p>
+            <label htmlFor="checkout-saved">{text.saved}</label>
+            <br />
+            <select id="checkout-saved" value={savedId} onChange={(event) => fillSaved(event.target.value)}>
+              <option value="">{text.savedChoose}</option>
+              {account.addresses.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </p>
+        )}
+        {!account && (
+          <p>
+            <a href={accountPath} className="underline underline-offset-4">
+              {text.signIn}
+            </a>
+          </p>
+        )}
         {places ? (
           <p>
             <label htmlFor="checkout-governorate">{text.governorate}</label>
@@ -271,6 +322,13 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
             )}
             {values.area === OTHER_AREA && input("areaText", text.areaText, { maxLength: 80 })}
             {input("line", text.line, { autoComplete: "street-address", maxLength: 200 })}
+            {account && savedId === "" && (
+              <p>
+                <label>
+                  <input type="checkbox" checked={saveIt} onChange={(event) => setSaveIt(event.target.checked)} /> {text.saveAddress}
+                </label>
+              </p>
+            )}
           </>
         )}
       </fieldset>

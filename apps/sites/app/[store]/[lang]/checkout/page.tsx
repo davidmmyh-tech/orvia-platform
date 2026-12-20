@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { languagePrefix, placesOf } from "@orvistra/templates";
+import { languagePrefix, placesOf, textIn } from "@orvistra/templates";
 import { notFound, redirect } from "next/navigation";
-import { type CheckoutText, CheckoutForm } from "@/components/checkout-form";
-import { readCart } from "@/lib/cart";
+import { type CheckoutAccount, type CheckoutText, CheckoutForm } from "@/components/checkout-form";
+import { addressText } from "@/lib/account-rules";
+import { readAccount, readCart } from "@/lib/cart";
 import { readSite, readStore } from "@/lib/page-data";
-import { cartAddress, inLanguage } from "@/lib/site";
+import { accountAddress, cartAddress, inLanguage } from "@/lib/site";
 import { ORDER_PATH } from "@/lib/store-routes";
 import { storefrontText } from "@/lib/storefront-text";
 
@@ -24,6 +25,10 @@ export default async function CheckoutPage({ params }: { params: Promise<{ store
   const { t } = storefrontText(site.language);
   const cart = await readCart(store.id);
   if (cart === "failed" || cart.blocked !== null) redirect(cartAddress(site));
+  // A guest, or an account that could not be read: the form is the guest's, which still places the order.
+  const read = await readAccount(store.id);
+  const say = (value: { en: string; ar: string }) => textIn(value, site.language, site.facts.defaultLanguage);
+  const account: CheckoutAccount | null = read && read !== "failed" ? { email: read.email, addresses: read.addresses.map((saved) => ({ id: saved.id, label: addressText(saved.address, say), input: saved.input })) } : null;
   const country = site.facts.country;
   const text: CheckoutText = {
     contact: t("storefront.checkout.contact"),
@@ -67,6 +72,10 @@ export default async function CheckoutPage({ params }: { params: Promise<{ store
     discountUsed: t("storefront.checkout.discountUsed"),
     failed: t("storefront.checkout.failed"),
     tooMany: t("storefront.checkout.tooMany"),
+    saved: t("storefront.checkout.saved"),
+    savedChoose: t("storefront.checkout.saved.choose"),
+    saveAddress: t("storefront.checkout.saveAddress"),
+    signIn: t("storefront.checkout.signIn"),
   };
   return (
     <main id="main" className="platform-page mx-auto w-full max-w-2xl flex-1 px-5 py-14 sm:px-8">
@@ -86,6 +95,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ store
         placingKey={randomBytes(24).toString("base64url")}
         orderPath={`${languagePrefix(site.language, site.facts.defaultLanguage)}${ORDER_PATH}`}
         cartPath={cartAddress(site)}
+        account={account}
+        accountPath={accountAddress(site)}
         text={text}
       />
     </main>

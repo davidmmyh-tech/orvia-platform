@@ -8,7 +8,10 @@ export const REPORT_PATH = "/report";
 export const CART_PATH = "/cart";
 export const CHECKOUT_PATH = "/checkout";
 export const ORDER_PATH = ORDER_PAGE_PATH;
-const ORDER_PAGES = new Set([CART_PATH, CHECKOUT_PATH, ORDER_PATH]);
+/** A shopper's account in the store, and Orvistra's words on what it keeps (docs/features/commerce/shopper-accounts.md). */
+export const ACCOUNT_PATH = "/account";
+export const ACCOUNT_PRIVACY_PATH = "/account/privacy";
+const ORDER_PAGES = new Set([CART_PATH, CHECKOUT_PATH, ORDER_PATH, ACCOUNT_PATH, ACCOUNT_PRIVACY_PATH]);
 /**
  * The one address inside the app that every path no route answers is sent to, so a store's "not
  * found" page is rendered and kept once, not once for each address somebody makes up.
@@ -21,7 +24,7 @@ export const MISSING_PATH = "/-/missing";
  */
 export const CATALOG_PREFIX = "/-/catalog";
 /** The calls a store's page makes to its own host (`app/[store]/api`). A new route is added here. */
-const API_PATHS = new Set(["/api/reports", "/api/store", "/api/cart", "/api/orders"]);
+const API_PATHS = new Set(["/api/reports", "/api/store", "/api/cart", "/api/orders", "/api/account"]);
 /** What a search engine asks a store's host for (docs/features/sites/seo.md): one of each per host, whatever the language. */
 export const SITEMAP_PATH = "/sitemap.xml";
 export const ROBOTS_PATH = "/robots.txt";

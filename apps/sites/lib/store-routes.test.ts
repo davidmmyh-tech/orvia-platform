@@ -20,6 +20,12 @@ describe("routeOf", () => {
       expect(routeOf(path, "public")).toBe("plain");
       expect(routeOf(path, "preview")).toBeNull();
     }
+    // A shopper's account, on a public store only.
+    for (const path of ["/account", "/account/privacy"]) {
+      expect(routeOf(path, "public")).toBe("page");
+      expect(routeOf(path, "preview")).toBeNull();
+    }
+    expect(routeOf("/api/account", "public")).toBe("plain");
     expect(routeOf("/report", "preview")).toBeNull();
     expect(routeOf("/api/reports", "preview")).toBeNull();
     // The app's own routes are no store's.
