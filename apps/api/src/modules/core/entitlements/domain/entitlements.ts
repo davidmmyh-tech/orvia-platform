@@ -315,6 +315,7 @@ export class Entitlements {
     return {
       plan: plan.source,
       trialEndsAt: plan.trialEndsAt,
+      includesMarketing: plan.includesMarketing,
       features: LIMIT_FEATURES.map((feature) => ({
         feature,
         limit: toLimitValue(plan.limits[feature]),

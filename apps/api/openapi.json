@@ -34088,6 +34088,11 @@
             "nullable": true,
             "description": "While the trial counts: when it ends."
           },
+          "includesMarketing": {
+            "type": "boolean",
+            "description": "Whether the plan includes the marketing team (the AI team and social posting). The app shows a notice on those pages when it does not.",
+            "example": true
+          },
           "features": {
             "type": "array",
             "items": {
@@ -34111,6 +34116,7 @@
         "required": [
           "plan",
           "trialEndsAt",
+          "includesMarketing",
           "features",
           "credits",
           "storage",

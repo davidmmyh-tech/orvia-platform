@@ -7981,6 +7981,11 @@ export interface components {
              * @description While the trial counts: when it ends.
              */
             trialEndsAt: string | null;
+            /**
+             * @description Whether the plan includes the marketing team (the AI team and social posting). The app shows a notice on those pages when it does not.
+             * @example true
+             */
+            includesMarketing: boolean;
             features: components["schemas"]["UsageRowDto"][];
             credits: components["schemas"]["CreditsDto"];
             storage: components["schemas"]["StorageUsageDto"];

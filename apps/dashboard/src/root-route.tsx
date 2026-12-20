@@ -28,6 +28,7 @@ import { currentAccountId, currentWorkspaceId } from "./lib/current-account";
 import { useT } from "./lib/i18n";
 import { homeWorkspace, type Me, meQuery, signOut } from "./lib/session";
 import { LockedBanner } from "./lib/locked-banner";
+import { isMarketingPage, MarketingBanner } from "./lib/marketing-banner";
 import { PlanBanner } from "./lib/plan-banner";
 import { UserMenu } from "./lib/user-menu";
 import { WorkspaceMenu } from "./lib/workspace-menu";
@@ -243,6 +244,7 @@ function AppShell() {
           <GiftNotice key={accountId} accountId={accountId} />
         )}
         {current && <PlanBanner account={current} />}
+        {current && isMarketingPage(pathname) && <MarketingBanner account={current} />}
         {lockedWorkspace && <LockedBanner workspace={lockedWorkspace} role={role ?? null} />}
       </div>
       {suspension && accountId ? (

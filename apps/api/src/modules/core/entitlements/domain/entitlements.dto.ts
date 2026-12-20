@@ -91,6 +91,9 @@ export class UsageDto {
   @ApiProperty({ type: String, format: "date-time", nullable: true, description: "While the trial counts: when it ends." })
   trialEndsAt: Date | null;
 
+  @ApiProperty({ description: "Whether the plan includes the marketing team (the AI team and social posting). The app shows a notice on those pages when it does not.", example: true })
+  includesMarketing: boolean;
+
   @ApiProperty({ type: [UsageRowDto] })
   features: UsageRowDto[];
 

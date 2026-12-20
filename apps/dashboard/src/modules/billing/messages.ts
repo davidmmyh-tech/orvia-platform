@@ -114,6 +114,10 @@ export const billingMessages = defineMessages("billing", {
     "banner.asked": "Done. We emailed the owner.",
     "banner.alreadyAsked": "You already asked the owner today.",
     "banner.choose": "Choose a plan",
+    "banner.noMarketing":
+      "Your plan doesn't include the marketing team. What your team already made stays here and can be read. Starting new campaigns, plans and posts, and connecting channels, need a plan that includes it.",
+    "usage.marketing.yes": "Your plan includes the marketing team.",
+    "usage.marketing.no": "Your plan doesn't include the marketing team.",
     "banner.locked":
       "{name} is locked: it is beyond what your plan covers. Everything in it is kept and can still be read, and nothing can be changed.",
     "banner.locked.owner": "Unlock it from billing.",
@@ -348,6 +352,10 @@ export const billingMessages = defineMessages("billing", {
     "banner.asked": "تم. راسلنا المالك.",
     "banner.alreadyAsked": "طلبت من المالك اليوم بالفعل.",
     "banner.choose": "اختيار خطة",
+    "banner.noMarketing":
+      "خطتك لا تتضمن فريق التسويق. ما أنجزه فريقك يبقى هنا ويمكن قراءته. بدء حملات وخطط ومنشورات جديدة وربط القنوات يحتاج إلى خطة تتضمنه.",
+    "usage.marketing.yes": "خطتك تتضمن فريق التسويق.",
+    "usage.marketing.no": "خطتك لا تتضمن فريق التسويق.",
     "banner.locked":
       "{name} مقفلة: هي خارج ما تشمله خطتك. كل ما فيها محفوظ ويمكن قراءته، ولا يمكن تغيير شيء.",
     "banner.locked.owner": "افتحها من صفحة الفوترة.",

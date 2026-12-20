@@ -10,6 +10,7 @@ const limit = (max: number | null) =>
 export const meUsage = (extra: Partial<Usage> = {}): Usage => ({
   plan: "subscription",
   trialEndsAt: null,
+  includesMarketing: true,
   features: [
     { feature: "users", limit: limit(3), used: 2, overridden: false, addOns: 0, gifts: 0 },
     { feature: "workspaces", limit: limit(2), used: 1, overridden: false, addOns: 0, gifts: 0 },

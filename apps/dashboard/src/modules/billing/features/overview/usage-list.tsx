@@ -13,6 +13,11 @@ export function UsageList({ usage }: { usage: Usage }) {
     <div className="space-y-3">
       <h2 className="font-semibold">{t("billing.usage.title")}</h2>
       {usage.plan === "none" && <p className="text-muted-foreground">{t("billing.usage.none")}</p>}
+      {usage.plan !== "none" && (
+        <p className="text-muted-foreground">
+          {t(usage.includesMarketing ? "billing.usage.marketing.yes" : "billing.usage.marketing.no")}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         {usage.features.map((row) => {
           const { limit, used } = row;
