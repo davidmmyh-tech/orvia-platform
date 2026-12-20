@@ -164,6 +164,8 @@ export const pricingTextSchema = z.strictObject({
   saving: localizedTextSchema(60),
   /** A card's storage line, written from the package's own storage limit; `{mb}` is replaced by it. */
   storage: z.strictObject({ limited: localizedTextSchema(60), unlimited: localizedTextSchema(60) }),
+  /** What a card says it includes, from the package's own facts: the marketing team, and the websites it covers (`{count}`). */
+  includes: z.strictObject({ marketing: localizedTextSchema(80), website: localizedTextSchema(80) }),
 });
 export type PricingText = z.infer<typeof pricingTextSchema>;
 

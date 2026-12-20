@@ -21,6 +21,9 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     description: t(pkg.description, locale),
     // The storage line is written from the package's own limit, never typed into the card.
     features: [
+      // What the package includes, from its own facts: never typed into the card.
+      ...(pkg.includesMarketing ? [t(pricing.includes.marketing, locale)] : []),
+      ...(pkg.websitesCovered > 0 ? [t(pricing.includes.website, locale).replace("{count}", formatNumber(pkg.websitesCovered, locale))] : []),
       pkg.limits.storageMb.unlimited
         ? t(pricing.storage.unlimited, locale)
         : t(pricing.storage.limited, locale).replace("{mb}", formatNumber(pkg.limits.storageMb.max, locale)),

@@ -30,6 +30,10 @@ export const localPackages: PublicPackages = {
       limited: { en: "{mb} MB of storage", ar: "{mb} ميغابايت من مساحة التخزين" },
       unlimited: { en: "Unlimited storage", ar: "مساحة تخزين غير محدودة" },
     },
+    includes: {
+      marketing: { en: "Your marketing team and social posting", ar: "فريق التسويق والنشر على وسائل التواصل" },
+      website: { en: "Store websites included: {count}", ar: "مواقع المتاجر المشمولة: {count}" },
+    },
   },
   packages: [
     {
