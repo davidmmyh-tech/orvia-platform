@@ -1,5 +1,6 @@
+import { runSql } from "@orvistra/testing/e2e";
 import { expect, test } from "@playwright/test";
-import { CATALOG, STORE_1, storeUrl } from "./env";
+import { API_DIR, CATALOG, E2E_DATABASE_URL, E2E_REDIS_URL, STORE_1, storeUrl } from "./env";
 
 /**
  * A shopper's cart and a cash order on a store's pages (docs/features/commerce/checkout.md).
@@ -61,6 +62,33 @@ test.describe("cart and checkout", () => {
     await expect(page.getByRole("heading", { name: "Thank you. Your order is placed." })).toBeVisible();
     await expect(page.locator("main")).toContainText(/EGP\s450/);
     await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toHaveCount(0);
+  });
+
+  test("the order's page follows it: each step with its time, then the courier and its number", async ({ page }) => {
+    await page.goto(storeUrl(STORE_1.slug, CATALOG.tote.path));
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await page.getByRole("link", { name: "Go to checkout" }).click();
+    await page.getByLabel("Full name").fill("Test Shopper Three");
+    await page.getByLabel("Mobile number").fill("01112345679");
+    await page.getByLabel("Email").fill("shopper-e2e-3@example.test");
+    await page.getByRole("button", { name: "Place order" }).click();
+    await expect(page.getByRole("heading", { name: "Thank you. Your order is placed." })).toBeVisible();
+    // Only one step yet: no list of them.
+    await expect(page.getByRole("heading", { name: "What happened so far" })).toHaveCount(0);
+    const reference = new URL(page.url()).searchParams.get("ref")!;
+
+    // What the merchant's approving and shipping leave on the order (commerce/orders.md).
+    runSql(
+      { databaseUrl: E2E_DATABASE_URL, redisUrl: E2E_REDIS_URL, apiDir: API_DIR },
+      `UPDATE orders SET status = 'shipped', approved_at = placed_at, shipped_at = placed_at, courier = 'Test Courier', tracking_number = 'TRK-E2E-1' WHERE store_id = '${STORE_1.id}' AND reference = '${reference}';`,
+    );
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Your order", level: 1 })).toBeVisible();
+    await expect(page.getByText("The store will contact you to confirm it.")).toHaveCount(0);
+    const steps = page.getByRole("region", { name: "What happened so far" });
+    await expect(steps.getByRole("listitem")).toHaveText([/Received/, /Confirmed/, /On its way/]);
+    await expect(page.locator("dl").first()).toContainText("Test Courier");
+    await expect(page.locator("dl").first()).toContainText("TRK-E2E-1");
   });
 
   test("changes and removes a line on the cart page with no script", async ({ browser }) => {

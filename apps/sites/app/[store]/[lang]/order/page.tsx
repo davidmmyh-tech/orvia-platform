@@ -1,4 +1,4 @@
-import { formatMoney, textIn } from "@orvistra/templates";
+import { formatMoney, storeTimeZone, textIn } from "@orvistra/templates";
 import { notFound } from "next/navigation";
 import { readOrder } from "@/lib/cart";
 import { chatLink, orderMessage } from "@/lib/cart-rules";
@@ -34,6 +34,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
     );
 
   const money = (amount: number) => formatMoney(amount, order.currency, order.minorUnits, site.language, site.facts.country);
+  const when = new Intl.DateTimeFormat(site.language, { dateStyle: "medium", timeStyle: "short", timeZone: storeTimeZone(site.facts.country) });
+  const fresh = order.status === "received";
   const options = (list: Array<{ name: { en: string; ar: string }; value: { en: string; ar: string } }>) => list.map((option) => `${say(option.name)}: ${say(option.value)}`).join(" · ");
   const message = order.chatPhone
     ? chatLink(
@@ -47,8 +49,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
     : null;
   return shell(
     <>
-      <h1 className="font-s-heading text-3xl font-semibold tracking-tight">{t("storefront.order.title")}</h1>
-      <p className="mt-3 text-s-muted">{t("storefront.order.intro")}</p>
+      <h1 className="font-s-heading text-3xl font-semibold tracking-tight">{t(fresh ? "storefront.order.title" : "storefront.order.title.later")}</h1>
+      {fresh && <p className="mt-3 text-s-muted">{t("storefront.order.intro")}</p>}
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
         <dt className="text-s-muted">{t("storefront.order.reference")}</dt>
         <dd dir="ltr" className="text-start font-semibold tracking-wider">
@@ -56,7 +58,39 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </dd>
         <dt className="text-s-muted">{t("storefront.order.status")}</dt>
         <dd>{t(`storefront.order.status.${order.status as "received"}`)}</dd>
+        {order.courier && (
+          <>
+            <dt className="text-s-muted">{t("storefront.order.courier")}</dt>
+            <dd>{order.courier}</dd>
+          </>
+        )}
+        {order.trackingNumber && (
+          <>
+            <dt className="text-s-muted">{t("storefront.order.trackingNumber")}</dt>
+            <dd dir="ltr" className="text-start">
+              {order.trackingNumber}
+            </dd>
+          </>
+        )}
       </dl>
+
+      {order.steps.length > 1 && (
+        <section aria-labelledby="order-steps" className="mt-8">
+          <h2 id="order-steps" className="font-semibold">
+            {t("storefront.order.steps")}
+          </h2>
+          <ol className="mt-3 space-y-2">
+            {order.steps.map((step) => (
+              <li key={`${step.status}-${step.at}`} className="flex flex-wrap justify-between gap-x-4">
+                <span>{t(`storefront.order.status.${step.status as "received"}`)}</span>
+                <time dateTime={step.at} className="text-sm text-s-muted">
+                  {when.format(new Date(step.at))}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {message && (
         <section aria-labelledby="order-chat" className="mt-8 rounded-s border border-s-line p-5">

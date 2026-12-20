@@ -123,8 +123,13 @@ export interface CartData {
 export interface OrderData {
   reference: string;
   status: string;
-  channel: "website" | "chat";
+  channel: "website" | "chat" | "typed";
   placedAt: string;
+  /** Each status the order reached, the first first. */
+  steps: Array<{ status: string; at: string }>;
+  /** Once shipped, what the store gave. */
+  courier: string | null;
+  trackingNumber: string | null;
   currency: string;
   minorUnits: number;
   lines: Array<{ title: Localized; options: Array<{ name: Localized; value: Localized }>; answers: Array<{ label: Localized; answer: string }>; quantity: number; unitPrice: number; lineTotal: number }>;
