@@ -13,38 +13,38 @@ enum LimitFeature {
 
 /// The product's one trial setting. One row (id `product`); none until staff first save it: no trial.
 model TrialSetting {
-  id            String   @id
-  enabled       Boolean
-  days          Int
+  id                String   @id
+  enabled           Boolean
+  days              Int
   /// { users, workspaces, aiCredits }, each { unlimited: true } or { unlimited: false, max }.
-  limits        Json
+  limits            Json
   /// The landing card (@orvistra/content trialCardSchema).
-  card          Json
-  showOnLanding Boolean  @map("show_on_landing")
+  card              Json
+  showOnLanding     Boolean  @map("show_on_landing")
   /// Whether the trial includes the marketing team (plans/12-package-kinds.md).
-  includesMarketing Boolean @default(true) @map("includes_marketing")
+  includesMarketing Boolean  @default(true) @map("includes_marketing")
   /// Goes up by one on every save; a save must name the one it read.
-  revision      Int      @default(1)
-  updatedAt     DateTime @map("updated_at")
-  updatedById   String?  @map("updated_by_id") @db.Uuid
+  revision          Int      @default(1)
+  updatedAt         DateTime @map("updated_at")
+  updatedById       String?  @map("updated_by_id") @db.Uuid
 
   @@map("trial_settings")
 }
 
 /// An account's trial: the setting in force at activation, copied. Later setting edits never change it.
 model AccountTrial {
-  accountId     String    @id @map("account_id") @db.Uuid
-  startsAt      DateTime  @map("starts_at")
-  endsAt        DateTime  @map("ends_at")
-  days          Int
-  limits        Json
+  accountId         String    @id @map("account_id") @db.Uuid
+  startsAt          DateTime  @map("starts_at")
+  endsAt            DateTime  @map("ends_at")
+  days              Int
+  limits            Json
   /// Copied from the setting, like the limits.
-  includesMarketing Boolean @default(true) @map("includes_marketing")
+  includesMarketing Boolean   @default(true) @map("includes_marketing")
   /// The first confirmed subscription payment: the trial stops counting, and never comes back.
-  replacedAt    DateTime? @map("replaced_at")
+  replacedAt        DateTime? @map("replaced_at")
   /// The end date whose 3-day notice was sent (moving the end sends a new one).
-  noticeSentFor DateTime? @map("notice_sent_for")
-  endedEmailAt  DateTime? @map("ended_email_at")
+  noticeSentFor     DateTime? @map("notice_sent_for")
+  endedEmailAt      DateTime? @map("ended_email_at")
 
   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
@@ -64,13 +64,12 @@ model TrialClaim {
 /// Add-on prices for the product (add-ons-and-credits.md): one row, id "product".
 model AddOnSetting {
   id             String   @id
-  /// { users, workspaces, aiCredits }, each { egypt: amount | null, global: amount | null },
-  /// in the region's smallest unit. Null: not sold in that region.
+  /// { users, workspaces, aiCredits }, each an amount in piastres or null (not sold).
   prices         Json
-  /// Credits in one pack, the same in both regions. Null: packs are not sold.
+  /// Credits in one pack. Null: packs are not sold.
   creditPackSize Int?     @map("credit_pack_size")
-  /// Renewing lines (billing/renewing-lines.md): { workspaces, websites }, each
-  /// { egypt: amount | null, global: amount | null }, the price of one month. Null: not sold there.
+  /// Renewing lines (billing/renewing-lines.md): { workspaces, websites }, each the price of one
+  /// month in piastres, or null (not sold).
   linePrices     Json     @default("{}") @map("line_prices")
   /// Goes up by one on every save; a save must name the one it read.
   revision       Int      @default(1)
