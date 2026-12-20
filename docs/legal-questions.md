@@ -22,7 +22,7 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 | 2.3 | Which country's record-keeping law applies to payments, and how long must payment records be kept? | Today: payments, refund requests and the credit ledger are kept with no end date. The answer becomes a period on those retention rules | A | Before real money |
 | 2.4 | Refunds: is there a legal minimum (a cooling-off period, a right to cancel a subscription) that the refund rule must respect? | The refund rule, open in `later-decisions.md` | L | Before real money |
 | 2.5 | A renewing subscription and a renewing add-on: what must the customer be told, and agree to, before being charged again? | The checkout wording, renewal emails | L | Before real money |
-| 2.6 | Egypt prices are for cards from Egypt: a card from another country is voided and the payment fails. Is refusing by card country allowed, and must the pricing page say so? | The card country check, the pricing page wording | L | When the Egypt gateway is integrated |
+| 2.6 | Egypt prices go by the billing country, set only by staff; no card country is checked, since no card data is kept (owner, 2026-12-20). Must the pricing page say Egypt prices are for businesses in Egypt? | The pricing page wording | L | When the Egypt gateway is integrated |
 | 2.7 | Local wallets as a way to pay Orvistra: any rule beyond what the gateway covers? | Whether wallets are offered | A | When a gateway offers them |
 
 ## 3. Orvistra's customers' personal data
@@ -103,7 +103,7 @@ Who: **L** = lawyer, **A** = accountant. When: the latest point by which the ans
 | --- | --- |
 | Which payment providers (a gateway that needs no company documents, if possible) | 1.1 |
 | Refund rule | 2.4 |
-| How a real gateway checks the card's country | 2.6 |
+| How the pricing page words the Egypt price | 2.6 |
 | Local wallets as a payment method | 2.7 |
 | VAT | 2.1 |
 | Receipt numbering and legal invoices | 2.2 |

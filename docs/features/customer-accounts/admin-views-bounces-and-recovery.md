@@ -53,7 +53,7 @@ Every question must be answered. Each takes free text (dates too: a person rarel
 | Your business | business or workspace name; roughly when the account was created; billing country; billing currency; subscription plan |
 | Workspaces | how many; their names; the brands or products marketed in them |
 | Your team | how many people; their names or emails; invites not accepted yet; the last person invited |
-| Billing | last payment (date and amount); card brand and last four digits; last invoice number |
+| Billing | last payment (date and amount); last invoice number |
 | Recent activity | last sign-in (when, from where); last change to a workspace; last invite sent; last change to the team; last export; last change to billing |
 
 Until billing exists (plan 05) the person answers "I don't remember" or "none" to the subscription and payment questions, and staff compare with what the account holds. The form follows the long-form rule: one group at a time, from a locked summary with Done and Cancel; Send is one action. It keeps no draft: answers about an account stay off the device.

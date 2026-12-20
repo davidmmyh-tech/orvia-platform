@@ -20,9 +20,9 @@ flowchart TD
   pay -- yes --> slot[One more slot, paid to the period's end]
   slot --> use[A workspace uses it: created, unlocked, or its website switched on]
   choice[Owner sets the renewal list: keep or stop, by workspace name] --> renewal
-  slot --> renewal[Renewal: the plan and every kept line in one payment]
-  renewal -- paid --> next[New period. Stopped lines end]
-  renewal -- fails --> retries[Plan 05's retries. Lines stay through them, end with the subscription]
+  slot --> renewal[The owner pays the next period: the plan and every kept line in one payment]
+  renewal -- paid --> next[At the period's end: new period. Stopped lines end]
+  renewal -- not paid by the end --> ends[The plan ends; lines end with the subscription]
   next --> settle[Workspaces beyond what is covered and paid are locked. Websites beyond are switched off]
 ```
 
@@ -76,12 +76,12 @@ Dashboard pages: the billing page (`/billing`) gains the lines, the renewal list
 - **Price:** one monthly price per region and feature. A period costs it times the period's months.
 - **The days left:** `ceil(monthly x months x days left / days in the period)`, in whole minor units, never less than one day's worth. One pure function.
 - **Today's price** for a purchase; a running line keeps the price it was charged at until the renewal, which takes the price in force then.
-- **Healthy subscription only:** buying is refused (`line_unavailable`) with no subscription, on a trial, while `past_due`, or with cancel-at-period-end set. On a trial nothing is bought: its limits come from the trial setting. A plan with no bound on workspaces has nothing to add to, so that line is not offered either. The list says which (`no_subscription`, `past_due`, `ending`, `unlimited`, `not_sold`).
+- **Healthy subscription only:** buying is refused (`line_unavailable`) with no subscription, on a trial, while `past_due`, with cancel-at-period-end set, or once the next period is paid (its list is fixed until it starts). On a trial nothing is bought: its limits come from the trial setting. A plan with no bound on workspaces has nothing to add to, so that line is not offered either. The list says which (`no_subscription`, `past_due`, `ending`, `next_period_paid`, `unlimited`, `not_sold`).
 - **A first purchase is the same list:** the plan plus the slots asked for (a number of each kind), each for the whole period at today's monthly price, in the one first payment (`subscription_start`, with its lines). The slots start with the first period. When the payment is confirmed the account is settled like after a renewal: workspaces beyond what the package and the slots make room for are locked, the ones the owner named first, then the oldest. So a trial's extra workspaces are either paid for or locked, never deleted. A website slot bought then starts free: no website is on before there is a plan. Refused before anything is charged: a slot with no price in the region or for a package with no bound on workspaces (`line_unavailable`), slots while lines are off (`add_ons_closed`).
 - **Paid like an add-on:** the pending payment and what it charges are written before the provider is called; the slot counts once the payment is confirmed, whoever learns of it first; the same `purchaseKey` answers the same purchase; one not confirmed in 24 hours fails. A provider that confirms after the subscription ended leaves a slot recorded as ended, and a warning in the log.
 - **A website slot is sold only once staff give it a price.** Until stores exist it has none.
-- **One payment at renewal:** the plan plus every slot that renews, each at the monthly price in force then. The payment's lines say what it charged: the plan, then each slot with the name of the workspace it is for. The paid period keeps the plan's own price. A failed renewal follows plan 05's retries (each retry is worked out again); slots stay through them and end with the subscription.
-- **How many slots renew** is one calculation (`RenewalQuotes`), read by the renewal job, the 7-day email and the owner's list: enough for the workspaces the owner kept plus the free slots they have, less what the next package covers, and never more than the owner ticked. A slot with no price left in the region does not renew.
+- **One payment for the next period** (plan 13: the owner pays each period, nothing renews by itself): the plan plus every slot that renews, each at the monthly price in force when the owner pays. The payment's lines say what it charged: the plan, then each slot with the name of the workspace it is for. The paid period keeps the plan's own price. Not paid by the end, the plan ends and its slots with it.
+- **How many slots renew** is one calculation (`RenewalQuotes`), read by the payment for the next period, the reminders to pay and the owner's list: enough for the workspaces the owner kept plus the free slots they have, less what the next package covers, and never more than the owner ticked. A slot with no price left in the region does not renew.
 - **The renewal list:** a tick for each workspace in use, a tick for each website, and how many free slots renew. Unticking a workspace the plan does not cover unticks a slot with it. The list starts again, everything kept, with each new period.
 - **A stopped line** ends at the period's end. When only some workspaces can stay, the ones the owner ticked stay first, then the oldest.
 - **After every renewal, and whenever a slot ends** (a refund, a lost chargeback), one function settles the account (`LineUses.settle`): workspaces beyond what is covered and paid are locked (those not kept first, then the newest), and websites beyond are switched off the same way. A locked workspace's website is switched off with it. Nothing is deleted.
@@ -95,7 +95,7 @@ Dashboard pages: the billing page (`/billing`) gains the lines, the renewal list
 - **With no plan** (owner, 2026-12-18) one workspace stays in use and the others are locked: the ones the owner ticked to keep first, then the oldest (`NO_PLAN_WORKSPACES`; staff's override and gifts still add). Lines have ended with the subscription. A subscription that ends settles the account at once; a trial ends by the clock, so the daily renewal job settles accounts left with no plan (`LineUses.settleWithoutPlan`). A running trial locks nothing.
 - **A plan that starts brings workspaces back:** the first purchase's quote lists every workspace, locked ones too, and when it is paid the workspaces it has room for are unlocked, the chosen ones first, then the oldest. Inside a running plan a locked workspace still waits for the owner to unlock it.
 - **Members of a locked workspace still count** toward the users limit (owner, 2026-12-18): a seat is a seat, and they are back when the workspace is.
-- **The renewal email** (`renewal_lines`) is sent 7 days before every renewal that charges a slot, once: the plan, each slot with its workspace's name, the total, and how many workspaces the renewal would lock. It replaces the "your plan changes" notice for that renewal.
+- **The reminders to pay** (`renewal_due`), 7 days and 1 day before the end, list the plan, each slot with its workspace's name, the total, and how many workspaces the next period would lock.
 - **One source:** `Entitlements.plan` answers how many workspaces and websites the account may have, and which workspaces are active. Nothing else works it out.
 
 ## Admin controls
@@ -105,7 +105,7 @@ Dashboard pages: the billing page (`/billing`) gains the lines, the renewal list
 - Staff can still give workspaces as gifts and override the workspaces limit. Giving one workspace its website without a slot comes with stores (plan 10, stage 2).
 - The flag `add_ons` stops new purchases; lines already paid keep counting and keep renewing.
 - Numbers to watch, on the add-ons page: extra workspaces and websites paid for now, how many of each are set to stop at the next renewal, and workspaces locked now. Line payments and their failures show with every other payment on `/billing/payments`.
-- Nothing here runs as a job of its own: a line is charged inside the plan's renewal, so a failed one is retried and recovered with that renewal (subscriptions-and-payments.md).
+- Nothing here runs as a job of its own: a line is charged inside the payment for the next period (subscriptions-and-payments.md).
 
 ## Audit and log events
 
@@ -138,7 +138,7 @@ Each is built, tested and reported before the next.
 
 ## Open questions
 
-- A provider that runs renewals itself (`provider` mode) must be able to charge a plan with lines whose set changes each period. Only `self` mode and the simulator are built now. The providers are chosen (owner, 2026-12-18; `CLAUDE.md`, Decisions): one for the Egypt slot, one for the global slot. To check in each one's documentation before its adapter is built: whether we charge a saved card ourselves at each renewal (`self` mode, what is built) or the provider bills the subscription (`provider` mode); and, in the second case, how a renewal's lines are added and removed, and how a slot bought inside a period is charged for the days left.
+- A provider that runs renewals itself must be able to charge a plan with lines whose set changes each period: answered for Paddle in plans/13-payment-providers.md (the item list sent before each renewal), to be proven in its sandbox (stage 4). The Egypt slot pays each period by checkout (built).
 - Whether a receipt for a renewal with lines needs anything beyond the list (legal question 4.10).
 
 ## Links
