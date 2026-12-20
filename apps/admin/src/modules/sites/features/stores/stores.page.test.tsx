@@ -9,6 +9,8 @@ const STORES = "/v1/admin/stores";
 const NUMBERS = "/v1/admin/stores/numbers";
 const CATALOG = "/v1/admin/catalog/numbers";
 const DRAFTS = "/v1/admin/catalog/drafts/numbers";
+const CHECKOUT = "/v1/admin/catalog/checkout/numbers";
+const checkoutNumbers = { storesTakingOrders: 3, carts: 11, ordersLast7Days: 14, chatOrdersLast7Days: 5 };
 const draftNumbers = { made: 31, failed: 4, running: 2, waiting: 9 };
 const catalogNumbers = { storesWithProducts: 7, products: 40, published: 22, archived: 3, variants: 95, outOfStock: 8, addedLast7Days: 6 };
 
@@ -51,6 +53,7 @@ describe("StoresPage", () => {
   it("loads, then shows the numbers and each store with its owner, state, reports and actions", async () => {
     mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () =>
@@ -86,6 +89,7 @@ describe("StoresPage", () => {
   it("asks the API for the filter and the search, and loads the next page", async () => {
     const requests = mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: (request) =>
@@ -109,6 +113,7 @@ describe("StoresPage", () => {
 
   it("says when there is no store yet, and when none matches, with the way back to all", async () => {
     mockApi({ [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers), [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }) });
     const first = renderPage();
@@ -122,10 +127,31 @@ describe("StoresPage", () => {
     expect(onClear).toHaveBeenCalled();
   });
 
+  it("shows carts and orders across every store, and their own failure with a way to try again", async () => {
+    let fail = true;
+    mockApi({
+      [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => (fail ? apiError(403, "forbidden") : ok(checkoutNumbers)),
+      [`GET ${DRAFTS}`]: () => ok(draftNumbers),
+      [`GET ${NUMBERS}`]: () => ok(numbers),
+      [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
+    });
+    renderPage();
+    const orders = within(screen.getByRole("region", { name: "Orders" }));
+    expect(within(orders.getByRole("group", { name: "Carts in use" })).getByText("—")).toBeInTheDocument();
+    expect(await orders.findByText(/The order numbers could not be read./)).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(orders.getByRole("button", { name: "Try again" }));
+    expect(await within(orders.getByRole("group", { name: "Orders, last 7 days" })).findByText("14")).toBeInTheDocument();
+    expect(orders.getByText("5 through chat")).toBeInTheDocument();
+    expect(within(orders.getByRole("group", { name: "Stores taking orders" })).getByText("3")).toBeInTheDocument();
+  });
+
   it("shows the catalog's numbers across every store, and their own failure with a way to try again", async () => {
     let fail = true;
     mockApi({
       [`GET ${CATALOG}`]: () => (fail ? apiError(403, "forbidden") : ok(catalogNumbers)),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -147,6 +173,7 @@ describe("StoresPage", () => {
     let fail = true;
     mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${DRAFTS}`]: () => (fail ? apiError(403, "forbidden") : ok(draftNumbers)),
       [`GET ${NUMBERS}`]: () => ok(numbers),
       [`GET ${STORES}`]: () => ok({ items: [], nextCursor: null }),
@@ -167,6 +194,7 @@ describe("StoresPage", () => {
     let fail = true;
     mockApi({
       [`GET ${CATALOG}`]: () => ok(catalogNumbers),
+      [`GET ${CHECKOUT}`]: () => ok(checkoutNumbers),
       [`GET ${DRAFTS}`]: () => ok(draftNumbers),
       [`GET ${NUMBERS}`]: () => (fail ? apiError(403, "forbidden") : ok(numbers)),
       [`GET ${STORES}`]: () => (fail ? apiError(403, "forbidden") : ok({ items: [store()], nextCursor: null })),

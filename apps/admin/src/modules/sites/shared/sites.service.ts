@@ -57,6 +57,13 @@ export async function closeStoreReport(reportId: string): Promise<StoreReport> {
   return unwrap(await api.POST("/v1/admin/store-reports/{reportId}/close", { params: { path: { reportId } } }));
 }
 
+export type CheckoutNumbers = components["schemas"]["CheckoutNumbersDto"];
+
+/** Carts and orders across every store (commerce/checkout.md). */
+export async function getCheckoutNumbers(signal?: AbortSignal): Promise<CheckoutNumbers> {
+  return unwrap(await api.GET("/v1/admin/catalog/checkout/numbers", { signal }));
+}
+
 export type DraftNumbers = components["schemas"]["DraftNumbersDto"];
 
 /** The Store manager's runs across every store (commerce/store-manager.md). */
