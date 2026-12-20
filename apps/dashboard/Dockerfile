@@ -3,6 +3,7 @@
 # Vite reads its VITE_* values at build time, so the image is made for one environment: CI passes
 # them (.github/workflows/ci.yml). A change to one of them needs a new build, which CI does not
 # see as a source change: change the build args and a file of the app together.
+# Rebuilt 2026-12-20 once ORVISTRA_DOMAIN was set as a repository variable (the first build had none).
 
 FROM node:24-alpine AS base
 RUN corepack enable
