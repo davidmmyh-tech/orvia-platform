@@ -84,7 +84,9 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
   const say = (value: { en: string; ar: string }) => textIn(value, language, defaultLanguage);
   const money = (amount: number) => (cart.currency ? formatMoney(amount, cart.currency, cart.minorUnits, language, country) : "");
   const way = cart.ways.find((item) => item.id === cart.way) ?? null;
-  const delivery = way?.kind === "delivery";
+  // What the shopper chose shows at once; the totals follow when the API has priced it.
+  const chosen = cart.ways.find((item) => item.id === values.way) ?? way;
+  const delivery = chosen?.kind === "delivery";
   const governorate = places?.find((place) => place.key === values.governorate) ?? null;
 
   async function price(zone: string, wanted: string): Promise<CartData | null> {
@@ -101,10 +103,12 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
     }
   }
 
-  const set = (field: Field, value: string) => setValues((now) => ({ ...now, [field]: value }));
+  const clear = (field: Field) => setProblems((now) => { if (!(field in now)) return now; const rest = { ...now }; delete rest[field]; return rest; });
+  const set = (field: Field, value: string) => { setValues((now) => ({ ...now, [field]: value })); clear(field); };
   const choose = (field: "governorate" | "way", value: string) => {
     const next = { ...values, [field]: value, ...(field === "governorate" ? { area: "", areaText: "" } : {}) };
     setValues(next);
+    clear(field);
     void price(next.governorate, next.way);
   };
 
@@ -272,7 +276,7 @@ export function CheckoutForm({ start, country, language, defaultLanguage, places
           cart.ways.map((item) => (
             <p key={item.id}>
               <label>
-                <input type="radio" name="way" value={item.id} checked={cart.way === item.id} onChange={() => choose("way", item.id)} /> {wayLine(item)}
+                <input type="radio" name="way" value={item.id} checked={values.way === item.id} onChange={() => choose("way", item.id)} /> {wayLine(item)}
               </label>
             </p>
           ))

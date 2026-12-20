@@ -7,7 +7,7 @@ import { CATALOG, STORE_1, storeUrl } from "./env";
  * (e2e/global-setup.ts). Each test is a new browser, so a new cart.
  */
 test.describe("cart and checkout", () => {
-  test("adds a product, places a cash order delivered to Cairo, and shows the order with its chat message", async ({ page }) => {
+  test("adds a product, places a cash order delivered to Cairo through the store's chat, and shows the order with its message", async ({ page }) => {
     await page.goto(storeUrl(STORE_1.slug, CATALOG.tote.path));
     await page.getByLabel("Quantity").fill("2");
     await page.getByRole("button", { name: "Add to cart" }).click();
@@ -30,7 +30,8 @@ test.describe("cart and checkout", () => {
     await page.getByLabel("Area").selectOption({ index: 1 });
     await page.getByLabel("Street, building and floor").fill("5 Test Street, floor 2");
     await expect(page.locator("section").filter({ hasText: "Your order" })).toContainText(/EGP\s950/);
-    await page.getByRole("button", { name: "Place order" }).click();
+    // The order is placed either way; through chat, the order page has the message to send.
+    await page.getByRole("button", { name: "Order on WhatsApp" }).click();
 
     await expect(page.getByRole("heading", { name: "Thank you. Your order is placed." })).toBeVisible();
     await expect(page).toHaveURL(/\/order\?ref=[A-Z0-9]{8}&token=/);
@@ -44,6 +45,22 @@ test.describe("cart and checkout", () => {
     // The cart is empty after the order.
     await page.goto(storeUrl(STORE_1.slug, "/cart"));
     await expect(page.getByText("Your cart is empty.")).toBeVisible();
+  });
+
+  test("places an order on the website, and its page has no chat message", async ({ page }) => {
+    await page.goto(storeUrl(STORE_1.slug, CATALOG.tote.path));
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await page.getByRole("link", { name: "Go to checkout" }).click();
+    await page.getByLabel("Full name").fill("Test Shopper Two");
+    await page.getByLabel("Mobile number").fill("01112345678");
+    await page.getByLabel("Email").fill("shopper-e2e-2@example.test");
+    // The pick-up is the cheapest way, chosen first: no street address is asked.
+    await expect(page.getByLabel(/Pick up/)).toBeChecked();
+    await expect(page.getByLabel("Street, building and floor")).toHaveCount(0);
+    await page.getByRole("button", { name: "Place order" }).click();
+    await expect(page.getByRole("heading", { name: "Thank you. Your order is placed." })).toBeVisible();
+    await expect(page.locator("main")).toContainText(/EGP\s450/);
+    await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toHaveCount(0);
   });
 
   test("changes and removes a line on the cart page with no script", async ({ browser }) => {
@@ -69,8 +86,10 @@ test.describe("cart and checkout", () => {
     await expect(page.getByRole("heading", { name: "سلتك" })).toBeVisible();
     await page.getByRole("link", { name: "إتمام الطلب" }).click();
     await expect(page.getByRole("heading", { name: "إتمام الطلب" })).toBeVisible();
-    await expect(page.getByLabel("المحافظة")).toContainText("القاهرة");
     // The cheapest way is chosen first: the pick-up, which needs no address.
     await expect(page.getByLabel(/استلام/)).toBeChecked();
+    // A delivery asks for the address, from the list of governorates in Arabic.
+    await page.getByLabel(/مندوب/).check();
+    await expect(page.getByLabel("المحافظة")).toContainText("القاهرة");
   });
 });
