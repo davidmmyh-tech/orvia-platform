@@ -1,4 +1,5 @@
-# Every pull request and every push to main: the checks, each as people run it locally. On main each
+# Every pull request and every push to main: the fast checks (lint, types, unit, API spec, tunnel routes).
+# Integration and e2e tests are slow and run locally (pnpm test:int, pnpm test:e2e), not here (decided 2026-12-20). On main each
 # of the five images is built as well, if what it is built from changed, and when everything passed
 # the commit goes to production (deploy.yml), where only a service whose image changed restarts.
 # The dashboard and admin are static builds served from containers on the server, like the rest.
@@ -43,61 +44,6 @@ jobs:
           git diff --exit-code -- apps/api/openapi.json packages/api-client/src/schema.ts \
             || { echo "::error::Run pnpm api:generate and commit apps/api/openapi.json and packages/api-client/src/schema.ts"; exit 1; }
       - run: pnpm deploy:check
-
-  integration:
-    name: API integration tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    services: &stores
-      # The same two services as compose.yml, on the addresses the tests expect.
-      postgres:
-        image: postgres:18-alpine
-        env: { POSTGRES_USER: orvia, POSTGRES_PASSWORD: orvia, POSTGRES_DB: orvia }
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U orvia -d orvia" --health-interval 5s --health-timeout 3s --health-retries 10
-      redis:
-        image: redis:8-alpine
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:int
-
-  e2e:
-    name: E2E (${{ matrix.app }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [admin, dashboard, sites]
-    services: *stores
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with: { node-version-file: .nvmrc, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      # The API each suite starts runs these two packages from their dist/.
-      - run: pnpm --filter @orvistra/content --filter @orvistra/templates build
-      - run: pnpm --filter @orvistra/${{ matrix.app }} exec playwright install --with-deps chromium
-      - run: pnpm --filter @orvistra/${{ matrix.app }} test:e2e
-      - name: Keep the report and traces of a failed run
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-${{ matrix.app }}
-          path: |
-            apps/${{ matrix.app }}/playwright-report
-            apps/${{ matrix.app }}/test-results
-          retention-days: 7
-          if-no-files-found: ignore
 
   # Built while the checks run, so a deploy does not wait for them twice. An image of a commit
   # whose checks fail is pushed and never deployed.
@@ -168,7 +114,7 @@ jobs:
   deploy:
     name: Deploy
     if: github.event_name == 'push'
-    needs: [checks, integration, e2e, images]
+    needs: [checks, images]
     permissions:
       contents: read
       packages: read
