@@ -24,6 +24,8 @@ import { OrderFlow } from "./domain/order-flow";
 import { Orders } from "./domain/orders";
 import { Sales } from "./domain/sales";
 import { Discounts } from "./domain/discounts";
+import { ShopperAccounts } from "./domain/shopper-accounts";
+import { ShopperSessionStore } from "./domain/shopper-sessions";
 import { StoreVisits } from "./domain/store-visits";
 import { Shipping } from "./domain/shipping";
 
@@ -62,7 +64,7 @@ export { StoreCatalog } from "./domain/store-catalog";
 export { ListStoreProductsDto, SearchStoreProductsDto, StoreCatalogAddressesDto, StoreCatalogDto, StoreProductDto, StoreProductsDto } from "./domain/store-catalog.dto";
 export { searchWords, SEARCHES_PER_MINUTE } from "./domain/store-catalog-rules";
 export { commerceRules } from "./retention";
-export { Carts } from "./domain/carts";
+export { type CartKey, Carts } from "./domain/carts";
 export { Orders } from "./domain/orders";
 export { Shipping } from "./domain/shipping";
 export { MerchantOrders } from "./domain/merchant-orders";
@@ -70,6 +72,8 @@ export { OrderFlow } from "./domain/order-flow";
 export { OrderEdits } from "./domain/order-edits";
 export { Discounts } from "./domain/discounts";
 export { ApplyCodeDto, DiscountDto, DiscountInputDto, DiscountsDto } from "./domain/discounts.dto";
+export { type Shopper, ShopperAccounts } from "./domain/shopper-accounts";
+export { AskCodeDto, FindShopperDto, SaveAddressDto, ShopperAccountDto, SignedInDto, SignInDto, StaffShopperDto } from "./domain/shopper-accounts.dto";
 export { Sales } from "./domain/sales";
 export { StoreVisits } from "./domain/store-visits";
 export { CountVisitDto, SalesDto, SalesQueryDto } from "./domain/sales.dto";
@@ -107,11 +111,11 @@ export {
 
 /**
  * A store's catalog (docs/features/commerce/catalog.md): products, their options and variants,
- * stock and categories; its shipping, carts and orders (commerce/checkout.md, orders.md); and its sales and visits (sales.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
+ * stock and categories; its shipping, carts and orders (commerce/checkout.md, orders.md); its sales and visits (sales.md); and its shoppers' accounts (shopper-accounts.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
  */
 @Module({
   imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts],
-  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperSessionStore, ShopperAccounts],
+  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales, Discounts, ShopperAccounts],
 })
 export class CommerceModule {}

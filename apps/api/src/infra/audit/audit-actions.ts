@@ -83,6 +83,8 @@ export const AuditAction = {
   discountCreated: "discount.created",
   discountSaved: "discount.saved",
   discountEnded: "discount.ended",
+  shopperExported: "shopper.exported",
+  shopperDeleted: "shopper.deleted",
   orderChatChanged: "store.order_chat_changed",
   /** A product went on the store or came off it, was archived, restored or deleted (commerce/catalog.md). */
   productPublished: "product.published",
@@ -136,6 +138,7 @@ export const AuditTarget = {
   store: "store",
   order: "order",
   discount: "discount",
+  shopper: "shopper",
   storeReport: "store_report",
   product: "product",
   recoveryRequest: "account_recovery_request",

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { StorefrontAccessModule } from "./access/access.module";
+import { StorefrontAccountModule } from "./account/account.module";
 import { StorefrontCatalogModule } from "./catalog/catalog.module";
 import { StorefrontCheckoutModule } from "./checkout/checkout.module";
 import { StorefrontStoreModule } from "./store/store.module";
@@ -9,6 +10,6 @@ import { StorefrontStoreModule } from "./store/store.module";
  * these, with the internal key, on the internal network (docs/architecture.md).
  */
 @Module({
-  imports: [StorefrontAccessModule, StorefrontStoreModule, StorefrontCatalogModule, StorefrontCheckoutModule],
+  imports: [StorefrontAccessModule, StorefrontStoreModule, StorefrontCatalogModule, StorefrontCheckoutModule, StorefrontAccountModule],
 })
 export class StorefrontModule {}

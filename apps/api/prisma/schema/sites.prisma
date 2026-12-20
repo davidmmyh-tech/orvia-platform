@@ -51,6 +51,7 @@ model Store {
   carts            Cart[]
   orders           Order[]
   discounts        Discount[]
+  shopperAccounts  ShopperAccount[]
   visitDays        StoreVisitDay[]
 
   @@map("stores")

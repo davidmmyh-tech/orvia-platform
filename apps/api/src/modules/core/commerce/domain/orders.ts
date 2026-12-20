@@ -8,7 +8,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { Clock } from "@/infra/clock/clock";
 import { PrismaService } from "@/infra/database/prisma.service";
 import { type StoreScope, Stores } from "@/modules/core/sites/sites.module";
-import { discountLines, LINE_SELECT, priceLine } from "./carts";
+import { type CartKey, discountLines, LINE_SELECT, priceLine } from "./carts";
 import { minorUnits, textOf } from "./catalog-rules";
 import type { CartWayDto, CheckoutNumbersDto, OrderSummaryDto, PlacedOrderDto, PlaceOrderDto } from "./checkout.dto";
 import { PLACING_KEY_HOURS, referenceOf, waysFor } from "./checkout-rules";
@@ -58,7 +58,7 @@ export class Orders {
     this.logger.setContext(Orders.name);
   }
 
-  async place(scope: StoreScope, cartToken: string | null | undefined, input: PlaceOrderDto): Promise<PlacedOrderDto> {
+  async place(scope: StoreScope, cartToken: CartKey, input: PlaceOrderDto): Promise<PlacedOrderDto> {
     const repeat = await this.repeated(scope, input.key);
     if (repeat) return repeat;
     // A key from before its day is free again: the row the retention run has not removed yet is cleared first.
@@ -92,7 +92,8 @@ export class Orders {
     let placed: { id: string; reference: string; total: number; mails: string[] };
     try {
       placed = await this.prisma.$transaction(async (tx) => {
-        const cart = isSecret(cartToken) ? await tx.cart.findFirst({ where: { tokenHash: hashSecret(cartToken), storeId: scope.storeId }, select: { id: true, discountCode: true } }) : null;
+        const where = typeof cartToken === "object" && cartToken !== null ? { shopperId: cartToken.shopperId } : isSecret(cartToken) ? { tokenHash: hashSecret(cartToken) } : null;
+        const cart = where ? await tx.cart.findFirst({ where: { ...where, storeId: scope.storeId }, select: { id: true, discountCode: true } }) : null;
         if (!cart) throw blocked("empty");
         await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cart.id}::uuid FOR UPDATE`;
         const lines = (await tx.cartLine.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" }, select: LINE_SELECT })).map((row) => ({ row, line: priceLine(row) }));

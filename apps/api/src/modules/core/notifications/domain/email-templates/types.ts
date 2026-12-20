@@ -81,6 +81,8 @@ export type EmailParams = {
   store_order_ended: StoreOrderMail & { how: "cancelled" | "declined" | "refused_at_delivery" | "returned" };
   /** To the store's owner. */
   store_order_new: StoreOrderMail & { name: string };
+  // Sent for a store to a shopper signing in (docs/features/commerce/shopper-accounts.md). `minutes`: how long the code works.
+  store_sign_in_code: { store: string; code: string; minutes: number };
 };
 
 /** What every email about a store's order says. */

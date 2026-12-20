@@ -22,7 +22,7 @@ export type LiveSession = { id: string; ownerId: string; confirmedAt: Date };
 const hashToken = (token: string) => createHash("sha256").update(token).digest("base64url");
 
 /**
- * Sessions in Redis, so they can be ended at once, everywhere. Staff and customers each have
+ * Sessions in Redis, so they can be ended at once, everywhere. Staff, customers and shoppers each have
  * their own store (`kind`), so their keys, and their cookies, never mix (plans/01, isolation).
  * Redis keys hold a hash of the token, never the token itself.
  */
@@ -30,7 +30,7 @@ export abstract class RedisSessionStore {
   protected constructor(
     private readonly redis: Redis,
     private readonly clock: Clock,
-    private readonly kind: "staff" | "user",
+    private readonly kind: "staff" | "user" | "shopper",
   ) {}
 
   private sessionKey(id: string): string {

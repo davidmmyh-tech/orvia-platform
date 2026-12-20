@@ -1,5 +1,6 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from "@nestjs/common";
 import type { Request } from "express";
+import { CART_TOKEN_HEADER } from "@/common/security/internal-key";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
 
 export const WITHOUT_STORE = "orvistra:storefront:without-store";
@@ -15,4 +16,16 @@ export const CurrentStore = createParamDecorator((_: unknown, context: Execution
   const scope = context.switchToHttp().getRequest<Request>().storefront?.scope;
   if (!scope) throw new Error("@CurrentStore() used on a route marked @WithoutStore()");
   return scope;
+});
+
+/** The signed-in shopper of this store, or null for a guest. A session of another store's account is a guest here. */
+export const CurrentShopper = createParamDecorator((_: unknown, context: ExecutionContext): { id: string; email: string } | null => context.switchToHttp().getRequest<Request>().storefront?.shopper ?? null);
+
+/** What opens the shopper's cart: their account's when signed in, else the token in their cart cookie. */
+export const CartKeyOf = createParamDecorator((_: unknown, context: ExecutionContext): string | { shopperId: string } | undefined => {
+  const request = context.switchToHttp().getRequest<Request>();
+  const shopper = request.storefront?.shopper;
+  if (shopper) return { shopperId: shopper.id };
+  const token = request.headers[CART_TOKEN_HEADER];
+  return typeof token === "string" ? token : undefined;
 });

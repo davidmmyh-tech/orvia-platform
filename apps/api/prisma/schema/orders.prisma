@@ -47,12 +47,15 @@ model Cart {
   tokenHash    String   @unique @map("token_hash")
   /// The code the shopper typed, as typed after trimming and upper-casing. Checked each time the cart is read.
   discountCode String?  @map("discount_code")
+  /// A signed-in shopper's cart: found by their account, not a cookie. A guest cart joins it when they sign in.
+  shopperId    String?  @unique @map("shopper_id") @db.Uuid
   createdAt    DateTime @map("created_at")
   /// Moved by every change to it; an untouched cart goes after `CART_KEEP_DAYS`.
   touchedAt    DateTime @map("touched_at")
 
-  store Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  lines CartLine[]
+  store   Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  shopper ShopperAccount? @relation(fields: [shopperId], references: [id], onDelete: Cascade)
+  lines   CartLine[]
 
   @@index([touchedAt])
   @@map("carts")
@@ -384,4 +387,37 @@ model DiscountUse {
 
   @@unique([discountId, shopperKey])
   @@map("discount_uses")
+}
+
+/// A shopper's account in one store (docs/features/commerce/shopper-accounts.md). Per store: one
+/// email in two stores is two accounts that know nothing of each other. Signed into with a code
+/// sent to the email, so the email is proven; it never changes (owner, 2026-12-20). Its orders are
+/// the store's orders placed with that email, found by the email, never linked.
+model ShopperAccount {
+  id             String   @id @default(uuid()) @db.Uuid
+  storeId        String   @map("store_id") @db.Uuid
+  /// Lower case.
+  email          String
+  createdAt      DateTime @map("created_at")
+  lastSignedInAt DateTime @map("last_signed_in_at")
+
+  store     Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  addresses ShopperAddress[]
+  cart      Cart?
+
+  @@unique([storeId, email])
+  @@map("shopper_accounts")
+}
+
+/// An address a shopper saved, as an order keeps one (`PlacedAddress`).
+model ShopperAddress {
+  id        String   @id @default(uuid()) @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  address   Json
+  createdAt DateTime @map("created_at")
+
+  account ShopperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("shopper_addresses")
 }

@@ -9058,6 +9058,239 @@
         ]
       }
     },
+    "/v1/admin/stores/{storeId}/shoppers": {
+      "get": {
+        "description": "The account, how many addresses it keeps, and how many of the store's orders were placed with the email.",
+        "operationId": "shoppers_find",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 254,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StaffShopperDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed` (`email`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no account with that email in that store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Find a shopper's account in a store by email",
+        "tags": [
+          "catalog",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/stores/{storeId}/shoppers/{shopperId}/export": {
+      "get": {
+        "description": "The account, its addresses and the store's orders placed with the email, as placed. Audited.",
+        "operationId": "shoppers_export",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shopperId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ data: { account, addresses, orders } }`."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Everything a store keeps about a shopper",
+        "tags": [
+          "catalog",
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/stores/{storeId}/shoppers/{shopperId}": {
+      "delete": {
+        "description": "The account, its addresses, its cart and every session go at once. The store's orders stay, as placed, under their own rule. Audited.",
+        "operationId": "shoppers_delete",
+        "parameters": [
+          {
+            "name": "storeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shopperId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: not a staff admin; or `csrf_invalid`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "orvistra_staff_session": []
+          }
+        ],
+        "summary": "Delete a shopper's account",
+        "tags": [
+          "catalog",
+          "admin"
+        ]
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "description": "Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
@@ -28634,7 +28867,7 @@
           {
             "name": "x-orvistra-cart",
             "in": "header",
-            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used.",
             "required": false,
             "schema": {
               "type": "string"
@@ -28718,7 +28951,7 @@
           {
             "name": "x-orvistra-cart",
             "in": "header",
-            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used.",
             "required": false,
             "schema": {
               "type": "string"
@@ -28823,7 +29056,7 @@
           {
             "name": "x-orvistra-cart",
             "in": "header",
-            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used.",
             "required": false,
             "schema": {
               "type": "string"
@@ -28955,7 +29188,7 @@
           {
             "name": "x-orvistra-cart",
             "in": "header",
-            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used.",
             "required": false,
             "schema": {
               "type": "string"
@@ -29077,7 +29310,7 @@
           {
             "name": "x-orvistra-cart",
             "in": "header",
-            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart.",
+            "description": "The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used.",
             "required": false,
             "schema": {
               "type": "string"
@@ -29180,8 +29413,8 @@
           {
             "name": "x-orvistra-cart",
             "in": "header",
-            "description": "The token in the shopper's cart cookie.",
-            "required": true,
+            "description": "The token in the shopper's cart cookie. Not read while a shopper is signed in: their account's cart is placed.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -29346,6 +29579,579 @@
           }
         ],
         "summary": "An order, to whoever holds its link",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/account/code": {
+      "post": {
+        "description": "The sites app only. Sends a 6-digit code for 10 minutes, as the store's message, in `language`; a new one replaces the last. Answered the same whether the email has an account here or not. Counted per store and email, per shopper's address and per store, by the hour.",
+        "operationId": "storefront_askSignInCode",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The code is on its way."
+          },
+          "400": {
+            "description": "`validation_failed`: `email` (`invalid`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`store_not_open`: the store is not public now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: too many codes asked; wait.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Send a sign-in code to an email",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/account/session": {
+      "post": {
+        "description": "The sites app only. The code works once, for 10 minutes and 5 tries. Makes the account the first time. The guest cart joins the account's: the same lines add up, as far as the stock goes. Answers the session's token for the account's cookie.",
+        "operationId": "storefront_signIn",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-cart",
+            "in": "header",
+            "description": "The shopper's guest cart: it joins the account's cart.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SignedInDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`shopper_code_invalid`: wrong, used, too old or never sent; details name `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Sign in with the code",
+        "tags": [
+          "storefront"
+        ]
+      },
+      "delete": {
+        "description": "The sites app only. Ends this session; answered the same with none.",
+        "operationId": "storefront_signOut",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Signed out."
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Sign out",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/account": {
+      "get": {
+        "description": "The sites app only. The email, the saved addresses, and the store's orders placed with the email, as a guest too: the newest 50.",
+        "operationId": "storefront_account",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "The signed-in shopper's account",
+        "tags": [
+          "storefront"
+        ]
+      },
+      "delete": {
+        "description": "The sites app only. The account, its addresses, its cart and every session go at once. The store's orders stay, as they were placed, under their own rule.",
+        "operationId": "storefront_deleteAccount",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Delete the signed-in shopper's account",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/account/addresses": {
+      "post": {
+        "description": "The sites app only. Checked as the checkout checks one. Up to 10.",
+        "operationId": "storefront_saveAddress",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: details name `address.{field}` (`required`, `unknown`, `too_long`) or `address` (`too_many`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Save an address",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/account/addresses/{addressId}": {
+      "delete": {
+        "description": "The sites app only.",
+        "operationId": "storefront_removeAddress",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "addressId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShopperAccountDto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such address in this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Remove a saved address",
+        "tags": [
+          "storefront"
+        ]
+      }
+    },
+    "/v1/storefront/account/export": {
+      "get": {
+        "description": "The sites app only, to hand the shopper as a file: the account, its addresses and the store's orders placed with the email, as placed.",
+        "operationId": "storefront_exportAccount",
+        "parameters": [
+          {
+            "name": "x-orvistra-shopper",
+            "in": "header",
+            "description": "The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-orvistra-store-id",
+            "in": "header",
+            "description": "The store the sites app resolved from the host. Read only next to a valid internal key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ data: { account, addresses, orders } }`."
+          },
+          "401": {
+            "description": "`unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "storefront_internal_key": []
+          }
+        ],
+        "summary": "Everything the store keeps about the signed-in shopper",
         "tags": [
           "storefront"
         ]
@@ -29801,6 +30607,7 @@
       "ContentKey": {
         "type": "string",
         "enum": [
+          "landing",
           "contact",
           "legal.privacy",
           "legal.terms"
@@ -38256,6 +39063,41 @@
           "chatOrdersLast7Days"
         ]
       },
+      "StaffShopperDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSignedInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "addresses": {
+            "type": "number"
+          },
+          "orders": {
+            "type": "number",
+            "description": "The store's orders placed with the email."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "createdAt",
+          "lastSignedInAt",
+          "addresses",
+          "orders"
+        ]
+      },
       "RegisterDto": {
         "type": "object",
         "properties": {
@@ -38358,22 +39200,17 @@
         "properties": {
           "email": {
             "type": "string",
-            "description": "Any case.",
-            "example": "owner@example.test",
-            "minLength": 1,
             "maxLength": 254
           },
-          "password": {
+          "code": {
             "type": "string",
-            "description": "Your password.",
-            "example": "not-a-real-password",
-            "minLength": 1,
-            "maxLength": 128
+            "maxLength": 20,
+            "description": "The code as typed: spaces and Arabic digits are read."
           }
         },
         "required": [
           "email",
-          "password"
+          "code"
         ]
       },
       "MeSignedInUserDto": {
@@ -51664,6 +52501,149 @@
           "steps",
           "courier",
           "trackingNumber"
+        ]
+      },
+      "AskCodeDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "description": "The page's language: the email's."
+          }
+        },
+        "required": [
+          "email",
+          "language"
+        ]
+      },
+      "SignedInDto": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "description": "The session's token, for the account's cookie on the store's host. Only this answer carries it."
+          }
+        },
+        "required": [
+          "session"
+        ]
+      },
+      "ShopperAddressDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "address": {
+            "description": "As an order keeps it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderAddressDto"
+              }
+            ]
+          },
+          "input": {
+            "description": "As the checkout's form takes it, to fill the form.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "input"
+        ]
+      },
+      "ShopperOrderRowDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "description": "Minor units."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "minorUnits": {
+            "type": "number"
+          },
+          "token": {
+            "type": "string",
+            "nullable": true,
+            "description": "The secret of the order's own page. Null for an order from before links were kept."
+          }
+        },
+        "required": [
+          "reference",
+          "placedAt",
+          "status",
+          "total",
+          "currency",
+          "minorUnits",
+          "token"
+        ]
+      },
+      "ShopperAccountDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopperAddressDto"
+            }
+          },
+          "orders": {
+            "description": "The store's orders placed with this email, as a guest too, the newest first; the last 50.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopperOrderRowDto"
+            }
+          }
+        },
+        "required": [
+          "email",
+          "addresses",
+          "orders"
+        ]
+      },
+      "SaveAddressDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/AddressInputDto"
+          }
+        },
+        "required": [
+          "address"
         ]
       }
     }

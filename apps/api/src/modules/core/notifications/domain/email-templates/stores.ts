@@ -49,4 +49,8 @@ export const storesEmails = {
     en: (p) => ({ subject: `New order ${p.reference} at ${p.store}`, paragraphs: [`Hi ${p.name},`, `${p.shopper} placed order ${p.reference}. It waits for you to approve or decline it.`, ...linesEn(p)], button: { label: "Open the order", link: p.link } }),
     ar: (p) => ({ subject: `طلب جديد ${p.reference} في ${p.store}`, paragraphs: [`مرحبًا ${p.name}،`, `أرسل ${p.shopper} الطلب ${p.reference}. ينتظر أن توافق عليه أو ترفضه.`, ...linesAr(p)], button: { label: "افتح الطلب", link: p.link } }),
   },
-} satisfies Pick<Catalog, "store_order_received" | "store_order_approved" | "store_order_shipped" | "store_order_delivered" | "store_order_changed" | "store_order_ended" | "store_order_new">;
+  store_sign_in_code: {
+    en: (p) => ({ subject: `${p.store}: your sign-in code ${p.code}`, paragraphs: [`Your code to sign in to ${p.store} is ${p.code}. It works for ${String(p.minutes)} minutes, once.`, "If you did not ask for it, ignore this email: nobody can sign in without the code.", `This email was sent for ${p.store} by Orvistra.`] }),
+    ar: (p) => ({ subject: `${p.store}: رمز الدخول ${p.code}`, paragraphs: [`رمز دخولك إلى ${p.store} هو ${p.code}. يعمل مرة واحدة لمدة ${String(p.minutes)} دقائق.`, "إن لم تطلبه، تجاهل هذه الرسالة: لا يمكن لأحد الدخول دون الرمز.", `أُرسلت هذه الرسالة نيابةً عن ${p.store} عبر Orvistra.`] }),
+  },
+} satisfies Pick<Catalog, "store_order_received" | "store_order_approved" | "store_order_shipped" | "store_order_delivered" | "store_order_changed" | "store_order_ended" | "store_order_new" | "store_sign_in_code">;

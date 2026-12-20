@@ -1,13 +1,13 @@
 /** Placing an order and reading it back, for the stores app (docs/features/commerce/checkout.md). */
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiHeader, ApiNotFoundResponse, ApiOperation, ApiSecurity, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
 import { CART_TOKEN_HEADER, INTERNAL_KEY_SCHEME, STORE_ID_HEADER } from "@/common/security/internal-key";
-import { Orders, ORDERS_PER_IP_HOUR, OrderSummaryDto, OrderTokenQueryDto, PlacedOrderDto, PlaceOrderDto } from "@/modules/core/commerce/commerce.module";
+import { type CartKey, Orders, ORDERS_PER_IP_HOUR, OrderSummaryDto, OrderTokenQueryDto, PlacedOrderDto, PlaceOrderDto } from "@/modules/core/commerce/commerce.module";
 import type { StoreScope } from "@/modules/core/sites/sites.module";
-import { CurrentStore } from "@/modules/storefront/access/access.module";
+import { CartKeyOf, CurrentStore } from "@/modules/storefront/access/access.module";
 
 @ApiTags("storefront")
 @ApiSecurity(INTERNAL_KEY_SCHEME)
@@ -20,7 +20,7 @@ export class OrdersController {
   @Post()
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: ORDERS_PER_IP_HOUR, ttl: 60 * 60 * 1000 } })
-  @ApiHeader({ name: CART_TOKEN_HEADER, required: true, description: "The token in the shopper's cart cookie." })
+  @ApiHeader({ name: CART_TOKEN_HEADER, required: false, description: "The token in the shopper's cart cookie. Not read while a shopper is signed in: their account's cart is placed." })
   @ApiOperation({
     operationId: "storefront_placeOrder",
     summary: "Place the shopper's cart as an order",
@@ -37,7 +37,7 @@ export class OrdersController {
     description: "`order_total_changed` (read the cart again for the new total), `checkout_blocked` (details: `cart` with `empty` or `nothing_available`), `shipping_way_unavailable`, `discount_used_up` (the last use went to another order; read the cart again), `discount_already_used` (a code once per shopper this phone used: take it out), `store_not_open`.",
   })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`" })
-  place(@CurrentStore() scope: StoreScope, @Headers(CART_TOKEN_HEADER) token: string | undefined, @Body() body: PlaceOrderDto): Promise<PlacedOrderDto> {
+  place(@CurrentStore() scope: StoreScope, @CartKeyOf() token: CartKey, @Body() body: PlaceOrderDto): Promise<PlacedOrderDto> {
     return this.orders.place(scope, token, body);
   }
 

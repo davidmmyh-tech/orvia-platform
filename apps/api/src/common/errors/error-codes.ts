@@ -140,6 +140,9 @@ export const ErrorCode = {
   discount_used_up: "discount_used_up",
   discount_already_used: "discount_already_used",
   discount_ended: "discount_ended",
+  // Shopper accounts (docs/features/commerce/shopper-accounts.md)
+  shopper_code_invalid: "shopper_code_invalid",
+  shopper_signed_out: "shopper_signed_out",
   // Social publishing (docs/features/social-publishing.md)
   social_closed: "social_closed",
   social_unavailable: "social_unavailable",

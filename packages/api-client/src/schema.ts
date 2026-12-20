@@ -2082,6 +2082,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/stores/{storeId}/shoppers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a shopper's account in a store by email
+         * @description The account, how many addresses it keeps, and how many of the store's orders were placed with the email.
+         */
+        get: operations["shoppers_find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{storeId}/shoppers/{shopperId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything a store keeps about a shopper
+         * @description The account, its addresses and the store's orders placed with the email, as placed. Audited.
+         */
+        get: operations["shoppers_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/stores/{storeId}/shoppers/{shopperId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a shopper's account
+         * @description The account, its addresses, its cart and every session go at once. The store's orders stay, as placed, under their own rule. Audited.
+         */
+        delete: operations["shoppers_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -5934,6 +5994,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/storefront/account/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a sign-in code to an email
+         * @description The sites app only. Sends a 6-digit code for 10 minutes, as the store's message, in `language`; a new one replaces the last. Answered the same whether the email has an account here or not. Counted per store and email, per shopper's address and per store, by the hour.
+         */
+        post: operations["storefront_askSignInCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/account/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with the code
+         * @description The sites app only. The code works once, for 10 minutes and 5 tries. Makes the account the first time. The guest cart joins the account's: the same lines add up, as far as the stock goes. Answers the session's token for the account's cookie.
+         */
+        post: operations["storefront_signIn"];
+        /**
+         * Sign out
+         * @description The sites app only. Ends this session; answered the same with none.
+         */
+        delete: operations["storefront_signOut"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in shopper's account
+         * @description The sites app only. The email, the saved addresses, and the store's orders placed with the email, as a guest too: the newest 50.
+         */
+        get: operations["storefront_account"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete the signed-in shopper's account
+         * @description The sites app only. The account, its addresses, its cart and every session go at once. The store's orders stay, as they were placed, under their own rule.
+         */
+        delete: operations["storefront_deleteAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/account/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save an address
+         * @description The sites app only. Checked as the checkout checks one. Up to 10.
+         */
+        post: operations["storefront_saveAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/account/addresses/{addressId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a saved address
+         * @description The sites app only.
+         */
+        delete: operations["storefront_removeAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/storefront/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the store keeps about the signed-in shopper
+         * @description The sites app only, to hand the shopper as a file: the account, its addresses and the store's orders placed with the email, as placed.
+         */
+        get: operations["storefront_exportAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6180,7 +6368,7 @@ export interface components {
             finishedAt: string | null;
         };
         /** @enum {string} */
-        ContentKey: "contact" | "legal.privacy" | "legal.terms";
+        ContentKey: "landing" | "contact" | "legal.privacy" | "legal.terms";
         ContentEntrySummaryDto: {
             /** @example contact */
             key: components["schemas"]["ContentKey"];
@@ -9651,6 +9839,18 @@ export interface components {
             /** @description Of those, placed through chat. */
             chatOrdersLast7Days: number;
         };
+        StaffShopperDto: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastSignedInAt: string;
+            addresses: number;
+            /** @description The store's orders placed with the email. */
+            orders: number;
+        };
         RegisterDto: {
             /**
              * @description Your name.
@@ -9706,16 +9906,9 @@ export interface components {
             token: string;
         };
         SignInDto: {
-            /**
-             * @description Any case.
-             * @example owner@example.test
-             */
             email: string;
-            /**
-             * @description Your password.
-             * @example not-a-real-password
-             */
-            password: string;
+            /** @description The code as typed: spaces and Arabic digits are read. */
+            code: string;
         };
         MeSignedInUserDto: {
             /**
@@ -14816,6 +15009,47 @@ export interface components {
             courier: string | null;
             /** @description Its number with the courier. */
             trackingNumber: string | null;
+        };
+        AskCodeDto: {
+            email: string;
+            /**
+             * @description The page's language: the email's.
+             * @enum {string}
+             */
+            language: "en" | "ar";
+        };
+        SignedInDto: {
+            /** @description The session's token, for the account's cookie on the store's host. Only this answer carries it. */
+            session: string;
+        };
+        ShopperAddressDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description As an order keeps it. */
+            address: components["schemas"]["OrderAddressDto"];
+            /** @description As the checkout's form takes it, to fill the form. */
+            input: components["schemas"]["AddressInputDto"];
+        };
+        ShopperOrderRowDto: {
+            reference: string;
+            /** Format: date-time */
+            placedAt: string;
+            status: components["schemas"]["OrderStatus"];
+            /** @description Minor units. */
+            total: number;
+            currency: string;
+            minorUnits: number;
+            /** @description The secret of the order's own page. Null for an order from before links were kept. */
+            token: string | null;
+        };
+        ShopperAccountDto: {
+            email: string;
+            addresses: components["schemas"]["ShopperAddressDto"][];
+            /** @description The store's orders placed with this email, as a guest too, the newest first; the last 50. */
+            orders: components["schemas"]["ShopperOrderRowDto"][];
+        };
+        SaveAddressDto: {
+            address: components["schemas"]["AddressInputDto"];
         };
     };
     responses: never;
@@ -20831,6 +21065,163 @@ export interface operations {
             };
             /** @description `forbidden`: not a staff admin. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    shoppers_find: {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffShopperDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed` (`email`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no account with that email in that store. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    shoppers_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+                shopperId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `{ data: { account, addresses, orders } }`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    shoppers_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+                shopperId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: not a staff admin; or `csrf_invalid`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34600,7 +34991,7 @@ export interface operations {
                 way?: string;
             };
             header: {
-                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used. */
                 "x-orvistra-cart"?: string;
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
@@ -34635,7 +35026,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used. */
                 "x-orvistra-cart"?: string;
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
@@ -34706,7 +35097,7 @@ export interface operations {
                 way?: string;
             };
             header: {
-                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used. */
                 "x-orvistra-cart"?: string;
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
@@ -34779,7 +35170,7 @@ export interface operations {
                 way?: string;
             };
             header: {
-                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used. */
                 "x-orvistra-cart"?: string;
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
@@ -34850,7 +35241,7 @@ export interface operations {
                 way?: string;
             };
             header: {
-                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. */
+                /** @description The token in the shopper's cart cookie on the store's host. Left out, or of another store's cart: the empty cart. Not read while a shopper is signed in (`x-orvistra-shopper`): their account's cart is used. */
                 "x-orvistra-cart"?: string;
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
@@ -34896,8 +35287,8 @@ export interface operations {
             header: {
                 /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
                 "x-orvistra-store-id": string;
-                /** @description The token in the shopper's cart cookie. */
-                "x-orvistra-cart": string;
+                /** @description The token in the shopper's cart cookie. Not read while a shopper is signed in: their account's cart is placed. */
+                "x-orvistra-cart"?: string;
             };
             path?: never;
             cookie?: never;
@@ -34994,6 +35385,353 @@ export interface operations {
             };
             /** @description `not_found` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_askSignInCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskCodeDto"];
+            };
+        };
+        responses: {
+            /** @description The code is on its way. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `validation_failed`: `email` (`invalid`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `store_not_open`: the store is not public now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited`: too many codes asked; wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_signIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+                /** @description The shopper's guest cart: it joins the account's cart. */
+                "x-orvistra-cart"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignedInDto"];
+                    };
+                };
+            };
+            /** @description `shopper_code_invalid`: wrong, used, too old or never sent; details name `code`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_signOut: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_account: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperAccountDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_deleteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_saveAddress: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAddressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperAccountDto"];
+                    };
+                };
+            };
+            /** @description `validation_failed`: details name `address.{field}` (`required`, `unknown`, `too_long`) or `address` (`too_many`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_removeAddress: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path: {
+                addressId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ShopperAccountDto"];
+                    };
+                };
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such address in this account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    storefront_exportAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The token in the shopper's account cookie on the store's host. A session of another store's account is nobody here. */
+                "x-orvistra-shopper"?: string;
+                /** @description The store the sites app resolved from the host. Read only next to a valid internal key. */
+                "x-orvistra-store-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `{ data: { account, addresses, orders } }`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized`: the internal key is missing or wrong. `shopper_signed_out`: the route needs a signed-in shopper of this store. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

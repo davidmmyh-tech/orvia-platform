@@ -101,14 +101,58 @@ export class Carts {
     this.logger.setContext(Carts.name);
   }
 
-  /** The cart a token opens in this store, or null: a token of another store's cart opens nothing here. */
-  async find(scope: StoreScope, token: string | null | undefined, db: Db = this.prisma): Promise<{ id: string; discountCode: string | null } | null> {
-    if (!isSecret(token)) return null;
-    return db.cart.findFirst({ where: { tokenHash: hashSecret(token), storeId: scope.storeId }, select: { id: true, discountCode: true } });
+  /**
+   * The cart a token opens in this store, or a signed-in shopper's, or null: a token of another
+   * store's cart opens nothing here.
+   */
+  async find(scope: StoreScope, key: CartKey, db: Db = this.prisma): Promise<{ id: string; discountCode: string | null } | null> {
+    if (typeof key === "object" && key !== null) return db.cart.findFirst({ where: { shopperId: key.shopperId, storeId: scope.storeId }, select: { id: true, discountCode: true } });
+    if (!isSecret(key)) return null;
+    return db.cart.findFirst({ where: { tokenHash: hashSecret(key), storeId: scope.storeId }, select: { id: true, discountCode: true } });
+  }
+
+  /**
+   * A guest cart joined to a shopper's account as they sign in (shopper-accounts.md): its lines go
+   * into the account's cart, the same variant and answers adding up as far as the stock and the
+   * line's bound go, and the guest cart is gone. With no cart of the account's yet, the guest cart
+   * becomes it. Its code is kept when the account's cart has none.
+   */
+  async join(scope: StoreScope, guestToken: string | null | undefined, shopperId: string): Promise<void> {
+    const now = this.clock.now();
+    const joined = await this.prisma.$transaction(async (tx) => {
+      const guest = await this.find(scope, guestToken, tx);
+      if (!guest) return false;
+      await tx.$queryRaw`SELECT id FROM carts WHERE id = ${guest.id}::uuid FOR UPDATE`;
+      const own = await this.find(scope, { shopperId }, tx);
+      if (!own) {
+        await tx.cart.update({ where: { id: guest.id }, data: { shopperId, touchedAt: now } });
+        return true;
+      }
+      await tx.$queryRaw`SELECT id FROM carts WHERE id = ${own.id}::uuid FOR UPDATE`;
+      const [moving, staying] = await Promise.all([
+        tx.cartLine.findMany({ where: { cartId: guest.id }, orderBy: { createdAt: "asc" }, select: { variantId: true, quantity: true, answers: true, createdAt: true, variant: { select: { stock: true } } } }),
+        tx.cartLine.findMany({ where: { cartId: own.id }, select: { id: true, variantId: true, quantity: true, answers: true } }),
+      ]);
+      let count = staying.length;
+      for (const line of moving) {
+        const same = staying.find((each) => each.variantId === line.variantId && sameAnswers(each.answers as Record<string, string>, line.answers as Record<string, string>));
+        if (same) {
+          const quantity = Math.min(same.quantity + line.quantity, Math.max(line.variant.stock ?? 0, same.quantity), CHECKOUT_BOUNDS.quantity);
+          await tx.cartLine.update({ where: { id: same.id }, data: { quantity } });
+        } else if (count < CHECKOUT_BOUNDS.lines) {
+          await tx.cartLine.create({ data: { cartId: own.id, variantId: line.variantId, quantity: line.quantity, answers: line.answers as Record<string, string>, createdAt: line.createdAt } });
+          count += 1;
+        }
+      }
+      await tx.cart.update({ where: { id: own.id }, data: { touchedAt: now, ...(own.discountCode === null && guest.discountCode !== null ? { discountCode: guest.discountCode } : {}) } });
+      await tx.cart.delete({ where: { id: guest.id } });
+      return true;
+    });
+    if (joined) this.logger.info({ event: CommerceEvent.shopperCartJoined, storeId: scope.storeId }, "A guest cart joined a shopper's account");
   }
 
   /** The cart priced now, with the ways that reach `zone` and the total for the chosen one. No cart is the empty cart. */
-  async view(scope: StoreScope, token: string | null | undefined, query: CartQueryDto = {}, given: string | null = null): Promise<CartDto> {
+  async view(scope: StoreScope, token: CartKey, query: CartQueryDto = {}, given: string | null = null): Promise<CartDto> {
     const cart = await this.find(scope, given ?? token);
     const [store, rows, ways] = await Promise.all([
       this.prisma.store.findUniqueOrThrow({ where: { id: scope.storeId }, select: { currency: true, orderChatPhone: true } }),
@@ -148,7 +192,7 @@ export class Carts {
   }
 
   /** Adds a variant, made on the first add. The same variant with the same answers adds to its line. Answers the cart, with its token when this made it. */
-  async add(scope: StoreScope, token: string | null | undefined, input: AddToCartDto): Promise<CartDto> {
+  async add(scope: StoreScope, token: CartKey, input: AddToCartDto): Promise<CartDto> {
     if (!(await this.stores.isPublic(scope))) throw notOpen();
     const variant = await this.prisma.productVariant.findFirst({
       where: { id: input.variantId, storeId: scope.storeId },
@@ -164,8 +208,11 @@ export class Carts {
       let cart = await this.find(scope, token, tx);
       let fresh: string | null = null;
       if (!cart) {
-        fresh = newSecret();
-        cart = await tx.cart.create({ data: { storeId: scope.storeId, tokenHash: hashSecret(fresh), createdAt: now, touchedAt: now }, select: { id: true, discountCode: true } });
+        // A signed-in shopper's cart is found by their account: its token is never handed out.
+        const shopperId = typeof token === "object" && token !== null ? token.shopperId : null;
+        const secret = newSecret();
+        if (!shopperId) fresh = secret;
+        cart = await tx.cart.create({ data: { storeId: scope.storeId, tokenHash: hashSecret(secret), shopperId, createdAt: now, touchedAt: now }, select: { id: true, discountCode: true } });
       } else await tx.$queryRaw`SELECT id FROM carts WHERE id = ${cart.id}::uuid FOR UPDATE`;
       const lines = await tx.cartLine.findMany({ where: { cartId: cart.id }, select: { id: true, variantId: true, quantity: true, answers: true } });
       const same = lines.find((line) => line.variantId === variant.id && sameAnswers(line.answers as Record<string, string>, read.answers));
@@ -187,7 +234,7 @@ export class Carts {
   }
 
   /** Puts a code in the cart, checked first: one a running discount has, with uses left. It replaces the one there. */
-  async applyCode(scope: StoreScope, token: string | null | undefined, typed: string, query: CartQueryDto = {}): Promise<CartDto> {
+  async applyCode(scope: StoreScope, token: CartKey, typed: string, query: CartQueryDto = {}): Promise<CartDto> {
     if (!(await this.stores.isPublic(scope))) throw notOpen();
     const cart = await this.find(scope, token);
     if (!cart) throw cartNotFound();
@@ -197,7 +244,7 @@ export class Carts {
   }
 
   /** Takes the code out of the cart. A cart with none is answered as it is. */
-  async removeCode(scope: StoreScope, token: string | null | undefined, query: CartQueryDto = {}): Promise<CartDto> {
+  async removeCode(scope: StoreScope, token: CartKey, query: CartQueryDto = {}): Promise<CartDto> {
     const cart = await this.find(scope, token);
     if (!cart) throw cartNotFound();
     await this.prisma.cart.update({ where: { id: cart.id }, data: { discountCode: null, touchedAt: this.clock.now() } });
@@ -205,7 +252,7 @@ export class Carts {
   }
 
   /** Sets a line's number; 0 removes it. A smaller number is always taken; a larger one only as far as the stock goes. */
-  async change(scope: StoreScope, token: string | null | undefined, lineId: string, quantity: number, query: CartQueryDto = {}): Promise<CartDto> {
+  async change(scope: StoreScope, token: CartKey, lineId: string, quantity: number, query: CartQueryDto = {}): Promise<CartDto> {
     if (!(await this.stores.isPublic(scope))) throw notOpen();
     const cart = await this.find(scope, token);
     if (!cart) throw cartNotFound();
@@ -225,6 +272,9 @@ export class Carts {
     return this.view(scope, token, query);
   }
 }
+
+/** What opens a cart: the token in the shopper's cookie, or a signed-in shopper's account. */
+export type CartKey = string | null | undefined | { shopperId: string };
 
 /** A cart's lines as a discount sees them: what each counts for now. */
 export const discountLines = (rows: readonly LineRow[]): DiscountLine[] =>
