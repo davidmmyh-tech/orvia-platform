@@ -30607,7 +30607,6 @@
       "ContentKey": {
         "type": "string",
         "enum": [
-          "landing",
           "contact",
           "legal.privacy",
           "legal.terms"

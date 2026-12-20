@@ -6368,7 +6368,7 @@ export interface components {
             finishedAt: string | null;
         };
         /** @enum {string} */
-        ContentKey: "landing" | "contact" | "legal.privacy" | "legal.terms";
+        ContentKey: "contact" | "legal.privacy" | "legal.terms";
         ContentEntrySummaryDto: {
             /** @example contact */
             key: components["schemas"]["ContentKey"];
