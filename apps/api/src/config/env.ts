@@ -85,6 +85,12 @@ export const envSchema = z
      * the only one customer routes accept (customer-accounts/README.md, isolation). https outside local.
      */
     DASHBOARD_URL: z.url().default("http://localhost:5173"),
+    /**
+     * Sign-up is open from Egypt only, by Cloudflare's CF-IPCountry header (plan 14). Locally and in
+     * tests there is no Cloudflare: this two-letter code stands in when the header is missing (EG to
+     * sign up). Refused in production, where a missing header is refused.
+     */
+    SIGNUP_DEV_COUNTRY: z.preprocess((value) => (value === "" ? undefined : value), z.string().regex(/^[A-Z]{2}$/).optional()),
     /** Proxy hops in front of the API (1 on the server, behind the tunnel). 0 locally. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     /**
@@ -244,6 +250,9 @@ export const envSchema = z
       }
     }
     // Nothing simulated runs unless simulations are switched on, and they never are in production.
+    if (env.APP_ENV === "production" && env.SIGNUP_DEV_COUNTRY) {
+      ctx.addIssue({ code: "custom", path: ["SIGNUP_DEV_COUNTRY"], message: "must be unset in production" });
+    }
     if (env.APP_ENV === "production" && env.SIMULATIONS_ENABLED) {
       ctx.addIssue({ code: "custom", path: ["SIMULATIONS_ENABLED"], message: "must be off in production" });
     }

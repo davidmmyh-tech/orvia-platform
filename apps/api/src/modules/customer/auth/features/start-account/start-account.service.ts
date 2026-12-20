@@ -26,8 +26,9 @@ export class StartAccountService {
     this.logger.setContext(StartAccountService.name);
   }
 
-  async start(userId: string, input: { businessName: string }): Promise<{ accountId: string; workspaceId: string }> {
-    await this.gate.assertOpen();
+  /** `country` is the request's CF-IPCountry header: checked by the gate, never kept. */
+  async start(userId: string, input: { businessName: string }, country: string | undefined): Promise<{ accountId: string; workspaceId: string }> {
+    await this.gate.assertOpenFrom(country);
     const businessName = input.businessName.trim();
     if (!businessName) throw new AppException(ErrorCode.validation_failed, HttpStatus.BAD_REQUEST, "Validation failed", [{ field: "businessName", rule: "isNotEmpty" }]);
     if ((await this.prisma.accountMember.count({ where: { userId, role: "owner" } })) > 0) throw alreadyOwner();

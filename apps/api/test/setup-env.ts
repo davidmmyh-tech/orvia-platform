@@ -6,6 +6,8 @@ process.env.NODE_ENV ??= "test";
 process.env.APP_ENV ??= "local";
 // Tests run on the simulators (email, payments); nothing else switches them on.
 process.env.SIMULATIONS_ENABLED = "true";
+// No Cloudflare in tests: sign-up is from Egypt unless a test sends another CF-IPCountry.
+process.env.SIGNUP_DEV_COUNTRY = "EG";
 // No wait in tests, whatever a local .env says.
 process.env.SIMULATIONS_DELAY_MS = "0";
 process.env.EMAIL_PROVIDER_SIMULATION_ENABLED = "true";

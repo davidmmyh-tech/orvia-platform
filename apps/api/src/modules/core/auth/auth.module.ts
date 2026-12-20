@@ -43,6 +43,7 @@ export { customerAuthRules } from "./retention";
 export { CustomerAuthEvent, type LoginFailureReason } from "./domain/auth.events";
 export { EMAIL_CHANGE_TOKEN_MS, RESET_TOKEN_MS, VERIFY_TOKEN_MS } from "./domain/tokens";
 export { SignupGate } from "./domain/signup-gate";
+export { COUNTRY_HEADER } from "./domain/signup-country";
 export { loadMe, MeDto, MeUserDto } from "./domain/me.dto";
 
 @Module({

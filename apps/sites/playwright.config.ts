@@ -52,6 +52,7 @@ export default defineConfig({
         STOREFRONT_INTERNAL_KEY: INTERNAL_KEY,
         STOREFRONT_INTERNAL_KEY_PREVIOUS: "",
         // Nothing here reaches a provider; every one is still pinned to its simulator, with no key.
+        SIGNUP_DEV_COUNTRY: "EG",
         SIMULATIONS_ENABLED: "true",
         EMAIL_PROVIDER_SIMULATION_ENABLED: "true",
         PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",

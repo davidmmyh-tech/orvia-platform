@@ -50,6 +50,16 @@ describe("StartAccountCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("says when starting an account is not open where the person is", async () => {
+    mockApi({ "POST /v1/me/account": () => apiError(403, "signup_country_not_allowed") });
+    renderWithApp(<StartAccountCard startOpen onStarted={vi.fn()} />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Start account" }));
+    expect(
+      await screen.findByText("Orvistra is open to businesses in Egypt. Sign-up isn't available where you are yet."),
+    ).toBeInTheDocument();
+  });
+
   it("reads in Arabic", () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     mockApi({});

@@ -84,6 +84,16 @@ describe("SignUpPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("says when sign-up is not open where the person is", async () => {
+    mockApi({ "POST /v1/auth/register": () => apiError(403, "signup_country_not_allowed") });
+    renderWithApp(<SignUpPage />);
+    fill(en);
+    fireEvent.click(screen.getByText("Create account", { selector: "button" }));
+    expect(
+      await screen.findByText("Orvistra is open to businesses in Egypt. Sign-up isn't available where you are yet."),
+    ).toBeInTheDocument();
+  });
+
   it("works in Arabic, and sends ar as the language", async () => {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
     const requests = mockApi({ "POST /v1/auth/register": () => ({ status: 204 }) });

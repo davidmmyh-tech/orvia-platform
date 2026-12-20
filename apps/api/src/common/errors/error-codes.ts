@@ -32,6 +32,7 @@ export const ErrorCode = {
   token_invalid: "token_invalid",
   sign_in_delayed: "sign_in_delayed",
   signup_closed: "signup_closed",
+  signup_country_not_allowed: "signup_country_not_allowed",
   reauth_required: "reauth_required",
   email_taken: "email_taken",
   // Members and workspaces (docs/features/customer-accounts/members-and-workspaces.md)

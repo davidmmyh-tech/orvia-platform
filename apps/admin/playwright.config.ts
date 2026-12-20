@@ -49,6 +49,8 @@ export default defineConfig({
         SWAGGER_ENABLED: "false",
         LOG_LEVEL: "warn",
         // The simulators (email, payments) need this switch; without it the API needs real providers.
+        SIGNUP_DEV_COUNTRY: "EG",
+
         SIMULATIONS_ENABLED: "true",
         EMAIL_PROVIDER_SIMULATION_ENABLED: "true",
         PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",

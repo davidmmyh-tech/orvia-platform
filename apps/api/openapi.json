@@ -9260,7 +9260,7 @@
     },
     "/v1/auth/register": {
       "post": {
-        "description": "Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
+        "description": "Public, from Egypt only (Cloudflare's CF-IPCountry; checked, never stored). Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
         "operationId": "auth_register",
         "parameters": [],
         "requestBody": {
@@ -9288,7 +9288,7 @@
             }
           },
           "403": {
-            "description": "`signup_closed` (flag `customer_signup` off) or `csrf_invalid`",
+            "description": "`signup_closed` (flag `customer_signup` off), `signup_country_not_allowed` (not from Egypt) or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {
@@ -9912,7 +9912,7 @@
     },
     "/v1/me/account": {
       "post": {
-        "description": "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up.",
+        "description": "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up. From Egypt only, as sign-up.",
         "operationId": "users_startAccount",
         "parameters": [],
         "requestBody": {
@@ -9965,7 +9965,7 @@
             }
           },
           "403": {
-            "description": "`signup_closed` (flag `customer_signup` off) or `csrf_invalid`",
+            "description": "`signup_closed` (flag `customer_signup` off), `signup_country_not_allowed` (not from Egypt) or `csrf_invalid`",
             "content": {
               "application/json": {
                 "schema": {

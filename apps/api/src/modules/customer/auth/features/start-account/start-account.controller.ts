@@ -1,10 +1,10 @@
-import { Body, Controller, Post } from "@nestjs/common";
+import { Body, Controller, Headers, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse, ApiOperation, ApiProperty, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { IsString, MaxLength, MinLength } from "class-validator";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { ApiDataResponse } from "@/common/responses/api-data-response";
-import { type AuthenticatedUser, CurrentUser } from "@/modules/core/auth/auth.module";
+import { type AuthenticatedUser, COUNTRY_HEADER, CurrentUser } from "@/modules/core/auth/auth.module";
 import { StartAccountService } from "./start-account.service";
 
 export class StartAccountDto {
@@ -39,14 +39,14 @@ export class StartAccountController {
   @ApiOperation({
     operationId: "users_startAccount",
     summary: "Start your own account",
-    description: "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up.",
+    description: "Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up. From Egypt only, as sign-up.",
   })
   @ApiDataResponse(StartedAccountDto, { status: 201, description: "The new account and its first workspace." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
   @ApiUnauthorizedResponse({ type: ErrorResponse, description: "`unauthorized`" })
-  @ApiForbiddenResponse({ type: ErrorResponse, description: "`signup_closed` (flag `customer_signup` off) or `csrf_invalid`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`signup_closed` (flag `customer_signup` off), `signup_country_not_allowed` (not from Egypt) or `csrf_invalid`" })
   @ApiConflictResponse({ type: ErrorResponse, description: "`account_already_owned`" })
-  start(@CurrentUser() user: AuthenticatedUser, @Body() body: StartAccountDto): Promise<StartedAccountDto> {
-    return this.service.start(user.id, body);
+  start(@CurrentUser() user: AuthenticatedUser, @Body() body: StartAccountDto, @Headers(COUNTRY_HEADER) country: string | undefined): Promise<StartedAccountDto> {
+    return this.service.start(user.id, body, country);
   }
 }

@@ -1,9 +1,10 @@
 /** Signing up, and sending the verification link again (sign-up-and-sign-in.md). Public, and rate limited. */
-import { Body, Controller, HttpCode, Post } from "@nestjs/common";
+import { Body, Controller, Headers, HttpCode, Post } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { ErrorResponse } from "@/common/errors/error-response";
 import { Public } from "@/common/security/public";
+import { COUNTRY_HEADER } from "@/modules/core/auth/auth.module";
 import { EmailOnlyDto, RegisterDto } from "./register.dto";
 import { RegisterService } from "./register.service";
 
@@ -22,14 +23,14 @@ export class RegisterController {
     operationId: "auth_register",
     summary: "Sign up",
     description:
-      "Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
+      "Public, from Egypt only (Cloudflare's CF-IPCountry; checked, never stored). Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).",
   })
   @ApiNoContentResponse({ description: "Check your email." })
   @ApiBadRequestResponse({ type: ErrorResponse, description: "`validation_failed`" })
-  @ApiForbiddenResponse({ type: ErrorResponse, description: "`signup_closed` (flag `customer_signup` off) or `csrf_invalid`" })
+  @ApiForbiddenResponse({ type: ErrorResponse, description: "`signup_closed` (flag `customer_signup` off), `signup_country_not_allowed` (not from Egypt) or `csrf_invalid`" })
   @ApiTooManyRequestsResponse({ type: ErrorResponse, description: "`rate_limited`: 5 sign-ups an hour per IP." })
-  register(@Body() body: RegisterDto): Promise<void> {
-    return this.service.register(body);
+  register(@Body() body: RegisterDto, @Headers(COUNTRY_HEADER) country: string | undefined): Promise<void> {
+    return this.service.register(body, country);
   }
 
   @Post("email-verification/resend")

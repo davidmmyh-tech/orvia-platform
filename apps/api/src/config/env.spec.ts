@@ -153,6 +153,13 @@ describe("validateEnv", () => {
     });
   });
 
+  it("refuses a stand-in sign-up country in production", () => {
+    const prod = { ...base, ...resend, ...stores, ...dashboard, ...origins, ...noSimulations, APP_ENV: "production" };
+    expect(() => validateEnv({ ...prod, SIGNUP_DEV_COUNTRY: "EG" })).toThrow(/SIGNUP_DEV_COUNTRY: must be unset in production/);
+    expect(validateEnv({ ...prod, SIGNUP_DEV_COUNTRY: "" }).SIGNUP_DEV_COUNTRY).toBeUndefined();
+    expect(() => validateEnv({ ...base, SIGNUP_DEV_COUNTRY: "Egypt" })).toThrow(/SIGNUP_DEV_COUNTRY/);
+  });
+
   it("refuses simulated email in production", () => {
     const prod = { ...base, ...noSimulations, ...origins, APP_ENV: "production" };
     expect(() => validateEnv(prod)).toThrow(

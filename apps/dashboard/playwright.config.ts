@@ -27,6 +27,8 @@ const apiEnv = {
   // Where a preview link points. Not a real host: the tests read the link and never open it.
   STORES_PREVIEW_URL: "https://preview.stores.test",
   // E2E runs on the simulators (email, payments), which need this switch.
+  SIGNUP_DEV_COUNTRY: "EG",
+
   SIMULATIONS_ENABLED: "true",
   EMAIL_PROVIDER_SIMULATION_ENABLED: "true",
   PAYMENTS_PROVIDER_SIMULATION_ENABLED: "true",

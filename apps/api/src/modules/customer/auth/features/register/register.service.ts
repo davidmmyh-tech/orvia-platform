@@ -25,8 +25,9 @@ export class RegisterService {
     this.logger.setContext(RegisterService.name);
   }
 
-  async register(body: RegisterDto): Promise<void> {
-    await this.gate.assertOpen();
+  /** `country` is the request's CF-IPCountry header: checked by the gate, never kept. */
+  async register(body: RegisterDto, country: string | undefined): Promise<void> {
+    await this.gate.assertOpenFrom(country);
     const email = normalizeEmail(body.email);
     // Hash first in both cases, so a taken email takes as long as a new one.
     const passwordHash = await this.passwords.hash(body.password);

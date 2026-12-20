@@ -164,6 +164,8 @@ describe("Members and workspaces (integration)", () => {
       await t.setFlag("customer_signup", false);
       expect((await guest.post("/v1/me/account", { businessName: "Test Business 7" }).expect(403)).body.errorCode).toBe("signup_closed");
       await t.setFlag("customer_signup", true);
+      // From Egypt only, as sign-up; joining by invite above was not a sign-up.
+      expect((await guest.post("/v1/me/account", { businessName: "Test Business 7" }).set("cf-ipcountry", "US").expect(403)).body.errorCode).toBe("signup_country_not_allowed");
       expect((await guest.post("/v1/me/account", { businessName: "   " }).expect(400)).body.errorCode).toBe("validation_failed");
 
       const started = (await guest.post("/v1/me/account", { businessName: " Test Business 7 " }).expect(201)).body.data;

@@ -148,6 +148,19 @@ describe("Customer sign-up and sign-in (integration)", () => {
       expect((await browser.signInCustomer("owner-2@example.test")).status).toBe(204);
     });
 
+    it("is open from Egypt only, by Cloudflare's country, and keeps nothing of it", async () => {
+      const browser = await newBrowser(t);
+      for (const country of ["US", "XX"]) {
+        const refused = await browser.post("/v1/auth/register", signup({ email: "owner-4@example.test" })).set("cf-ipcountry", country).expect(403);
+        expect(refused.body.errorCode).toBe("signup_country_not_allowed");
+      }
+      expect(await t.prisma.pendingSignup.count()).toBe(0);
+      expect(await t.emails()).toHaveLength(0);
+
+      await browser.post("/v1/auth/register", signup({ email: "owner-4@example.test" })).set("cf-ipcountry", "EG").expect(204);
+      expect(await t.prisma.pendingSignup.count()).toBe(1);
+    });
+
     it("validates the fields", async () => {
       const browser = await newBrowser(t);
       const res = await browser.post("/v1/auth/register", signup({ email: "not-an-email", password: "short" })).expect(400);

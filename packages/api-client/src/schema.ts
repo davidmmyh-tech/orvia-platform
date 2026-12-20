@@ -2153,7 +2153,7 @@ export interface paths {
         put?: never;
         /**
          * Sign up
-         * @description Public. Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).
+         * @description Public, from Egypt only (Cloudflare's CF-IPCountry; checked, never stored). Stores a pending sign-up and emails a link to confirm the address; nothing else exists until the link is opened. Answers the same when the email already has a user (that user gets a notice instead).
          */
         post: operations["auth_register"];
         delete?: never;
@@ -2393,7 +2393,7 @@ export interface paths {
         put?: never;
         /**
          * Start your own account
-         * @description Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up.
+         * @description Only for a user who owns no account; a user owns at most one. Creates the account with its first workspace and makes the caller its owner. The trial is decided as at sign-up. From Egypt only, as sign-up.
          */
         post: operations["users_startAccount"];
         delete?: never;
@@ -21386,7 +21386,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `signup_closed` (flag `customer_signup` off) or `csrf_invalid` */
+            /** @description `signup_closed` (flag `customer_signup` off), `signup_country_not_allowed` (not from Egypt) or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21946,7 +21946,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `signup_closed` (flag `customer_signup` off) or `csrf_invalid` */
+            /** @description `signup_closed` (flag `customer_signup` off), `signup_country_not_allowed` (not from Egypt) or `csrf_invalid` */
             403: {
                 headers: {
                     [name: string]: unknown;
