@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { BarChart3, CalendarDays, Contact, Files, Globe, House, Megaphone, Package, Palette, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Contact, Files, Globe, House, Megaphone, Package, Palette, Percent, Receipt, Share2, Store, TrendingUp, Users } from "lucide-react";
 import { useEffect } from "react";
 import { AccountBanners, AccountSuspended, openWhileSuspended } from "./lib/account-status";
 import { CreditsIndicator } from "./lib/credits-indicator";
@@ -206,6 +206,12 @@ function AppShell() {
             <Link to="/w/$workspaceId/sales" params={{ workspaceId }} className={sideNavLinkClassName}>
               <TrendingUp aria-hidden />
               {t("nav.sales")}
+            </Link>
+          )}
+          {workspaceId && sitesOpen && (
+            <Link to="/w/$workspaceId/discounts" params={{ workspaceId }} className={sideNavLinkClassName}>
+              <Percent aria-hidden />
+              {t("nav.discounts")}
             </Link>
           )}
           {workspaceId && sitesOpen && (role === "owner" || role === "admin") && (

@@ -1,4 +1,4 @@
-/** The dashboard's catalog pages, under `/w/$workspaceId/products` (commerce/catalog.md, Routes), and the store's orders, shoppers and sales (commerce/orders.md, sales.md). */
+/** The dashboard's catalog pages, under `/w/$workspaceId/products` (commerce/catalog.md, Routes), the store's orders, shoppers and sales (commerce/orders.md, sales.md), and its discounts (commerce/discounts.md). */
 import { Button } from "@orvistra/ui/ui/button";
 import { createRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { FlagClosed } from "@/lib/flag-gate";
@@ -8,6 +8,7 @@ import { DraftsCard } from "./features/drafts/drafts.card";
 import { OrderPage } from "./features/order/order.page";
 import { OrdersPage } from "./features/orders/orders.page";
 import { SalesPage } from "./features/sales/sales.page";
+import { DiscountsPage } from "./features/discounts/discounts.page";
 import { ShoppersPage } from "./features/shoppers/shoppers.page";
 import { ProductPage } from "./features/product/product.page";
 import { ProductsPage } from "./features/products/products.page";
@@ -218,4 +219,19 @@ const salesRoute = createRoute({
   },
 });
 
-export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute] as const;
+/** The store's discounts (commerce/discounts.md). */
+const discountsRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: "/w/$workspaceId/discounts",
+  beforeLoad: ({ context, params }) => opens(context.me.workspaces, params.workspaceId),
+  component: function DiscountsRoute() {
+    const { workspaceId } = discountsRoute.useParams();
+    return (
+      <FlagClosed flag="sites">
+        <DiscountsPage key={workspaceId} workspaceId={workspaceId} websiteLink={websiteLink(workspaceId)} />
+      </FlagClosed>
+    );
+  },
+});
+
+export const catalogRoutes = [productsRoute, settingsRoute, shippingRoute, productRoute, ordersRoute, orderRoute, shoppersRoute, salesRoute, discountsRoute] as const;

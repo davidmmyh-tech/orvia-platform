@@ -126,6 +126,7 @@ export function OrderPage({ workspaceId, orderId, back }: { workspaceId: string;
                 </TableBody>
                 <TableFooter>
                   <Total label={t("orders.order.subtotal")} value={money(order.subtotal)} span={seesCost ? 4 : 3} />
+                  {order.discount && <Total label={t("orders.order.discount", { name: order.discount.code ?? localText(order.discount.name, locale) })} value={money(-order.discount.amount)} span={seesCost ? 4 : 3} />}
                   <Total label={t("orders.order.shipping")} value={order.shipping === 0 ? t("orders.order.free") : money(order.shipping)} span={seesCost ? 4 : 3} />
                   <Total label={t("orders.order.total")} value={money(order.total)} span={seesCost ? 4 : 3} strong />
                 </TableFooter>

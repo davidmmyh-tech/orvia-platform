@@ -780,3 +780,4 @@ export const catalogMessages = defineMessages("catalog", {
   },
 });
 export { ordersMessages } from "./orders-messages";
+export { discountsMessages } from "./discounts-messages";

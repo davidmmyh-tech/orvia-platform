@@ -30,6 +30,7 @@ export const order: MerchantOrder = {
   way: { id: "way-1", kind: "delivery", name: text("Test delivery", "توصيل تجريبي"), cost: 2000, freeOver: null, deliveryTime: text("2 days", "يومان"), pickupAddress: null },
   lines: [{ id: "l1", productId: "p1", variantId: "v1", title: text("Test product 1", "منتج تجريبي 1"), options: [], answers: [], sku: "TEST-1", quantity: 2, unitPrice: 12050, lineTotal: 24100, unitCost: 4000 }],
   subtotal: 24100,
+  discount: null,
   shipping: 2000,
   courier: null,
   trackingNumber: null,

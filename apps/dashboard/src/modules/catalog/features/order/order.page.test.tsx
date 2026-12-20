@@ -58,6 +58,13 @@ describe("OrderPage", () => {
     expect(await move.json()).toEqual({ to: "approved" });
   });
 
+  it("shows the discount the order was placed with as a line of its own", async () => {
+    mockApi({ [`GET ${BASE}`]: () => ok({ ...order, discount: { kind: "code", code: "SAVE10", name: { en: "", ar: "" }, amount: 2410 } }), [`GET ${SHIPPING}`]: () => settings });
+    show();
+    expect(await screen.findByText("Discount · SAVE10")).toBeInTheDocument();
+    expect(screen.getByText(/-.*24\.10/)).toBeInTheDocument();
+  });
+
   it("hides the cost from a member", async () => {
     mockApi({ [`GET ${BASE}`]: () => ok({ ...order, lines: order.lines.map((line) => ({ ...line, unitCost: null })) }), [`GET ${SHIPPING}`]: () => settings });
     show();
