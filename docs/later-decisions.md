@@ -144,3 +144,6 @@ Rows that wait for a lawyer or an accountant have their question in [legal-quest
 | A store's time zone chosen by the merchant | Its country's, UTC where the country is not listed (plan 10, stage 16) | When a store sells across zones | 2026-12-20 |
 | A discount on an order the merchant types in | None: a typed order is priced from the catalog with no discount (plan 10, stage 17) | When merchants ask | 2026-12-20 |
 | Discounts beyond one per order: buy X get Y, free shipping as a discount, stacking | One per order, the one that saves the most (plan 10, stage 17) | When merchants ask | 2026-12-20 |
+| A shopper account nobody uses | Kept until the shopper or staff delete it, or the store goes (plan 10, stage 18) | Legal 7.3 to 7.5 answered | 2026-12-20 |
+| Adding a saved address from the account page | Saved at the checkout only; removed from the account page (plan 10, stage 18) | When shoppers ask | 2026-12-20 |
+| Which shoppers have an account, on the dashboard's shoppers list | Not shown: accounts are kept for the store by Orvistra (plan 10, stage 18) | When merchants ask | 2026-12-20 |

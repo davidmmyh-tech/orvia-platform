@@ -134,6 +134,10 @@ files:
   !apps/sites/lib/storefront-text.ts
   !apps/sites/lib/visit*
   !apps/sites/e2e/abuse.spec.ts
+  !apps/sites/app/[store]/[lang]/account/**
+  !apps/sites/app/[store]/api/account/**
+  !apps/sites/lib/account-rules*
+  !apps/sites/e2e/account.spec.ts
   !apps/sites/lib/site.ts
   !apps/sites/lib/site.test.ts
   !apps/sites/lib/store-routes*
@@ -174,6 +178,7 @@ files:
   apps/api/src/modules/storefront/**
   !apps/api/src/modules/storefront/catalog/**
   !apps/api/src/modules/storefront/checkout/**
+  !apps/api/src/modules/storefront/account/**
   apps/api/src/common/security/internal-key.ts
   apps/api/test/integration/storefront-access.int-spec.ts
 uses:

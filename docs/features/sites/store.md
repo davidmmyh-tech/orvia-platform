@@ -162,6 +162,7 @@ files:
   apps/api/test/integration/store.int-spec.ts
   apps/dashboard/src/modules/site/**
   apps/admin/src/modules/sites/**
+  !apps/admin/src/modules/sites/features/shopper-request/**
 uses:
   core/entitlements: the plan's one answer about a workspace's website, and staff giving one
   core/flags: `sites` closes the website area
