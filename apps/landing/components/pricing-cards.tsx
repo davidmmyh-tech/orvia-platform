@@ -14,7 +14,6 @@ import {
   periodDiscount,
   type Price,
   type PriceRegion,
-  priceRegions,
 } from "@orvistra/content/billing";
 import type { Locale } from "@orvistra/content";
 
@@ -34,16 +33,16 @@ export type TrialCard = { name: string; description: string; headline: string; f
 
 type Labels = {
   badge: string;
-  regionSwitch: string;
   periodSwitch: string;
-  regions: Record<PriceRegion, string>;
   periods: Record<BillingPeriod, { label: string; suffix: string }>;
   /** `{percent}` and `{amount}` are replaced. */
   saving: string;
-  vatNotes: Record<PriceRegion, string | null>;
+  /** The visitor's region's VAT note, if it has one. */
+  vatNote: string | null;
 };
 
-type Props = { locale: Locale; initialRegion: PriceRegion; cards: PricingCard[]; trial: TrialCard | null; labels: Labels };
+/** `region` is the visitor's, by country (lib/region.ts); the cards hold only its prices. */
+type Props = { locale: Locale; region: PriceRegion; cards: PricingCard[]; trial: TrialCard | null; labels: Labels };
 
 /** Columns for the number of cards, so four sit in one row on wide screens. */
 const GRID: Record<number, string> = { 1: "md:grid-cols-1 max-w-md", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-2 xl:grid-cols-4" };
@@ -54,34 +53,25 @@ function periodsIn(cards: PricingCard[], region: PriceRegion): BillingPeriod[] {
 }
 
 /**
- * The cards and their two switches, region and billing period. Both regions' prices are in
+ * The cards and the billing period switch, in the visitor's one currency. Every period's price is in
  * the page, so switching needs no request. A card without the chosen period shows its shortest one.
  */
-export function PricingCards({ locale, initialRegion, cards, trial, labels }: Props) {
-  const [region, setRegion] = useState<PriceRegion>(initialRegion);
+export function PricingCards({ locale, region, cards, trial, labels }: Props) {
   const [chosen, setChosen] = useState<BillingPeriod | null>(null);
   const offered = periodsIn(cards, region);
   const period = chosen && offered.includes(chosen) ? chosen : (offered[0] ?? "month_1");
-  const vatNote = labels.vatNotes[region];
+  const vatNote = labels.vatNote;
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center gap-4">
+      {offered.length > 1 && (
         <Switcher
-          label={labels.regionSwitch}
-          options={priceRegions.map((value) => ({ value, label: labels.regions[value] }))}
-          value={region}
-          onChange={setRegion}
+          label={labels.periodSwitch}
+          options={offered.map((value) => ({ value, label: labels.periods[value].label }))}
+          value={period}
+          onChange={setChosen}
         />
-        {offered.length > 1 && (
-          <Switcher
-            label={labels.periodSwitch}
-            options={offered.map((value) => ({ value, label: labels.periods[value].label }))}
-            value={period}
-            onChange={setChosen}
-          />
-        )}
-      </div>
+      )}
 
       <div className={`grid gap-6 ${GRID[cards.length + (trial ? 1 : 0)] ?? "md:grid-cols-3"}`}>
         {trial && (

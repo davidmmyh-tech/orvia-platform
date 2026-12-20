@@ -10,17 +10,20 @@ import {
   localizeHref,
   LOCALE_COOKIE,
   pathFor,
-  t,
-  type LandingContent,
+
+
   type Locale,
 } from "@orvistra/content";
 import type { DashboardLinks } from "@/lib/dashboard";
+import type { LandingCopy } from "@/copy";
 
 type SiteHeaderProps = {
-  content: LandingContent;
+  copy: LandingCopy;
   locale: Locale;
   /** Sign-in and sign-up in the dashboard; null when it has no address (see dashboardLinks). */
   dashboard: DashboardLinks | null;
+  /** Whether to offer the other language: by the visitor's country (lib/region.ts). */
+  languageSwitch: boolean;
 };
 
 const THEME_KEY = "orvistra-theme";
@@ -39,7 +42,7 @@ function readTheme() {
   return localStorage.getItem(THEME_KEY) === "dark";
 }
 
-export function SiteHeader({ content, locale, dashboard }: SiteHeaderProps) {
+export function SiteHeader({ copy, locale, dashboard, languageSwitch }: SiteHeaderProps) {
   const other: Locale = locale === "en" ? "ar" : "en";
   const pathname = usePathname();
   // Same page in the other language: strip the /ar prefix to get the slug.
@@ -64,7 +67,7 @@ export function SiteHeader({ content, locale, dashboard }: SiteHeaderProps) {
     document.cookie = `${LOCALE_COOKIE}=${other}; path=/; max-age=${oneYear}; SameSite=Lax`;
   }
 
-  const themeLabel = t(dark ? content.themeSwitch.toLight : content.themeSwitch.toDark, locale);
+  const themeLabel = dark ? copy.themeSwitch.toLight : copy.themeSwitch.toDark;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
@@ -74,27 +77,29 @@ export function SiteHeader({ content, locale, dashboard }: SiteHeaderProps) {
           className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-foreground no-underline"
         >
           <LogoTile size={34} decorative />
-          {t(content.siteName, locale)}
+          {copy.siteName}
         </Link>
 
         <nav className="flex flex-wrap gap-7 text-[15px] font-medium text-muted-foreground">
-          {content.nav.map((item) => (
+          {copy.nav.map((item) => (
             <Link
               key={item.href}
               href={localizeHref(item.href, locale)}
               className="no-underline hover:text-foreground"
             >
-              {t(item.label, locale)}
+              {item.label}
             </Link>
           ))}
         </nav>
 
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" className="px-3.5">
-            <Link href={alternateHref} hrefLang={other} lang={other} onClick={rememberLocale}>
-              {t(content.languageSwitch, locale)}
-            </Link>
-          </Button>
+          {languageSwitch && (
+            <Button asChild variant="outline" className="px-3.5">
+              <Link href={alternateHref} hrefLang={other} lang={other} onClick={rememberLocale}>
+                {copy.languageSwitch}
+              </Link>
+            </Button>
+          )}
           <Button
             variant="outline"
             size="icon"
@@ -106,14 +111,14 @@ export function SiteHeader({ content, locale, dashboard }: SiteHeaderProps) {
           </Button>
           {dashboard && (
             <Button asChild variant="ghost" className="text-[15px]">
-              <a href={dashboard.signIn}>{t(content.signIn, locale)}</a>
+              <a href={dashboard.signIn}>{copy.signIn}</a>
             </Button>
           )}
           <Button asChild className="text-[15px]">
             {dashboard ? (
-              <a href={dashboard.signUp}>{t(content.cta, locale)}</a>
+              <a href={dashboard.signUp}>{copy.cta}</a>
             ) : (
-              <Link href={localizeHref("#start", locale)}>{t(content.cta, locale)}</Link>
+              <Link href={localizeHref("#start", locale)}>{copy.cta}</Link>
             )}
           </Button>
         </div>

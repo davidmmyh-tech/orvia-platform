@@ -1,0 +1,264 @@
+import type { LandingCopy } from "./types";
+
+/**
+ * The landing in English. Voice: calm, clear, in control. Short sentences, no hype.
+ * Say "your team" and "you approve", never "AI-generated". Every claim here is something
+ * Orvistra does or has decided to build (docs/features/); "Coming next" holds what is planned.
+ */
+export const en: LandingCopy = {
+  siteName: "Orvistra",
+  description:
+    "The AI operating system for your business: a team that plans and makes your marketing, a store built from your brand, and one place to run your orders. You approve everything.",
+  nav: [
+    { label: "How it works", href: "#how" },
+    { label: "Your team", href: "#team" },
+    { label: "Your store", href: "#store" },
+    { label: "Pricing", href: "#pricing" },
+  ],
+  cta: "Get started",
+  signIn: "Sign in",
+  languageSwitch: "عربي",
+  themeSwitch: { toDark: "Switch to dark mode", toLight: "Switch to light mode" },
+
+  roles: {
+    strategist: { name: "Strategist", summary: "Turns your goal into a campaign plan and leads the chat about it." },
+    copywriter: { name: "Copywriter", summary: "Pages, product copy, emails and ads, in your voice." },
+    social: { name: "Social manager", summary: "Writes your posts and puts each one on its day." },
+    designer: { name: "Designer", summary: "Pictures for your posts, ads and store, on brand." },
+    web: { name: "Web designer", summary: "Writes your store's pages and chooses their sections and layout." },
+    store: { name: "Store manager", summary: "Turns your words and photos into products ready for your store." },
+    product: { name: "Product designer", summary: "Studio shots of your products, and 3D models you can download." },
+  },
+
+  hero: {
+    eyebrow: "The AI operating system for your business",
+    headline: "Your marketing team and your store, in one place.",
+    subheadline:
+      "A team that plans, writes and designs your marketing. A store built from your brand. One place to run every order. Nothing goes live until you approve it.",
+    primaryCta: { label: "Get started", href: "#start" },
+    secondaryCta: { label: "See how it works", href: "#how" },
+    points: ["Free to build your store", "English and Arabic", "You approve everything"],
+    panel: {
+      title: "Your workspace · Today",
+      live: "Working now",
+      rows: {
+        plan: { task: "Planned the winter launch", status: "Done" },
+        posts: { task: "Put 12 posts on the calendar", status: "Done" },
+        site: { task: "Drafting your store's pages", status: "Working" },
+        products: { task: "3 products ready for you", status: "Review" },
+      },
+      approval: {
+        from: "Copywriter sent you a draft",
+        draft: "Gifts made slowly, for people you love",
+        approve: "Approve",
+        requestChanges: "Request changes",
+      },
+      order: { label: "New order", detail: "Cash on delivery · 2 items" },
+    },
+  },
+
+  how: {
+    eyebrow: "How it works",
+    title: "One flow, from the first idea to the order at the door.",
+    subtitle: "Every step reads the same brief, so your posts, your store and your products all sound like you.",
+    stages: { marketing: "Marketing", store: "Store", sales: "Sales" },
+    steps: {
+      brief: {
+        title: "Tell your team about your business",
+        body: "Describe it in your own words. Your team drafts the brief: what you sell, to whom, how you sound and what never to say.",
+      },
+      make: {
+        title: "Plan a campaign in a conversation",
+        body: "Give the Strategist a goal. It writes a plan of tasks; you change it and approve. Then the team makes the work.",
+      },
+      post: {
+        title: "Approve, and it goes on the calendar",
+        body: "Approved posts stand on their day with their picture. Connect your channels and each one goes out at its time.",
+      },
+      store: {
+        title: "Open your store from your brief",
+        body: "Your store is already there. One click drafts its pages and pictures. Add products from a photo and a few words.",
+      },
+      sell: {
+        title: "Take orders and see what works",
+        body: "Shoppers order with cash on delivery or on WhatsApp. You approve, ship and follow each order, with sales on one page.",
+      },
+    },
+  },
+
+  team: {
+    eyebrow: "Your team",
+    title: "An operating system with a team inside.",
+    subtitle:
+      "Seven roles share one brief, one brand kit and one calendar. Each one knows its craft, nobody is paid by the seat, and none of them publishes on its own.",
+    groups: { marketing: "For your marketing", store: "For your store" },
+    principlesTitle: "How the system works",
+    principles: {
+      approve: {
+        title: "You approve",
+        body: "Drafts wait for you. Nothing is posted, published or added to your catalog until you say so.",
+      },
+      cost: {
+        title: "You see the cost",
+        body: "Your team's work is paid in credits. After each run you see exactly what it took.",
+      },
+      languages: {
+        title: "English and Arabic",
+        body: "Your team writes in both, and your store has every page in each.",
+      },
+      ask: {
+        title: "Ask, in the chat",
+        body: "Ask the Strategist about a campaign. It answers from your brief.",
+      },
+    },
+  },
+
+  setup: {
+    eyebrow: "One-click setups",
+    title: "Set up in a click, not in a week.",
+    subtitle: "The slow parts of starting are one action each. Your team does the work; you review what comes back.",
+    actions: {
+      brief: { action: "Draft my brief", body: "Paste how you describe your business. Your team turns it into a brief you edit one section at a time." },
+      campaign: { action: "Plan my campaign", body: "Give a goal. The Strategist returns a plan, with a task for each role it needs." },
+      site: {
+        action: "Draft my site",
+        body: "The Web designer writes your store's texts and lays out its sections while the Designer makes its pictures.",
+      },
+      products: {
+        action: "Prepare my products",
+        body: "Up to five products a request, from your words and photos. A price or stock is kept only when you wrote it.",
+      },
+      shots: { action: "Make product shots", body: "Studio shots of a product from your own photos, and a 3D model in five formats." },
+      publish: { action: "Publish my store", body: "Building is free. When your store is ready, publishing is one switch." },
+    },
+  },
+
+  store: {
+    eyebrow: "Templates",
+    title: "A store that looks finished on day one.",
+    subtitle:
+      "Every store is drawn by a carefully built template. You bring what is yours; the template keeps it right on every page and every screen.",
+    points: {
+      brand: {
+        title: "Your brand, read live",
+        body: "Your name, colours, fonts and logo come from your brand kit. Change them there and your store follows.",
+      },
+      languages: {
+        title: "Two languages, two addresses",
+        body: "Every page in English and Arabic, right to left where it should be.",
+      },
+      readable: {
+        title: "Always readable",
+        body: "A colour that is hard to read is pointed out to you, and drawn readable on your pages.",
+      },
+      pictures: {
+        title: "Sharp on every screen",
+        body: "Pictures are sized for phones and wide screens. Your logo becomes your tab icon and share picture.",
+      },
+      search: {
+        title: "Ready for search engines",
+        body: "Titles, descriptions, a sitemap and each page's other language, set for you.",
+      },
+      editor: {
+        title: "Edit beside your page",
+        body: "Every change shows in the preview as you type. There is no save button to forget.",
+      },
+    },
+    mock: {
+      name: "Linen & Clay",
+      menu: ["Shop", "About", "Contact"],
+      headline: "Made by hand, made to last",
+      shop: "Shop now",
+      products: ["Linen tote", "Clay mug", "Woven basket"],
+      footer: "Powered by Orvistra",
+    },
+  },
+
+  sell: {
+    eyebrow: "Sell",
+    title: "Sell, ship and see what works.",
+    subtitle: "Your orders, discounts and numbers live in the same place as your marketing.",
+    points: {
+      cod: {
+        title: "Cash on delivery and pick-up",
+        body: "Shoppers order without an account. Deliver to the governorates you choose, or let them pick up.",
+      },
+      whatsapp: {
+        title: "Orders on WhatsApp",
+        body: "Shoppers can also send their order to your WhatsApp, in their language. It is placed either way.",
+      },
+      discounts: {
+        title: "Discounts that add up right",
+        body: "Codes or automatic, a percent or an amount. Only the one that saves the most applies.",
+      },
+      orders: {
+        title: "Every order, step by step",
+        body: "Approve, ship and deliver. Shoppers get an email at each step, under your store's name.",
+      },
+      sales: {
+        title: "Sales and visits",
+        body: "Compare a period with the one before, on your store's clock. Visits are counted without tracking anyone.",
+      },
+      social: {
+        title: "Your channels, in numbers",
+        body: "Each channel, post and campaign in charts, with their history brought in when you connect.",
+      },
+    },
+    next: {
+      label: "Coming next",
+      items: ["Online payment through your own gateway", "Revenue by campaign and channel", "Your own domain", "More templates"],
+    },
+    mock: {
+      title: "Orders",
+      payment: "Cash on delivery",
+      states: { received: "Received", approved: "Approved", shipped: "Shipped", delivered: "Delivered" },
+      sales: "Sales",
+      period: "This week and the week before",
+    },
+  },
+
+  faq: {
+    title: "Questions",
+    items: [
+      {
+        question: "Do I need a website or a designer already?",
+        answer: "No. Every workspace comes with a store, and your team drafts its pages and pictures from your brief.",
+      },
+      {
+        question: "Does anything go out without me?",
+        answer: "No. Your team sends you drafts. A post goes out only after you approve it, at the time on your calendar.",
+      },
+      {
+        question: "Is building my store free?",
+        answer: "Yes, on every plan and during the trial. Publishing it is the paid step.",
+      },
+      {
+        question: "How do shoppers pay?",
+        answer: "Cash on delivery or pick-up today. Online payment through your own payment gateway is coming next.",
+      },
+      {
+        question: "What does the team cost?",
+        answer: "Nobody is paid by the seat. Their work is paid in credits from your plan, and you see what each run took.",
+      },
+      {
+        question: "What happens if I stop paying for something?",
+        answer: "It is switched off: a workspace is locked, or a store shows as unavailable. Nothing is deleted.",
+      },
+    ],
+  },
+
+  closing: {
+    title: "Your business, in one place.",
+    subtitle: "Brief your team today. Review their first plan and your store's first draft.",
+    cta: { label: "Get started", href: "#start" },
+  },
+
+  footer: {
+    copyright: "© 2026 Orvistra",
+    links: [
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+      { label: "Contact", href: "/contact" },
+    ],
+  },
+};

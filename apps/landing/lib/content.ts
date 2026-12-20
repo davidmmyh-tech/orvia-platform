@@ -2,11 +2,9 @@ import "server-only";
 import {
   type ContactPage,
   type ContentByKey,
-  type LandingContent,
   type LegalDocument,
   localContent,
   localPackages,
-  type Locale,
   publicPackagesSchema,
   type PublicPackages,
   publishedContentSchema,
@@ -14,7 +12,7 @@ import {
 import { connection } from "next/server";
 
 /**
- * Where the landing reads its copy (docs/features/landing-cms.md). Pages render per request;
+ * Where the landing reads what staff edit (docs/features/landing-cms.md): the contact and legal pages, and pricing. The home page's own words are code (copy/). Pages render per request;
  * the CMS content is cached by Next under CONTENT_TAG until a publish revalidates it
  * (app/api/revalidate). Without CMS_API_URL (local), the copy in @orvistra/content is used.
  */
@@ -70,10 +68,6 @@ async function content(): Promise<ContentByKey> {
   await connection();
   const apiUrl = process.env.CMS_API_URL;
   return apiUrl ? fetchPublished(apiUrl) : localContent;
-}
-
-export async function getLandingContent(locale: Locale): Promise<LandingContent & { locale: Locale }> {
-  return { ...(await content()).landing, locale };
 }
 
 export async function getLegalDocument(slug: "privacy" | "terms"): Promise<LegalDocument> {

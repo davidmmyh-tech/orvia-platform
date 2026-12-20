@@ -1,19 +1,20 @@
 import { headers } from "next/headers";
-import { formatNumber, localizeHref, regionForCountry, t, type Locale } from "@orvistra/content";
+import { formatNumber, localizeHref, t, type Locale } from "@orvistra/content";
 import { getPackages } from "@/lib/content";
+import { COUNTRY_HEADER, visitorRegion } from "@/lib/region";
 import { PricingCards, type PricingCard, type TrialCard } from "./pricing-cards";
 
 /**
  * Async server component: reads the section's text and the active packages, in order, with their
- * cards and prices (billing/packages-and-prices.md), and renders both regions' prices into the HTML.
- * The first region shown comes from Cloudflare's CF-IPCountry header: display only, never what
- * anyone pays, never stored or logged. The switches run in the browser (PricingCards).
+ * cards and prices (billing/packages-and-prices.md). One currency per visitor, by country
+ * (lib/region.ts): EGP in Egypt, USD elsewhere, with no switch between them; only that region's
+ * prices are in the page. The period switch runs in the browser (PricingCards).
  */
 export async function PricingSection({ locale }: { locale: Locale }) {
   const [{ text: pricing, packages, trial, vatNotes }, requestHeaders] = await Promise.all([getPackages(), headers()]);
   // Not set up yet in the admin: no section, rather than one without its words.
   if (!pricing) return null;
-  const region = regionForCountry(requestHeaders.get("cf-ipcountry"));
+  const region = visitorRegion(requestHeaders.get(COUNTRY_HEADER));
 
   const cards: PricingCard[] = packages.map((pkg) => ({
     key: pkg.key,
@@ -32,7 +33,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
     cta: t(pkg.card.cta, locale),
     href: localizeHref("#start", locale),
     highlighted: pkg.card.highlighted,
-    prices: pkg.prices,
+    prices: pkg.prices.filter((price) => price.region === region),
   }));
 
   // The free trial's card, first, while staff show it (billing/trial-and-limits.md). Its length comes from the setting.
@@ -61,13 +62,11 @@ export async function PricingSection({ locale }: { locale: Locale }) {
           <PricingCards
             locale={locale}
             trial={trialCard}
-            initialRegion={region}
+            region={region}
             cards={cards}
             labels={{
               badge: t(pricing.badge, locale),
-              regionSwitch: t(pricing.switchLabels.region, locale),
               periodSwitch: t(pricing.switchLabels.period, locale),
-              regions: { egypt: t(pricing.regions.egypt, locale), global: t(pricing.regions.global, locale) },
               periods: {
                 month_1: { label: t(pricing.periods.month_1.label, locale), suffix: t(pricing.periods.month_1.suffix, locale) },
                 month_3: { label: t(pricing.periods.month_3.label, locale), suffix: t(pricing.periods.month_3.suffix, locale) },
@@ -75,7 +74,7 @@ export async function PricingSection({ locale }: { locale: Locale }) {
                 month_12: { label: t(pricing.periods.month_12.label, locale), suffix: t(pricing.periods.month_12.suffix, locale) },
               },
               saving: t(pricing.saving, locale),
-              vatNotes: { egypt: vatNotes.egypt ? t(vatNotes.egypt, locale) : null, global: vatNotes.global ? t(vatNotes.global, locale) : null },
+              vatNote: vatNotes[region] ? t(vatNotes[region], locale) : null,
             }}
           />
         )}

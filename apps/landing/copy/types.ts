@@ -1,0 +1,91 @@
+import type { AgentId } from "@orvistra/brand";
+
+/**
+ * The shape of the landing's own words, in one language. The landing's text is code, not CMS
+ * content (decided 2026-12-20): a change is a deploy. Only pricing (Packages) and the contact
+ * and legal pages are edited in the admin. Structure (order, icons, which role does what) lives
+ * in the components; this holds only text, by key, so English and Arabic share one shape.
+ */
+
+/** A link: "#section" on the home page, or "/page". */
+export type CopyLink = { label: string; href: string };
+
+/** The roles the landing shows. The Analyst is not a role (team-roles.md). */
+export type LandingRole = Exclude<AgentId, "analyst">;
+
+export type HeroRow = "plan" | "posts" | "site" | "products";
+export type FlowStep = "brief" | "make" | "post" | "store" | "sell";
+export type Principle = "approve" | "cost" | "languages" | "ask";
+export type SetupAction = "brief" | "campaign" | "site" | "products" | "shots" | "publish";
+export type StorePoint = "brand" | "languages" | "readable" | "pictures" | "search" | "editor";
+export type SellPoint = "cod" | "whatsapp" | "discounts" | "orders" | "sales" | "social";
+export type OrderState = "received" | "approved" | "shipped" | "delivered";
+
+type Item = { title: string; body: string };
+
+export type LandingCopy = {
+  siteName: string;
+  /** The page's description for search engines and link previews. */
+  description: string;
+  nav: CopyLink[];
+  cta: string;
+  signIn: string;
+  languageSwitch: string;
+  themeSwitch: { toDark: string; toLight: string };
+
+  roles: Record<LandingRole, { name: string; summary: string }>;
+
+  hero: {
+    eyebrow: string;
+    headline: string;
+    subheadline: string;
+    primaryCta: CopyLink;
+    secondaryCta: CopyLink;
+    points: string[];
+    panel: {
+      title: string;
+      live: string;
+      rows: Record<HeroRow, { task: string; status: string }>;
+      approval: { from: string; draft: string; approve: string; requestChanges: string };
+      order: { label: string; detail: string };
+    };
+  };
+
+  how: { eyebrow: string; title: string; subtitle: string; stages: { marketing: string; store: string; sales: string }; steps: Record<FlowStep, Item> };
+
+  team: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    groups: { marketing: string; store: string };
+    principlesTitle: string;
+    principles: Record<Principle, Item>;
+  };
+
+  setup: { eyebrow: string; title: string; subtitle: string; actions: Record<SetupAction, { action: string; body: string }> };
+
+  store: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    points: Record<StorePoint, Item>;
+    /** The decorative store in the section: a made-up shop, no real one. */
+    mock: { name: string; menu: string[]; headline: string; shop: string; products: string[]; footer: string };
+  };
+
+  sell: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    points: Record<SellPoint, Item>;
+    next: { label: string; items: string[] };
+    /** The decorative orders list in the section. */
+    mock: { title: string; payment: string; states: Record<OrderState, string>; sales: string; period: string };
+  };
+
+  faq: { title: string; items: { question: string; answer: string }[] };
+
+  closing: { title: string; subtitle: string; cta: CopyLink };
+
+  footer: { copyright: string; links: CopyLink[] };
+};
