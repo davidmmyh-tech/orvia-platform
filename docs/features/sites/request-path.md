@@ -132,6 +132,7 @@ files:
   !apps/sites/components/report-form.tsx
   !apps/sites/lib/report-rules*
   !apps/sites/lib/storefront-text.ts
+  !apps/sites/lib/visit*
   !apps/sites/e2e/abuse.spec.ts
   !apps/sites/lib/site.ts
   !apps/sites/lib/site.test.ts

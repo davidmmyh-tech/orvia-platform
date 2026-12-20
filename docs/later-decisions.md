@@ -138,3 +138,7 @@ Rows that wait for a lawyer or an accountant have their question in [legal-quest
 | A tick that the shopper accepts the store's terms at checkout | None: the store's policies are linked from every page ([legal question 7.6](legal-questions.md)) | When the lawyer answers 7.6, before orders are taken | 2026-12-20 |
 | Checking a shopper's phone with a code | The phone is checked for its form only, and orders are limited per phone and email (plan 10, stage 15) | When fake orders show up | 2026-12-20 |
 | How long orders and shoppers' details are kept | Kept (retention `keep`, review by 2027-03-01) ([legal question 7.3](legal-questions.md)) | When the lawyer answers 7.3 | 2026-12-20 |
+| The store's logo in the emails to its shoppers | The store's name, and the owner's email to reply to (plan 10, stage 16) | When a merchant asks, or with the emails' next design | 2026-12-20 |
+| Exporting orders and shoppers as a file | Read in the dashboard only (plan 10, stage 16) | When merchants ask | 2026-12-20 |
+| A reminder for orders left waiting | None: the dashboard shows how long the oldest has waited (plan 10, stage 16) | When merchants miss orders | 2026-12-20 |
+| A store's time zone chosen by the merchant | Its country's, UTC where the country is not listed (plan 10, stage 16) | When a store sells across zones | 2026-12-20 |
