@@ -46,6 +46,11 @@ export interface OutgoingEmail {
   idempotencyKey: string;
   /** Which email this is, for example `verify_email`. Letters, digits, `_` and `-` only. */
   template: string;
+  /**
+   * Sent for a store (docs/features/commerce/orders.md): from the stores' own sending address
+   * under the store's name, with replies to the merchant. Left out: Orvistra's own address.
+   */
+  sender?: { name: string; replyTo: string | null };
 }
 
 export interface SentEmail {

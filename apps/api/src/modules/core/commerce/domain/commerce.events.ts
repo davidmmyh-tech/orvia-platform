@@ -32,4 +32,13 @@ export const CommerceEvent = {
   orderRepeated: "order.placing_repeated",
   orderTotalChanged: "order.total_changed",
   orderLimited: "order.limited",
+  orderMoved: "order.moved",
+  orderMoveRefused: "order.move_refused",
+  orderPaymentSet: "order.payment_set",
+  orderEdited: "order.edited",
+  orderTyped: "order.typed",
+  orderNoteSaved: "order.note_saved",
+  orderCourierSet: "order.courier_set",
+  orderEmailQueued: "order.email_queued",
+  visitsRolledUp: "store.visits_rolled_up",
 } as const;

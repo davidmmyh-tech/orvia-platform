@@ -113,6 +113,16 @@ describe("ResendEmailProvider", () => {
     });
   });
 
+  it("sends for a store from the stores' address under its name, replying to the merchant", async () => {
+    const fake = fakeResend();
+    const provider = new ResendEmailProvider({ apiKey: API_KEY, from: "Orvistra Test <test@mail.example.test>", replyTo: "test-help@example.test", storesFrom: "orders@stores.example.test", log: recordingLog(), fetch: fake.fetch, sleep: noSleep });
+    await provider.send({ ...email, sender: { name: 'Test "Store" <1>', replyTo: "test-owner-1@example.test" } });
+    expect(fake.requests[0]!.body).toMatchObject({ from: '"Test Store 1" <orders@stores.example.test>', reply_to: "test-owner-1@example.test" });
+    // With no reply address of its own, a store's email has none: never Orvistra's.
+    await provider.send({ ...email, idempotencyKey: "test-email-2", sender: { name: "Test Store 1", replyTo: null } });
+    expect(fake.requests[1]!.body.reply_to).toBeUndefined();
+  });
+
   it("retries a server error with the same idempotency key, then succeeds", async () => {
     const serverError = () => new Response(JSON.stringify({ statusCode: 500, name: "application_error", message: "Test" }), { status: 500 });
     const scripted = fakeResend([serverError]);

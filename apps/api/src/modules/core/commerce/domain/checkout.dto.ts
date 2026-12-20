@@ -426,8 +426,8 @@ export class OrderSummaryDto {
   @ApiProperty({ enum: ["received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"], enumName: "OrderStatus" })
   status!: string;
 
-  @ApiProperty({ enum: CHANNELS, enumName: "OrderChannel" })
-  channel!: (typeof CHANNELS)[number];
+  @ApiProperty({ enum: ["website", "chat", "typed"], enumName: "OrderSource", description: "`typed`: the store typed it in for the shopper." })
+  channel!: "website" | "chat" | "typed";
 
   @ApiProperty({ format: "date-time" })
   placedAt!: string;
@@ -458,6 +458,23 @@ export class OrderSummaryDto {
 
   @ApiProperty({ type: String, nullable: true, description: "For an order placed through chat: the store's number, to open WhatsApp again." })
   chatPhone!: string | null;
+
+  @ApiProperty({ type: () => [OrderStepSummaryDto], description: "The steps it reached, the first first: placed (`received`), approved, shipped, delivered, or how it ended." })
+  steps!: OrderStepSummaryDto[];
+
+  @ApiProperty({ type: String, nullable: true, description: "Who carries it, once it ships." })
+  courier!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: "Its number with the courier." })
+  trackingNumber!: string | null;
+}
+
+export class OrderStepSummaryDto {
+  @ApiProperty({ enum: ["received", "approved", "shipped", "delivered", "cancelled", "declined", "refused_at_delivery", "returned"], enumName: "OrderStatus" })
+  status!: string;
+
+  @ApiProperty({ format: "date-time" })
+  at!: string;
 }
 
 export class OrderTokenQueryDto {

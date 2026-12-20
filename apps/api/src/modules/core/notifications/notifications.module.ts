@@ -11,7 +11,7 @@ export { notificationsRules } from "./retention";
 
 /** Public surface for other modules (they import only this file). */
 export { Notifications, SEND_EMAIL_QUEUE, type SendEmailJob } from "./domain/notifications";
-export type { EmailMessage, EmailTemplate } from "./domain/email-templates";
+export type { EmailMessage, EmailSender, EmailTemplate, StoreOrderMail } from "./domain/email-templates";
 export { emailHash, EmailSuppressions, hashPrefix, type Suppression } from "./domain/email-suppressions";
 
 /**

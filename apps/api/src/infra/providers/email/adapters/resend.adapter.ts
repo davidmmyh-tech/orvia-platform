@@ -10,6 +10,8 @@ export interface ResendOptions {
   /** For example `Orvistra <hello@mail.example.com>`, on a domain verified in Resend. */
   from: string;
   replyTo?: string;
+  /** The address emails sent for a store come from. Unset: the address in `from`. */
+  storesFrom?: string;
   /** The webhook's signing secret (`whsec_…`), from the webhook's page in Resend. Unset: every webhook is refused. */
   webhookSecret?: string;
   log: ProviderLog;
@@ -24,6 +26,11 @@ export interface ResendOptions {
 interface ResendErrorBody {
   name?: unknown;
 }
+
+/** The address in `Name <address>`, or the whole value when it is a bare address. */
+const addressOf = (from: string): string => /<([^>]+)>/.exec(from)?.[1] ?? from;
+/** `"Store name" <address>`: the name is a merchant's, so quotes, brackets and line breaks are taken out. */
+export const storeFrom = (name: string, address: string): string => `"${name.replace(/["<>\\\r\n]/g, "").trim().slice(0, 80) || "Store"}" <${address}>`;
 
 /** Quota errors also answer 429, but retrying within seconds will not help. */
 const QUOTA_ERRORS = new Set(["daily_quota_exceeded", "monthly_quota_exceeded"]);
@@ -41,13 +48,14 @@ export class ResendEmailProvider implements EmailProvider {
   }
 
   send(email: OutgoingEmail): Promise<SentEmail> {
+    const replyTo = email.sender ? email.sender.replyTo : this.options.replyTo;
     const body = JSON.stringify({
-      from: this.options.from,
+      from: email.sender ? storeFrom(email.sender.name, this.options.storesFrom ?? addressOf(this.options.from)) : this.options.from,
       to: [email.to],
       subject: email.subject,
       html: email.html,
       text: email.text,
-      ...(this.options.replyTo ? { reply_to: this.options.replyTo } : {}),
+      ...(replyTo ? { reply_to: replyTo } : {}),
       tags: [{ name: "template", value: email.template }],
     });
     const { log, sleep, policy } = this.options;

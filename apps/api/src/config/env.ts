@@ -146,6 +146,8 @@ export const envSchema = z
     /** Sender, for example `Orvistra <hello@mail.example.com>`, on a domain verified at the provider. Required with a real provider. */
     EMAIL_FROM: optional(z.string().min(3)),
     EMAIL_REPLY_TO: optional(z.email()),
+    /** The address emails sent for a store come from (docs/features/commerce/orders.md), on a domain used only for stores. Unset: EMAIL_FROM's address. */
+    EMAIL_STORES_FROM: optional(z.email()),
     /** The email provider's API key. Required with a real provider; the registry checks its shape. Never logged. */
     EMAIL_PROVIDER_API_KEY: optional(z.string().min(8)),
     /** Simulated email only: folder where each email is written as JSON, to open its links. */

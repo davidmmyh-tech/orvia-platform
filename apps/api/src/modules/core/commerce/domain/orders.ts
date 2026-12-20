@@ -14,6 +14,8 @@ import type { CartWayDto, CheckoutNumbersDto, OrderSummaryDto, PlacedOrderDto, P
 import { PLACING_KEY_HOURS, referenceOf, waysFor } from "./checkout-rules";
 import { CommerceEvent } from "./commerce.events";
 import { refused } from "./errors";
+import type { WayCopy } from "./order-edits";
+import { OrderEmails } from "./order-emails";
 import { OrderLimits } from "./order-limits";
 import { hashSecret, isSecret, newSecret } from "./secrets";
 import { toWay } from "./shipping";
@@ -23,8 +25,16 @@ const notOpen = () => new AppException(ErrorCode.store_not_open, HttpStatus.CONF
 const blocked = (reason: string) => new AppException(ErrorCode.checkout_blocked, HttpStatus.CONFLICT, "The cart cannot be ordered now", [{ field: "cart", rule: reason }]);
 const orderNotFound = () => new AppException(ErrorCode.not_found, HttpStatus.NOT_FOUND, "Order not found");
 
-type WayCopy = CartWayDto;
-const wayOf = (value: unknown): WayCopy => value as WayCopy;
+const wayOf = (value: unknown): CartWayDto => value as CartWayDto;
+
+/** The steps an order reached, for the shopper's page: each with when, and how it ended if it did. */
+const stepsOf = (order: { status: string; placedAt: Date; approvedAt: Date | null; shippedAt: Date | null; deliveredAt: Date | null; endedAt: Date | null }) => [
+  { status: "received", at: order.placedAt },
+  ...(order.approvedAt ? [{ status: "approved", at: order.approvedAt }] : []),
+  ...(order.shippedAt ? [{ status: "shipped", at: order.shippedAt }] : []),
+  ...(order.deliveredAt ? [{ status: "delivered", at: order.deliveredAt }] : []),
+  ...(order.endedAt ? [{ status: order.status, at: order.endedAt }] : []),
+].map((step) => ({ status: step.status, at: step.at.toISOString() }));
 
 /**
  * Placing an order in a store (docs/features/commerce/checkout.md). The API prices the cart again
@@ -38,6 +48,7 @@ export class Orders {
     private readonly prisma: PrismaService,
     private readonly stores: Stores,
     private readonly limits: OrderLimits,
+    private readonly emails: OrderEmails,
     private readonly clock: Clock,
     private readonly logger: PinoLogger,
   ) {
@@ -75,7 +86,7 @@ export class Orders {
 
     const now = this.clock.now();
     const token = newSecret();
-    let placed: { id: string; reference: string; total: number };
+    let placed: { id: string; reference: string; total: number; mails: string[] };
     try {
       placed = await this.prisma.$transaction(async (tx) => {
         const cart = isSecret(cartToken) ? await tx.cart.findFirst({ where: { tokenHash: hashSecret(cartToken), storeId: scope.storeId }, select: { id: true } }) : null;
@@ -94,7 +105,7 @@ export class Orders {
           throw new AppException(ErrorCode.order_total_changed, HttpStatus.CONFLICT, "The total is not the one the shopper saw", [{ field: "expectedTotal", rule: "changed" }]);
         }
         const shown = toWay(way);
-        const wayCopy: WayCopy = { id: way.id, kind: way.kind, name: shown.name, cost: chosen.cost, freeOver: way.freeOver, deliveryTime: shown.deliveryTime, pickupAddress: shown.pickupAddress };
+        const wayCopy: WayCopy = { id: way.id, kind: way.kind, name: shown.name, cost: chosen.cost, freeOver: way.freeOver, deliveryTime: shown.deliveryTime, pickupAddress: shown.pickupAddress, price: way.price };
         const order = await tx.order.create({
           data: {
             storeId: scope.storeId,
@@ -112,6 +123,7 @@ export class Orders {
             shippingWay: wayCopy as unknown as Prisma.InputJsonObject,
             address: address ? (address as unknown as Prisma.InputJsonObject) : Prisma.DbNull,
             trackingTokenHash: hashSecret(token),
+            trackingToken: token,
             placedAt: now,
             updatedAt: now,
             lines: {
@@ -132,10 +144,12 @@ export class Orders {
           },
           select: { id: true, reference: true, total: true },
         });
+        await tx.orderEvent.create({ data: { orderId: order.id, kind: "placed", at: now } });
+        const mails = await this.emails.write(tx, order.id, ["received", "new"]);
         // The key is written last: a second press waits here for the first and then finds its order.
         await tx.orderPlacing.create({ data: { storeId: scope.storeId, key: input.key, orderId: order.id, token, createdAt: now } });
         await tx.cart.delete({ where: { id: cart.id } });
-        return order;
+        return { ...order, mails };
       });
     } catch (error) {
       // A second press waits for the first: its cart is then gone, or its key taken. Either way the first one's order is the answer.
@@ -144,6 +158,7 @@ export class Orders {
       throw error;
     }
     await this.limits.count(scope.storeId, phone, email);
+    await this.emails.send(placed.mails);
     this.logger.info({ event: CommerceEvent.orderPlaced, storeId: scope.storeId, orderId: placed.id, channel: input.channel}, "Order placed");
     return { reference: placed.reference, token, chatPhone: input.channel === "chat" ? store.orderChatPhone : null };
   }
@@ -154,7 +169,7 @@ export class Orders {
     const order = await this.prisma.order.findFirst({
       where: { storeId: scope.storeId, reference, trackingTokenHash: hashSecret(token) },
       select: {
-        reference: true, status: true, channel: true, placedAt: true, currency: true, subtotal: true, shipping: true, total: true, shippingWay: true, shopperName: true,
+        reference: true, status: true, channel: true, placedAt: true, approvedAt: true, shippedAt: true, deliveredAt: true, endedAt: true, courier: true, trackingNumber: true, currency: true, subtotal: true, shipping: true, total: true, shippingWay: true, shopperName: true,
         lines: { orderBy: { position: "asc" }, select: { title: true, options: true, answers: true, quantity: true, unitPrice: true, lineTotal: true } },
         store: { select: { orderChatPhone: true } },
       },
@@ -174,6 +189,9 @@ export class Orders {
       way: wayOf(order.shippingWay),
       shopperName: order.shopperName,
       chatPhone: order.channel === "chat" ? order.store.orderChatPhone : null,
+      steps: stepsOf(order),
+      courier: order.shippedAt ? order.courier : null,
+      trackingNumber: order.shippedAt ? order.trackingNumber : null,
     };
   }
 

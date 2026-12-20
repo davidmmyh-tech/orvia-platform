@@ -30,6 +30,12 @@ export function describeEmailProviderContract(name: string, setup: EmailContract
       expect(sent.providerMessageId).not.toBe("");
     });
 
+    it("sends an email for a store, under its name", async () => {
+      const provider = setup(recordingLog());
+      const sent = await provider.send(email({ idempotencyKey: "test-store-1", sender: { name: "Test Store 1", replyTo: "test-owner-1@example.test" } }));
+      expect(sent.providerMessageId).toEqual(expect.any(String));
+    });
+
     it("sends once per idempotency key", async () => {
       const provider = setup(recordingLog());
       const first = await provider.send(email({ idempotencyKey: "test-once" }));

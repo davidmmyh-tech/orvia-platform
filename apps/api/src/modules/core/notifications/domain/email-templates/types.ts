@@ -72,12 +72,37 @@ export type EmailParams = {
   renewal_lines: { name: string; packageName: string; period: BillingPeriod; renewsOn: string; planAmount: number; lines: { feature: LineFeature; workspaceName: string | null; amount: number }[]; locking: number; total: number; currency: Currency; link: string };
   // A renewing line bought inside a period (docs/features/billing/renewing-lines.md). `days`: the days charged, to `endsOn`.
   line_bought: { name: string; feature: LineFeature; days: number; endsOn: string; amount: number; currency: Currency; receiptNumber: string; test: boolean; link: string };
+  // Sent for a store about an order (docs/features/commerce/orders.md). Amounts written in the reader's language; `link`: the order's page for the shopper, the dashboard's for the owner.
+  store_order_received: StoreOrderMail;
+  store_order_approved: StoreOrderMail;
+  store_order_shipped: StoreOrderMail & { courier: string | null; trackingNumber: string | null };
+  store_order_delivered: StoreOrderMail;
+  store_order_changed: StoreOrderMail;
+  store_order_ended: StoreOrderMail & { how: "cancelled" | "declined" | "refused_at_delivery" | "returned" };
+  /** To the store's owner. */
+  store_order_new: StoreOrderMail & { name: string };
 };
+
+/** What every email about a store's order says. */
+export interface StoreOrderMail {
+  store: string;
+  reference: string;
+  shopper: string;
+  link: string;
+  lines: { title: string; quantity: number; total: string }[];
+  total: string;
+}
+
+/** Who an email is sent for: a store's emails go under its name, and replies reach the merchant. */
+export interface EmailSender {
+  name: string;
+  replyTo: string | null;
+}
 
 export type EmailTemplate = keyof EmailParams;
 
 /** One email to send: which template, to whom, in which language, with its values. */
-export type EmailMessage = { [K in EmailTemplate]: { template: K; to: string; locale: Locale; params: EmailParams[K] } }[EmailTemplate];
+export type EmailMessage = { [K in EmailTemplate]: { template: K; to: string; locale: Locale; params: EmailParams[K]; sender?: EmailSender } }[EmailTemplate];
 
 export type Copy = { subject: string; paragraphs: string[]; button?: { label: string; link: string } };
 export type Catalog = { [K in EmailTemplate]: Record<Locale, (p: EmailParams[K]) => Copy> };

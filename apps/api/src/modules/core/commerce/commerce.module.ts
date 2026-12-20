@@ -3,6 +3,8 @@ import { Module } from "@nestjs/common";
 import { AiModule } from "@/modules/core/ai/ai.module";
 import { BriefModule } from "@/modules/core/brief/brief.module";
 import { FilesModule } from "@/modules/core/files/files.module";
+import { NotificationsModule } from "@/modules/core/notifications/notifications.module";
+import { OutboxModule } from "@/modules/core/outbox/outbox.module";
 import { SitesModule } from "@/modules/core/sites/sites.module";
 import { Catalogs } from "./domain/catalogs";
 import { Categories } from "./domain/categories";
@@ -15,7 +17,13 @@ import { Specs } from "./domain/specs";
 import { StoreCatalog } from "./domain/store-catalog";
 import { Carts } from "./domain/carts";
 import { OrderLimits } from "./domain/order-limits";
+import { MerchantOrders } from "./domain/merchant-orders";
+import { OrderEdits } from "./domain/order-edits";
+import { OrderEmails } from "./domain/order-emails";
+import { OrderFlow } from "./domain/order-flow";
 import { Orders } from "./domain/orders";
+import { Sales } from "./domain/sales";
+import { StoreVisits } from "./domain/store-visits";
 import { Shipping } from "./domain/shipping";
 
 /** Public surface for other modules (they import only this file). */
@@ -56,6 +64,28 @@ export { commerceRules } from "./retention";
 export { Carts } from "./domain/carts";
 export { Orders } from "./domain/orders";
 export { Shipping } from "./domain/shipping";
+export { MerchantOrders } from "./domain/merchant-orders";
+export { OrderFlow } from "./domain/order-flow";
+export { OrderEdits } from "./domain/order-edits";
+export { Sales } from "./domain/sales";
+export { StoreVisits } from "./domain/store-visits";
+export { CountVisitDto, SalesDto, SalesQueryDto } from "./domain/sales.dto";
+export { VISIT_PAGES, type VisitPage } from "./domain/sales-rules";
+export {
+  EditOrderDto,
+  ListOrdersDto,
+  ListShoppersDto,
+  MerchantOrderDto,
+  MoveOrderDto,
+  OrderCountsDto,
+  OrdersPageDto,
+  SetCourierDto,
+  SetMerchantNoteDto,
+  SetPaymentDto,
+  ShoppersPageDto,
+  TypedOrderDto,
+  TypeOrderDto,
+} from "./domain/orders.dto";
 export { CART_CHANGES_PER_MINUTE, ORDERS_PER_IP_HOUR } from "./domain/checkout-rules";
 export {
   AddToCartDto,
@@ -74,11 +104,11 @@ export {
 
 /**
  * A store's catalog (docs/features/commerce/catalog.md): products, their options and variants,
- * stock and categories; and its shipping, carts and orders (commerce/checkout.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
+ * stock and categories; its shipping, carts and orders (commerce/checkout.md, orders.md); and its sales and visits (sales.md). No controllers: the dashboard's routes are in `modules/customer/catalog`.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule],
-  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits],
-  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders],
+  imports: [BullModule.registerQueue({ name: DRAFT_PRODUCT_QUEUE }), BriefModule, FilesModule, AiModule, SitesModule, NotificationsModule, OutboxModule],
+  providers: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, OrderLimits, OrderEmails, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales],
+  exports: [Catalogs, Products, ProductVariants, ProductDetails, Categories, Specs, ProductDrafts, StoreCatalog, Shipping, Carts, Orders, MerchantOrders, OrderFlow, OrderEdits, StoreVisits, Sales],
 })
 export class CommerceModule {}

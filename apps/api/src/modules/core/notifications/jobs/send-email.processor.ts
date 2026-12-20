@@ -40,7 +40,7 @@ export class SendEmailProcessor extends WorkerHost {
 
     const { subject, html, text } = renderEmail(message);
     try {
-      const sent = await this.email.send({ to: message.to, subject, html, text, template: message.template, idempotencyKey: job.id! });
+      const sent = await this.email.send({ to: message.to, subject, html, text, template: message.template, idempotencyKey: job.id!, ...(message.sender ? { sender: message.sender } : {}) });
       this.logger.info({ ...log, event: NotificationEvent.emailSent, providerMessageId: sent.providerMessageId }, "Email sent");
       await this.counters.add("emails_sent");
     } catch (error) {

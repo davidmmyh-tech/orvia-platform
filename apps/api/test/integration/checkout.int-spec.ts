@@ -1,19 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { EGYPT_GOVERNORATES } from "@orvistra/templates";
 import { accountsFixtures } from "./accounts-fixtures";
+import { ALEX, CAIRO, commerceFixtures, text } from "./commerce-fixtures";
 import { createTestApp, newBrowser, type TestApp } from "./helpers";
-import { writePolicies } from "./store-fixtures";
 
 type Browser = Awaited<ReturnType<typeof newBrowser>>;
-
-const KEY = "test-storefront-internal-key-current-not-real";
-const STARTER = { users: { unlimited: false, max: 3 }, workspaces: { unlimited: false, max: 2 }, aiCredits: { unlimited: false, max: 500 }, storageMb: { unlimited: false, max: 1024 } };
-const FACTS = { country: "EG", languages: ["en", "ar"], defaultLanguage: "en" };
-const text = (en: string, ar = "") => ({ en, ar });
-const CAIRO = EGYPT_GOVERNORATES.find((place) => place.key === "CAI")!;
-const ALEX = EGYPT_GOVERNORATES.find((place) => place.key === "ALX")!;
-const SHOPPER = { name: "Test Shopper", phone: "010 1234 5678", email: "Shopper-1@example.test" };
-const ADDRESS = { governorate: "CAI", area: CAIRO.areas[0]!.key, line: "5 Test Street, floor 2" };
 
 /** docs/features/commerce/checkout.md */
 describe("Cart and checkout (integration)", () => {
@@ -33,64 +23,7 @@ describe("Cart and checkout (integration)", () => {
   });
   afterAll(() => t.app.close());
 
-  /** A subscribed account whose first workspace has a published store selling in EGP. */
-  async function live(email = "owner-1@example.test", slug = "test-store-1") {
-    const a = await fx.account(email, ["Test Business 1"]);
-    const now = t.clock.now();
-    const pkg = await t.prisma.package.create({
-      data: {
-        key: `starter-${slug}`,
-        status: "active",
-        sortOrder: 1,
-        card: {},
-        createdAt: now,
-        publishedAt: now,
-        versions: { create: { version: 1, name: { en: "Test Starter", ar: "باقة الاختبار" }, description: { en: "A test package.", ar: "باقة اختبار." }, limits: STARTER, createdAt: now, prices: { create: [{ region: "egypt", period: "month_1", amount: 34900, currency: "EGP" }] } } },
-      },
-    });
-    await a.browser.post(`/v1/accounts/${a.accountId}/subscription`, { packageId: pkg.id, period: "month_1", startKey: randomUUID() }).expect(201);
-    const workspaceId = a.workspaces[0]!.id;
-    const storeId = (await a.browser.put(`/v1/workspaces/${workspaceId}/store`, { ...FACTS, slug }).expect(200)).body.data.id as string;
-    await admin.put(`/v1/admin/customer-accounts/${a.accountId}/websites/${workspaceId}`, { given: true, reason: "Testing a store before launch" }).expect(200);
-    await writePolicies(t.prisma, storeId);
-    await a.browser.post(`/v1/workspaces/${workspaceId}/store/publish`, {}).expect(200);
-    const base = `/v1/workspaces/${workspaceId}/catalog`;
-    await a.browser.put(base, { currency: "EGP" }).expect(200);
-    return { ...a, workspaceId, storeId, base };
-  }
-  type Live = Awaited<ReturnType<typeof live>>;
-
-  async function product(s: Live, title: string, more: { price?: number; stock?: number; fields?: object[] } = {}) {
-    const made = (await s.browser.post(`${s.base}/products`, { title: text(title) }).expect(201)).body.data;
-    const at = `${s.base}/products/${made.id as string}`;
-    await s.browser.patch(`${at}/variants/${made.variants[0].id as string}`, { price: more.price ?? 10000, stock: more.stock ?? 5 }).expect(200);
-    const fields = more.fields ? (await s.browser.put(`${at}/buyer-fields`, { fields: more.fields }).expect(200)).body.data.buyerFields : [];
-    await s.browser.post(`${at}/publish`).expect(200);
-    return { id: made.id as string, at, variantId: made.variants[0].id as string, fields: fields as Array<{ id: string }> };
-  }
-
-  async function ways(s: Live, list: object[] = [{ kind: "delivery", name: text("Courier", "مندوب"), price: 5000, freeOver: 50000, deliveryTime: text("2 to 4 days") }]) {
-    return (await s.browser.put(`${s.base}/shipping`, { ways: list }).expect(200)).body.data.ways as Array<{ id: string; kind: string }>;
-  }
-
-  const shop = (storeId: string, ip = "203.0.113.7") => ({
-    cart: (token?: string, query = "") => {
-      const call = t.http().get(`/v1/storefront/cart${query}`).set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId).set("x-orvistra-shopper-ip", ip);
-      return token ? call.set("x-orvistra-cart", token) : call;
-    },
-    add: (token: string | undefined, body: object) => {
-      const call = t.http().post("/v1/storefront/cart/lines").set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId).set("x-orvistra-shopper-ip", ip).send(body);
-      return token ? call.set("x-orvistra-cart", token) : call;
-    },
-    change: (token: string, lineId: string, quantity: number) =>
-      t.http().patch(`/v1/storefront/cart/lines/${lineId}`).set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId).set("x-orvistra-shopper-ip", ip).set("x-orvistra-cart", token).send({ quantity }),
-    place: (token: string | undefined, body: object) => {
-      const call = t.http().post("/v1/storefront/orders").set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId).set("x-orvistra-shopper-ip", ip).send(body);
-      return token ? call.set("x-orvistra-cart", token) : call;
-    },
-    order: (reference: string, token: string) => t.http().get(`/v1/storefront/orders/${reference}`).query({ token }).set("x-orvistra-internal-key", KEY).set("x-orvistra-store-id", storeId),
-  });
-  const placing = (way: string, expectedTotal: number, more: object = {}) => ({ key: randomUUID().replaceAll("-", ""), way, expectedTotal, shopper: SHOPPER, address: ADDRESS, channel: "website", language: "en", ...more });
+  const { live, product, ways, shop, placing } = commerceFixtures(() => t, fx, () => admin);
 
   it("takes a guest's cash order: two products, the total the API worked out, name, phone and email", async () => {
     const s = await live();

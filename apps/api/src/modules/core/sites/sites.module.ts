@@ -25,7 +25,7 @@ import { SiteFills } from "./domain/site-fills";
 /** Public surface for other modules (they import only this file). */
 export { type StoreRef, Stores } from "./domain/stores";
 export { inStore, type StoreScope } from "./domain/store-scope";
-export { isSlug, RESERVED_SLUGS, SLUG_CHOICE_MAX, SLUG_CHOICE_MIN, SLUG_HOLD_DAYS, SLUG_MAX_LENGTH } from "./domain/slug-rules";
+export { isSlug, RESERVED_SLUGS, storeUrl, SLUG_CHOICE_MAX, SLUG_CHOICE_MIN, SLUG_HOLD_DAYS, SLUG_MAX_LENGTH } from "./domain/slug-rules";
 export { PUBLISH_REFUSALS, type PublishRefusal, STORE_STATES, type StoreState } from "./domain/store-state-rules";
 export { AccountWebsitesDto, GiveWebsiteDto, PreviewLinkDto, SaveStoreDto, SlugCheckDto, StoreDto, StoreLookupDto, StoreRefDto } from "./domain/sites.dto";
 export { StoreSites } from "./domain/store-sites";

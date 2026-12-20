@@ -13,6 +13,10 @@ enum ProductType {
 enum StockReason {
   /// The number was typed by a person.
   set
+  /// Taken by an order the merchant approved, or by an edit that raised it.
+  order_reserved
+  /// Given back: an approved order cancelled, an edit that lowered it, or items returned to stock.
+  order_released
 
   @@map("stock_reason")
 }

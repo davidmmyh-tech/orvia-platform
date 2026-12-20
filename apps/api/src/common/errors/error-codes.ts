@@ -129,6 +129,10 @@ export const ErrorCode = {
   checkout_blocked: "checkout_blocked",
   shipping_way_unavailable: "shipping_way_unavailable",
   order_total_changed: "order_total_changed",
+  // Running orders (docs/features/commerce/orders.md)
+  order_move_not_allowed: "order_move_not_allowed",
+  order_not_editable: "order_not_editable",
+  order_payment_not_allowed: "order_payment_not_allowed",
   // Social publishing (docs/features/social-publishing.md)
   social_closed: "social_closed",
   social_unavailable: "social_unavailable",

@@ -50,6 +50,7 @@ model Store {
   shippingWays     ShippingWay[]
   carts            Cart[]
   orders           Order[]
+  visitDays        StoreVisitDay[]
 
   @@map("stores")
 }

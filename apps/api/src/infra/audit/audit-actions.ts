@@ -74,6 +74,12 @@ export const AuditAction = {
   catalogSettingsChanged: "catalog.settings_changed",
   /** A store's shipping ways were saved, or its number for orders through chat (commerce/checkout.md). */
   shippingSaved: "shipping.saved",
+  /** A store's order moved, was paid or unpaid, edited, typed in, or given a courier (commerce/orders.md). */
+  orderMoved: "order.moved",
+  orderPaymentSet: "order.payment_set",
+  orderEdited: "order.edited",
+  orderTyped: "order.typed",
+  orderCourierSet: "order.courier_set",
   orderChatChanged: "store.order_chat_changed",
   /** A product went on the store or came off it, was archived, restored or deleted (commerce/catalog.md). */
   productPublished: "product.published",
@@ -125,6 +131,7 @@ export const AuditTarget = {
   account: "account",
   workspace: "workspace",
   store: "store",
+  order: "order",
   storeReport: "store_report",
   product: "product",
   recoveryRequest: "account_recovery_request",

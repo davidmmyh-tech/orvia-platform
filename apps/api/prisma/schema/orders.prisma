@@ -103,6 +103,8 @@ enum OrderChannel {
   website
   /// The store's checkout, then a chat with the merchant on WhatsApp.
   chat
+  /// Typed in by the merchant for a shopper who called or wrote.
+  typed
 
   @@map("order_channel")
 }
@@ -144,15 +146,36 @@ model Order {
   address           Json?
   /// SHA-256 of the token in the link to its page; the token is in the shopper's links only.
   trackingTokenHash String             @unique @map("tracking_token_hash")
+  /// The link's secret itself: every email to the shopper carries the link. Null for orders from before it was kept.
+  trackingToken     String?            @map("tracking_token")
   placedAt          DateTime           @map("placed_at")
   updatedAt         DateTime           @map("updated_at")
+  /// When it reached each step; the sales page measures how long each takes.
+  approvedAt        DateTime?          @map("approved_at")
+  shippedAt         DateTime?          @map("shipped_at")
+  deliveredAt       DateTime?          @map("delivered_at")
+  /// When it ended as cancelled, declined, refused at delivery or returned.
+  endedAt           DateTime?          @map("ended_at")
+  paidAt            DateTime?          @map("paid_at")
+  /// Who carries it and its number with them, typed when it ships; shown on the tracking page.
+  courier           String?
+  trackingNumber    String?            @map("tracking_number")
+  /// The merchant's own words about it; never shown to the shopper.
+  merchantNote      String             @default("") @map("merchant_note")
+  /// Whether the items went back into stock when it was returned or refused at delivery.
+  restocked         Boolean?
+  /// Who typed it in, for an order the merchant entered. Null once the person is deleted.
+  createdById       String?            @map("created_by_id") @db.Uuid
 
-  store Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  lines OrderLine[]
+  store     Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdBy User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  lines     OrderLine[]
+  events    OrderEvent[]
 
   @@unique([storeId, reference])
   @@index([storeId, placedAt])
   @@index([storeId, shopperPhone, placedAt])
+  @@index([storeId, status, placedAt])
   @@map("orders")
 }
 
@@ -201,4 +224,58 @@ model OrderPlacing {
   @@unique([storeId, key])
   @@index([createdAt])
   @@map("order_placings")
+}
+
+/// What happened to an order, in order: the merchant's timeline of it.
+enum OrderEventKind {
+  placed
+  /// Moved from one status to another.
+  status
+  /// The payment status changed.
+  payment
+  /// Its lines, address or shipping changed.
+  edited
+  /// The courier or its tracking number changed.
+  courier
+
+  @@map("order_event_kind")
+}
+
+/// One step in an order's life, with who took it.
+model OrderEvent {
+  id      String         @id @default(uuid()) @db.Uuid
+  orderId String         @map("order_id") @db.Uuid
+  kind    OrderEventKind
+  /// For `status` and `payment`: what it was and what it became.
+  from    String?
+  to      String?
+  /// Null for the shopper, and once the person is deleted.
+  byId    String?        @map("by_id") @db.Uuid
+  at      DateTime
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  by    User? @relation(fields: [byId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, at])
+  @@map("order_events")
+}
+
+/// A store's visits on one day of its own time zone, rolled up from the counters by the worker.
+/// Nothing in it is about a person: a visit is a page reached from outside the store.
+model StoreVisitDay {
+  id       String   @id @default(uuid()) @db.Uuid
+  storeId  String   @map("store_id") @db.Uuid
+  day      DateTime @db.Date
+  /// Pages reached from outside the store.
+  visits   Int
+  /// Every page drawn.
+  views    Int
+  /// Visits by the kind of page they started on: `{ home: 3, product: 9 }`.
+  landings Json     @default("{}")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, day])
+  @@index([day])
+  @@map("store_visit_days")
 }

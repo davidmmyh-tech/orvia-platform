@@ -58,6 +58,8 @@ model User {
   productsCreated      Product[]
   productDrafts        ProductDraft[]
   stockMovements       StockMovement[]
+  typedOrders          Order[]
+  orderEvents          OrderEvent[]
   exportsAsked         AccountExport[]
 
   @@map("users")
